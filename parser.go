@@ -532,6 +532,14 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 							if keyLevel == lk {
 								return i + 1
 							}
+							// An array index must address this key's value, not an
+							// array belonging to a later member of the same object.
+							if len(keys[keyLevel]) > 0 && keys[keyLevel][0] == '[' {
+								valueOffset := nextTokenConfig(config, data[i+1:])
+								if valueOffset == -1 || data[i+1+valueOffset] != '[' {
+									return -1
+								}
+							}
 						}
 					} else {
 						lastMatched = false
