@@ -517,6 +517,18 @@ var getTests = []GetTest{
 
 	// Found key tests
 	{
+		desc:    "array index after scalar member does not match a later array",
+		json:    `{"a":1,"b":[7]}`,
+		path:    []string{"a", "[0]"},
+		isFound: false,
+	},
+	{
+		desc:    "array index after null member does not match a later array",
+		json:    `{"a":null,"b":[7,8]}`,
+		path:    []string{"a", "[1]"},
+		isFound: false,
+	},
+	{
 		desc:    "handling multiple nested keys with same name",
 		json:    `{"a":[{"b":1},{"b":2},3],"c":{"c":[1,2]}} }`,
 		path:    []string{"c", "c"},
@@ -2483,13 +2495,14 @@ func TestSetTopLevelArrayAppend_KI4(t *testing.T) {
 // Verifies: SYS-REQ-110 [boundary]
 // SYS-REQ-110:boundary:negative
 // SYS-REQ-110:element_type_partition:nominal
-//   Positive/nominal witness for the element_type_partition obligation: Set
-//   with a beyond-length array index on a non-empty nested array of SCALAR
-//   elements must append at end and preserve all existing elements. Before
-//   this fix, the condition `data[subObjOff] == '{'` limited append-behavior
-//   to arrays whose first element was an object; scalar arrays (numbers,
-//   strings, bools, nulls, nested arrays) were silently replaced with
-//   [value], destroying all data.
+//
+//	Positive/nominal witness for the element_type_partition obligation: Set
+//	with a beyond-length array index on a non-empty nested array of SCALAR
+//	elements must append at end and preserve all existing elements. Before
+//	this fix, the condition `data[subObjOff] == '{'` limited append-behavior
+//	to arrays whose first element was an object; scalar arrays (numbers,
+//	strings, bools, nulls, nested arrays) were silently replaced with
+//	[value], destroying all data.
 func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -2523,12 +2536,13 @@ func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 // Verifies: SYS-REQ-029 [malformed_input]
 // SYS-REQ-029:malformed_input:negative
 // SYS-REQ-029:non_array_root_no_callback:negative
-//   Negative witness: ArrayEach on a non-array root value (object, number,
-//   string, bool) must NOT invoke the callback at all and must return an
-//   error. Before this fix, ArrayEach emitted exactly one spurious callback
-//   with the first token of the non-array value (e.g. the object key parsed
-//   as a string element) before returning MalformedArrayError — a caller
-//   performing side effects in the callback observed a bogus invocation.
+//
+//	Negative witness: ArrayEach on a non-array root value (object, number,
+//	string, bool) must NOT invoke the callback at all and must return an
+//	error. Before this fix, ArrayEach emitted exactly one spurious callback
+//	with the first token of the non-array value (e.g. the object key parsed
+//	as a string element) before returning MalformedArrayError — a caller
+//	performing side effects in the callback observed a bogus invocation.
 func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 	cases := []struct {
 		name string
