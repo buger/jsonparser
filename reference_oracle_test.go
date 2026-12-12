@@ -84,13 +84,13 @@
 //       fuzz_native_test.go so the panic is captured without crashing the
 //       test process.
 //
-//   D10. KNOWN BUG — Set does not JSON-escape special characters in
-//        object keys. Set({}, val, "\"") produces `{"":"v"}` (three
-//        consecutive quote chars) which is invalid JSON; the key should
-//        have been emitted as `"\""`. Same for `\`, control chars < 0x20.
-//        The generator avoids such keys; the path-mutation fuzzer in
-//        path_fuzz_test.go gates the json.Valid assertion on
-//        key-byte-safety (pathShapeMatchesRoot).
+//   D10. FIXED — Set JSON-escapes special characters in object keys, so
+//        Set({}, val, "\"") emits `{"\"":...}` rather than three
+//        consecutive quote chars. Same for `\` and control chars < 0x20.
+//        The generator still avoids such keys; the regression witness is
+//        set_spec_test.go:TestSetEscapesObjectKeys, and the path-mutation
+//        fuzzer in path_fuzz_test.go still gates its json.Valid assertion
+//        on key-byte-safety (pathShapeMatchesRoot).
 // -----------------------------------------------------------------------------
 package jsonparser
 

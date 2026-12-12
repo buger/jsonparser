@@ -678,9 +678,8 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 			offset += WriteToBuffer(buffer[offset:], "{")
 		}
 		if !isIndex {
-			offset += WriteToBuffer(buffer[offset:], "\"")
-			offset += WriteToBuffer(buffer[offset:], keys[0])
-			offset += WriteToBuffer(buffer[offset:], "\":")
+			offset += writeJSONKey(buffer[offset:], keys[0])
+			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
 
@@ -689,9 +688,9 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
 			offset += WriteToBuffer(buffer[offset:], "[")
 		} else {
-			offset += WriteToBuffer(buffer[offset:], "{\"")
-			offset += WriteToBuffer(buffer[offset:], keys[i])
-			offset += WriteToBuffer(buffer[offset:], "\":")
+			offset += WriteToBuffer(buffer[offset:], "{")
+			offset += writeJSONKey(buffer[offset:], keys[i])
+			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
 	offset += copy(buffer[offset:], setValue)
@@ -730,8 +729,8 @@ func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 			lk += 1
 		}
 		if !isIndex {
-			// "keys[0]"
-			lk += len(keys[0]) + 3
+			// "keys[0]":
+			lk += jsonKeyLen(keys[0]) + 1
 		}
 	}
 
@@ -742,8 +741,8 @@ func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 			// []
 			lk += 2
 		} else {
-			// {"keys[i]":setValue}
-			lk += len(keys[i]) + 5
+			// {"keys[i]":value}
+			lk += jsonKeyLen(keys[i]) + 3
 		}
 	}
 

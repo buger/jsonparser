@@ -50,6 +50,94 @@ func TestSetCreatesMissingEntryInExistingArray(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-009 [boundary]
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+//
+// Set writes the key path into the document when it creates a missing path,
+// so a key byte that JSON requires escaped has to be escaped on the way out.
+// A quotation mark used to close the key string early: the result did not
+// parse, and a caller-supplied key could splice extra members into the
+// object (the "member injection" case below adds a second "role" that a
+// last-wins parser reads as "admin").
+func TestSetEscapesObjectKeys(t *testing.T) {
+	tests := []struct {
+		name string
+		json string
+		key  string
+		want string
+	}{
+		{"quotation mark", `{}`, `a"b`, `{"a\"b":1}`},
+		{"lone quotation mark", `{}`, `"`, `{"\"":1}`},
+		{"backslash", `{}`, `a\b`, `{"a\\b":1}`},
+		{"control byte", `{}`, "a\nb", `{"a\nb":1}`},
+		{
+			"member injection",
+			`{"role":"user"}`,
+			`a":1,"role":"admin","x`,
+			`{"role":"user","a\":1,\"role\":\"admin\",\"x":1}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := Set([]byte(test.json), []byte(`1`), test.key)
+			if err != nil {
+				t.Fatalf("Set returned error: %v", err)
+			}
+			if string(got) != test.want {
+				t.Fatalf("Set result = %s; want %s", got, test.want)
+			}
+			if !json.Valid(got) {
+				t.Fatalf("Set produced invalid JSON: %s", got)
+			}
+
+			var members map[string]json.RawMessage
+			if err := json.Unmarshal(got, &members); err != nil {
+				t.Fatalf("json.Unmarshal(%s) failed: %v", got, err)
+			}
+			if _, ok := members[test.key]; !ok {
+				t.Fatalf("key %q missing from %s", test.key, got)
+			}
+
+			value, dataType, _, err := Get(got, test.key)
+			if err != nil {
+				t.Fatalf("Get(%q) returned error: %v", test.key, err)
+			}
+			if dataType != Number || string(value) != "1" {
+				t.Fatalf("Get(%q) = (%s, %v); want (1, Number)", test.key, value, dataType)
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-009 [boundary]
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+//
+// The second emit site: an inner path component of a multi-level path that
+// Set has to create from scratch.
+func TestSetEscapesNestedObjectKeys(t *testing.T) {
+	got, err := Set([]byte(`{}`), []byte(`1`), "outer", `in"er`)
+	if err != nil {
+		t.Fatalf("Set returned error: %v", err)
+	}
+
+	want := `{"outer":{"in\"er":1}}`
+	if string(got) != want {
+		t.Fatalf("Set result = %s; want %s", got, want)
+	}
+	if !json.Valid(got) {
+		t.Fatalf("Set produced invalid JSON: %s", got)
+	}
+
+	value, dataType, _, err := Get(got, "outer", `in"er`)
+	if err != nil {
+		t.Fatalf("Get returned error: %v", err)
+	}
+	if dataType != Number || string(value) != "1" {
+		t.Fatalf("Get = (%s, %v); want (1, Number)", value, dataType)
+	}
+}
+
 // Verifies: SYS-REQ-009 [fuzz]
 // MCDC SYS-REQ-009: N/A
 func TestFuzzSetHarnessCoverage(t *testing.T) {
