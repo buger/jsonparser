@@ -82,13 +82,9 @@
 //       fuzz_native_test.go so the panic is captured without crashing the
 //       test process.
 //
-//   D10. KNOWN BUG — Set does not JSON-escape special characters in
-//        object keys. Set({}, val, "\"") produces `{"":"v"}` (three
-//        consecutive quote chars) which is invalid JSON; the key should
-//        have been emitted as `"\""`. Same for `\`, control chars < 0x20.
-//        The oracle exercises replacement and removal of existing
-//        escaped keys. Creating a new key requiring escaping remains a
-//        distinct case from resolving a key that was already encoded.
+//   D10. Set must encode a new object key as a JSON string. The oracle
+//        exercises replacement and removal of existing escaped keys.
+//        TestSetEscapesObjectKeys checks creation of missing escaped keys.
 // -----------------------------------------------------------------------------
 package jsonparser
 
