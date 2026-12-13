@@ -235,7 +235,8 @@ func GetInt(data []byte, keys ...string) (val int64, err error)
 If you know the key type, you can use the helpers above.
 If key data type do not match, it will return error.
 
-<!-- Documents: SYS-REQ-117 -->
+<!-- Documents: SYS-REQ-013, SYS-REQ-117 -->
+When conversion succeeds, `ParseFloat` returns the rounded `float64` value.
 `GetFloat` and `ParseFloat` continue to return zero and `MalformedValueError`
 when a number overflows `float64`. To distinguish overflow from invalid syntax,
 use `GetFloatWithRangeError` for a field or `ParseFloatWithRangeError` for a raw token.

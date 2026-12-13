@@ -2272,9 +2272,9 @@ func TestParseBoolean(t *testing.T) {
 // Verifies: SYS-REQ-037 [example]
 // MCDC SYS-REQ-037: raw_float_token_is_well_formed=F, returns_parsefloat_error=T => TRUE
 // Verifies: SYS-REQ-013 [example]
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=T, returns_parsefloat_value=F => FALSE
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=F => FALSE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
 func TestParseFloat(t *testing.T) {
 	runParseTests(t, "ParseFloat()", parseFloatTest,
 		func(test ParseTest) (value interface{}, err error) {
@@ -2298,10 +2298,12 @@ func TestFuzzParseFloatHarnessCoverage(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-117 [boundary]
+// Verifies: SYS-REQ-013, SYS-REQ-117 [boundary]
+// MCDC SYS-REQ-013: float_token_overflows=T, raw_float_token_is_well_formed=T, returns_parsefloat_value=F => TRUE [no-action: ParseFloat returns zero and MalformedValueError on overflow]
 // SYS-REQ-117:boundary:negative
-// Check both results against the same input. A wrong sign or a missing
-// error from both pairs would violate both guarantees.
+// As in mcdc_spec_witnesses_test.go, the FALSE rows describe violations.
+// The assertions below rule them out by checking both API pairs on the
+// same token. Only the final row is the expected runtime outcome.
 // MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => FALSE
 // MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=T => FALSE
 // MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=F => FALSE

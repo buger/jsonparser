@@ -281,7 +281,7 @@ func TestMCDC_SYS_REQ_012_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-013
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE [no-action: ParseFloat returns 0 and non-nil error, no value emitted]
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE [no-action: ParseFloat returns 0 and non-nil error, no value emitted]
 func TestMCDC_SYS_REQ_013_Row1_TriggerFalse(t *testing.T) {
 	value, err := ParseFloat([]byte(`notafloat`))
 	if err == nil {
