@@ -7,8 +7,6 @@ import (
 	"strconv"
 )
 
-// See fastbytes_unsafe.go for explanation on why *[]byte is used (signatures must be consistent with those in that file)
-
 func parseFloat(b *[]byte) (float64, error) {
 	return strconv.ParseFloat(string(*b), 64)
 }
