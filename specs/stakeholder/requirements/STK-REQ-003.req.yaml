@@ -34,8 +34,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:33Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:53:52Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-13T12:38:41.222547Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:53:52Z"
+        - by: agent:codex
+          at: "2026-12-13T12:38:41.222547Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - boundary
     - determinism
@@ -124,10 +130,11 @@ stakeholder:
             - SYS-REQ-077
             - SYS-REQ-078
         - id: AC-2
-          text: A caller can request a floating-point field through a typed helper and receive the expected float64 result or an error when float access is invalid.
+          text: GetFloat returns the converted float64 value, signed infinity with OverflowFloatError on overflow, or an error for invalid field access.
           verification_method: test
           derived_reqs:
             - SYS-REQ-004
+            - SYS-REQ-117
         - id: AC-3
           text: A caller can request a boolean field through a typed helper and receive the expected bool result or an error when boolean access is invalid.
           verification_method: test

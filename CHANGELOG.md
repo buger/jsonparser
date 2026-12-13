@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `ParseFloat` and `GetFloat` now return signed infinity and `OverflowFloatError`
+  on float64 overflow (#296, #297). Previously they returned zero and
+  `MalformedValueError`. Update callers that check for that error on overflow.
+
 ## [v1.6.1] — 2026-07-29
 
 ### Covered by [ReqProof](https://reqproof.com) — L3 Assurance (123 requirements, 0 errors, 0 warnings)

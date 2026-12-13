@@ -1,0 +1,56 @@
+id: SYS-REQ-117
+version: 1
+status: draft
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the parser shall always satisfy !float_token_overflows | returns_signed_infinity_and_overflow_error
+description: When conversion of a valid JSON number overflows float64, ParseFloat and GetFloat shall return OverflowFloatError and infinity with the sign of the number.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: STK-REQ-007
+component: parser
+rationale: Callers need to distinguish a range error from an invalid number. Signed infinity preserves the result of strconv.ParseFloat.
+tags:
+    - parse
+    - float
+    - overflow
+variables:
+    - float_token_overflows
+    - returns_signed_infinity_and_overflow_error
+traces:
+    satisfies:
+        - STK-REQ-007
+        - STK-REQ-003
+verification:
+    assurance_level: E
+    formalization_status: valid
+    review:
+        status: pending
+        reviewer: ""
+        reviewed_at: ""
+        ai_generated: true
+history:
+    created_by: agent:codex
+    created_at: "2026-12-13T12:38:30.371653Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-13T12:41:52.45285Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-13T12:38:30.371653Z"
+          at: "2026-12-13T12:41:52.45285Z"
+obligation_checklist:
+    - boundary
+    - input_domain
+obligation_hazards:
+    - class: boundary
+      worst_case: A caller discards a valid JSON document when a range error looks like a syntax error. A wrong sign reverses the overflow direction.
+      severity: medium
+      graded_fingerprint: sha256:88befe2bb673d06dba9c084665b24ad27fd4324047864d80df8f592fe48cddcf
+    - class: input_domain
+      worst_case: An invalid exponent with a large numeric prefix can receive a range error. A caller can then accept a malformed token as a valid quantity.
+      severity: medium
+      graded_fingerprint: sha256:88befe2bb673d06dba9c084665b24ad27fd4324047864d80df8f592fe48cddcf
