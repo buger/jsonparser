@@ -34,3 +34,4 @@ hardening:
         - scope_test.go:TestDeleteBracketKeysByParent
         - scope_test.go:TestLenientDeleteBracketKey
         - delete_scope_test.go:TestDeleteUnterminatedChild
+        - scope_test.go:TestDeleteArrayInDuplicateMember
