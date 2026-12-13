@@ -1,0 +1,34 @@
+change: CHG-261213-0VA4
+schema_version: 1
+id: DEFECT-261213-P8WV
+title: An array selector can read or update another member
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/300
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:codex
+    next_action: Review shared lookup behavior in Get, Set, DeleteFound and compiled paths.
+    review_due: "2026-12-13"
+history:
+    - at: "2026-12-13T12:43:28Z"
+      by: agent:codex
+      action: created
+
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: "A matching scalar advanced the key depth. A later array opened at that depth even though the preceding key did not match. Checking for an opening bracket at the colon instead loses literal object keys."
+impact_analysis:
+    affected_requirements: [SYS-REQ-001, SYS-REQ-016, SYS-REQ-020, SYS-REQ-021, SYS-REQ-034, SYS-REQ-114]
+    affected_code: [parser.go]
+evidence:
+    reproduction: "At 36a686d, Get on {\"a\":1,\"b\":[7]} with a and [0] returns 7. PR 2267032 stops that lookup but its Set replaces objects holding literal bracket keys. The integrated tests exercise both outcomes."
+hardening:
+    regression_tests:
+        - scope_test.go:TestScopedArrayLookupPreservesSiblings
+        - scope_test.go:TestScopedArrayLookupPreservesObjectKeys

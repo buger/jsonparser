@@ -1,0 +1,39 @@
+change: CHG-261213-QATF
+schema_version: 1
+id: DEFECT-261213-J6R1
+title: Float conversion confuses numeric overflow with malformed input
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/issues/296
+classification:
+    surface: error_handling
+    severity: medium
+disposition:
+    status: open
+    owner: agent:codex
+    next_action: Review the signed infinity result and the new SYS-REQ-117 draft before closure.
+    review_due: "2026-12-13"
+history:
+    - at: "2026-12-13T12:43:28Z"
+      by: agent:codex
+      action: created
+
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: "The float conversion mapped every strconv error to MalformedValueError. No contract distinguished conversion overflow from malformed input."
+impact_analysis:
+    affected_requirements: [SYS-REQ-004, SYS-REQ-013, SYS-REQ-037, SYS-REQ-117]
+    affected_code: [parser.go]
+evidence:
+    reproduction: "At 36a686d both helpers report MalformedValueError for 1e400. Tests cover both signs, finite values, invalid exponents and underflow."
+hardening:
+    new_requirements: [SYS-REQ-117]
+    added_obligations:
+        - requirement: SYS-REQ-117
+          obligation_class: boundary
+    regression_tests:
+        - parser_test.go:TestParseFloatOutOfRange
+        - parser_test.go:TestFloatConversionWithoutOverflow
+        - float_acceptance_test.go:TestFloatAccessFromDocument
