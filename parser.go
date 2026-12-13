@@ -97,7 +97,7 @@ func findKeyStart(data []byte, key string) (int, error) {
 	return findKeyStartConfig(DefaultConfig, data, key)
 }
 
-// SYS-REQ-115
+// SYS-REQ-033, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
 func findKeyStartConfig(config Config, data []byte, key string) (int, error) {
 	i := nextTokenConfig(config, data)
 	if i == -1 {
@@ -156,14 +156,16 @@ func findKeyStartConfig(config Config, data []byte, key string) (int, error) {
 
 		case '[':
 			end := blockEndConfig(config, data[i:], data[i], ']')
-			if end != -1 {
-				i = i + end
+			if end == -1 {
+				return -1, KeyPathNotFoundError
 			}
+			i += end
 		case '{':
 			end := blockEndConfig(config, data[i:], data[i], '}')
-			if end != -1 {
-				i = i + end
+			if end == -1 {
+				return -1, KeyPathNotFoundError
 			}
+			i += end
 		}
 		i++
 	}

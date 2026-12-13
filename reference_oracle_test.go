@@ -613,6 +613,7 @@ func TestOracleSetRoundTrip(t *testing.T) {
 //
 // reqproof:proptest parser.Set
 // Verifies: SYS-REQ-009 [property]
+// Verifies: SYS-REQ-110 [boundary]
 func TestOracleSetPr286Regression(t *testing.T) {
 	cases := []struct {
 		name    string

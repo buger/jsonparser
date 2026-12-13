@@ -256,7 +256,7 @@ var deleteTests = []DeleteTest{
 		desc: "OSS-Fuzz: leading-comma malformed input must not panic in Delete",
 		json: `,{"test":1{}`,
 		path: []string{"test"},
-		data: `}`,
+		data: `,{"test":1{}`,
 	},
 	{
 		desc: "OSS-Fuzz variant: leading comma + empty string then object must not panic in Delete",
