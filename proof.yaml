@@ -66,8 +66,14 @@ project:
                 # the source workspace via REQPROOF_MCDC_ORIGINAL_SOURCE_DIR so
                 # test_results auto_link sees a fresh report. The ordinary
                 # `command` above still feeds coverage_threshold / test_results
-                # for the non-MC/DC path; -race still comes from test_args.
-                mcdc_command: go test ./... -coverprofile=../cover.out -json > "$REQPROOF_MCDC_ORIGINAL_SOURCE_DIR/.proof/test-results/go-test.json" 2>&1
+                # for the non-MC/DC path. Generated probes use generics.
+                # Use Go 1.18 syntax only in the temporary instrumented module.
+                mcdc_command: >-
+                    mkdir -p "$REQPROOF_MCDC_ORIGINAL_SOURCE_DIR/.proof/test-results" &&
+                    cp go.mod mcdc.mod &&
+                    go mod edit -go=1.18 mcdc.mod &&
+                    go test -modfile=mcdc.mod -race -count=1 ./... -coverprofile=../cover.out
+                    -json > "$REQPROOF_MCDC_ORIGINAL_SOURCE_DIR/.proof/test-results/go-test.json" 2>&1
     # Fixtures are generated artifacts, not committed to the repo.
     # MC/DC coverage is enforced through test annotations instead.
     # To regenerate locally:
