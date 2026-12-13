@@ -1256,31 +1256,31 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	array := false
-	if len(keys[lk-1]) > 0 && string(keys[lk-1][0]) == "[" {
-		array = true
-	}
-
+	// Resolve the parent first. A path component such as "[0]" names
+	// a literal member of an object and an index only inside an array.
 	var startOffset, keyOffset int
 	endOffset := len(data)
 	var err error
-	if !array {
-		if len(keys) > 1 {
-			_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
-			if err != nil {
-				// problem parsing the data
-				return data, false
-			}
+	if lk > 1 {
+		_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
+		if err != nil {
+			return data, false
 		}
-
-		keyOffset, err = findKeyStartConfig(config, data[startOffset:endOffset], keys[lk-1])
+	}
+	parent := data[startOffset:endOffset]
+	first := nextTokenConfig(config, parent)
+	if first == -1 {
+		return data, false
+	}
+	if parent[first] != '[' {
+		keyOffset, err = findKeyStartConfig(config, parent, keys[lk-1])
 		if err == KeyPathNotFoundError {
 			// problem parsing the data
 			return data, false
 		}
 		keyOffset += startOffset
 		var subEndOffset int
-		_, _, _, subEndOffset, err = internalGetConfig(config, data[startOffset:endOffset], keys[lk-1])
+		_, _, _, subEndOffset, err = internalGetConfig(config, parent, keys[lk-1])
 		if err != nil {
 			return data, false
 		}
@@ -1316,11 +1316,12 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			keyOffset = tokStart
 		}
 	} else {
-		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
+		_, _, keyOffset, endOffset, err = internalGetConfig(config, parent, keys[lk-1])
 		if err != nil {
-			// problem parsing the data
 			return data, false
 		}
+		keyOffset += startOffset
+		endOffset += startOffset
 
 		tokEnd := tokenEnd(data[endOffset:])
 		tokStart := findTokenStart(data[:keyOffset], ","[0])

@@ -41,3 +41,45 @@ func TestScopedArrayLookupPreservesSiblings(t *testing.T) {
 		t.Errorf("Set = %s, %v", updated, err)
 	}
 }
+
+// Verifies: SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-114
+func TestDeleteBracketKeysByParent(t *testing.T) {
+	for _, tc := range []struct {
+		name, doc, path, want string
+		found                 bool
+	}{
+		{"only", `{"a":{"[tag]":4}}`, `$.a."[tag]"`, `{"a":{}}`, true},
+		{"first", " \n" + `{"[0]":1,"keep":2}`, `$."[0]"`, " \n" + `{"keep":2}`, true},
+		{"middle", `{"a":{"x":1,"[prefix":2,"y":3}}`, `$.a."[prefix"`, `{"a":{"x":1,"y":3}}`, true},
+		{"last", `[{"keep":1,"\u005b0]":2},3]`, `$[0]."[0]"`, `[{"keep":1},3]`, true},
+		{"missing", `{"a":{"keep":1},"b":[7]}`, `$.a."[0]"`, `{"a":{"keep":1},"b":[7]}`, false},
+		{"array", `{"a":[1,2],"keep":3}`, `$.a[0]`, `{"a":[2],"keep":3}`, true},
+		{"nested array", `[[1,2],[3,4]]`, `$[1][1]`, `[[1,2],[3]]`, true},
+		{"root array", " \n[1,2]", `$[0]`, " \n[2]", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path, err := CompilePath(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data := []byte(tc.doc)
+			got, found := DeleteFound(data, path.Parts()...)
+			if found != tc.found || string(got) != tc.want {
+				t.Errorf("DeleteFound = %s, %v, want %s, %v", got, found, tc.want, tc.found)
+			}
+			if got := path.Delete(data); string(got) != tc.want {
+				t.Errorf("compiled Delete = %s, want %s", got, tc.want)
+			}
+			if string(data) != tc.doc {
+				t.Errorf("input mutated to %s", data)
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-033, SYS-REQ-115
+func TestLenientDeleteBracketKey(t *testing.T) {
+	if got := Lenient.Delete([]byte(`{'a':{'[0]':1,'keep':2}}`), "a", "[0]"); string(got) != `{'a':{'keep':2}}` {
+		t.Errorf("Lenient.Delete = %s", got)
+	}
+}
