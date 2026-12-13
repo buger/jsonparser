@@ -545,9 +545,11 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 				keyLevel--
 			}
 		case '[':
-			// If we want to get array element by index
-			// guard: empty key component — not an array index, fall through to skip.
-			if keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
+			// A scalar match can leave keyLevel at this depth while we scan
+			// siblings. Only index a matched member's array (lastMatched is
+			// initially true for a root array). An object may have a literal
+			// key such as "[0]", so decide here, not at the preceding colon.
+			if lastMatched && keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
 				keyLen := len(keys[level])
 				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
 				// so the former middle term `keys[level][0] != '['` was always false
@@ -1238,31 +1240,31 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	array := false
-	if len(keys[lk-1]) > 0 && string(keys[lk-1][0]) == "[" {
-		array = true
-	}
-
+	// Resolve the parent first. A path component such as "[0]" names
+	// a literal member of an object and an index only inside an array.
 	var startOffset, keyOffset int
 	endOffset := len(data)
 	var err error
-	if !array {
-		if len(keys) > 1 {
-			_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
-			if err != nil {
-				// problem parsing the data
-				return data, false
-			}
+	if lk > 1 {
+		_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
+		if err != nil {
+			return data, false
 		}
-
-		keyOffset, err = findKeyStartConfig(config, data[startOffset:endOffset], keys[lk-1])
+	}
+	parent := data[startOffset:endOffset]
+	first := nextTokenConfig(config, parent)
+	if first == -1 {
+		return data, false
+	}
+	if parent[first] != '[' {
+		keyOffset, err = findKeyStartConfig(config, parent, keys[lk-1])
 		if err == KeyPathNotFoundError {
 			// problem parsing the data
 			return data, false
 		}
 		keyOffset += startOffset
 		var subEndOffset int
-		_, _, _, subEndOffset, err = internalGetConfig(config, data[startOffset:endOffset], keys[lk-1])
+		_, _, _, subEndOffset, err = internalGetConfig(config, parent, keys[lk-1])
 		if err != nil {
 			return data, false
 		}
@@ -1298,11 +1300,12 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			keyOffset = tokStart
 		}
 	} else {
-		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
+		_, _, keyOffset, endOffset, err = internalGetConfig(config, parent, keys[lk-1])
 		if err != nil {
-			// problem parsing the data
 			return data, false
 		}
+		keyOffset += startOffset
+		endOffset += startOffset
 
 		tokEnd := tokenEnd(data[endOffset:])
 		tokStart := findTokenStart(data[:keyOffset], ","[0])
