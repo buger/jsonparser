@@ -2263,7 +2263,10 @@ func TestFuzzParseFloatHarnessCoverage(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-013
+// Verifies: SYS-REQ-117 [boundary]
+// SYS-REQ-117:boundary:negative
+// MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=F => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=T => TRUE
 func TestParseFloatOutOfRange(t *testing.T) {
 	tests := []struct {
 		in   string
@@ -2282,15 +2285,35 @@ func TestParseFloatOutOfRange(t *testing.T) {
 		if !math.IsInf(got, test.sign) {
 			t.Errorf("ParseFloat(%q) value mismatch: expected infinity with sign %d, got %v", test.in, test.sign, got)
 		}
+		got, err = GetFloat([]byte(`{"a":`+test.in+`,"b":1}`), "a")
+		if !errors.Is(err, OverflowFloatError) || !math.IsInf(got, test.sign) {
+			t.Errorf("GetFloat(%q) = %v, %v, want infinity with sign %d and OverflowFloatError", test.in, got, err, test.sign)
+		}
 	}
+}
 
-	if _, err := GetFloat([]byte(`{"a": 1e400, "b": 1}`), "a"); !errors.Is(err, OverflowFloatError) {
-		t.Errorf("GetFloat on 1e400 error mismatch: expected %v, got %v", OverflowFloatError, err)
-	}
-
-	// Underflow rounds to zero without an error, as in strconv.ParseFloat.
-	if got, err := ParseFloat([]byte("1e-400")); got != 0 || err != nil {
-		t.Errorf("ParseFloat(%q) = %v, %v; expected 0, <nil>", "1e-400", got, err)
+// Verifies: SYS-REQ-117 [boundary], SYS-REQ-013, SYS-REQ-037
+// SYS-REQ-117:boundary:nominal
+// SYS-REQ-117:input_domain:nominal
+// SYS-REQ-117:input_domain:negative
+// MCDC SYS-REQ-117: float_token_overflows=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: both helpers return finite values without OverflowFloatError]
+func TestFloatConversionWithoutOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want float64
+		err  error
+	}{
+		{"1.7976931348623157e308", math.MaxFloat64, nil},
+		{"1e-400", 0, nil},
+		{"1e+", 0, MalformedValueError},
+		{"1e400x", 0, MalformedValueError},
+	} {
+		if got, err := ParseFloat([]byte(tc.in)); got != tc.want || err != tc.err {
+			t.Errorf("ParseFloat(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := GetFloat([]byte(`{"a":`+tc.in+`}`), "a"); got != tc.want || err != tc.err {
+			t.Errorf("GetFloat(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
 	}
 }
 

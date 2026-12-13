@@ -2061,10 +2061,9 @@ func GetString(data []byte, keys ...string) (val string, err error) {
 	return ParseString(v)
 }
 
-// GetFloat returns the value retrieved by `Get`, cast to a float64 if possible.
-// The offset is the same as in `Get`.
-// If key data type do not match, it will return an error.
-// SYS-REQ-004
+// GetFloat returns the number at keys as a float64.
+// On overflow it returns signed infinity and OverflowFloatError.
+// SYS-REQ-004, SYS-REQ-117
 func GetFloat(data []byte, keys ...string) (val float64, err error) {
 	v, t, _, e := Get(data, keys...)
 
@@ -2147,9 +2146,10 @@ func ParseString(b []byte) (string, error) {
 	}
 }
 
-// ParseNumber parses a Number ValueType into a Go float64
-// A number outside the float64 range returns OverflowFloatError together with +Inf or -Inf.
-// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065
+// ParseFloat converts a Number token to a float64.
+// On overflow it returns signed infinity and OverflowFloatError.
+// Malformed tokens return zero and MalformedValueError.
+// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
 func ParseFloat(b []byte) (float64, error) {
 	if v, err := parseFloat(&b); err != nil {
 		var numErr *strconv.NumError
