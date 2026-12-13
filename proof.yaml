@@ -64,6 +64,7 @@ project:
                 # two kinds of instrumentation do not distort timing tests.
                 mcdc_command: >-
                     mkdir -p .proof/coverage .proof/test-results &&
+                    export GOWORK=off &&
                     cp go.mod mcdc.mod &&
                     go mod edit -go=1.18 mcdc.mod &&
                     go test -modfile=mcdc.mod -count=1 ./...

@@ -89,6 +89,7 @@ func TestConfigAllowUnknownEscapes(t *testing.T) {
 // Verifies: SYS-REQ-115 (zero-value Config remains strict)
 // SYS-REQ-115:malformed_input:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// SYS-REQ-115:malformed_input:negative
 func TestConfigStrictStillWorks(t *testing.T) {
 	if _, _, _, err := DefaultConfig.Get([]byte(`{'value':'data'}`), "value"); err == nil {
 		t.Fatal("DefaultConfig.Get accepted single-quoted JSON")

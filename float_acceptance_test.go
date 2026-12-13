@@ -7,6 +7,7 @@ import (
 	"github.com/buger/jsonparser"
 )
 
+// Verifies: STK-REQ-003, STK-REQ-007
 // STK-REQ-003:AC-2:acceptance
 // STK-REQ-007:AC-2:acceptance
 func TestFloatAccessFromDocument(t *testing.T) {
