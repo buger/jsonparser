@@ -11,18 +11,10 @@ var (
 	errUnterminatedKey = errors.New("jsonparser: unterminated quoted key")
 )
 
-// pathHintCap bounds the capacity pre-allocated by ParsePath.
-//
-// The bound is proportional to the path length rather than a constant. A
-// constant ceiling regresses legitimate deep paths: benchmarked on a valid
-// 2000-component path, a 512 ceiling took allocation from 32781 B in 1 alloc to
-// 113177 B in 5 allocs, because append then has to regrow. Deep paths are
-// unusual but they are legal, and a defensive bound should not make the valid
-// case worse.
-//
-// The shortest component that can contribute a separator is two bytes ("k."),
-// so len/2+1 can never under-reserve a well-formed path, while still refusing
-// to size the allocation from a long run of separators.
+// A one-byte key and its separator need at least two bytes. Clamp
+// separator counts inflated by quoted keys or malformed input without
+// forcing a second allocation for deep paths.
+// SYS-REQ-114
 func pathHintCap(n, pathLen int) int {
 	if max := pathLen/2 + 1; n > max {
 		return max
@@ -53,15 +45,7 @@ func ParsePath(jsonPath string) ([]string, error) {
 		return nil, errMalformedPath
 	}
 
-	// A path component is either a dot-delimited key or bracket notation.
-	// Counting both separators gives an exact capacity for ordinary paths and
-	// a safe upper bound for quoted keys containing dots or brackets.
-	//
-	// The count is derived from the caller's string before any component has
-	// been validated, so it is clamped: a malformed path made up of separators
-	// would otherwise reserve memory proportional to its length and then be
-	// rejected on the first component. Capacity is only a hint to append, which
-	// still grows as needed, so clamping cannot change the parsed result.
+	// Count both dot-separated keys and bracket components.
 	parts := make([]string, 0, pathHintCap(1+strings.Count(jsonPath, ".")+strings.Count(jsonPath, "["), len(jsonPath)))
 
 	for pos := 0; pos < len(jsonPath); {
@@ -198,8 +182,7 @@ func CompilePath(jsonPath string) (CompiledPath, error) {
 }
 
 // Get resolves the compiled path in data.
-// Verifies: SYS-REQ-001 (Get)
-// SYS-REQ-114
+// SYS-REQ-001, SYS-REQ-114
 func (c CompiledPath) Get(data []byte) ([]byte, ValueType, int, error) {
 	return Get(data, c.parts...)
 }
@@ -217,8 +200,7 @@ func (c CompiledPath) GetInt(data []byte) (int64, error) {
 }
 
 // Set writes value at the compiled path.
-// Verifies: SYS-REQ-009 (Set)
-// SYS-REQ-114
+// SYS-REQ-009, SYS-REQ-114
 func (c CompiledPath) Set(data []byte, value []byte) ([]byte, error) {
 	return Set(data, value, c.parts...)
 }

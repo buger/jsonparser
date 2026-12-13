@@ -2604,6 +2604,7 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-008
 func TestEachKeyDuplicatePaths(t *testing.T) {
 	var got []string
 	ret := EachKey([]byte(`{"a":1}`), func(idx int, value []byte, vt ValueType, err error) {
@@ -2625,6 +2626,7 @@ func TestEachKeyDuplicatePaths(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-008
 func TestEachKeyExtremeArrayIndex(t *testing.T) {
 	for _, idx := range []string{"[-1]", "[-2]", "[9223372036854775807]", "[99999999999999999999]"} {
 		t.Run(idx, func(t *testing.T) {
@@ -2651,6 +2653,7 @@ func TestEachKeyExtremeArrayIndex(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-008
 func TestEachKeyDenseArrayPaths(t *testing.T) {
 	for _, count := range []int{62, 63, 64, 127, 128, 129, 1024} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
@@ -2693,6 +2696,7 @@ func TestEachKeyDenseArrayPaths(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-008
 func TestEachKeyPathsSnapshotSemantics(t *testing.T) {
 	// Array index membership is snapshotted when EachKey enters an array:
 	// mutating the paths slice from inside the callback does not redirect
@@ -2726,6 +2730,7 @@ func TestEachKeyPathsSnapshotSemantics(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-008
 func TestEachKeyErrArraySemantics(t *testing.T) {
 	data := []byte(`{"array":[{"a":1,"b":2},{"a":3,"b":4}]}`)
 

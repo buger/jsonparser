@@ -298,30 +298,13 @@ func stringEnd(data []byte) (int, bool) {
 	return stringEndConfig(DefaultConfig, data, '"')
 }
 
-var quoteRelated [256]bool = [256]bool{'"': true, '\'': true, '\\': true}
+var quoteRelated = [256]bool{'"': true, '\'': true, '\\': true}
 
 // SYS-REQ-115
 func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
-	// SWAR (SIMD-Within-A-Register) fast path: scan 8 bytes at a time for
-	// either the closing quote or a backslash, then a per-byte tail that
-	// counts the run of '\\' before each quote candidate.
-	//
-	// Investigation: easyjson's jlexer.findStringLen
-	// (mailru/easyjson@v0.9.2/jlexer/lexer.go:247) uses a single SIMD
-	// bytes.IndexByte('"') plus a backward backslash-run count, deferring the
-	// separate backslash scan to unescapeStringToken. That style was ported
-	// and benchmarked here as "single IndexByte for the quote + a bounded
-	// bytes.IndexByte(data[:firstQuote], '\\') for the escape flag". On
-	// arm64 (Apple M4 Max, NEON) the two IndexByte *function calls* cost more
-	// than this inline 8-byte SWAR loop, because jsonparser must compute the
-	// escape flag inline (its callers gate unescapeConfig on it), so the
-	// second scan cannot be deferred the way easyjson defers it.
-	//
-	// Measured on M4 Max (BenchmarkJsonParserLarge, median of 5):
-	//   SWAR (this):          ~21000 ns/op
-	//   two-IndexByte port:   ~22600 ns/op  (-7%)
-	// For reference easyjson itself is ~33200 ns/op here, so jsonparser
-	// already leads; the easyjson technique is not beneficial on arm64.
+	// Scan eight bytes at a time until a word contains a quote. Remember
+	// earlier backslashes so the byte loop can check escape parity even
+	// when a backslash run crosses a word boundary.
 	const swarLsb = 0x0101010101010101
 	const swarMsb = 0x8080808080808080
 	broadcastQuote := uint64(quote) * swarLsb
@@ -375,7 +358,7 @@ func blockEnd(data []byte, openSym byte, closeSym byte) int {
 	return blockEndConfig(DefaultConfig, data, openSym, closeSym)
 }
 
-var structural [256]bool = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true}
+var structural = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true}
 
 // SYS-REQ-115
 func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int {

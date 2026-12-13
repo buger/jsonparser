@@ -67,14 +67,9 @@
 //       returns the value. TestOracleSetPr286Regression asserts this.
 //       Strict same-path round-trip is still skipped for OOB paths.
 //
-//   D8. KNOWN BUG — Delete with array-index path on object value corrupts
-//       the surrounding object structure. Same root cause as D6
-//       (insufficient type-checking of path vs. container). The
-//       TestOracleDeleteCorrectness test only exercises semantically-valid
-//       paths (path-shape matches container-shape), avoiding this known
-//       bug; the path-mutation fuzzer in path_fuzz_test.go exercises the
-//       adversarial shape and asserts no-panic + (when output is non-empty)
-//       json.Valid.
+//   D8. A bracket-prefixed object member is a literal key. Only an array
+//       parent interprets [N] as an index. TestDeleteBracketKeysByParent
+//       checks both shapes, including compiled and escaped keys.
 //
 //   D9. KNOWN BUG — Set panics at parser.go:981 (`keys[depth:][0][0] == 91`)
 //       when (a) the path's full lookup misses, (b) a subpath resolves to
@@ -404,7 +399,7 @@ func compareGetToOracle(got []byte, dt ValueType, gerr error, expected interface
 // object-key component must address an object field. Out-of-range indices
 // append at the end (D7 / SYS-REQ-110), so the original path does not
 // round-trip. Array-index syntax on object roots is a documented known
-// bug (D6, D8). Callers should NOT assert strict same-path round-trip
+// bug (D6). Callers should NOT assert strict same-path round-trip
 // correctness on those paths.
 func setPathSemanticallyValid(v interface{}, path []string) bool {
 	cur := v
@@ -563,15 +558,15 @@ func TestOracleSetRoundTrip(t *testing.T) {
 		// for `Set([1,2], 9, "[5]")` — Set "succeeded" but the original
 		// [1,2] was silently destroyed.
 		//
-		// For semantically-INVALID paths (D6/D7/D8: array-index on object
-		// root, OOB index that appends at end, bracket-key on object), we
+		// For semantically-INVALID paths (D6/D7: array-index on object
+		// root, OOB index that appends at end), we
 		// soft-skip same-path round-trip; those cases are documented in the
 		// file header. OOB append is covered by TestOracleSetPr286Regression.
 		if !semanticallyValid {
 			knownBugPaths++
 			// Still: log any invalid output so the bug stays visible.
 			if !json.Valid(out) {
-				t.Logf("D6/D7/D8 known bug — Set produced invalid JSON on "+
+				t.Logf("D6/D7 known bug — Set produced invalid JSON on "+
 					"semantically-invalid path: input=%q path=%v val=%q out=%q",
 					raw, path, setVal, out)
 			}
@@ -600,7 +595,7 @@ func TestOracleSetRoundTrip(t *testing.T) {
 	}
 	if knownBugPaths+knownBugPanics > 0 {
 		t.Logf("Set: %d iterations exercised documented-open-bug paths "+
-			"(D6/D7/D8 corruption: %d, D9 panic: %d). Strict round-trip "+
+			"(D6/D7 corruption: %d, D9 panic: %d). Strict round-trip "+
 			"assertion soft-skipped for these; no-panic verified for valid paths.",
 			knownBugPaths+knownBugPanics, knownBugPaths, knownBugPanics)
 	}
@@ -682,8 +677,6 @@ func TestOracleDeleteCorrectness(t *testing.T) {
 	for i := 0; i < iterations; i++ {
 		raw, v := oracleRandomJSONBytes(r, 3)
 		// Pick a path that exists so Delete actually does something.
-		// We use pickExistingPath (semantically valid) to avoid the
-		// documented D8 bug (Delete with array-index on object value).
 		path, _ := pickExistingPath(r, v)
 		if len(path) == 0 {
 			// Deleting the root with no keys is a documented special case
