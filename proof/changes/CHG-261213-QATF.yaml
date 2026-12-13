@@ -1,0 +1,44 @@
+upstream:
+    repo: buger/jsonparser
+    pr: 297
+    commit: a82c45c2d33624fc55d7154f01f30d1c82538375
+id: CHG-261213-QATF
+type: fix
+title: Distinguish float64 overflow from malformed input
+intent: Expose signed infinity and OverflowFloatError via ParseFloatWithRangeError and GetFloatWithRangeError. Preserve zero and MalformedValueError for ParseFloat and GetFloat on overflow.
+problem: 'Issue #296 reports that a valid number such as 1e400 returns MalformedValueError.'
+non_goals:
+    - Keep syntax errors, finite rounding and underflow behavior unchanged.
+requirements:
+    - SYS-REQ-004
+    - SYS-REQ-013
+    - SYS-REQ-037
+    - SYS-REQ-117
+    - STK-REQ-003
+    - STK-REQ-007
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: true
+    require_docs: true
+    require_no_suspect_links: true
+status: draft
+history:
+    - at: "2026-12-13T12:37:49Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-13T12:38:29Z"
+      by: agent:codex
+      action: edit
+      detail: readiness-policy
+    - at: "2026-12-13T12:38:31Z"
+      by: agent:codex
+      action: edit
+      detail: add-requirement
+    - at: "2026-12-13T12:39:00Z"
+      by: agent:codex
+      action: edit
+      detail: add-requirement
+    - at: "2026-12-13T13:32:07Z"
+      by: agent:codex
+      action: edit
+      detail: set-intent

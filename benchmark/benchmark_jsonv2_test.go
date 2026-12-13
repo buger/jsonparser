@@ -7,7 +7,8 @@ encoding/json/v2 ships enabled by default in Go 1.27 (GOEXPERIMENT=jsonv2).
 This file builds only on Go 1.27+ with the experiment on, so older toolchains
 or GOEXPERIMENT=nojsonv2 skip it:
 
-	go test -bench 'JsonV2' -benchmem ./benchmark/
+	cd benchmark
+	go test -bench 'JsonV2' -benchmem .
 
 The payload structs have no json tags. v1 matches field names
 case-insensitively by default; v2 does not, so MatchCaseInsensitiveNames(true)
@@ -18,13 +19,15 @@ package benchmark
 import (
 	jsonv2 "encoding/json/v2"
 	"testing"
+
+	"github.com/buger/jsonparser"
 )
 
 var jsonV2Opts = jsonv2.MatchCaseInsensitiveNames(true)
 
 // Guards against the benchmarks silently decoding nothing (for example if
 // case-insensitive matching were dropped).
-// reqproof:proptest:skip benchmark sanity check for an external decoder; not a jsonparser behavior
+// Verifies: SYS-REQ-002
 func TestJsonV2DecodesFixtures(t *testing.T) {
 	var small encodingJSONSmallPayload
 	if err := jsonv2.Unmarshal(smallFixture, &small, jsonV2Opts); err != nil {
@@ -50,6 +53,21 @@ func TestJsonV2DecodesFixtures(t *testing.T) {
 	if len(large.Users) == 0 || large.Users[0].Username == "" ||
 		large.Topics == nil || len(large.Topics.Topics) == 0 || large.Topics.Topics[0].Slug == "" {
 		t.Fatalf("large: fields not populated")
+	}
+
+	// Check the same fields through the public API outside the timed loop.
+	for _, tc := range []struct {
+		data []byte
+		path []string
+		want string
+	}{
+		{smallFixture, []string{"uuid"}, small.Uuid},
+		{mediumFixture, []string{"person", "name", "fullName"}, medium.Person.Name.FullName},
+		{largeFixture, []string{"users", "[0]", "username"}, large.Users[0].Username},
+	} {
+		if got, err := jsonparser.GetString(tc.data, tc.path...); err != nil || got != tc.want {
+			t.Errorf("GetString(%q) = %q, %v, want %q", tc.path, got, err, tc.want)
+		}
 	}
 }
 

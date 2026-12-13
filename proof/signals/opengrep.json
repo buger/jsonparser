@@ -1,16 +1,18 @@
 {
   "schema_version": "proof.code_signals.report.v1",
   "provider": "opengrep",
-  "generated_at": "2026-07-26T18:13:40Z",
-  "input_hash": "sha256:914a096595bdd4ebc32ccc333ab7997dc6f841e28999fbbed4bbb2635cb2c14d",
+  "generated_at": "2026-12-13T14:11:32Z",
+  "input_hash": "sha256:8377c39607fb4bbd6d4671dcf37b39850408acf91bdd6bddbe7916e83d8f7c37",
   "mode": "run",
   "source": "stdout",
   "format": "sarif",
   "command": [
     "opengrep",
     "scan",
+    "--timeout",
+    "0",
     "--config",
-    "proof/signals/packs/b2e70a54956ef4b3",
+    "proof/signals/packs/1ad63f7d6739109e",
     "--config",
     "proof/signals/rules/unchecked-caller-slice-deref.yaml",
     "--sarif",
@@ -23,6 +25,9 @@
     "escape.go",
     "fuzz.go"
   ],
+  "diagnostics": [
+    "provider opengrep ran as 6 parallel shards with --jobs=2 each"
+  ],
   "signals": [
     {
       "schema_version": "proof.code_signals.v1",
@@ -31,8 +36,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_safe.go",
       "span": {
-        "start_line": 17,
-        "end_line": 17
+        "start_line": 11,
+        "end_line": 11
       },
       "confidence": "low",
       "tags": [
@@ -40,8 +45,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:fe3119b96b14a5d6af36c144eaef4b8c20e112f9c0dc139147b9ac3f15cb0f72",
-      "source_hash": "sha256:c521faa882880601144a8304a9c4569ae5f4c7b26a386dbdd3d07000aac149bf"
+      "fingerprint": "sha256:842dde5791c497e9566add8f5088fef0d6bd4e9ef17486a8a7955a062c25a1de",
+      "source_hash": "sha256:20983bdb41028f06593b595e356f311e10e46c454cd3209bf976bc451a2dc6a2"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -50,8 +55,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 23,
-        "end_line": 23
+        "start_line": 14,
+        "end_line": 14
       },
       "confidence": "low",
       "tags": [
@@ -59,8 +64,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:4f008f2f2295917345078e595bb601ff8e19626939579a6c39f1fed287134799",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:c39e409b5ba5294fca957a662adfb978f100d13d97937f771f56884ba25600a5",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -69,8 +74,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 27,
-        "end_line": 27
+        "start_line": 14,
+        "end_line": 14
       },
       "confidence": "low",
       "tags": [
@@ -78,8 +83,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:a323cad1fb84faf3126f5b98668af4ca11e195b89a7eb994d24f8b36f05173c3",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:c39e409b5ba5294fca957a662adfb978f100d13d97937f771f56884ba25600a5",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -88,8 +93,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 27,
-        "end_line": 27
+        "start_line": 20,
+        "end_line": 20
       },
       "confidence": "low",
       "tags": [
@@ -97,8 +102,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:a323cad1fb84faf3126f5b98668af4ca11e195b89a7eb994d24f8b36f05173c3",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:c6a92eda2cd2e5c85f3bade1ce6cd8ae34ad7adc4c9953345bdbfc236e08a4ad",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -107,8 +112,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 33,
-        "end_line": 33
+        "start_line": 25,
+        "end_line": 25
       },
       "confidence": "low",
       "tags": [
@@ -116,8 +121,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:75700221f3ead5235f601d98fc9d397d02076dc663c3ad2927473b89b431c06a",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:6dc4a032ee69cffdc711824a77eb6a0c9116b34a04e89e7576e815f17ceb1f33",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -126,8 +131,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 38,
-        "end_line": 38
+        "start_line": 26,
+        "end_line": 26
       },
       "confidence": "low",
       "tags": [
@@ -135,8 +140,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:9e7d10de0e7665702225f5ca9017d26c37e764d61ee0935fd7b19c31ea6a25c8",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:4f1b06c4e882f38ea2bbda2e30465a83fb3b4569fe3f06281fa3d3863f7367b5",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -145,8 +150,8 @@
       "signal_id": "go.bare_call",
       "artifact": "bytes_unsafe.go",
       "span": {
-        "start_line": 39,
-        "end_line": 39
+        "start_line": 30,
+        "end_line": 30
       },
       "confidence": "low",
       "tags": [
@@ -154,27 +159,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:91c9b7904ab4af01f15e74e13d018c34baa8038d06c5034dde604de9773d2ed7",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "bytes_unsafe.go",
-      "span": {
-        "start_line": 43,
-        "end_line": 43
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:f3bba04247519ddb546671819ef7701b145be7aeebde4895bab74d8fe533b059",
-      "source_hash": "sha256:101293bfce83fc5822c2cfc817c986d787f1d6c09d2542e76cc6186c5490f1cf"
+      "fingerprint": "sha256:19034cc5e04729967009d584b7ace9e0aa02ffd2e817a0b45c8e102792249dc9",
+      "source_hash": "sha256:4e16a7c5d2d0069deeae2d38cadbca00fe9bc5fee4f24f11ff62284a79c1935d"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -183,8 +169,8 @@
       "signal_id": "go.bare_call",
       "artifact": "escape.go",
       "span": {
-        "start_line": 172,
-        "end_line": 172
+        "start_line": 209,
+        "end_line": 209
       },
       "confidence": "low",
       "tags": [
@@ -192,8 +178,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:3cfc4e9b9e0b96325157d67f3f5c82894136abc271aeb45047c03de9d0068c5f",
-      "source_hash": "sha256:e8ce5a0dce3df69e94a574100bee57c53da1cbe78a10d5c9499fa8a5b4bb59d7"
+      "fingerprint": "sha256:d86d45383690b6b0825ded5167ab28dff7abf19761b056e1e1e3108d9192a13d",
+      "source_hash": "sha256:ec2973f9c360e89a045f7c6d0cdee1fd31be1f498f10389ab1c28b4f75eb80fd"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -202,8 +188,8 @@
       "signal_id": "go.bare_call",
       "artifact": "escape.go",
       "span": {
-        "start_line": 188,
-        "end_line": 188
+        "start_line": 290,
+        "end_line": 290
       },
       "confidence": "low",
       "tags": [
@@ -211,8 +197,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:dd073ae32570d0168554630bf8e7dbe8c83bab9cc9a8c3c1b8b0d78cc5fe9f4d",
-      "source_hash": "sha256:e8ce5a0dce3df69e94a574100bee57c53da1cbe78a10d5c9499fa8a5b4bb59d7"
+      "fingerprint": "sha256:04a9cad34216a7835fb3697f268f642ea37c2268e36d9cdea9e65e36ffed8ad5",
+      "source_hash": "sha256:ec2973f9c360e89a045f7c6d0cdee1fd31be1f498f10389ab1c28b4f75eb80fd"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -221,8 +207,8 @@
       "signal_id": "go.bare_call",
       "artifact": "escape.go",
       "span": {
-        "start_line": 220,
-        "end_line": 220
+        "start_line": 322,
+        "end_line": 322
       },
       "confidence": "low",
       "tags": [
@@ -230,8 +216,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:a8ce66892736f7e09801f5e7793a06624fcf506fbe6b78d363d1ffcbaa8415cf",
-      "source_hash": "sha256:e8ce5a0dce3df69e94a574100bee57c53da1cbe78a10d5c9499fa8a5b4bb59d7"
+      "fingerprint": "sha256:c0ef54be42eca539f65b9b1f3ca9ab1567640618036e9987314bd6b52a7069ce",
+      "source_hash": "sha256:ec2973f9c360e89a045f7c6d0cdee1fd31be1f498f10389ab1c28b4f75eb80fd"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -240,8 +226,8 @@
       "signal_id": "go.unguarded_external_call_in_loop",
       "artifact": "escape.go",
       "span": {
-        "start_line": 220,
-        "end_line": 220
+        "start_line": 322,
+        "end_line": 322
       },
       "confidence": "medium",
       "tags": [
@@ -250,8 +236,8 @@
         "liveness"
       ],
       "message": "Method call inside a for/range loop without an inline error check; a single failing iteration continues silently or unwinds the whole loop.",
-      "fingerprint": "sha256:eb8271009eef7e2f4fc3730f035740e313b2dc0a2db6e8cfea98b4a4acf1be1e",
-      "source_hash": "sha256:e8ce5a0dce3df69e94a574100bee57c53da1cbe78a10d5c9499fa8a5b4bb59d7"
+      "fingerprint": "sha256:32aa5ea5b66a76afbb7f300017db78d7e382115bee20825152db5717efcc3bc7",
+      "source_hash": "sha256:ec2973f9c360e89a045f7c6d0cdee1fd31be1f498f10389ab1c28b4f75eb80fd"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -422,8 +408,8 @@
       "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 278,
-        "end_line": 278
+        "start_line": 318,
+        "end_line": 318
       },
       "confidence": "low",
       "tags": [
@@ -431,83 +417,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:bfa0524485ebe899c1271ba71dc22d3a31b220a9b8a14343bb620f9a4ac95001",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 282,
-        "end_line": 282
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:2a5f8e0d6afadade58ed5da2024be67f3f62b4105f596d21b585d3407b59cc06",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 284,
-        "end_line": 284
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:5040ae30dc5923f453101bd6b3b8373685408625f54eaf97d54c4382770f6191",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error.discarded-result",
-      "signal_id": "error.discarded",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 328,
-        "end_line": 328
-      },
-      "confidence": "medium",
-      "tags": [
-        "error_propagation"
-      ],
-      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
-      "fingerprint": "sha256:185a88f68721164187291ef1511fcebb4d7eb93cbb768eb655908aa4ede2c4fe",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 454,
-        "end_line": 454
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:f6afea93db44772c5543153dceb306ad5f5d6d07df5c7ed2e9786b8031dbd1b8",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:5935e811ec10a545ac4a65e509dd916e3788fbffd3d3091421362baa63ebd2f0",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -516,8 +427,8 @@
       "signal_id": "go.unguarded_external_call_in_loop",
       "artifact": "parser.go",
       "span": {
-        "start_line": 454,
-        "end_line": 454
+        "start_line": 318,
+        "end_line": 318
       },
       "confidence": "medium",
       "tags": [
@@ -526,27 +437,8 @@
         "liveness"
       ],
       "message": "Method call inside a for/range loop without an inline error check; a single failing iteration continues silently or unwinds the whole loop.",
-      "fingerprint": "sha256:3cace53e85db8b6a7aa0bec8d5025c53ed13d6108c349f155a4d84e7d58f6502",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 656,
-        "end_line": 656
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:c4a9885c26e9987e079e0745bb634aecec197a09e7d84372efd9a0da2dbffeac",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:c4f119f3c9b82115f5b1cbd1937a538c4d66cfb4d3542e43fc1c3b293928d15c",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -555,16 +447,35 @@
       "signal_id": "error.discarded",
       "artifact": "parser.go",
       "span": {
-        "start_line": 656,
-        "end_line": 656
+        "start_line": 386,
+        "end_line": 386
       },
       "confidence": "medium",
       "tags": [
         "error_propagation"
       ],
       "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
-      "fingerprint": "sha256:8a92a0683965712c552052980218c4b9def4bd8799d401087f2df87d9a598af9",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:6fcccd5802f3a8e8a6afc8232cdb77768efb90e97585cc3a97e070e11cc031bd",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 545,
+        "end_line": 545
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:454dae97954cfefbd4cabdd8ab41ed1fd227cb07e25ef0dd63c5ce1409fbf069",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -573,8 +484,8 @@
       "signal_id": "go.unguarded_external_call_in_loop",
       "artifact": "parser.go",
       "span": {
-        "start_line": 656,
-        "end_line": 656
+        "start_line": 545,
+        "end_line": 545
       },
       "confidence": "medium",
       "tags": [
@@ -583,8 +494,8 @@
         "liveness"
       ],
       "message": "Method call inside a for/range loop without an inline error check; a single failing iteration continues silently or unwinds the whole loop.",
-      "fingerprint": "sha256:d0405e64110f0f31a0036f170d1e7e8def3e1d3244855a598d9d91dda5fdff2c",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:e5a0fb14c27f1bd30e29d5c8e18045a454c8a056e7ff8a4478d0eb2d1f873a7c",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -593,16 +504,34 @@
       "signal_id": "error.discarded",
       "artifact": "parser.go",
       "span": {
-        "start_line": 666,
-        "end_line": 688
+        "start_line": 774,
+        "end_line": 774
       },
       "confidence": "medium",
       "tags": [
         "error_propagation"
       ],
       "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
-      "fingerprint": "sha256:6857776ddb00421ef8715fd8d63db573f1264285c20e3c148d47ea45de5051a8",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:dbe4b0b3db436180a96ac12a008d9563f365b60a27da8c8ba63772c5ed6d1128",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error.discarded-result",
+      "signal_id": "error.discarded",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1128,
+        "end_line": 1128
+      },
+      "confidence": "medium",
+      "tags": [
+        "error_propagation"
+      ],
+      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
+      "fingerprint": "sha256:6f9a65ce418ab1d5bb4997f4d659324a32ab5ad1bc1ba545ed9ae98754a582f4",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -611,8 +540,8 @@
       "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 670,
-        "end_line": 670
+        "start_line": 1163,
+        "end_line": 1163
       },
       "confidence": "low",
       "tags": [
@@ -620,26 +549,65 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:3620f9477aceaef90892fa8bba1f9f14fa3847a687572ef89fea66cb90c4e9fc",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:cd5367c9b0ccf1c8f40770a973e71eb8363b9593ea33092d5805dbe002cf903f",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
       "provider": "opengrep",
-      "provider_rule_id": "go.error.discarded-result",
-      "signal_id": "error.discarded",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 670,
-        "end_line": 670
+        "start_line": 1163,
+        "end_line": 1163
       },
-      "confidence": "medium",
+      "confidence": "low",
       "tags": [
-        "error_propagation"
+        "cross_module_consistency",
+        "missing_error_recovery"
       ],
-      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
-      "fingerprint": "sha256:d973066305433155ce265429ac19a55632893e1a8ea42422982b551398a8beba",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "message": "Call without error check",
+      "fingerprint": "sha256:cd5367c9b0ccf1c8f40770a973e71eb8363b9593ea33092d5805dbe002cf903f",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1169,
+        "end_line": 1169
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:819283d12798d9fe2ef1bf03a4dcc293ce7cba4228b9b2c5aeb1aff00ac2729b",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1302,
+        "end_line": 1302
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:044759b82cb2fbe9cf4c9a7c861359ef2011cd850f129273c76a8dc8f63a4992",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -648,8 +616,8 @@
       "signal_id": "go.unguarded_external_call_in_loop",
       "artifact": "parser.go",
       "span": {
-        "start_line": 670,
-        "end_line": 670
+        "start_line": 1302,
+        "end_line": 1302
       },
       "confidence": "medium",
       "tags": [
@@ -658,8 +626,237 @@
         "liveness"
       ],
       "message": "Method call inside a for/range loop without an inline error check; a single failing iteration continues silently or unwinds the whole loop.",
-      "fingerprint": "sha256:20092754016589f95470c7f1e2f6798d16bb38f16b35a60575ea8184500b2402",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:7c4d7c470d50e23284508341bed2cb7dc0501391c9427d291c1da87d64f8e0f7",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1532,
+        "end_line": 1532
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:3151050d72b79ba1b75993557319b3efc6df293f2b92df4d310ef5311aef68d4",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.loop.unguarded-external-call",
+      "signal_id": "go.unguarded_external_call_in_loop",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1532,
+        "end_line": 1532
+      },
+      "confidence": "medium",
+      "tags": [
+        "error_handling",
+        "external_call",
+        "liveness"
+      ],
+      "message": "Method call inside a for/range loop without an inline error check; a single failing iteration continues silently or unwinds the whole loop.",
+      "fingerprint": "sha256:f6c3834dd6a68487715ca84a50a8a6e8a0b8421cf4421fb39a91ecfee3bcc1e2",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1590,
+        "end_line": 1590
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:ca65bc73a8de8029f709da37f68ad57f1797b261ad3c4124ea5aa2cc9f76f059",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1594,
+        "end_line": 1594
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:d4a585dd2381f763b65814f54fbeab816817346e406516b82fe2d5f40ae4dc4a",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1636,
+        "end_line": 1636
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:2bc1a12d745ec65eb488445362b5747e1b1df477145ea8c76ab46599695cab69",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1654,
+        "end_line": 1654
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:7cb7fc156ac92aa3d47b4409dd65144252f82d37dca3c3fba61322cbb469d155",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1675,
+        "end_line": 1675
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:27394703de2374939c3a07a5eed2452bd466891f18da40239b622bf755d30c92",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1685,
+        "end_line": 1685
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:0466c5f25c57e6a8b653f52b19938c1a0e596fca9abed43cea61a8f634f12e0c",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1687,
+        "end_line": 1687
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:5e0f507d642ebdd4ae4d887572f55c37510ba95e749d5ef1e1068c777234d489",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1782,
+        "end_line": 1782
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:3788b40f31e8ba6ce401712375557cbe2430de3fac6bd3791b511817d986c086",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1792,
+        "end_line": 1792
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:f4324ede2f924930da633a669d9e4f45436c99ac3611a77a2e6173a63ad1c5b2",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error-handling.bare-call",
+      "signal_id": "go.bare_call",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1798,
+        "end_line": 1798
+      },
+      "confidence": "low",
+      "tags": [
+        "cross_module_consistency",
+        "missing_error_recovery"
+      ],
+      "message": "Call without error check",
+      "fingerprint": "sha256:b1c125f119a9d3fffdd2fd562ff71ddf7431703e3bbce5b6063247af4999ad2e",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -668,16 +865,70 @@
       "signal_id": "error.discarded",
       "artifact": "parser.go",
       "span": {
-        "start_line": 1061,
-        "end_line": 1061
+        "start_line": 1863,
+        "end_line": 1863
       },
       "confidence": "medium",
       "tags": [
         "error_propagation"
       ],
       "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
-      "fingerprint": "sha256:5fa46643bb656faefd7ffb1d3c4bfe377fa64f167837f2448f76ebfb23b8b5ad",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:e6864165349b62ce1c96523787e8fcb994aa816694a1255095c60e9a9cc8c3c5",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error.discarded-result",
+      "signal_id": "error.discarded",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1899,
+        "end_line": 1899
+      },
+      "confidence": "medium",
+      "tags": [
+        "error_propagation"
+      ],
+      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
+      "fingerprint": "sha256:976b67271534dba86ba21535bb0d21e1d3df437a822328d29c9d7f032932d6fb",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error.discarded-result",
+      "signal_id": "error.discarded",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1959,
+        "end_line": 1959
+      },
+      "confidence": "medium",
+      "tags": [
+        "error_propagation"
+      ],
+      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
+      "fingerprint": "sha256:7790e914f87e3d17e2b631b4dcd678212c2ef522f292ff33f4aa2a82c5b8c12c",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
+    },
+    {
+      "schema_version": "proof.code_signals.v1",
+      "provider": "opengrep",
+      "provider_rule_id": "go.error.discarded-result",
+      "signal_id": "error.discarded",
+      "artifact": "parser.go",
+      "span": {
+        "start_line": 1986,
+        "end_line": 1986
+      },
+      "confidence": "medium",
+      "tags": [
+        "error_propagation"
+      ],
+      "message": "Discarded call result requires explicit propagation or ignore-policy evidence.",
+      "fingerprint": "sha256:0c45635f3d35ad014940a92fbf05e9b0fd45a19b21a0e5e153e41518c7677ee2",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -686,8 +937,8 @@
       "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 1096,
-        "end_line": 1096
+        "start_line": 2051,
+        "end_line": 2051
       },
       "confidence": "low",
       "tags": [
@@ -695,8 +946,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:4016d96ab619cc870239a13eba7f9decc43f4e8fdf6cf2ebd9b670ee5dccf1f2",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:078a0ba0ffcb7fd7467b35581193073c2acdd79d18bd542a44babde3ddde5e3e",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -705,8 +956,8 @@
       "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 1096,
-        "end_line": 1096
+        "start_line": 2051,
+        "end_line": 2051
       },
       "confidence": "low",
       "tags": [
@@ -714,8 +965,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:4016d96ab619cc870239a13eba7f9decc43f4e8fdf6cf2ebd9b670ee5dccf1f2",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:078a0ba0ffcb7fd7467b35581193073c2acdd79d18bd542a44babde3ddde5e3e",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     },
     {
       "schema_version": "proof.code_signals.v1",
@@ -724,8 +975,8 @@
       "signal_id": "go.bare_call",
       "artifact": "parser.go",
       "span": {
-        "start_line": 1102,
-        "end_line": 1102
+        "start_line": 2051,
+        "end_line": 2051
       },
       "confidence": "low",
       "tags": [
@@ -733,141 +984,8 @@
         "missing_error_recovery"
       ],
       "message": "Call without error check",
-      "fingerprint": "sha256:a21e502d4e6f235dd027a2df38711c9111859b1a42ebc795c739829dcbb16bfd",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1389,
-        "end_line": 1389
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:1290ad3e4f8927c6c2fbc405839a6c8460169311768d5e2e179309020957cbbd",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1393,
-        "end_line": 1393
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:02167113a52b711ef1fafe5353fe09ebfb323cdb471f2c7e78415c93075ca982",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1415,
-        "end_line": 1415
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:34403afa67ec549d08d46d94d77cf1f98b07b9ff962869798ab67c933fb81b25",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1435,
-        "end_line": 1435
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:43bcbab7465ffbe58929c0c343ad4b2dd618d51c66b9e37e35cf22463548f52d",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1456,
-        "end_line": 1456
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:3ab87240fc5e112e146fb1e061b0cb9bf0b2e198d039071e59360de27bf1fabe",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1466,
-        "end_line": 1466
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:fbe04fc079e49aeafc035f233ad8e040269edb1b332acc3dcc2356b8801e885a",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
-    },
-    {
-      "schema_version": "proof.code_signals.v1",
-      "provider": "opengrep",
-      "provider_rule_id": "go.error-handling.bare-call",
-      "signal_id": "go.bare_call",
-      "artifact": "parser.go",
-      "span": {
-        "start_line": 1468,
-        "end_line": 1468
-      },
-      "confidence": "low",
-      "tags": [
-        "cross_module_consistency",
-        "missing_error_recovery"
-      ],
-      "message": "Call without error check",
-      "fingerprint": "sha256:4fd829cfb29b7df75e211b894f80f8789bef36762cee72ef38c7f6684300f422",
-      "source_hash": "sha256:d0ce0fc2151ce26d76a7ef3ce411eab6ce0c41b93a05a623d351ea9925ad0ea0"
+      "fingerprint": "sha256:078a0ba0ffcb7fd7467b35581193073c2acdd79d18bd542a44babde3ddde5e3e",
+      "source_hash": "sha256:e59803df1c7c5c84c9911565aef46ee262cf4396c66f615a9de444eb0be42cb5"
     }
   ]
 }

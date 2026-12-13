@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"math"
 	"reflect"
 	"testing"
 )
@@ -256,7 +258,7 @@ var deleteTests = []DeleteTest{
 		desc: "OSS-Fuzz: leading-comma malformed input must not panic in Delete",
 		json: `,{"test":1{}`,
 		path: []string{"test"},
-		data: `}`,
+		data: `,{"test":1{}`,
 	},
 	{
 		desc: "OSS-Fuzz variant: leading comma + empty string then object must not panic in Delete",
@@ -550,6 +552,18 @@ var getTests = []GetTest{
 	},
 
 	// Found key tests
+	{
+		desc:    "array index after scalar member does not match a later array",
+		json:    `{"a":1,"b":[7]}`,
+		path:    []string{"a", "[0]"},
+		isFound: false,
+	},
+	{
+		desc:    "array index after null member does not match a later array",
+		json:    `{"a":null,"b":[7,8]}`,
+		path:    []string{"a", "[1]"},
+		isFound: false,
+	},
 	{
 		desc:    "handling multiple nested keys with same name",
 		json:    `{"a":[{"b":1},{"b":2},3],"c":{"c":[1,2]}} }`,
@@ -1382,7 +1396,6 @@ func runDeleteTests(t *testing.T, testKind string, tests []DeleteTest, runner fu
 }
 
 // Verifies: SYS-REQ-010 [example]
-// STK-REQ-005:AC-2:acceptance
 // MCDC SYS-REQ-010: delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
 // Verifies: SYS-REQ-033 [example]
 // MCDC SYS-REQ-033: delete_path_is_provided=T, delete_target_exists=T, delete_returns_document_without_target=T => TRUE
@@ -1402,7 +1415,6 @@ func TestDelete(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [example]
-// STK-REQ-001:AC-1:acceptance
 // MCDC SYS-REQ-001: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
 // MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=F, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
 // MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=F, returns_existing_path_lookup_result=F => TRUE
@@ -1552,7 +1564,6 @@ func TestGetRequirementSlices(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-002 [example]
-// STK-REQ-002:AC-1:acceptance
 // MCDC SYS-REQ-002: addressed_value_is_string=F, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=F => TRUE
 // MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=F, returns_getstring_decoded_value=F => TRUE
 // MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=F => FALSE
@@ -1571,7 +1582,6 @@ func TestGetString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011 [example]
-// STK-REQ-006:AC-1:acceptance
 // MCDC SYS-REQ-011: addressed_value_is_string=F, returns_unsafe_string_view=F => TRUE
 // MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=F => FALSE
 // MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=T => TRUE
@@ -1589,7 +1599,6 @@ func TestGetUnsafeString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-003 [example]
-// STK-REQ-003:AC-1:acceptance
 // MCDC SYS-REQ-003: addressed_value_is_number=F, raw_number_token_is_integer_parseable=T, returns_getint_value=F => TRUE
 // MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE
 // MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=T, returns_getint_value=F => FALSE
@@ -1608,7 +1617,6 @@ func TestGetInt(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-004 [example]
-// STK-REQ-003:AC-2:acceptance
 // MCDC SYS-REQ-004: addressed_value_is_number=F, raw_number_token_is_float_parseable=T, returns_getfloat_value=F => TRUE
 // MCDC SYS-REQ-004: addressed_value_is_number=T, raw_number_token_is_float_parseable=F, returns_getfloat_value=F => TRUE
 // MCDC SYS-REQ-004: addressed_value_is_number=T, raw_number_token_is_float_parseable=T, returns_getfloat_value=F => FALSE
@@ -1627,7 +1635,6 @@ func TestGetFloat(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-005 [example]
-// STK-REQ-003:AC-3:acceptance
 // MCDC SYS-REQ-005: addressed_value_is_boolean=F, raw_boolean_token_is_well_formed=T, returns_getboolean_value=F => TRUE
 // MCDC SYS-REQ-005: addressed_value_is_boolean=T, raw_boolean_token_is_well_formed=F, returns_getboolean_value=F => TRUE
 // MCDC SYS-REQ-005: addressed_value_is_boolean=T, raw_boolean_token_is_well_formed=T, returns_getboolean_value=F => FALSE
@@ -1661,7 +1668,6 @@ func TestGetSlice(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006 [example]
-// STK-REQ-004:AC-1:acceptance
 // MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F => FALSE
 // MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T => TRUE
 func TestArrayEach(t *testing.T) {
@@ -1908,7 +1914,6 @@ var objectEachTests = []ObjectEachTest{
 // Verifies: SYS-REQ-030 [example]
 // MCDC SYS-REQ-030: addressed_object_is_empty=T, addressed_object_is_well_formed=T, empty_object_produces_no_entries=T => TRUE
 // Verifies: SYS-REQ-007 [example]
-// STK-REQ-004:AC-2:acceptance
 // MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=F => FALSE
 // MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestObjectEach(t *testing.T) {
@@ -2022,7 +2027,6 @@ var testJson = []byte(`{
 }`)
 
 // Verifies: SYS-REQ-008 [example]
-// STK-REQ-004:AC-3:acceptance
 // MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => FALSE
 // MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T => TRUE
 // MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => TRUE
@@ -2250,7 +2254,6 @@ func runParseTests(t *testing.T, testKind string, tests []ParseTest, runner func
 // Verifies: SYS-REQ-036 [example]
 // MCDC SYS-REQ-036: raw_boolean_literal_is_valid=F, returns_parseboolean_error=T => TRUE
 // Verifies: SYS-REQ-012 [example]
-// STK-REQ-007:AC-1:acceptance
 // MCDC SYS-REQ-012: raw_boolean_literal_is_valid=F, returns_parseboolean_value=F => TRUE
 // MCDC SYS-REQ-012: raw_boolean_literal_is_valid=T, returns_parseboolean_value=F => FALSE
 // MCDC SYS-REQ-012: raw_boolean_literal_is_valid=T, returns_parseboolean_value=T => TRUE
@@ -2269,10 +2272,9 @@ func TestParseBoolean(t *testing.T) {
 // Verifies: SYS-REQ-037 [example]
 // MCDC SYS-REQ-037: raw_float_token_is_well_formed=F, returns_parsefloat_error=T => TRUE
 // Verifies: SYS-REQ-013 [example]
-// STK-REQ-007:AC-2:acceptance
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=T, returns_parsefloat_value=F => FALSE
-// MCDC SYS-REQ-013: raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=F, returns_parsefloat_value=F => TRUE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=F => FALSE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
 func TestParseFloat(t *testing.T) {
 	runParseTests(t, "ParseFloat()", parseFloatTest,
 		func(test ParseTest) (value interface{}, err error) {
@@ -2293,6 +2295,81 @@ func TestFuzzParseFloatHarnessCoverage(t *testing.T) {
 	}
 	if got := FuzzParseFloat([]byte(`1.2.3`)); got != 0 {
 		t.Fatalf("expected FuzzParseFloat failure path to return 0, got %d", got)
+	}
+}
+
+// Verifies: SYS-REQ-013, SYS-REQ-117 [boundary]
+// MCDC SYS-REQ-013: float_token_overflows=T, raw_float_token_is_well_formed=T, returns_parsefloat_value=F => TRUE [no-action: ParseFloat returns zero and MalformedValueError on overflow]
+// SYS-REQ-117:boundary:negative
+// As in mcdc_spec_witnesses_test.go, the FALSE rows describe violations.
+// The assertions below rule them out by checking both API pairs on the
+// same token. Only the final row is the expected runtime outcome.
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=T => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=F => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=T => TRUE
+func TestParseFloatOutOfRange(t *testing.T) {
+	tests := []struct {
+		in   string
+		sign int
+	}{
+		{in: "1e400", sign: 1},
+		{in: "-1e400", sign: -1},
+		{in: "1.8e308", sign: 1},
+		{in: "1.7976931348623159e308", sign: 1},
+	}
+
+	for _, test := range tests {
+		doc := []byte(`{"a":` + test.in + `,"b":1}`)
+		if v, err := ParseFloat([]byte(test.in)); v != 0 || err != MalformedValueError {
+			t.Errorf("ParseFloat(%q) = %v, %v, want zero and MalformedValueError", test.in, v, err)
+		}
+		if v, err := GetFloat(doc, "a"); v != 0 || err != MalformedValueError {
+			t.Errorf("GetFloat(%q) = %v, %v, want zero and MalformedValueError", test.in, v, err)
+		}
+		got, err := ParseFloatWithRangeError([]byte(test.in))
+		if !errors.Is(err, OverflowFloatError) {
+			t.Errorf("ParseFloatWithRangeError(%q) error mismatch: expected %v, got %v", test.in, OverflowFloatError, err)
+		}
+		if !math.IsInf(got, test.sign) {
+			t.Errorf("ParseFloatWithRangeError(%q) value mismatch: expected infinity with sign %d, got %v", test.in, test.sign, got)
+		}
+		got, err = GetFloatWithRangeError(doc, "a")
+		if !errors.Is(err, OverflowFloatError) || !math.IsInf(got, test.sign) {
+			t.Errorf("GetFloatWithRangeError(%q) = %v, %v, want infinity with sign %d and OverflowFloatError", test.in, got, err, test.sign)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-117 [boundary], SYS-REQ-013, SYS-REQ-037
+// SYS-REQ-117:boundary:nominal
+// SYS-REQ-117:malformed_input:nominal
+// SYS-REQ-117:malformed_input:negative
+// MCDC SYS-REQ-117: float_token_overflows=F, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: no conversion overflow]
+func TestFloatConversionWithoutOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want float64
+		err  error
+	}{
+		{"1.7976931348623157e308", math.MaxFloat64, nil},
+		{"1.7976931348623158e308", math.MaxFloat64, nil},
+		{"1e-400", 0, nil},
+		{"1e+", 0, MalformedValueError},
+		{"1e400x", 0, MalformedValueError},
+	} {
+		if got, err := ParseFloat([]byte(tc.in)); got != tc.want || err != tc.err {
+			t.Errorf("ParseFloat(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := GetFloat([]byte(`{"a":`+tc.in+`}`), "a"); got != tc.want || err != tc.err {
+			t.Errorf("GetFloat(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := ParseFloatWithRangeError([]byte(tc.in)); got != tc.want || err != tc.err {
+			t.Errorf("ParseFloatWithRangeError(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := GetFloatWithRangeError([]byte(`{"a":`+tc.in+`}`), "a"); got != tc.want || err != tc.err {
+			t.Errorf("GetFloatWithRangeError(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
 	}
 }
 
@@ -2375,7 +2452,6 @@ var parseStringTest = []ParseTest{
 // Verifies: SYS-REQ-038 [example]
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
 // Verifies: SYS-REQ-014 [example]
-// STK-REQ-007:AC-3:acceptance
 // MCDC SYS-REQ-014: raw_string_literal_is_well_formed=F, returns_parsestring_value=F => TRUE
 // MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=F => FALSE
 // MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
@@ -2396,7 +2472,6 @@ func TestParseString(t *testing.T) {
 // Verifies: SYS-REQ-039 [example]
 // MCDC SYS-REQ-039: raw_int_token_overflows_int64=T, returns_parseint_overflow_error=T => TRUE
 // Verifies: SYS-REQ-015 [example]
-// STK-REQ-007:AC-4:acceptance
 // MCDC SYS-REQ-015: raw_int_token_is_well_formed=F, returns_parseint_value=F => TRUE
 // MCDC SYS-REQ-015: raw_int_token_is_well_formed=T, returns_parseint_value=F => FALSE
 // MCDC SYS-REQ-015: raw_int_token_is_well_formed=T, returns_parseint_value=T => TRUE
@@ -2517,13 +2592,14 @@ func TestSetTopLevelArrayAppend_KI4(t *testing.T) {
 // Verifies: SYS-REQ-110 [boundary]
 // SYS-REQ-110:boundary:negative
 // SYS-REQ-110:element_type_partition:nominal
-//   Positive/nominal witness for the element_type_partition obligation: Set
-//   with a beyond-length array index on a non-empty nested array of SCALAR
-//   elements must append at end and preserve all existing elements. Before
-//   this fix, the condition `data[subObjOff] == '{'` limited append-behavior
-//   to arrays whose first element was an object; scalar arrays (numbers,
-//   strings, bools, nulls, nested arrays) were silently replaced with
-//   [value], destroying all data.
+//
+//	Positive/nominal witness for the element_type_partition obligation: Set
+//	with a beyond-length array index on a non-empty nested array of SCALAR
+//	elements must append at end and preserve all existing elements. Before
+//	this fix, the condition `data[subObjOff] == '{'` limited append-behavior
+//	to arrays whose first element was an object; scalar arrays (numbers,
+//	strings, bools, nulls, nested arrays) were silently replaced with
+//	[value], destroying all data.
 func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -2557,12 +2633,13 @@ func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 // Verifies: SYS-REQ-029 [malformed_input]
 // SYS-REQ-029:malformed_input:negative
 // SYS-REQ-029:non_array_root_no_callback:negative
-//   Negative witness: ArrayEach on a non-array root value (object, number,
-//   string, bool) must NOT invoke the callback at all and must return an
-//   error. Before this fix, ArrayEach emitted exactly one spurious callback
-//   with the first token of the non-array value (e.g. the object key parsed
-//   as a string element) before returning MalformedArrayError — a caller
-//   performing side effects in the callback observed a bogus invocation.
+//
+//	Negative witness: ArrayEach on a non-array root value (object, number,
+//	string, bool) must NOT invoke the callback at all and must return an
+//	error. Before this fix, ArrayEach emitted exactly one spurious callback
+//	with the first token of the non-array value (e.g. the object key parsed
+//	as a string element) before returning MalformedArrayError — a caller
+//	performing side effects in the callback observed a bogus invocation.
 func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 	cases := []struct {
 		name string
@@ -2586,5 +2663,191 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 				t.Fatalf("ArrayEach(%s) emitted %d callback(s) before erroring — non-array root must not invoke callback", c.data, callbacks)
 			}
 		})
+	}
+}
+
+// Verifies: SYS-REQ-008
+func TestEachKeyDuplicatePaths(t *testing.T) {
+	var got []string
+	ret := EachKey([]byte(`{"a":1}`), func(idx int, value []byte, vt ValueType, err error) {
+		if idx != len(got) {
+			t.Fatalf("callback %d: idx=%d", len(got), idx)
+		}
+		if vt != Number || err != nil {
+			t.Fatalf("callback %d: type=%v err=%v", idx, vt, err)
+		}
+		got = append(got, string(value))
+	}, []string{"a"}, []string{"a"}, []string{"a"}, []string{"a"})
+	if ret < 0 || len(got) != 4 {
+		t.Fatalf("ret=%d callbacks=%v, want 4 callbacks and nonnegative ret", ret, got)
+	}
+	for i, v := range got {
+		if v != "1" {
+			t.Errorf("copy %d got %q, want \"1\"", i, v)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-008
+func TestEachKeyExtremeArrayIndex(t *testing.T) {
+	for _, idx := range []string{"[-1]", "[-2]", "[9223372036854775807]", "[99999999999999999999]"} {
+		t.Run(idx, func(t *testing.T) {
+			matches := 0
+			ret := EachKey([]byte(`{"array":[7,8],"after":1}`), func(i int, v []byte, vt ValueType, err error) {
+				matches++
+				if err != nil {
+					t.Errorf("unexpected error: %v", err)
+				}
+				if i != 1 || vt != Number {
+					t.Errorf("callback %d: type=%v, want sibling path 1 (Number)", i, vt)
+				}
+				if string(v) != "1" {
+					t.Errorf("callback %d got %q, want sibling value 1", i, v)
+				}
+			}, []string{"array", idx}, []string{"after"})
+			if ret != -1 {
+				t.Errorf("ret=%d, want -1", ret)
+			}
+			if matches != 1 {
+				t.Errorf("matches=%d, want 1 (sibling only)", matches)
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-008
+func TestEachKeyDenseArrayPaths(t *testing.T) {
+	for _, count := range []int{62, 63, 64, 127, 128, 129, 1024} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			var buf bytes.Buffer
+			buf.WriteString(`{"array":[`)
+			paths := make([][]string, count)
+			for i := 0; i < count; i++ {
+				if i > 0 {
+					buf.WriteByte(',')
+				}
+				fmt.Fprintf(&buf, `{"v":%d}`, i)
+				paths[count-1-i] = []string{"array", fmt.Sprintf("[%d]", i), "v"}
+			}
+			buf.WriteString(`]}`)
+			seen := make([]bool, count)
+			cbs := 0
+			ret := EachKey(buf.Bytes(), func(idx int, value []byte, vt ValueType, err error) {
+				if want := count - 1 - cbs; idx != want {
+					t.Fatalf("callback %d: idx=%d, want %d (document order)", cbs, idx, want)
+				}
+				cbs++
+				if idx < 0 || idx >= count || seen[idx] {
+					t.Fatalf("unexpected callback index %d", idx)
+				}
+				seen[idx] = true
+				if want := fmt.Sprint(count - 1 - idx); string(value) != want || vt != Number || err != nil {
+					t.Errorf("path %d: got %s (%s, %v), want %s", idx, value, vt, err, want)
+				}
+			}, paths...)
+			if cbs != count || ret == -1 {
+				t.Errorf("cbs=%d ret=%d, want %d callbacks and nonnegative ret", cbs, ret, count)
+			}
+			for _, s := range seen {
+				if !s {
+					t.Error("not every path was matched")
+					break
+				}
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-008
+func TestEachKeyPathsSnapshotSemantics(t *testing.T) {
+	// Array index membership is snapshotted when EachKey enters an array:
+	// mutating the paths slice from inside the callback does not redirect
+	// pending matches.
+	paths := [][]string{{"a", "[0]"}, {"a", "[0]"}}
+	var got []string
+	EachKey([]byte(`{"a":[10,20]}`), func(idx int, value []byte, vt ValueType, err error) {
+		got = append(got, string(value))
+		if idx == 0 {
+			paths[1][1] = "[1]"
+		}
+	}, paths...)
+	if len(got) != 2 || got[0] != "10" || got[1] != "10" {
+		t.Errorf("got %v, want both copies to receive element 0", got)
+	}
+
+	// The routing decision (whether any path targets an array) is likewise
+	// snapshotted, at call entry: converting a non-array component into an
+	// index from a callback that runs before the array is not observed.
+	// Callers must treat paths as immutable for the duration of the call.
+	paths2 := [][]string{{"trigger"}, {"arr", "not-an-index"}}
+	got = nil
+	EachKey([]byte(`{"trigger":1,"arr":[10,20]}`), func(idx int, value []byte, vt ValueType, err error) {
+		got = append(got, string(value))
+		if idx == 0 {
+			paths2[1][1] = "[0]"
+		}
+	}, paths2...)
+	if len(got) != 1 || got[0] != "1" {
+		t.Errorf("got %v, want only the pre-mutation match under immutable-paths contract", got)
+	}
+}
+
+// Verifies: SYS-REQ-008
+func TestEachKeyErrArraySemantics(t *testing.T) {
+	data := []byte(`{"array":[{"a":1,"b":2},{"a":3,"b":4}]}`)
+
+	// Shared index across paths, values in path order.
+	values := make([]string, 4)
+	if err := EachKeyErr(data, func(idx int, v []byte, vt ValueType, e error) error {
+		values[idx] = string(v)
+		return nil
+	}, [][]string{{"array", "[0]", "a"}, {"array", "[0]", "b"}, {"array", "[1]", "a"}, {"array", "[1]", "b"}}...); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if want := []string{"1", "2", "3", "4"}; !reflect.DeepEqual(values, want) {
+		t.Errorf("values=%v, want %v", values, want)
+	}
+
+	// Terminal index delivers ArrayEach's pre-parsed value, quotes stripped.
+	var term []byte
+	var termType ValueType
+	if err := EachKeyErr([]byte(`["x","y"]`), func(idx int, v []byte, vt ValueType, e error) error {
+		term, termType = v, vt
+		return nil
+	}, []string{"[1]"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if string(term) != "y" || termType != String {
+		t.Errorf("terminal value=%q type=%v, want \"y\" (String)", term, termType)
+	}
+
+	// A missing trailing key fires no callback and reports no error.
+	called := false
+	if err := EachKeyErr(data, func(idx int, v []byte, vt ValueType, e error) error {
+		called = true
+		return nil
+	}, []string{"array", "[0]", "zzz"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if called {
+		t.Error("callback fired for a missing trailing key")
+	}
+
+	// An error from a callback stops iteration within the element and propagates.
+	sentinel := errors.New("stop")
+	stopped := 0
+	err := EachKeyErr(data, func(idx int, v []byte, vt ValueType, e error) error {
+		stopped++
+		return sentinel
+	}, []string{"array", "[0]", "a"}, []string{"array", "[0]", "b"})
+	if !errors.Is(err, sentinel) || stopped != 1 {
+		t.Errorf("err=%v stopped=%d, want sentinel after 1 callback", err, stopped)
+	}
+
+	// io.EOF stops iteration gracefully.
+	if err := EachKeyErr(data, func(idx int, v []byte, vt ValueType, e error) error {
+		return io.EOF
+	}, []string{"array", "[0]", "a"}, []string{"array", "[1]", "a"}); err != nil {
+		t.Errorf("err=%v, want nil for io.EOF stop", err)
 	}
 }

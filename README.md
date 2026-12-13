@@ -235,6 +235,23 @@ func GetInt(data []byte, keys ...string) (val int64, err error)
 If you know the key type, you can use the helpers above.
 If key data type do not match, it will return error.
 
+<!-- Documents: SYS-REQ-013, SYS-REQ-117 -->
+When conversion succeeds, `ParseFloat` returns the rounded `float64` value.
+`GetFloat` and `ParseFloat` continue to return zero and `MalformedValueError`
+when a number overflows `float64`. To distinguish overflow from invalid syntax,
+use `GetFloatWithRangeError` for a field or `ParseFloatWithRangeError` for a raw token.
+
+```go
+doc := []byte(`{"amount":1e400}`)
+value, err := jsonparser.GetFloatWithRangeError(doc, "amount")
+// value is +Inf and err == jsonparser.OverflowFloatError
+```
+
+Both helpers return infinity with the sign of the number on overflow.
+Check the error before using the value. A malformed token such as `1e+`
+still returns zero and `MalformedValueError`. A tiny number such as
+`1e-400` rounds to zero without an error.
+
 ### **`EachArray`**
 ```go
 func EachArray(data []byte, cb func(value []byte, dataType jsonparser.ValueType, offset int, err error), keys ...string)

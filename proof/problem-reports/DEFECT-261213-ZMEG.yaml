@@ -1,0 +1,34 @@
+change: CHG-261213-0VA4
+schema_version: 1
+id: DEFECT-261213-ZMEG
+title: Append oracle reads an out-of-range index after Set
+introduced_in: f0958b5
+source:
+    type: test_failure
+    reference: https://github.com/buger/jsonparser/issues/288
+classification:
+    surface: test_harness
+    severity: medium
+disposition:
+    status: open
+    owner: agent:codex
+    next_action: Review the test-only oracle correction against SYS-REQ-110.
+    review_due: "2026-12-13"
+history:
+    - at: "2026-12-13T12:43:28Z"
+      by: agent:codex
+      action: created
+
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: "The test read the requested index even when the write appended to a shorter array. The nested case logged a failure without asserting the output."
+impact_analysis:
+    affected_requirements: [SYS-REQ-110, SYS-REQ-009]
+    affected_code: [reference_oracle_test.go]
+evidence:
+    reproduction: "At 36a686d run go test -run TestOracleSetPr286Regression . The [5] and [99] lookups fail. The corrected test reads index 2 or 3 and checks all prior elements."
+hardening:
+    regression_tests:
+        - reference_oracle_test.go:TestOracleSetPr286Regression
+        - parser_test.go:TestSetBeyondLengthScalarArrayPreservesElements_SYS110

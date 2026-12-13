@@ -19,6 +19,7 @@ var (
 	MalformedObjectError       = errors.New("Value looks like object, but can't find closing '}' symbol")
 	MalformedValueError        = errors.New("Value looks like Number/Boolean/None, but can't find its end: ',' or '}' symbol")
 	OverflowIntegerError       = errors.New("Value is number, but overflowed while parsing")
+	OverflowFloatError         = errors.New("Value is number, but out of float64 range")
 	MalformedStringEscapeError = errors.New("Encountered an invalid escape sequence in a string")
 	NullValueError             = errors.New("Value is null")
 )
@@ -97,7 +98,7 @@ func findKeyStart(data []byte, key string) (int, error) {
 	return findKeyStartConfig(DefaultConfig, data, key)
 }
 
-// SYS-REQ-115
+// SYS-REQ-033, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
 func findKeyStartConfig(config Config, data []byte, key string) (int, error) {
 	i := nextTokenConfig(config, data)
 	if i == -1 {
@@ -156,14 +157,16 @@ func findKeyStartConfig(config Config, data []byte, key string) (int, error) {
 
 		case '[':
 			end := blockEndConfig(config, data[i:], data[i], ']')
-			if end != -1 {
-				i = i + end
+			if end == -1 {
+				return -1, KeyPathNotFoundError
 			}
+			i += end
 		case '{':
 			end := blockEndConfig(config, data[i:], data[i], '}')
-			if end != -1 {
-				i = i + end
+			if end == -1 {
+				return -1, KeyPathNotFoundError
 			}
+			i += end
 		}
 		i++
 	}
@@ -296,30 +299,13 @@ func stringEnd(data []byte) (int, bool) {
 	return stringEndConfig(DefaultConfig, data, '"')
 }
 
-var quoteRelated [256]bool = [256]bool{'"': true, '\'': true, '\\': true}
+var quoteRelated = [256]bool{'"': true, '\'': true, '\\': true}
 
 // SYS-REQ-115
 func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
-	// SWAR (SIMD-Within-A-Register) fast path: scan 8 bytes at a time for
-	// either the closing quote or a backslash, then a per-byte tail that
-	// counts the run of '\\' before each quote candidate.
-	//
-	// Investigation: easyjson's jlexer.findStringLen
-	// (mailru/easyjson@v0.9.2/jlexer/lexer.go:247) uses a single SIMD
-	// bytes.IndexByte('"') plus a backward backslash-run count, deferring the
-	// separate backslash scan to unescapeStringToken. That style was ported
-	// and benchmarked here as "single IndexByte for the quote + a bounded
-	// bytes.IndexByte(data[:firstQuote], '\\') for the escape flag". On
-	// arm64 (Apple M4 Max, NEON) the two IndexByte *function calls* cost more
-	// than this inline 8-byte SWAR loop, because jsonparser must compute the
-	// escape flag inline (its callers gate unescapeConfig on it), so the
-	// second scan cannot be deferred the way easyjson defers it.
-	//
-	// Measured on M4 Max (BenchmarkJsonParserLarge, median of 5):
-	//   SWAR (this):          ~21000 ns/op
-	//   two-IndexByte port:   ~22600 ns/op  (-7%)
-	// For reference easyjson itself is ~33200 ns/op here, so jsonparser
-	// already leads; the easyjson technique is not beneficial on arm64.
+	// Scan eight bytes at a time until a word contains a quote. Remember
+	// earlier backslashes so the byte loop can check escape parity even
+	// when a backslash run crosses a word boundary.
 	const swarLsb = 0x0101010101010101
 	const swarMsb = 0x8080808080808080
 	broadcastQuote := uint64(quote) * swarLsb
@@ -373,7 +359,7 @@ func blockEnd(data []byte, openSym byte, closeSym byte) int {
 	return blockEndConfig(DefaultConfig, data, openSym, closeSym)
 }
 
-var structural [256]bool = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true}
+var structural = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true}
 
 // SYS-REQ-115
 func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int {
@@ -543,9 +529,11 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 				keyLevel--
 			}
 		case '[':
-			// If we want to get array element by index
-			// guard: empty key component — not an array index, fall through to skip.
-			if keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
+			// A scalar match can leave keyLevel at this depth while we scan
+			// siblings. Only index a matched member's array (lastMatched is
+			// initially true for a root array). An object may have a literal
+			// key such as "[0]", so decide here, not at the preceding colon.
+			if lastMatched && keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
 				keyLen := len(keys[level])
 				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
 				// so the former middle term `keys[level][0] != '['` was always false
@@ -619,449 +607,16 @@ func sameTree(p1, p2 []string) bool {
 
 const stackArraySize = 128
 
-// SYS-REQ-008, SYS-REQ-085, SYS-REQ-111
-func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]string) int {
-	var x struct{}
-	var level, pathsMatched, i int
-	ln := len(data)
-
-	pathFlags := make([]bool, stackArraySize)[:]
-	if len(paths) > cap(pathFlags) {
-		pathFlags = make([]bool, len(paths))[:]
-	}
-	pathFlags = pathFlags[0:len(paths)]
-
-	var maxPath int
-	for _, p := range paths {
-		if len(p) > maxPath {
-			maxPath = len(p)
-		}
-	}
-
-	pathsBuf := make([]string, stackArraySize)[:]
-	if maxPath > cap(pathsBuf) {
-		pathsBuf = make([]string, maxPath)[:]
-	}
-	pathsBuf = pathsBuf[0:maxPath]
-
-	for i < ln {
-		switch data[i] {
-		case '"':
-			i++
-			keyBegin := i
-
-			strEnd, keyEscaped := stringEnd(data[i:])
-			if strEnd == -1 {
-				return -1
-			}
-			i += strEnd
-
-			keyEnd := i - 1
-
-			valueOffset := nextToken(data[i:])
-			if valueOffset == -1 {
-				return -1
-			}
-
-			i += valueOffset
-
-			// if string is a key, and key level match
-			if data[i] == ':' {
-				match := -1
-				key := data[keyBegin:keyEnd]
-
-				// for unescape: if there are no escape sequences, this is cheap; if there are, it is a
-				// bit more expensive, but causes no allocations unless len(key) > unescapeStackBufSize
-				var keyUnesc []byte
-				if !keyEscaped {
-					keyUnesc = key
-				} else {
-					var stackbuf [unescapeStackBufSize]byte
-					if ku, err := Unescape(key, stackbuf[:]); err != nil {
-						return -1
-					} else {
-						keyUnesc = ku
-					}
-				}
-
-				if maxPath >= level {
-					if level < 1 {
-						cb(-1, nil, Unknown, MalformedJsonError)
-						return -1
-					}
-
-					pathsBuf[level-1] = bytesToString(&keyUnesc)
-					for pi, p := range paths {
-						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level]) {
-							continue
-						}
-
-						match = pi
-
-						pathsMatched++
-						pathFlags[pi] = true
-
-						v, dt, _, e := Get(data[i+1:])
-						cb(pi, v, dt, e)
-
-						if pathsMatched == len(paths) {
-							break
-						}
-					}
-					if pathsMatched == len(paths) {
-						return i
-					}
-				}
-
-				if match == -1 {
-					tokenOffset := nextToken(data[i+1:])
-					i += tokenOffset
-					// Note: i is now at the character BEFORE the value (the colon
-					// when tokenOffset==0, or the last whitespace character otherwise).
-					// The former `if data[i] == '{'` block-skip was structurally dead
-					// code because i never reaches the opening brace — the outer loop's
-					// i++ advances to it on the next iteration.  Likewise, the former
-					// `if i < ln` guard was tautological since i remains within bounds.
-				}
-
-				switch data[i] {
-				case '{', '}', '[', '"':
-					i--
-				}
-			} else {
-				i--
-			}
-		case '{':
-			level++
-		case '}':
-			level--
-		case '[':
-			var ok bool
-			arrIdxFlags := make(map[int]struct{})
-
-			pIdxFlags := make([]bool, stackArraySize)[:]
-			if len(paths) > cap(pIdxFlags) {
-				pIdxFlags = make([]bool, len(paths))[:]
-			}
-			pIdxFlags = pIdxFlags[0:len(paths)]
-
-			if level < 0 {
-				cb(-1, nil, Unknown, MalformedJsonError)
-				return -1
-			}
-
-			for pi, p := range paths {
-				// guard: empty key component — skip this path (not an array index).
-				if len(p) < level+1 || pathFlags[pi] || len(p[level]) == 0 || p[level][0] != '[' || !sameTree(p, pathsBuf[:level]) {
-					continue
-				}
-
-				indexComponent := p[level]
-				if len(indexComponent) < 3 || indexComponent[len(indexComponent)-1] != ']' {
-					continue
-				}
-				aIdx, err := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
-				if err != nil {
-					continue
-				}
-				arrIdxFlags[aIdx] = x
-				pIdxFlags[pi] = true
-			}
-
-			if len(arrIdxFlags) > 0 {
-				level++
-
-				var curIdx int
-				arrOff, _ := ArrayEach(data[i:], func(value []byte, dataType ValueType, offset int, err error) {
-					if _, ok = arrIdxFlags[curIdx]; ok {
-						for pi, p := range paths {
-							if !pIdxFlags[pi] || pathFlags[pi] {
-								continue
-							}
-
-							indexComponent := p[level-1]
-							aIdx, parseErr := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
-							if parseErr != nil || curIdx != aIdx {
-								continue
-							}
-
-							if level == len(p) {
-								// ArrayEach has already parsed the terminal value.
-								// In particular, string values do not include their
-								// quotes and therefore cannot be reparsed by Get.
-								pathsMatched++
-								pathFlags[pi] = true
-								cb(pi, value, dataType, err)
-								continue
-							}
-
-							of := searchKeys(value, p[level:]...)
-							if of == -1 {
-								continue
-							}
-
-							v, dt, _, e := Get(value[of:])
-							pathsMatched++
-							pathFlags[pi] = true
-							cb(pi, v, dt, e)
-						}
-					}
-
-					curIdx += 1
-				})
-
-				if pathsMatched == len(paths) {
-					return i
-				}
-
-				i += arrOff - 1
-			} else {
-				// Do not search for keys inside arrays
-				if arraySkip := blockEnd(data[i:], '[', ']'); arraySkip == -1 {
-					return -1
-				} else {
-					i += arraySkip - 1
-				}
-			}
-		case ']':
-			level--
-		}
-
-		i++
-	}
-
-	return -1
-}
-
-// EachKeyErr finds the requested paths and allows the callback to stop
-// iteration by returning an error. io.EOF stops iteration gracefully.
 // SYS-REQ-008
-func EachKeyErr(data []byte, cb func(idx int, value []byte, vt ValueType, err error) error, paths ...[]string) error {
-	var x struct{}
-	var level, pathsMatched, i int
-	ln := len(data)
-
-	pathFlags := make([]bool, stackArraySize)[:]
-	if len(paths) > cap(pathFlags) {
-		pathFlags = make([]bool, len(paths))[:]
-	}
-	pathFlags = pathFlags[0:len(paths)]
-
-	var maxPath int
-	for _, p := range paths {
-		if len(p) > maxPath {
-			maxPath = len(p)
+func hasArrayPath(paths [][]string) bool {
+	for _, path := range paths {
+		for _, component := range path {
+			if len(component) > 0 && component[0] == '[' {
+				return true
+			}
 		}
 	}
-
-	pathsBuf := make([]string, stackArraySize)[:]
-	if maxPath > cap(pathsBuf) {
-		pathsBuf = make([]string, maxPath)[:]
-	}
-	pathsBuf = pathsBuf[0:maxPath]
-
-	for i < ln {
-		switch data[i] {
-		case '"':
-			i++
-			keyBegin := i
-
-			strEnd, keyEscaped := stringEnd(data[i:])
-			if strEnd == -1 {
-				return nil
-			}
-			i += strEnd
-
-			keyEnd := i - 1
-
-			valueOffset := nextToken(data[i:])
-			if valueOffset == -1 {
-				return nil
-			}
-
-			i += valueOffset
-
-			if data[i] == ':' {
-				match := -1
-				key := data[keyBegin:keyEnd]
-
-				var keyUnesc []byte
-				if !keyEscaped {
-					keyUnesc = key
-				} else {
-					var stackbuf [unescapeStackBufSize]byte
-					if ku, unescapeErr := Unescape(key, stackbuf[:]); unescapeErr != nil {
-						return nil
-					} else {
-						keyUnesc = ku
-					}
-				}
-
-				if maxPath >= level {
-					if level < 1 {
-						callbackErr := cb(-1, nil, Unknown, MalformedJsonError)
-						if callbackErr != nil && !errors.Is(callbackErr, io.EOF) {
-							return callbackErr
-						}
-						return nil
-					}
-
-					pathsBuf[level-1] = bytesToString(&keyUnesc)
-					for pi, p := range paths {
-						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level]) {
-							continue
-						}
-
-						match = pi
-
-						pathsMatched++
-						pathFlags[pi] = true
-
-						v, dt, _, parseErr := Get(data[i+1:])
-						if callbackErr := cb(pi, v, dt, parseErr); callbackErr != nil {
-							if errors.Is(callbackErr, io.EOF) {
-								return nil
-							}
-							return callbackErr
-						}
-
-						if pathsMatched == len(paths) {
-							break
-						}
-					}
-					if pathsMatched == len(paths) {
-						return nil
-					}
-				}
-
-				if match == -1 {
-					tokenOffset := nextToken(data[i+1:])
-					i += tokenOffset
-				}
-
-				switch data[i] {
-				case '{', '}', '[', '"':
-					i--
-				}
-			} else {
-				i--
-			}
-		case '{':
-			level++
-		case '}':
-			level--
-		case '[':
-			var ok bool
-			arrIdxFlags := make(map[int]struct{})
-
-			pIdxFlags := make([]bool, stackArraySize)[:]
-			if len(paths) > cap(pIdxFlags) {
-				pIdxFlags = make([]bool, len(paths))[:]
-			}
-			pIdxFlags = pIdxFlags[0:len(paths)]
-
-			if level < 0 {
-				callbackErr := cb(-1, nil, Unknown, MalformedJsonError)
-				if callbackErr != nil && !errors.Is(callbackErr, io.EOF) {
-					return callbackErr
-				}
-				return nil
-			}
-
-			for pi, p := range paths {
-				if len(p) < level+1 || pathFlags[pi] || len(p[level]) == 0 || p[level][0] != '[' || !sameTree(p, pathsBuf[:level]) {
-					continue
-				}
-
-				indexComponent := p[level]
-				if len(indexComponent) < 3 || indexComponent[len(indexComponent)-1] != ']' {
-					continue
-				}
-				aIdx, parseErr := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
-				if parseErr != nil {
-					continue
-				}
-				arrIdxFlags[aIdx] = x
-				pIdxFlags[pi] = true
-			}
-
-			if len(arrIdxFlags) > 0 {
-				level++
-
-				var curIdx int
-				var callbackErr error
-				var stopped bool
-				arrOff, _, _ := arrayEachErr(data[i:], func(value []byte, dataType ValueType, offset int, parseErr error) error {
-					if _, ok = arrIdxFlags[curIdx]; ok {
-						for pi, p := range paths {
-							if !pIdxFlags[pi] || pathFlags[pi] {
-								continue
-							}
-
-							indexComponent := p[level-1]
-							aIdx, indexErr := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
-							if indexErr != nil || curIdx != aIdx {
-								continue
-							}
-
-							if level == len(p) {
-								pathsMatched++
-								pathFlags[pi] = true
-								callbackErr = cb(pi, value, dataType, parseErr)
-								if callbackErr != nil {
-									stopped = true
-									return callbackErr
-								}
-								continue
-							}
-
-							of := searchKeys(value, p[level:]...)
-							if of == -1 {
-								continue
-							}
-
-							v, dt, _, getErr := Get(value[of:])
-							pathsMatched++
-							pathFlags[pi] = true
-							callbackErr = cb(pi, v, dt, getErr)
-							if callbackErr != nil {
-								stopped = true
-								return callbackErr
-							}
-						}
-					}
-
-					curIdx++
-					return nil
-				})
-
-				if stopped {
-					if errors.Is(callbackErr, io.EOF) {
-						return nil
-					}
-					return callbackErr
-				}
-
-				if pathsMatched == len(paths) {
-					return nil
-				}
-
-				i += arrOff - 1
-			} else {
-				if arraySkip := blockEnd(data[i:], '[', ']'); arraySkip == -1 {
-					return nil
-				} else {
-					i += arraySkip - 1
-				}
-			}
-		case ']':
-			level--
-		}
-
-		i++
-	}
-
-	return nil
+	return false
 }
 
 // Data types available in valid JSON data.
@@ -1236,31 +791,40 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	array := false
-	if len(keys[lk-1]) > 0 && string(keys[lk-1][0]) == "[" {
-		array = true
-	}
-
-	var startOffset, keyOffset int
-	endOffset := len(data)
+	var keyOffset, endOffset int
 	var err error
-	if !array {
-		if len(keys) > 1 {
+	arrayElement := false
+	leaf := keys[lk-1]
+	if len(leaf) > 0 && leaf[0] == '[' {
+		// Resolve the full path as Get does. With duplicate member names,
+		// the first parent alone may be a scalar and a later one an array.
+		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
+		if err != nil {
+			return data, false
+		}
+		// A literal member such as "[0]" has a colon before its value.
+		// An array element instead follows the opening bracket or a comma.
+		prev := lastToken(data[:keyOffset])
+		arrayElement = prev >= 0 && (data[prev] == '[' || data[prev] == ',')
+	}
+	if !arrayElement {
+		startOffset := 0
+		endOffset = len(data)
+		if lk > 1 {
 			_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
 			if err != nil {
-				// problem parsing the data
 				return data, false
 			}
 		}
-
-		keyOffset, err = findKeyStartConfig(config, data[startOffset:endOffset], keys[lk-1])
+		parent := data[startOffset:endOffset]
+		keyOffset, err = findKeyStartConfig(config, parent, leaf)
 		if err == KeyPathNotFoundError {
 			// problem parsing the data
 			return data, false
 		}
 		keyOffset += startOffset
 		var subEndOffset int
-		_, _, _, subEndOffset, err = internalGetConfig(config, data[startOffset:endOffset], keys[lk-1])
+		_, _, _, subEndOffset, err = internalGetConfig(config, parent, leaf)
 		if err != nil {
 			return data, false
 		}
@@ -1296,12 +860,6 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			keyOffset = tokStart
 		}
 	} else {
-		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
-		if err != nil {
-			// problem parsing the data
-			return data, false
-		}
-
 		tokEnd := tokenEnd(data[endOffset:])
 		tokStart := findTokenStart(data[:keyOffset], ","[0])
 
@@ -2001,8 +1559,6 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 			offset += off
 		}
 	}
-
-	return MalformedObjectError // we shouldn't get here; it's expected that we will return via finding the ending brace
 }
 
 // SYS-REQ-011, SYS-REQ-080, SYS-REQ-081, SYS-REQ-082
@@ -2042,25 +1598,43 @@ func GetString(data []byte, keys ...string) (val string, err error) {
 	return ParseString(v)
 }
 
-// GetFloat returns the value retrieved by `Get`, cast to a float64 if possible.
-// The offset is the same as in `Get`.
-// If key data type do not match, it will return an error.
-// SYS-REQ-004
+// GetFloat returns the number at keys as a float64.
+// Overflow returns zero and MalformedValueError. Use GetFloatWithRangeError
+// to distinguish overflow from malformed input.
+// SYS-REQ-004, SYS-REQ-117
 func GetFloat(data []byte, keys ...string) (val float64, err error) {
-	v, t, _, e := Get(data, keys...)
-
-	if e != nil {
-		return 0, e
+	v, err := getFloatToken(data, keys...)
+	if err != nil {
+		return 0, err
 	}
-
-	if t != Number {
-		if t == Null {
-			return 0, NullValueError
-		}
-		return 0, fmt.Errorf("Value is not a number: %s", string(v))
-	}
-
 	return ParseFloat(v)
+}
+
+// GetFloatWithRangeError behaves like GetFloat except that overflow returns
+// signed infinity and OverflowFloatError.
+// SYS-REQ-004, SYS-REQ-117
+func GetFloatWithRangeError(data []byte, keys ...string) (float64, error) {
+	v, err := getFloatToken(data, keys...)
+	if err != nil {
+		return 0, err
+	}
+	return ParseFloatWithRangeError(v)
+}
+
+// SYS-REQ-004, SYS-REQ-117
+func getFloatToken(data []byte, keys ...string) ([]byte, error) {
+	v, t, _, err := Get(data, keys...)
+	if err != nil {
+		return nil, err
+	}
+	switch t {
+	case Number:
+		return v, nil
+	case Null:
+		return nil, NullValueError
+	default:
+		return nil, fmt.Errorf("Value is not a number: %s", string(v))
+	}
 }
 
 // GetInt returns the value retrieved by `Get`, cast to a int64 if possible.
@@ -2128,14 +1702,30 @@ func ParseString(b []byte) (string, error) {
 	}
 }
 
-// ParseNumber parses a Number ValueType into a Go float64
-// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065
+// ParseFloat converts a Number token to a float64.
+// Malformed tokens and overflow both return zero and MalformedValueError.
+// Use ParseFloatWithRangeError to distinguish overflow from malformed input.
+// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
 func ParseFloat(b []byte) (float64, error) {
-	if v, err := parseFloat(&b); err != nil {
+	v, err := parseFloat(&b)
+	if err != nil {
 		return 0, MalformedValueError
-	} else {
+	}
+	return v, nil
+}
+
+// ParseFloatWithRangeError behaves like ParseFloat except that overflow
+// returns signed infinity and OverflowFloatError.
+// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
+func ParseFloatWithRangeError(b []byte) (float64, error) {
+	v, err := parseFloat(&b)
+	if err == nil {
 		return v, nil
 	}
+	if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+		return v, OverflowFloatError
+	}
+	return 0, MalformedValueError
 }
 
 // ParseInt parses a Number ValueType into a Go int64

@@ -7,7 +7,6 @@ import (
 )
 
 // Verifies: SYS-REQ-009 [example]
-// STK-REQ-005:AC-1:acceptance
 // SYS-REQ-009:malformed_input:nominal
 //   Nominal witness for SYS-REQ-009's malformed_input obligation: a
 //   well-formed Set call (valid path, valid value, parent matches the path

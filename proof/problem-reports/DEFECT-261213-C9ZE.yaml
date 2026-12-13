@@ -1,0 +1,37 @@
+change: CHG-261213-0VA4
+schema_version: 1
+id: DEFECT-261213-C9ZE
+title: Deleting escaped or bracket-prefixed object keys can remove unrelated bytes
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/293
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:codex
+    next_action: Independently review deletion across root, nested, escaped, truncated and missing cases.
+    review_due: "2026-12-13"
+history:
+    - at: "2026-12-13T12:43:27Z"
+      by: agent:codex
+      action: created
+
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: "The key-start scan decoded an already decoded path into reused scratch storage. Deletion also chose the array branch based on the key prefix without checking its parent. A failed block skip could resume scanning in an incomplete child."
+impact_analysis:
+    affected_requirements: [SYS-REQ-010, SYS-REQ-024, SYS-REQ-033, SYS-REQ-034, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056, SYS-REQ-114]
+    affected_code: [parser.go]
+evidence:
+    reproduction: "Run the four regression tests with parser.go from 36a686d. Escaped paths can remove siblings, object keys starting with [ can leave invalid JSON, and an unclosed child can supply an unrelated key offset."
+hardening:
+    regression_tests:
+        - delete_scope_test.go:TestDeleteFoundLiteralBackslash
+        - scope_test.go:TestDeleteBracketKeysByParent
+        - scope_test.go:TestLenientDeleteBracketKey
+        - delete_scope_test.go:TestDeleteUnterminatedChild
+        - scope_test.go:TestDeleteArrayInDuplicateMember

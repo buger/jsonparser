@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Fixed deletion of escaped and bracket-prefixed keys that could remove other
+  members or leave invalid JSON (#293, #300). Deletion stops at an unterminated
+  child instead of scanning inside it for a match.
+- Fixed indexed lookups and updates that could select a sibling array (#300).
+- Reduced memory use for separator-heavy paths and streamed values (#289, #294).
+- Improved string scanning and dense array lookups (#295, #291). Leave path
+  slices unchanged during EachKey and EachKeyErr callbacks. Repeated requests
+  for the same array element can take longer.
+- Fixed the out-of-range Set regression test that blocked Debian packaging
+  (#288, #290). Out-of-range writes still append at the end.
+- Added `ParseFloatWithRangeError` and `GetFloatWithRangeError` for callers who
+  need to distinguish overflow from malformed input (#296, #297). Overflow
+  returns signed infinity and `OverflowFloatError` through these helpers.
+  `ParseFloat` and `GetFloat` still return zero and `MalformedValueError`.
+
 ## [v1.6.1] — 2026-07-29
 
 ### Covered by [ReqProof](https://reqproof.com) — L3 Assurance (123 requirements, 0 errors, 0 warnings)
