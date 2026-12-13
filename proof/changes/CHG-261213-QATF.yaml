@@ -5,7 +5,7 @@ upstream:
 id: CHG-261213-QATF
 type: fix
 title: Distinguish float64 overflow from malformed input
-intent: Return OverflowFloatError and signed infinity from ParseFloat and GetFloat when float64 conversion overflows.
+intent: Expose signed infinity and OverflowFloatError via ParseFloatWithRangeError and GetFloatWithRangeError. Preserve zero and MalformedValueError for ParseFloat and GetFloat on overflow.
 problem: 'Issue #296 reports that a valid number such as 1e400 returns MalformedValueError.'
 non_goals:
     - Keep syntax errors, finite rounding and underflow behavior unchanged.
@@ -38,3 +38,7 @@ history:
       by: agent:codex
       action: edit
       detail: add-requirement
+    - at: "2026-12-13T13:32:07Z"
+      by: agent:codex
+      action: edit
+      detail: set-intent

@@ -12,7 +12,7 @@ classification:
 disposition:
     status: open
     owner: agent:codex
-    next_action: Review the signed infinity result and the new SYS-REQ-117 draft before closure.
+    next_action: Review the opt-in helpers and verify that existing callers retain the original return value and error identity.
     review_due: "2026-12-13"
 history:
     - at: "2026-12-13T12:43:28Z"
@@ -27,7 +27,7 @@ impact_analysis:
     affected_requirements: [SYS-REQ-004, SYS-REQ-013, SYS-REQ-037, SYS-REQ-117]
     affected_code: [parser.go]
 evidence:
-    reproduction: "At 36a686d both helpers report MalformedValueError for 1e400. Tests cover both signs, finite values, invalid exponents and underflow."
+    reproduction: "At 36a686d both helpers report MalformedValueError for 1e400. The legacy compatibility test also passes there and fails on the initial #297 integration at 6bde8e6. Opt-in tests cover both signs, finite values, invalid exponents and underflow."
 hardening:
     new_requirements: [SYS-REQ-117]
     added_obligations:
@@ -36,6 +36,8 @@ hardening:
         - requirement: SYS-REQ-117
           obligation_class: input_domain
     regression_tests:
+        - float_compatibility_test.go:TestFloatOverflowCompatibility
+        - float_compatibility_test.go:TestFloatLookupErrors
         - parser_test.go:TestParseFloatOutOfRange
         - parser_test.go:TestFloatConversionWithoutOverflow
         - float_acceptance_test.go:TestFloatAccessFromDocument

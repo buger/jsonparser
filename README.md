@@ -236,10 +236,19 @@ If you know the key type, you can use the helpers above.
 If key data type do not match, it will return error.
 
 <!-- Documents: SYS-REQ-117 -->
-`GetFloat` and `ParseFloat` return signed infinity and `OverflowFloatError`
-when a valid number overflows `float64` (for example, `1e400` or `-1e400`).
+`GetFloat` and `ParseFloat` continue to return zero and `MalformedValueError`
+when a number overflows `float64`. To distinguish overflow from invalid syntax,
+use `GetFloatWithRangeError` for a field or `ParseFloatWithRangeError` for a raw token.
+
+```go
+doc := []byte(`{"amount":1e400}`)
+value, err := jsonparser.GetFloatWithRangeError(doc, "amount")
+// value is +Inf and err == jsonparser.OverflowFloatError
+```
+
+Both helpers return infinity with the sign of the number on overflow.
 Check the error before using the value. A malformed token such as `1e+`
-returns `MalformedValueError` from `ParseFloat`. A tiny number such as
+still returns zero and `MalformedValueError`. A tiny number such as
 `1e-400` rounds to zero without an error.
 
 ### **`EachArray`**

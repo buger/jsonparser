@@ -26,17 +26,27 @@ func TestFloatAccessFromDocument(t *testing.T) {
 		if err != nil || kind != jsonparser.Number {
 			t.Fatalf("Get(%q) returned type %v and error %v", tc.key, kind, err)
 		}
-		if got, err := jsonparser.ParseFloat(raw); got != tc.want || err != tc.err {
-			t.Errorf("ParseFloat(%s) = %v, %v, want %v, %v", raw, got, err, tc.want, tc.err)
+		want, wantErr := tc.want, tc.err
+		if wantErr == jsonparser.OverflowFloatError {
+			want, wantErr = 0, jsonparser.MalformedValueError
 		}
-		if got, err := jsonparser.GetFloat(doc, tc.key); got != tc.want || err != tc.err {
-			t.Errorf("GetFloat(%q) = %v, %v, want %v, %v", tc.key, got, err, tc.want, tc.err)
+		if got, err := jsonparser.ParseFloat(raw); got != want || err != wantErr {
+			t.Errorf("ParseFloat(%s) = %v, %v, want %v, %v", raw, got, err, want, wantErr)
+		}
+		if got, err := jsonparser.GetFloat(doc, tc.key); got != want || err != wantErr {
+			t.Errorf("GetFloat(%q) = %v, %v, want %v, %v", tc.key, got, err, want, wantErr)
+		}
+		if got, err := jsonparser.ParseFloatWithRangeError(raw); got != tc.want || err != tc.err {
+			t.Errorf("ParseFloatWithRangeError(%s) = %v, %v, want %v, %v", raw, got, err, tc.want, tc.err)
+		}
+		if got, err := jsonparser.GetFloatWithRangeError(doc, tc.key); got != tc.want || err != tc.err {
+			t.Errorf("GetFloatWithRangeError(%q) = %v, %v, want %v, %v", tc.key, got, err, tc.want, tc.err)
 		}
 	}
-	if _, err := jsonparser.ParseFloat([]byte("1e+")); err != jsonparser.MalformedValueError {
+	if _, err := jsonparser.ParseFloatWithRangeError([]byte("1e+")); err != jsonparser.MalformedValueError {
 		t.Errorf("malformed exponent returned %v", err)
 	}
-	if _, err := jsonparser.GetFloat(doc, "missing"); err != jsonparser.KeyPathNotFoundError {
+	if _, err := jsonparser.GetFloatWithRangeError(doc, "missing"); err != jsonparser.KeyPathNotFoundError {
 		t.Errorf("missing field returned %v", err)
 	}
 }

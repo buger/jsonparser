@@ -12,10 +12,10 @@
   for the same array element can take longer.
 - Fixed the out-of-range Set regression test that blocked Debian packaging
   (#288, #290). Out-of-range writes still append at the end.
-
-- `ParseFloat` and `GetFloat` now return signed infinity and `OverflowFloatError`
-  on float64 overflow (#296, #297). Previously they returned zero and
-  `MalformedValueError`. Update callers that check for that error on overflow.
+- Added `ParseFloatWithRangeError` and `GetFloatWithRangeError` for callers who
+  need to distinguish overflow from malformed input (#296, #297). Overflow
+  returns signed infinity and `OverflowFloatError` through these helpers.
+  `ParseFloat` and `GetFloat` still return zero and `MalformedValueError`.
 
 ## [v1.6.1] — 2026-07-29
 

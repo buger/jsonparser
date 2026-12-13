@@ -2300,10 +2300,12 @@ func TestFuzzParseFloatHarnessCoverage(t *testing.T) {
 
 // Verifies: SYS-REQ-117 [boundary]
 // SYS-REQ-117:boundary:negative
-// The false row is the pre-fix outcome on 36a686d (DEFECT-261213-J6R1).
-// Both helpers returned zero and MalformedValueError for 1e400.
-// MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=F => FALSE
-// MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=T => TRUE
+// Check both results against the same input. A wrong sign or a missing
+// error from both pairs would violate both guarantees.
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=T => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=F => FALSE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=T => TRUE
 func TestParseFloatOutOfRange(t *testing.T) {
 	tests := []struct {
 		in   string
@@ -2316,16 +2318,23 @@ func TestParseFloatOutOfRange(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		got, err := ParseFloat([]byte(test.in))
+		doc := []byte(`{"a":` + test.in + `,"b":1}`)
+		if v, err := ParseFloat([]byte(test.in)); v != 0 || err != MalformedValueError {
+			t.Errorf("ParseFloat(%q) = %v, %v, want zero and MalformedValueError", test.in, v, err)
+		}
+		if v, err := GetFloat(doc, "a"); v != 0 || err != MalformedValueError {
+			t.Errorf("GetFloat(%q) = %v, %v, want zero and MalformedValueError", test.in, v, err)
+		}
+		got, err := ParseFloatWithRangeError([]byte(test.in))
 		if !errors.Is(err, OverflowFloatError) {
-			t.Errorf("ParseFloat(%q) error mismatch: expected %v, got %v", test.in, OverflowFloatError, err)
+			t.Errorf("ParseFloatWithRangeError(%q) error mismatch: expected %v, got %v", test.in, OverflowFloatError, err)
 		}
 		if !math.IsInf(got, test.sign) {
-			t.Errorf("ParseFloat(%q) value mismatch: expected infinity with sign %d, got %v", test.in, test.sign, got)
+			t.Errorf("ParseFloatWithRangeError(%q) value mismatch: expected infinity with sign %d, got %v", test.in, test.sign, got)
 		}
-		got, err = GetFloat([]byte(`{"a":`+test.in+`,"b":1}`), "a")
+		got, err = GetFloatWithRangeError(doc, "a")
 		if !errors.Is(err, OverflowFloatError) || !math.IsInf(got, test.sign) {
-			t.Errorf("GetFloat(%q) = %v, %v, want infinity with sign %d and OverflowFloatError", test.in, got, err, test.sign)
+			t.Errorf("GetFloatWithRangeError(%q) = %v, %v, want infinity with sign %d and OverflowFloatError", test.in, got, err, test.sign)
 		}
 	}
 }
@@ -2334,7 +2343,7 @@ func TestParseFloatOutOfRange(t *testing.T) {
 // SYS-REQ-117:boundary:nominal
 // SYS-REQ-117:input_domain:nominal
 // SYS-REQ-117:input_domain:negative
-// MCDC SYS-REQ-117: float_token_overflows=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: both helpers return finite values without OverflowFloatError]
+// MCDC SYS-REQ-117: float_token_overflows=F, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: no conversion overflow]
 func TestFloatConversionWithoutOverflow(t *testing.T) {
 	for _, tc := range []struct {
 		in   string
@@ -2352,6 +2361,12 @@ func TestFloatConversionWithoutOverflow(t *testing.T) {
 		}
 		if got, err := GetFloat([]byte(`{"a":`+tc.in+`}`), "a"); got != tc.want || err != tc.err {
 			t.Errorf("GetFloat(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := ParseFloatWithRangeError([]byte(tc.in)); got != tc.want || err != tc.err {
+			t.Errorf("ParseFloatWithRangeError(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
+		}
+		if got, err := GetFloatWithRangeError([]byte(`{"a":`+tc.in+`}`), "a"); got != tc.want || err != tc.err {
+			t.Errorf("GetFloatWithRangeError(%q) = %v, %v, want %v, %v", tc.in, got, err, tc.want, tc.err)
 		}
 	}
 }

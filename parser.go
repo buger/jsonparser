@@ -1596,23 +1596,42 @@ func GetString(data []byte, keys ...string) (val string, err error) {
 }
 
 // GetFloat returns the number at keys as a float64.
-// On overflow it returns signed infinity and OverflowFloatError.
+// Overflow returns zero and MalformedValueError. Use GetFloatWithRangeError
+// to distinguish overflow from malformed input.
 // SYS-REQ-004, SYS-REQ-117
 func GetFloat(data []byte, keys ...string) (val float64, err error) {
-	v, t, _, e := Get(data, keys...)
-
-	if e != nil {
-		return 0, e
+	v, err := getFloatToken(data, keys...)
+	if err != nil {
+		return 0, err
 	}
-
-	if t != Number {
-		if t == Null {
-			return 0, NullValueError
-		}
-		return 0, fmt.Errorf("Value is not a number: %s", string(v))
-	}
-
 	return ParseFloat(v)
+}
+
+// GetFloatWithRangeError behaves like GetFloat except that overflow returns
+// signed infinity and OverflowFloatError.
+// SYS-REQ-004, SYS-REQ-117
+func GetFloatWithRangeError(data []byte, keys ...string) (float64, error) {
+	v, err := getFloatToken(data, keys...)
+	if err != nil {
+		return 0, err
+	}
+	return ParseFloatWithRangeError(v)
+}
+
+// SYS-REQ-004, SYS-REQ-117
+func getFloatToken(data []byte, keys ...string) ([]byte, error) {
+	v, t, _, err := Get(data, keys...)
+	if err != nil {
+		return nil, err
+	}
+	switch t {
+	case Number:
+		return v, nil
+	case Null:
+		return nil, NullValueError
+	default:
+		return nil, fmt.Errorf("Value is not a number: %s", string(v))
+	}
 }
 
 // GetInt returns the value retrieved by `Get`, cast to a int64 if possible.
@@ -1681,19 +1700,29 @@ func ParseString(b []byte) (string, error) {
 }
 
 // ParseFloat converts a Number token to a float64.
-// On overflow it returns signed infinity and OverflowFloatError.
-// Malformed tokens return zero and MalformedValueError.
+// Malformed tokens and overflow both return zero and MalformedValueError.
+// Use ParseFloatWithRangeError to distinguish overflow from malformed input.
 // SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
 func ParseFloat(b []byte) (float64, error) {
-	if v, err := parseFloat(&b); err != nil {
-		var numErr *strconv.NumError
-		if errors.As(err, &numErr) && numErr.Err == strconv.ErrRange {
-			return v, OverflowFloatError
-		}
+	v, err := parseFloat(&b)
+	if err != nil {
 		return 0, MalformedValueError
-	} else {
+	}
+	return v, nil
+}
+
+// ParseFloatWithRangeError behaves like ParseFloat except that overflow
+// returns signed infinity and OverflowFloatError.
+// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
+func ParseFloatWithRangeError(b []byte) (float64, error) {
+	v, err := parseFloat(&b)
+	if err == nil {
 		return v, nil
 	}
+	if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+		return v, OverflowFloatError
+	}
+	return 0, MalformedValueError
 }
 
 // ParseInt parses a Number ValueType into a Go int64
