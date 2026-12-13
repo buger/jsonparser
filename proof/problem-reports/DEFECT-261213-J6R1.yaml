@@ -33,6 +33,8 @@ hardening:
     added_obligations:
         - requirement: SYS-REQ-117
           obligation_class: boundary
+        - requirement: SYS-REQ-117
+          obligation_class: input_domain
     regression_tests:
         - parser_test.go:TestParseFloatOutOfRange
         - parser_test.go:TestFloatConversionWithoutOverflow

@@ -2312,6 +2312,8 @@ func TestFuzzParseFloatHarnessCoverage(t *testing.T) {
 
 // Verifies: SYS-REQ-117 [boundary]
 // SYS-REQ-117:boundary:negative
+// The false row is the pre-fix outcome on 36a686d (DEFECT-261213-J6R1).
+// Both helpers returned zero and MalformedValueError for 1e400.
 // MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=F => FALSE
 // MCDC SYS-REQ-117: float_token_overflows=T, returns_signed_infinity_and_overflow_error=T => TRUE
 func TestParseFloatOutOfRange(t *testing.T) {
@@ -2322,6 +2324,7 @@ func TestParseFloatOutOfRange(t *testing.T) {
 		{in: "1e400", sign: 1},
 		{in: "-1e400", sign: -1},
 		{in: "1.8e308", sign: 1},
+		{in: "1.7976931348623159e308", sign: 1},
 	}
 
 	for _, test := range tests {
@@ -2351,6 +2354,7 @@ func TestFloatConversionWithoutOverflow(t *testing.T) {
 		err  error
 	}{
 		{"1.7976931348623157e308", math.MaxFloat64, nil},
+		{"1.7976931348623158e308", math.MaxFloat64, nil},
 		{"1e-400", 0, nil},
 		{"1e+", 0, MalformedValueError},
 		{"1e400x", 0, MalformedValueError},
