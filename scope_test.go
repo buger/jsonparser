@@ -83,3 +83,21 @@ func TestLenientDeleteBracketKey(t *testing.T) {
 		t.Errorf("Lenient.Delete = %s", got)
 	}
 }
+
+// Verifies: SYS-REQ-001, SYS-REQ-010, SYS-REQ-033
+func TestDeleteArrayInDuplicateMember(t *testing.T) {
+	for _, tc := range []struct{ doc, want string }{
+		{`{"a":1,"a":[7]}`, `{"a":1,"a":[]}`},
+		{`{"a":{},"a":[7,8],"b":9}`, `{"a":{},"a":[8],"b":9}`},
+		{`{"a":[7],"a":[8]}`, `{"a":[],"a":[8]}`},
+		{`{"a":{"[0]" : 7,"keep":1},"a":[8]}`, `{"a":{"keep":1},"a":[8]}`},
+	} {
+		data := []byte(tc.doc)
+		if v, _, _, err := Get(data, "a", "[0]"); err != nil || string(v) != "7" {
+			t.Fatalf("Get(%s) = %s, %v", data, v, err)
+		}
+		if got, found := DeleteFound(data, "a", "[0]"); !found || string(got) != tc.want {
+			t.Errorf("DeleteFound(%s) = %s, %v, want %s, true", data, got, found, tc.want)
+		}
+	}
+}

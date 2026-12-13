@@ -791,31 +791,40 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	// Resolve the parent first. A path component such as "[0]" names
-	// a literal member of an object and an index only inside an array.
-	var startOffset, keyOffset int
-	endOffset := len(data)
+	var keyOffset, endOffset int
 	var err error
-	if lk > 1 {
-		_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
+	arrayElement := false
+	leaf := keys[lk-1]
+	if len(leaf) > 0 && leaf[0] == '[' {
+		// Resolve the full path as Get does. With duplicate member names,
+		// the first parent alone may be a scalar and a later one an array.
+		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
 		if err != nil {
 			return data, false
 		}
+		// A literal member such as "[0]" has a colon before its value.
+		// An array element instead follows the opening bracket or a comma.
+		prev := lastToken(data[:keyOffset])
+		arrayElement = prev >= 0 && (data[prev] == '[' || data[prev] == ',')
 	}
-	parent := data[startOffset:endOffset]
-	first := nextTokenConfig(config, parent)
-	if first == -1 {
-		return data, false
-	}
-	if parent[first] != '[' {
-		keyOffset, err = findKeyStartConfig(config, parent, keys[lk-1])
+	if !arrayElement {
+		startOffset := 0
+		endOffset = len(data)
+		if lk > 1 {
+			_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
+			if err != nil {
+				return data, false
+			}
+		}
+		parent := data[startOffset:endOffset]
+		keyOffset, err = findKeyStartConfig(config, parent, leaf)
 		if err == KeyPathNotFoundError {
 			// problem parsing the data
 			return data, false
 		}
 		keyOffset += startOffset
 		var subEndOffset int
-		_, _, _, subEndOffset, err = internalGetConfig(config, parent, keys[lk-1])
+		_, _, _, subEndOffset, err = internalGetConfig(config, parent, leaf)
 		if err != nil {
 			return data, false
 		}
@@ -851,13 +860,6 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			keyOffset = tokStart
 		}
 	} else {
-		_, _, keyOffset, endOffset, err = internalGetConfig(config, parent, keys[lk-1])
-		if err != nil {
-			return data, false
-		}
-		keyOffset += startOffset
-		endOffset += startOffset
-
 		tokEnd := tokenEnd(data[endOffset:])
 		tokStart := findTokenStart(data[:keyOffset], ","[0])
 
