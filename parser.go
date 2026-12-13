@@ -532,14 +532,6 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 							if keyLevel == lk {
 								return i + 1
 							}
-							// An array index must address this key's value, not an
-							// array belonging to a later member of the same object.
-							if len(keys[keyLevel]) > 0 && keys[keyLevel][0] == '[' {
-								valueOffset := nextTokenConfig(config, data[i+1:])
-								if valueOffset == -1 || data[i+1+valueOffset] != '[' {
-									return -1
-								}
-							}
 						}
 					} else {
 						lastMatched = false
@@ -569,9 +561,11 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 				keyLevel--
 			}
 		case '[':
-			// If we want to get array element by index
-			// guard: empty key component — not an array index, fall through to skip.
-			if keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
+			// A scalar match can leave keyLevel at this depth while we scan
+			// siblings. Only index a matched member's array (lastMatched is
+			// initially true for a root array). An object may have a literal
+			// key such as "[0]", so decide here, not at the preceding colon.
+			if lastMatched && keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
 				keyLen := len(keys[level])
 				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
 				// so the former middle term `keys[level][0] != '['` was always false
