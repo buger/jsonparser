@@ -68,11 +68,13 @@ project:
                 # `command` above still feeds coverage_threshold / test_results
                 # for the non-MC/DC path. Generated probes use generics.
                 # Use Go 1.18 syntax only in the temporary instrumented module.
+                # Run race detection separately (make test-full) so its overhead
+                # does not compound the instrumentation in TestDoSPerformance.
                 mcdc_command: >-
                     mkdir -p "$REQPROOF_MCDC_ORIGINAL_SOURCE_DIR/.proof/test-results" &&
                     cp go.mod mcdc.mod &&
                     go mod edit -go=1.18 mcdc.mod &&
-                    go test -modfile=mcdc.mod -race -count=1 ./... -coverprofile=../cover.out
+                    go test -modfile=mcdc.mod -count=1 ./... -coverprofile=../cover.out
                     -json > "$REQPROOF_MCDC_ORIGINAL_SOURCE_DIR/.proof/test-results/go-test.json" 2>&1
     # Fixtures are generated artifacts, not committed to the repo.
     # MC/DC coverage is enforced through test annotations instead.

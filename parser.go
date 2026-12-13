@@ -1556,8 +1556,6 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 			offset += off
 		}
 	}
-
-	return MalformedObjectError // we shouldn't get here; it's expected that we will return via finding the ending brace
 }
 
 // SYS-REQ-011, SYS-REQ-080, SYS-REQ-081, SYS-REQ-082
