@@ -1,0 +1,96 @@
+# SIG-10 narrowing-cast-unbounded-input -- Go INFO-severity worklist rule.
+#
+# Sibling of data/solidity/narrowing_cast.yaml. Detects integer narrowing
+# conversions (int8/int16/int32, uint8/uint16/uint32) where the source value
+# can exceed the target type's range and silently wrap. The Go language spec
+# defines these conversions as modular truncation, so any unbounded input
+# produces silent data corruption.
+#
+# Note: Go's `int` and `uint` types are platform-width (32 or 64 bits). The
+# narrower conversions below lose range on every platform, which is why the
+# rule targets the fixed-width intN/uintN types and excludes `int(...)` and
+# `uint(...)` (which are widening-to-platform-width on 64-bit hosts).
+#
+# Only NARROWING conversions fire. A conversion whose operand has a declared
+# type that the target holds in full (byte -> uint32, uint16 -> int32,
+# int8 -> int16, rune -> int32, and the identity conversions) cannot wrap, so
+# each target excludes those source types through typed metavariables. The
+# element of a []byte / [N]byte (or uint8) slice or array is excluded the same
+# way. A source whose type the scanner cannot see (a struct field, a call
+# result) still fires: the rule stays conservative where the width is unknown.
+#
+# Carries the existing catalog obligation overflow_safety (structural); no new
+# catalog entry.
+# Fixtures: data/go/fixtures/<signal_id>/{positive,negative}/ -- validated by
+# `proof signals validate --signal <id> --strict`.
+rules:
+  - id: go.narrowing-cast.unbounded-input
+    message: Narrowing integer cast on possibly-unbounded input -- reviewer confirms upstream bounds check
+    languages: [go]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: go.narrowing_cast_unbounded
+        provider: opengrep
+        tags: [casts, overflow]
+        obligations: [overflow_safety]
+        confidence: low
+        notes: |
+          INFO-severity worklist rule (SIG-10). Fires on narrowing integer
+          conversions where the source value can exceed type-max and wrap
+          silently. The reviewer confirms whether the source is bounded by an
+          upstream `if v > math.MaxInt32 { ... }` guard or a saturating helper.
+    pattern-either:
+      - patterns:
+          - pattern: int32($X)
+          - pattern-not: "int32(($Y : int8))"
+          - pattern-not: "int32(($Y : int16))"
+          - pattern-not: "int32(($Y : int32))"
+          - pattern-not: "int32(($Y : rune))"
+          - pattern-not: "int32(($Y : byte))"
+          - pattern-not: "int32(($Y : uint8))"
+          - pattern-not: "int32(($Y : uint16))"
+          - pattern-not: "int32(($S : []byte)[$I])"
+          - pattern-not: "int32(($A : [$N]byte)[$I])"
+          - pattern-not: "int32(($S : []uint8)[$I])"
+          - pattern-not: "int32(($A : [$N]uint8)[$I])"
+      - patterns:
+          - pattern: int16($X)
+          - pattern-not: "int16(($Y : int8))"
+          - pattern-not: "int16(($Y : int16))"
+          - pattern-not: "int16(($Y : byte))"
+          - pattern-not: "int16(($Y : uint8))"
+          - pattern-not: "int16(($S : []byte)[$I])"
+          - pattern-not: "int16(($A : [$N]byte)[$I])"
+          - pattern-not: "int16(($S : []uint8)[$I])"
+          - pattern-not: "int16(($A : [$N]uint8)[$I])"
+      - patterns:
+          - pattern: int8($X)
+          - pattern-not: "int8(($Y : int8))"
+      - patterns:
+          - pattern: uint32($X)
+          - pattern-not: "uint32(($Y : byte))"
+          - pattern-not: "uint32(($Y : uint8))"
+          - pattern-not: "uint32(($Y : uint16))"
+          - pattern-not: "uint32(($Y : uint32))"
+          - pattern-not: "uint32(($S : []byte)[$I])"
+          - pattern-not: "uint32(($A : [$N]byte)[$I])"
+          - pattern-not: "uint32(($S : []uint8)[$I])"
+          - pattern-not: "uint32(($A : [$N]uint8)[$I])"
+      - patterns:
+          - pattern: uint16($X)
+          - pattern-not: "uint16(($Y : byte))"
+          - pattern-not: "uint16(($Y : uint8))"
+          - pattern-not: "uint16(($Y : uint16))"
+          - pattern-not: "uint16(($S : []byte)[$I])"
+          - pattern-not: "uint16(($A : [$N]byte)[$I])"
+          - pattern-not: "uint16(($S : []uint8)[$I])"
+          - pattern-not: "uint16(($A : [$N]uint8)[$I])"
+      - patterns:
+          - pattern: uint8($X)
+          - pattern-not: "uint8(($Y : byte))"
+          - pattern-not: "uint8(($Y : uint8))"
+          - pattern-not: "uint8(($S : []byte)[$I])"
+          - pattern-not: "uint8(($A : [$N]byte)[$I])"
+          - pattern-not: "uint8(($S : []uint8)[$I])"
+          - pattern-not: "uint8(($A : [$N]uint8)[$I])"
