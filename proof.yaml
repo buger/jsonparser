@@ -252,6 +252,8 @@ project:
         sources:
             - path: .
               type: auto
+            - path: README.md
+              type: auto
         threshold: 0
     verification_scope:
         exclude: null

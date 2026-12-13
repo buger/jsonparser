@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Fixed deletion of escaped and bracket-prefixed keys that could remove other
+  members or leave invalid JSON (#293, #300). Deletion stops at an unterminated
+  child instead of scanning inside it for a match.
+- Fixed indexed lookups and updates that could select a sibling array (#300).
+- Reduced memory use for separator-heavy paths and streamed values (#289, #294).
+- Improved string scanning and dense array lookups (#295, #291). Leave path
+  slices unchanged during EachKey and EachKeyErr callbacks. Repeated requests
+  for the same array element can take longer.
+- Fixed the out-of-range Set regression test that blocked Debian packaging
+  (#288, #290). Out-of-range writes still append at the end.
+
 - `ParseFloat` and `GetFloat` now return signed infinity and `OverflowFloatError`
   on float64 overflow (#296, #297). Previously they returned zero and
   `MalformedValueError`. Update callers that check for that error on overflow.
