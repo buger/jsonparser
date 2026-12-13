@@ -607,6 +607,7 @@ func sameTree(p1, p2 []string) bool {
 
 const stackArraySize = 128
 
+// SYS-REQ-008
 func hasArrayPath(paths [][]string) bool {
 	for _, path := range paths {
 		for _, component := range path {

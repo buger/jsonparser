@@ -51,22 +51,28 @@ func TestParsePathHintClampPreservesResults(t *testing.T) {
 // Verifies: SYS-REQ-114
 func TestParsePathHintDoesNotRegressDeepPaths(t *testing.T) {
 	const n = 2000
-	keys := make([]string, n)
-	for i := range keys {
-		keys[i] = "k"
-	}
-	path := strings.Join(keys, ".")
+	path := strings.Repeat("k.", n-1) + "k"
 
-	var got []string
-	allocs := testing.AllocsPerRun(50, func() {
-		got, _ = ParsePath(path)
-	})
-	if len(got) != n {
-		t.Fatalf("got %d components, want %d", len(got), n)
+	// A fixed ceiling forces append to grow the result for a valid path.
+	// Check the reservation directly, since coverage probes can allocate.
+	if hint := pathHintCap(n, len(path)); hint != n {
+		t.Fatalf("reserved %d slots for %d keys", hint, n)
 	}
-	if allocs > 1 {
-		t.Errorf("ParsePath on a valid %d-component path used %.0f allocations, want 1; "+
-			"the pre-allocation hint is under-reserving and append is regrowing", n, allocs)
+	got, err := ParsePath(path)
+	if err != nil || len(got) != n || cap(got) != n {
+		t.Fatalf("ParsePath: len=%d cap=%d err=%v, want len=cap=%d and no error", len(got), cap(got), err, n)
+	}
+}
+
+// Verifies: SYS-REQ-114
+func BenchmarkParsePathDeepKeys(b *testing.B) {
+	path := strings.Repeat("k.", 1999) + "k"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := ParsePath(path); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 

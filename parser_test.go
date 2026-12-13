@@ -2341,8 +2341,8 @@ func TestParseFloatOutOfRange(t *testing.T) {
 
 // Verifies: SYS-REQ-117 [boundary], SYS-REQ-013, SYS-REQ-037
 // SYS-REQ-117:boundary:nominal
-// SYS-REQ-117:input_domain:nominal
-// SYS-REQ-117:input_domain:negative
+// SYS-REQ-117:malformed_input:nominal
+// SYS-REQ-117:malformed_input:negative
 // MCDC SYS-REQ-117: float_token_overflows=F, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: no conversion overflow]
 func TestFloatConversionWithoutOverflow(t *testing.T) {
 	for _, tc := range []struct {

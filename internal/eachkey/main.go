@@ -18,6 +18,8 @@ type callbackVariant struct {
 	ArrayCall     string
 }
 
+// Generate both implementations of the multi-path callback contract.
+// SYS-REQ-008
 func main() {
 	source, err := ioutil.ReadFile("internal/eachkey/eachkey.go.tmpl")
 	if err != nil {

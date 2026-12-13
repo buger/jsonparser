@@ -34,7 +34,7 @@ hardening:
         - requirement: SYS-REQ-117
           obligation_class: boundary
         - requirement: SYS-REQ-117
-          obligation_class: input_domain
+          obligation_class: malformed_input
     regression_tests:
         - float_compatibility_test.go:TestFloatOverflowCompatibility
         - float_compatibility_test.go:TestFloatLookupErrors

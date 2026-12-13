@@ -38,20 +38,20 @@ history:
     created_by: agent:codex
     created_at: "2026-12-13T12:38:30.371653Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-13T13:36:03.694469Z"
+    last_modified_at: "2026-12-13T14:08:23.253137Z"
     editors:
         - by: agent:codex
           from: "2026-12-13T12:38:30.371653Z"
-          at: "2026-12-13T13:36:03.387Z"
+          at: "2026-12-13T14:08:23.253137Z"
 obligation_checklist:
     - boundary
-    - input_domain
+    - malformed_input
 obligation_hazards:
     - class: boundary
       worst_case: Returning infinity through the original helpers can propagate a nonfinite value to a caller that expects zero. A changed error identity can also bypass its existing error handling. The opt-in helpers must retain the sign of overflow.
       severity: medium
       graded_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
-    - class: input_domain
+    - class: malformed_input
       worst_case: If the opt-in helpers classify a malformed exponent or trailing garbage as overflow, a caller may treat invalid input as a valid quantity beyond the supported range.
       severity: medium
       graded_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
