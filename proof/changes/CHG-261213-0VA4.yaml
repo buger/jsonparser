@@ -1,0 +1,41 @@
+id: CHG-261213-0VA4
+type: fix
+title: Restore scoped lookups and lossless deletion and validate PR backlog
+intent: 'Integrate the fixes for #288, #293 and #300, preserve bracket-prefixed object keys, and validate the associated parser and benchmark improvements against the existing contracts.'
+problem: The append oracle uses the wrong index. Path scans can select sibling arrays and deletion can damage unrelated object members.
+non_goals:
+    - Publishing a release or changing cross-type Set policy
+context_docs:
+    - https://github.com/buger/jsonparser/issues/288
+    - https://github.com/buger/jsonparser/pull/293
+    - https://github.com/buger/jsonparser/pull/300
+requirements:
+    - SYS-REQ-110
+    - SYS-REQ-033
+    - SYS-REQ-034
+    - SYS-REQ-020
+    - SYS-REQ-021
+    - SYS-REQ-008
+    - SYS-REQ-114
+    - SYS-REQ-115
+    - SYS-REQ-116
+    - SYS-REQ-046
+    - SYS-REQ-035
+    - SYS-REQ-056
+    - SYS-REQ-010
+    - SYS-REQ-016
+    - SYS-REQ-024
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: draft
+history:
+    - at: "2026-12-13T12:38:10Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-13T12:39:59Z"
+      by: agent:codex
+      action: edit
+      detail: add-requirement
