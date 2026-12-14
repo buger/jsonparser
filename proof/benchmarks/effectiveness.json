@@ -1,6 +1,7 @@
 {
   "schema": "proof.effectiveness-plan.v1",
   "adapter": "go",
+  "audit": true,
   "history": [
     {
       "id": "escaped-key-delete",

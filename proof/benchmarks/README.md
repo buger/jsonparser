@@ -4,23 +4,22 @@
 
 The [experiment plan](effectiveness.json) pins the source revisions,
 test revisions, selected tests, requirement links and explanations.
-Run this advisory benchmark separately from the normal audit. It requires
-a Proof build with `proof effectiveness`, Go and local Git history including
-the feature branches merged into v1.7.0 and the strengthened evidence commit
-`5f55559`. Review the pinned revisions before running their tests.
+Run `proof audit` at the repository root. Look for `evidence_effectiveness`
+under verification. The audit reads this plan automatically. It requires
+a Proof build with this check, Go and local Git history including the
+feature branches merged into v1.7.0 and the strengthened evidence commit
+`5f55559`. Review the pinned revisions before executing their tests.
 
-```sh
-proof effectiveness --plan proof/benchmarks/effectiveness.json --json > /tmp/parser-effectiveness.json
-```
+For detailed observations, use the normal audit JSON output. The
+`check_done` event for `evidence_effectiveness` includes the selected tests,
+source changes and individual results under `metadata.effectiveness`.
+A focused run during development can use `proof audit --check evidence_effectiveness`.
 
-The recorded run used Proof development commit `c00267ebfa` with Go 1.26.3
-on macOS arm64. It took about 149 seconds. The earlier development run
-gave the same verdict for every comparison. These are local timings.
-
-Run without `--json` for a summary. The command uses fresh archives and
-the standard Go build cache. It leaves the working tree and audit credit
-unchanged. An exit code of zero means a report was generated. Review the
-individual outcomes and inconclusive counts.
+The first run takes a few minutes on macOS arm64 with Go 1.26.3.
+The check uses fresh archives, the standard Go build cache and the
+existing audit cache. It leaves the working tree and audit credit unchanged.
+Review inconclusive counts separately. See `proof help evidence_effectiveness`
+for supported adapters and controls.
 
 ## Historical replay
 
