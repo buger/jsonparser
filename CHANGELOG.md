@@ -1,21 +1,47 @@
 # Changelog
 
-## Unreleased
+## [v1.7.0] — 2026-12-14
 
-- Fixed deletion of escaped and bracket-prefixed keys that could remove other
-  members or leave invalid JSON (#293, #300). Deletion stops at an unterminated
-  child instead of scanning inside it for a match.
-- Fixed indexed lookups and updates that could select a sibling array (#300).
-- Reduced memory use for separator-heavy paths and streamed values (#289, #294).
-- Improved string scanning and dense array lookups (#295, #291). Leave path
-  slices unchanged during EachKey and EachKeyErr callbacks. Repeated requests
-  for the same array element can take longer.
-- Fixed the out-of-range Set regression test that blocked Debian packaging
-  (#288, #290). Out-of-range writes still append at the end.
-- Added `ParseFloatWithRangeError` and `GetFloatWithRangeError` for callers who
-  need to distinguish overflow from malformed input (#296, #297). Overflow
-  returns signed infinity and `OverflowFloatError` through these helpers.
-  `ParseFloat` and `GetFloat` still return zero and `MalformedValueError`.
+This release fixes cases where an update could affect the wrong JSON field.
+Existing function signatures and float overflow behavior are unchanged.
+
+### Fixes
+
+- `Delete` now preserves neighboring fields when a key contains a backslash
+  or starts with a bracket. It resolves the full path when member names repeat
+  and stops at an unterminated child (#293, #300, #301).
+- Indexed lookups and writes stay within the selected array, even when a
+  sibling contains an element at the requested index (#300, #301).
+- Fixed the regression test that blocked Debian packaging. `Set` still appends
+  one element when the requested index is beyond the array (#288, #290).
+- Removed an unsafe string comparison and fixed byte helper selection on
+  App Engine and TinyGo builds (#299, #301).
+
+### Float overflow
+
+Use `GetFloatWithRangeError` or `ParseFloatWithRangeError` to distinguish a
+number that overflows `float64` from malformed syntax (#296, #297, #301).
+For example, `-1e400` returns negative infinity and `OverflowFloatError`.
+`GetFloat` and `ParseFloat` still return zero and `MalformedValueError` on
+overflow. Existing callers need no changes.
+
+### Performance
+
+- `ReaderParser` grows its buffer less often. Reading a 1 MiB string with
+  a 1 KiB buffer target reduced total allocations from 542 MB to 4.2 MB
+  per lookup (#294).
+- `EachKey` took 90.5 µs to read 1,024 distinct array indexes, down from
+  2.58 ms. Requesting the same index 1,024 times took 24% longer and used
+  more memory. Leave paths unchanged until `EachKey` or `EachKeyErr` returns
+  (#291).
+- Improved string and block scanning (#295). The large payload benchmark
+  took 16.4 µs, down from 20.0 µs in v1.6.1.
+- `ParsePath` reserves less memory for paths with many separators (#289).
+- Added Go 1.27 benchmarks for `encoding/json/v2` (#292).
+
+See the [benchmark results and reproduction commands](benchmark/README.md).
+Thanks to @tzh476, @official-burak, @veverkap, @waw666waw666, @zq9hlt0,
+@bboreham, @joszamama and @simpleqt for their contributions.
 
 ## [v1.6.1] — 2026-07-29
 
