@@ -40,8 +40,19 @@ overflow. Existing callers need no changes.
 - Added Go 1.27 benchmarks for `encoding/json/v2` (#292).
 
 See the [benchmark results and reproduction commands](benchmark/README.md).
-Thanks to @tzh476, @official-burak, @veverkap, @waw666waw666, @zq9hlt0,
-@bboreham, @joszamama and @simpleqt for their contributions.
+
+### Thanks to our contributors
+
+- @waw666waw666 and @simpleqt fixed key deletion and array lookups.
+  @AmmarBasha2011 tested the array fix and flagged a literal `"[0]"` key
+  that needed special handling.
+- @satta reported the Debian build failure and @official-burak fixed the test.
+- @joszamama reported float overflow and contributed the range error fix.
+- @tzh476 reduced path allocations and @zq9hlt0 improved streaming buffer growth.
+- @bboreham sped up string scanning and brought in @awly’s change to remove
+  the unsafe string comparison.
+- @veverkap added the Go 1.27 JSON benchmarks.
+- Tit Petric expanded the README’s API reference and clarified the iterator names.
 
 ## [v1.6.1] — 2026-07-29
 
