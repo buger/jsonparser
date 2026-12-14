@@ -1,6 +1,6 @@
 # Changelog
 
-## [v1.7.0] — Unreleased
+## [v1.7.0] — 2026-12-14
 
 This release fixes cases where an update could affect the wrong JSON field.
 Existing function signatures and float overflow behavior are unchanged.
