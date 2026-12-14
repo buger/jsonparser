@@ -2,24 +2,24 @@
 
 <!-- Documents: SYS-REQ-009, SYS-REQ-010, SYS-REQ-016, SYS-REQ-033, SYS-REQ-034, SYS-REQ-035, SYS-REQ-110, SYS-REQ-114, SYS-REQ-116, SYS-REQ-117 -->
 
-The [experiment plan](effectiveness.json) pins the source revisions,
-test revisions, selected tests, requirement links and explanations.
-Run `proof audit` at the repository root. Look for `evidence_effectiveness`
-under verification. The audit reads this plan automatically. It requires
-a Proof build with this check, Go and local Git history including the
-feature branches merged into v1.7.0 and the strengthened evidence commit
-`5f55559`. Review the pinned revisions before executing their tests.
+Run `proof audit`. The `evidence_effectiveness` check looks for a recent
+commit that added a regression test linked from a defect report and
+changed a file listed in the same report. It runs the selected tests
+at the committed HEAD, then runs them on a disposable copy with that
+file's change reversed. The audit leaves the checkout untouched.
 
-For detailed observations, use the normal audit JSON output. The
-`check_done` event for `evidence_effectiveness` includes the selected tests,
-source changes and individual results under `metadata.effectiveness`.
-A focused run during development can use `proof audit --check evidence_effectiveness`.
+A failure only after reversal shows that these tests distinguish the
+selected code change. Passing both times calls for a closer look at
+the change and assertions. An inconclusive comparison earns no credit.
+For the exact commit, test names and observations, see the
+`metadata.effectiveness` field in the check's `proof audit --format json` event.
 
-The first run takes a few minutes on macOS arm64 with Go 1.26.3.
-The check uses fresh archives, the standard Go build cache and the
-existing audit cache. It leaves the working tree and audit credit unchanged.
-Review inconclusive counts separately. See `proof help evidence_effectiveness`
-for supported adapters and controls.
+## Historical benchmark from December 2026
+
+The results below record a separate, broader investigation of v1.7.0.
+The original benchmark inputs are preserved in Git at `4cc355f`. They
+are unnecessary for normal audits. The audit samples one linked change
+and does not recompute this table.
 
 ## Historical replay
 

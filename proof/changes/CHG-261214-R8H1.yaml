@@ -1,7 +1,7 @@
 id: CHG-261214-R8H1
 type: feature
 title: Benchmark escaped parser defects and sensitivity to mutations
-intent: Reproduce historical failures, compare original tests to regression tests and measure selected evidence against controlled program changes.
+intent: Record the release benchmark and use existing defect links for bounded regression comparisons during proof audit.
 problem: A passing spec coverage check did not distinguish the earlier sibling-array traversal defect.
 requirements:
     - SYS-REQ-009
@@ -19,3 +19,7 @@ history:
     - at: "2026-12-14T05:29:45Z"
       by: agent:codex
       action: created
+    - at: "2026-12-14T07:36:18Z"
+      by: agent:codex
+      action: edit
+      detail: set-intent
