@@ -11,16 +11,17 @@ import (
 // =============================================================================
 //
 // This file closes spec-level MC/DC witness rows reported by
-// `proof mcdc spec queue`. Each test drives the requirement's truth-table row
-// through the public API and asserts the implementation-side outcome that
-// corresponds to that row.
+// `proof mcdc spec queue`. The rows identify the Boolean cases that each test
+// addresses. Tests exercise the public API and may also pass deliberately
+// faulty results to the same assertions.
 //
 // - Trigger-false rows (implication antecedent false) carry a `[no-action: ...]`
 //   trailer that names the caller-level assertion proving the action did not
 //   fire (callback counter stays 0; typed getter returns ""; Get returns nil).
 // - Invariant-violation rows (formula evaluates FALSE in the table) are
-//   witnessed by driving the positive neighbour row, which proves the FALSE
-//   combination cannot occur in a correct implementation.
+//   witnessed by driving the positive neighbour row, which exercises an expected result,
+//   but does not establish unreachability. Mutation tests also check that the
+//   oracle rejects specific forbidden results.
 // - Positive action rows drive the actual scenario through the public API.
 
 // -----------------------------------------------------------------------------
@@ -225,7 +226,7 @@ func TestMCDC_SYS_REQ_008_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-009
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=F, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE [no-action: Set returns (nil, KeyPathNotFoundError) and input is not mutated]
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=F, set_path_is_usable=F, set_preserves_unrelated_values=F, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE [no-action: Set returns (nil, KeyPathNotFoundError) and input is not mutated]
 func TestMCDC_SYS_REQ_009_Row1_TriggerFalse(t *testing.T) {
 	// Set without any keys: returns nil + KeyPathNotFoundError. No document
 	// update action is performed.
@@ -331,7 +332,7 @@ func TestMCDC_SYS_REQ_015_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-016
-// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=F, key_path_is_provided=T, returns_missing_path_result_for_well_formed_lookup=F => TRUE [no-action: Get returns non-nil error and value=nil on malformed input, no missing-path-result action]
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=F, key_path_is_provided=T, missing_lookup_returns_nil_value=F, returns_missing_path_result_for_well_formed_lookup=F => TRUE [no-action: Get returns non-nil error and value=nil on malformed input, no missing-path-result action]
 func TestMCDC_SYS_REQ_016_Row1_TriggerFalse(t *testing.T) {
 	value, _, _, err := Get([]byte(`{"a":`), "missing")
 	if err == nil {
@@ -343,7 +344,7 @@ func TestMCDC_SYS_REQ_016_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-016
-// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=F, returns_missing_path_result_for_well_formed_lookup=F => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=F, missing_lookup_returns_nil_value=F, returns_missing_path_result_for_well_formed_lookup=F => TRUE
 func TestMCDC_SYS_REQ_016_Row2_NoKeyPath(t *testing.T) {
 	// No key path provided: the formula is satisfied via !key_path_is_provided
 	// regardless of the missing-path-result action. Drive Get on well-formed
@@ -358,35 +359,38 @@ func TestMCDC_SYS_REQ_016_Row2_NoKeyPath(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-016
-// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_missing_path_result_for_well_formed_lookup=F => FALSE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=F, returns_missing_path_result_for_well_formed_lookup=F => FALSE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=F, returns_missing_path_result_for_well_formed_lookup=T => FALSE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=F => FALSE
 func TestMCDC_SYS_REQ_016_Row3_InvariantViolation(t *testing.T) {
-	// Invariant-violation row: Get on well-formed JSON with a key path that
-	// does not exist must return the missing-path-result (Row 4). Drive the
-	// positive path to prove this FALSE combination is unreachable.
-	_, dataType, offset, err := Get([]byte(`{"a":1}`), "missing")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
+	// Exercise the historical sibling read, then inject each forbidden
+	// result into the same check, including a leaked value on an error.
+	missing := func(v []byte, typ ValueType, offset int, err error) bool {
+		return v == nil && typ == NotExist && offset == -1 && err == KeyPathNotFoundError
 	}
-	if dataType != NotExist || offset != -1 {
-		t.Fatalf("expected not-found tuple, got type=%v offset=%d", dataType, offset)
+	v, typ, offset, err := Get([]byte(`{"a":1,"b":[7]}`), "a", "[0]")
+	if !missing(v, typ, offset, err) {
+		t.Fatalf("sibling escaped its scope: %q, %v, %d, %v", v, typ, offset, err)
 	}
-}
-
-// Verifies: SYS-REQ-016
-// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
-func TestMCDC_SYS_REQ_016_Row4_MissingPathResult(t *testing.T) {
-	_, dataType, offset, err := Get([]byte(`{"a":1}`), "missing")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
-	}
-	if dataType != NotExist || offset != -1 {
-		t.Fatalf("expected not-found tuple, got type=%v offset=%d", dataType, offset)
+	if missing([]byte("7"), Number, 13, nil) ||
+		missing([]byte("7"), NotExist, -1, KeyPathNotFoundError) ||
+		missing(nil, NotExist, -1, nil) {
+		t.Fatal("missing-path check accepted a leaked value or a wrong result")
 	}
 }
 
 // Verifies: SYS-REQ-016
-// MCDC SYS-REQ-016: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_missing_path_result_for_well_formed_lookup=F => TRUE
-func TestMCDC_SYS_REQ_016_Row5_AddressedPathExists(t *testing.T) {
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+func TestMCDC_SYS_REQ_016_Row6_MissingPathResult(t *testing.T) {
+	v, typ, offset, err := Get([]byte(`{"a":1}`), "missing")
+	if v != nil || typ != NotExist || offset != -1 || err != KeyPathNotFoundError {
+		t.Fatalf("missing path = %q, %v, %d, %v", v, typ, offset, err)
+	}
+}
+
+// Verifies: SYS-REQ-016
+// MCDC SYS-REQ-016: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=F, returns_missing_path_result_for_well_formed_lookup=F => TRUE
+func TestMCDC_SYS_REQ_016_Row7_AddressedPathExists(t *testing.T) {
 	value, dataType, _, err := Get([]byte(`{"a":1}`), "a")
 	if err != nil {
 		t.Fatalf("Get returned error: %v", err)
@@ -1111,7 +1115,7 @@ func TestMCDC_SYS_REQ_031_Row2_WellFormed(t *testing.T) {
 // Verifies: SYS-REQ-032
 // MCDC SYS-REQ-032: addressed_object_is_well_formed=F, object_callback_error_is_returned=F, object_callback_returns_error=T => TRUE [no-action: malformed input returns parse error before callback runs, callback-error action does not fire]
 func TestMCDC_SYS_REQ_032_Row1_TriggerFalse(t *testing.T) {
- sentinelErr := errors.New("sentinel callback error")
+	sentinelErr := errors.New("sentinel callback error")
 	err := ObjectEach([]byte(`{`), func(key []byte, value []byte, dataType ValueType, offset int) error {
 		return sentinelErr
 	})
@@ -1157,7 +1161,7 @@ func TestMCDC_SYS_REQ_032_Row3_InvariantViolation(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-033
-// MCDC SYS-REQ-033: delete_path_is_provided=F, delete_returns_document_without_target=F, delete_target_exists=T => TRUE [no-action: no path provided means Delete does not perform a targeted removal]
+// MCDC SYS-REQ-033: delete_path_is_provided=F, delete_preserves_unrelated_values=F, delete_returns_document_without_target=F, delete_target_exists=T => TRUE [no-action: no path provided means Delete does not perform a targeted removal]
 func TestMCDC_SYS_REQ_033_Row1_TriggerFalse(t *testing.T) {
 	// No path: Delete returns data[:0]; no targeted-removal action fires.
 	data := []byte(`{"a":1}`)
@@ -1168,7 +1172,7 @@ func TestMCDC_SYS_REQ_033_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-033
-// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_returns_document_without_target=F, delete_target_exists=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=F, delete_returns_document_without_target=F, delete_target_exists=F => TRUE
 func TestMCDC_SYS_REQ_033_Row2_MissingTarget(t *testing.T) {
 	data := []byte(`{"a":1}`)
 	result := Delete(data, "missing")
@@ -1177,15 +1181,33 @@ func TestMCDC_SYS_REQ_033_Row2_MissingTarget(t *testing.T) {
 	}
 }
 
+// Check the actual result and exercise the same oracle against three
+// counterexamples. The FALSE rows describe faults, not observed parser output.
 // Verifies: SYS-REQ-033
-// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_returns_document_without_target=F, delete_target_exists=T => FALSE
-func TestMCDC_SYS_REQ_033_Row3_InvariantViolation(t *testing.T) {
-	// Invariant violation: existing target with a provided path MUST be
-	// removed (Row 4). Drive the positive path.
-	data := []byte(`{"a":1,"b":2}`)
-	result := Delete(data, "a")
-	if _, _, _, err := Get(result, "a"); !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected 'a' to be deleted, got err=%v", err)
+// SYS-REQ-033:nested_mutation:nominal
+// SYS-REQ-033:nested_mutation:negative
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=F, delete_returns_document_without_target=F, delete_target_exists=T => FALSE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=F, delete_returns_document_without_target=T, delete_target_exists=T => FALSE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=F, delete_target_exists=T => FALSE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+func TestDeletePreservesUnrelatedMembers(t *testing.T) {
+	const doc = `{"obj":{"\"q":1,"keep":0,"a\\b":2},"tail":4}`
+	// Compare the entire document. The first escaped key exercises scratch
+	// buffer reuse before the literal backslash in the target key.
+	accepts := func(result []byte) bool {
+		return string(result) == `{"obj":{"\"q":1,"keep":0},"tail":4}`
+	}
+	if got := Delete([]byte(doc), "obj", `a\b`); !accepts(got) {
+		t.Fatalf("unexpected deletion: %s", got)
+	}
+	for _, bad := range []string{
+		`{"obj":{"\"q":1,"a\\b":2},"tail":4}`, // removed the sibling instead
+		`{"obj":{},"tail":4}`,                 // removed all members
+		doc,                                   // kept all members
+	} {
+		if accepts([]byte(bad)) {
+			t.Fatalf("accepted corrupt delete result: %s", bad)
+		}
 	}
 }
 
@@ -1194,7 +1216,7 @@ func TestMCDC_SYS_REQ_033_Row3_InvariantViolation(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-034
-// MCDC SYS-REQ-034: delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=F, delete_preserves_input_when_target_missing=F, delete_target_exists=F => TRUE [no-action: no path provided, preserve-on-missing-target action does not fire]
+// MCDC SYS-REQ-034: delete_found_reports_missing=F, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=F, delete_preserves_input_when_target_missing=F, delete_target_exists=F => TRUE [no-action: no path provided, preserve-on-missing-target action does not fire]
 func TestMCDC_SYS_REQ_034_Row1_TriggerFalse(t *testing.T) {
 	data := []byte(`{"a":1}`)
 	result := Delete(data)
@@ -1204,19 +1226,29 @@ func TestMCDC_SYS_REQ_034_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-034
-// MCDC SYS-REQ-034: delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=F => FALSE
+// MCDC SYS-REQ-034: delete_found_reports_missing=F, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=F => FALSE
+// MCDC SYS-REQ-034: delete_found_reports_missing=F, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => FALSE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=F => FALSE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
 func TestMCDC_SYS_REQ_034_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: usable input + provided path + missing target MUST
-	// preserve the input (Row 3). Drive the positive path.
-	data := []byte(`{"a":1}`)
-	result := Delete(data, "missing")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	const doc = `{"row":{"a":false,"b":[7]},"keep":2}`
+	const corrupt = `{"row":{"a":false,"b":[]},"keep":2}`
+	preserved := func(plain, result string, found bool) bool {
+		return plain == doc && result == doc && !found
+	}
+	plain := Delete([]byte(doc), "row", "a", "[0]")
+	got, found := DeleteFound([]byte(doc), "row", "a", "[0]")
+	if !preserved(string(plain), string(got), found) {
+		t.Fatalf("Delete = %s, DeleteFound = %s, %v", plain, got, found)
+	}
+	// Reject the historical output, false success and divergence between APIs.
+	if preserved(corrupt, corrupt, true) || preserved(doc, doc, true) || preserved(corrupt, doc, false) {
+		t.Fatal("accepted sibling deletion or a false found flag")
 	}
 }
 
 // Verifies: SYS-REQ-034
-// MCDC SYS-REQ-034: delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=F, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=T => TRUE
 func TestMCDC_SYS_REQ_034_Row3_TargetExistsUsable(t *testing.T) {
 	data := []byte(`{"a":1,"b":2}`)
 	result := Delete(data, "a")
@@ -1226,8 +1258,8 @@ func TestMCDC_SYS_REQ_034_Row3_TargetExistsUsable(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-034
-// MCDC SYS-REQ-034: delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=F => TRUE
-func TestMCDC_SYS_REQ_034_Row4_UnusableInput(t *testing.T) {
+// MCDC SYS-REQ-034: delete_found_reports_missing=F, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_preserves_input_when_target_missing=F, delete_target_exists=F => TRUE
+func TestMCDC_SYS_REQ_034_Row5_UnusableInput(t *testing.T) {
 	// Unusable (malformed) input with a path: Delete returns input unchanged.
 	data := []byte(`{"a":`)
 	result := Delete(data, "a")

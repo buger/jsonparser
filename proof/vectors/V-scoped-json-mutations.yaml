@@ -1,0 +1,21 @@
+id: V-scoped-json-mutations
+title: Detect sibling reads and writes during path traversal
+description: Compare Get, Set, Delete and DeleteFound with independent document trees. Cross scalar and object parents with sibling arrays, escaped names and bracket keys. TestScopedMutationTreeOracle catches the historical failures. Duplicate names and truncated children need separate ordered examples rather than map comparison.
+priority: P0
+status: closed-null
+related_obligation_classes:
+    - nested_mutation
+    - edge_case
+    - missing_path
+stacks:
+    - go
+close_note: No new data loss in the tested combinations on the v1.7.0 parser. TestScopedMutationTreeOracle passes 63/63 versus 27/63 on v1.6.1. The seeded lookup and full-document deletion comparisons, duplicate-member, truncation and literal-key tests pass. This result is limited to the tested inputs, including existing escaped keys. It does not cover creation of new names requiring escaping.
+campaign_log:
+    - at: "2026-12-14T03:56:16Z"
+      status: researched
+      note: TestScopedMutationTreeOracle caught 36 of 63 combinations on v1.6.1. All 63 pass on the current parser, together with TestOracleDeleteCorrectness, TestDeleteUnterminatedChild and the duplicate-member regressions. These tests cover existing escaped keys. Creating missing names requiring JSON escaping is outside this campaign.
+      actor: agent:codex
+    - at: "2026-12-14T03:57:40Z"
+      status: closed-null
+      note: No new data loss in the tested combinations on the v1.7.0 parser. TestScopedMutationTreeOracle passes 63/63 versus 27/63 on v1.6.1. The seeded lookup and full-document deletion comparisons, duplicate-member, truncation and literal-key tests pass. This result is limited to the tested inputs, including existing escaped keys. It does not cover creation of new names requiring escaping.
+      actor: agent:codex

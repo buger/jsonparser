@@ -133,7 +133,9 @@ func Get(data []byte, keys ...string) (value []byte, dataType ValueType, offset 
 
 `Get` returns the bytes of the selected value, its type and the offset just
 past the value. Without keys it reads the first value. A missing path returns
-`NotExist` and `KeyPathNotFoundError`. Check the error before using the result.
+`nil`, `NotExist`, offset `-1` and `KeyPathNotFoundError`. For example,
+`"a", "[0]"` is missing in `{"a":1,"b":[7]}`. The index applies only to
+`a`. Check the error before using the result.
 
 The returned slice shares memory with `data`. Copy it if you plan to reuse
 the input buffer. For strings, `Get` removes the surrounding quotes and leaves
@@ -241,9 +243,16 @@ jsonparser.EachKey(data, func(idx int, value []byte, _ jsonparser.ValueType, err
 func Set(data []byte, setValue []byte, keys ...string) ([]byte, error)
 ```
 
+<!-- Documents: SYS-REQ-009 -->
 Use the returned document after an update. Pass a complete JSON value,
 including quotes for a string, or use `SetString`. An index past the end
 of an existing array appends one element. This API is experimental.
+
+Creating a path can replace a value with a different container type.
+For example, setting `"a", "[0]"` to `9` in `{"a":1,"b":[7]}` produces
+`{"a":[9],"b":[7]}`. Fields outside the replaced subtree stay unchanged.
+If the root itself needs a different container type, the entire root can
+be replaced.
 
 ```go
 updated, err := jsonparser.Set(data, []byte(`"https://example.com/new.png"`), "person", "avatars", "[0]", "url")
@@ -255,9 +264,14 @@ updated, err := jsonparser.Set(data, []byte(`"https://example.com/new.png"`), "p
 func Delete(data []byte, keys ...string) []byte
 ```
 
-`Delete` returns the document with the selected member or array element
-removed. A missing path leaves the document unchanged. With no keys it
-removes the entire document. This API is experimental.
+<!-- Documents: SYS-REQ-033, SYS-REQ-034 -->
+`Delete` removes only the selected member or element. Other members and
+elements retain their values and relative order. A path component such
+as `"[0]"` selects a literal member in an object and an index in an array.
+Pass decoded key names, including literal backslashes. A missing path
+returns the original bytes, including whitespace, and `DeleteFound`
+reports false. With no keys, deletion removes the entire document.
+This API is experimental.
 
 ```go
 updated := jsonparser.Delete(data, "person", "avatars", "[0]", "url")
@@ -380,8 +394,12 @@ measurements answer different questions.
 
 | Check | Result |
 |---|---|
-| Requirement MC/DC | Tests cover 394 of 394 witness rows for the 117 system requirements |
+| Requirement MC/DC | The v1.7.0 audit credited tests for 394 of 394 rows across 117 system requirements |
 | Go code MC/DC | 64.2% of decisions and 65.9% of conditions covered |
+
+A covered row links a test to a Boolean case in the specification. Some
+forbidden cases use a neighboring successful example. This count alone
+cannot establish that a failure is unreachable for every JSON input.
 
 The local full audit reported 0 errors and 20 warnings with a development
 build of Proof. The [Proof audit on PR #301](https://github.com/buger/jsonparser/actions/runs/49119990751)

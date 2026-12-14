@@ -53,12 +53,10 @@
 //       bytes for a String value. The Get test re-marshals both sides
 //       through encoding/json so `"\u00e9"` and `"é"` compare equal.
 //
-//   D6. KNOWN BUG — Set with array-index path on object root produces
-//       invalid JSON (e.g. Set({"a":1}, 9, "[99]") appends `,9` without a
-//       key). This is a structural type-mismatch (array-index syntax on a
-//       non-array document). The test asserts no-panic + flags any invalid
-//       output via t.Logf; a strict round-trip is not asserted because the
-//       operation is semantically ill-defined.
+//   D6. If a missing path requires a different container type, Set may
+//       replace the mismatched subtree. TestScopedMutationTreeOracle
+//       compares the complete result, including unrelated siblings.
+//       The random same-path round-trip excludes this operation.
 //
 //   D7. Out-of-range array indices append at the end (SYS-REQ-110), they
 //       do not pad with nulls and they do not overwrite the array. After
@@ -88,9 +86,9 @@
 //        object keys. Set({}, val, "\"") produces `{"":"v"}` (three
 //        consecutive quote chars) which is invalid JSON; the key should
 //        have been emitted as `"\""`. Same for `\`, control chars < 0x20.
-//        The generator avoids such keys; the path-mutation fuzzer in
-//        path_fuzz_test.go gates the json.Valid assertion on
-//        key-byte-safety (pathShapeMatchesRoot).
+//        The oracle exercises replacement and removal of existing
+//        escaped keys. Creating a new key requiring escaping remains a
+//        distinct case from resolving a key that was already encoded.
 // -----------------------------------------------------------------------------
 package jsonparser
 
@@ -99,6 +97,7 @@ import (
 	"encoding/json"
 	"fmt"
 	mathrand "math/rand"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -224,16 +223,15 @@ func oracleRandomJSONValue(r *mathrand.Rand, depth int) interface{} {
 	}
 }
 
-// oracleRandKey generates a short object key. Includes "" (empty) to
-// exercise the 8th-panic-site hazard. Bracket-style strings like "[0]" are
-// NOT emitted as object keys: they are syntactically ambiguous with array
-// indices in Delete (which uses `keys[last][0] == '['` as the array-mode
-// signal), producing structural corruption. The dedicated
-// TestOracleDeleteBracketKeyAmbiguity test below documents that divergence.
+// Include empty, escaped and bracket-prefixed object keys. The parent
+// container distinguishes the literal member "[0]" from an array index.
 func oracleRandKey(r *mathrand.Rand) string {
 	switch r.Intn(10) {
 	case 0:
 		return "" // empty key — the 8th-panic-site hazard
+	case 1, 2:
+		special := [...]string{"[0]", "[tag]", "[prefix", "a.b", `a\b`, `"q`, "line\nbreak", "北京"}
+		return special[r.Intn(len(special))]
 	default:
 		letters := "abcdefghijklmnopqr"
 		n := r.Intn(5) + 1
@@ -276,6 +274,7 @@ func pickExistingPath(r *mathrand.Rand, v interface{}) ([]string, interface{}) {
 			for k := range node {
 				keys = append(keys, k)
 			}
+			sort.Strings(keys) // A fixed seed must select the same path across processes.
 			k := keys[r.Intn(len(keys))]
 			path = append(path, k)
 			cur = node[k]
@@ -317,6 +316,33 @@ func pickAdversarialPath(r *mathrand.Rand, v interface{}) []string {
 		base, _ := pickExistingPath(r, v)
 		return base
 	}
+}
+
+// oraclePathLookup interprets only the key and index forms generated above.
+// Track map membership separately so an explicit null still counts as found.
+func oraclePathLookup(v interface{}, path []string) (interface{}, bool) {
+	for _, part := range path {
+		switch parent := v.(type) {
+		case map[string]interface{}:
+			child, ok := parent[part]
+			if !ok {
+				return nil, false
+			}
+			v = child
+		case []interface{}:
+			if len(part) < 3 || part[0] != '[' || part[len(part)-1] != ']' {
+				return nil, false
+			}
+			i, err := strconv.Atoi(part[1 : len(part)-1])
+			if err != nil || i < 0 || i >= len(parent) {
+				return nil, false
+			}
+			v = parent[i]
+		default:
+			return nil, false
+		}
+	}
+	return v, true
 }
 
 // ---------------------------------------------------------------------------
@@ -393,25 +419,19 @@ func compareGetToOracle(got []byte, dt ValueType, gerr error, expected interface
 	return false
 }
 
-// setPathSemanticallyValid reports whether applying Set/Delete with `path`
-// to a doc marshaled from `v` is well-defined: each array-index component
-// must address an array element of an existing array (in-range), each
-// object-key component must address an object field. Out-of-range indices
-// append at the end (D7 / SYS-REQ-110), so the original path does not
-// round-trip. Array-index syntax on object roots is a documented known
-// bug (D6). Callers should NOT assert strict same-path round-trip
-// correctness on those paths.
+// setPathSemanticallyValid identifies paths eligible for the same-path
+// round trip. Existing object keys are always literal. Container changes
+// (D6) and append-at-end (D7) have separate full-document witnesses.
 func setPathSemanticallyValid(v interface{}, path []string) bool {
 	cur := v
 	for i, comp := range path {
 		isArrayIdx := len(comp) > 0 && comp[0] == '['
 		switch node := cur.(type) {
 		case map[string]interface{}:
-			if isArrayIdx {
-				return false // D6: array-index syntax on object — undefined
-			}
 			if existing, ok := node[comp]; ok {
 				cur = existing
+			} else if isArrayIdx {
+				return false // D6: no literal key, so Set may replace the container
 			} else {
 				// New key only well-defined if it's the LAST component
 				// (Set creates one new key; multi-component paths through
@@ -446,7 +466,7 @@ func setPathSemanticallyValid(v interface{}, path []string) bool {
 // ---------------------------------------------------------------------------
 
 // reqproof:proptest parser.Get
-// Verifies: SYS-REQ-001 [property]
+// Verifies: SYS-REQ-001, SYS-REQ-016 [property]
 func TestOracleGetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed)
 	const iterations = 10000
@@ -470,7 +490,8 @@ func TestOracleGetRoundTrip(t *testing.T) {
 				raw, path, got, dt, gerr, expected)
 		}
 	}
-	// Also: Get on a missing path MUST NOT panic. Sample adversarial paths.
+	// Adversarial paths include both existing and missing keys. Walk the
+	// generated tree independently so every case has an expected outcome.
 	for i := 0; i < 1000; i++ {
 		raw, v := oracleRandomJSONBytes(r, 2)
 		path := pickAdversarialPath(r, v)
@@ -480,7 +501,14 @@ func TestOracleGetRoundTrip(t *testing.T) {
 					t.Fatalf("Get panicked on adversarial input %q path=%v: %v", raw, path, rec)
 				}
 			}()
-			_, _, _, _ = Get(raw, path...)
+			got, typ, offset, err := Get(raw, path...)
+			if want, exists := oraclePathLookup(v, path); exists {
+				if !compareGetToOracle(got, typ, err, want) {
+					t.Fatalf("Get(%s, %q) = %q, %v, %v, want %v", raw, path, got, typ, err, want)
+				}
+			} else if got != nil || typ != NotExist || offset != -1 || err != KeyPathNotFoundError {
+				t.Fatalf("missing Get(%s, %q) = %q, %v, %d, %v", raw, path, got, typ, offset, err)
+			}
 		}()
 	}
 }
@@ -665,12 +693,39 @@ func TestOracleSetPr286Regression(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Property 3: Delete correctness — after Delete, Get fails AND remaining
-// structure is valid JSON (no corruption).
+// Property 3: Delete removes exactly the addressed member or element.
 // ---------------------------------------------------------------------------
 
+// oracleDeleteExisting removes a path chosen by pickExistingPath directly
+// from the generator's Go tree. Array removal shifts the following elements,
+// so a second lookup at the deleted index could legitimately succeed.
+func oracleDeleteExisting(v interface{}, path []string) interface{} {
+	switch parent := v.(type) {
+	case map[string]interface{}:
+		key := path[0]
+		if len(path) == 1 {
+			delete(parent, key)
+		} else {
+			parent[key] = oracleDeleteExisting(parent[key], path[1:])
+		}
+		return parent
+	case []interface{}:
+		i, err := strconv.Atoi(path[0][1 : len(path[0])-1])
+		if err != nil {
+			panic(err) // pickExistingPath always generates [N] for an array
+		}
+		if len(path) == 1 {
+			return append(parent[:i], parent[i+1:]...)
+		}
+		parent[i] = oracleDeleteExisting(parent[i], path[1:])
+		return parent
+	default:
+		panic("pickExistingPath descended into a scalar")
+	}
+}
+
 // reqproof:proptest parser.Delete
-// Verifies: SYS-REQ-034 [property]
+// Verifies: SYS-REQ-033 [property]
 func TestOracleDeleteCorrectness(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 2)
 	const iterations = 10000
@@ -696,24 +751,14 @@ func TestOracleDeleteCorrectness(t *testing.T) {
 			})
 		}()
 
-		// Property 3a: if the result is non-empty, it MUST be valid JSON
-		// (no corruption). An empty result is allowed when Delete removes
-		// the entire document.
-		if len(deleted) > 0 && !json.Valid(deleted) {
-			t.Fatalf("Delete produced invalid JSON:\n  in=%q\n  path=%v\n  out=%q",
-				raw, path, deleted)
+		// json.Marshal encoded the input in sorted order without whitespace.
+		// Removing one member must retain the order and bytes of all others.
+		want, err := json.Marshal(oracleDeleteExisting(v, path))
+		if err != nil {
+			t.Fatal(err)
 		}
-
-		// Property 3b: Get on the deleted path MUST return KeyPathNotFoundError
-		// (the value is gone). Only strictly assert for single-component
-		// object-key paths — multi-component deletes sometimes leave parent
-		// structure intact and the value can re-appear via a sibling key.
-		if len(path) == 1 && !strings.HasPrefix(path[0], "[") {
-			got, dt, _, gerr := Get(deleted, path...)
-			if gerr == nil && dt != NotExist && len(got) > 0 && len(deleted) > 0 {
-				t.Fatalf("Delete did not remove key:\n  in=%q\n  path=%v\n  out=%q\n  still-present=%q",
-					raw, path, deleted, got)
-			}
+		if !bytes.Equal(deleted, want) {
+			t.Fatalf("Delete(%s, %q) = %s, want %s", raw, path, deleted, want)
 		}
 	}
 }

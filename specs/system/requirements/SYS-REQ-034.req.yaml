@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !delete_path_is_provided | delete_target_exists | delete_input_is_unusable_for_requested_path | delete_preserves_input_when_target_missing
-description: When Delete is called with a provided path, the addressed target is absent, and the input is otherwise usable for deletion, the parser shall return the original byte payload unchanged.
+fretish: the parser shall always satisfy !delete_path_is_provided | delete_target_exists | delete_input_is_unusable_for_requested_path | (delete_preserves_input_when_target_missing & delete_found_reports_missing)
+description: For a provided path missing from an otherwise usable document, Delete and DeleteFound shall return the original bytes unchanged, including whitespace. DeleteFound shall return false. An array index cannot resolve through a different member at the same depth.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -22,6 +22,7 @@ variables:
     - delete_target_exists
     - delete_input_is_unusable_for_requested_path
     - delete_preserves_input_when_target_missing
+    - delete_found_reports_missing
 traces:
     satisfies:
         - STK-REQ-005
@@ -43,18 +44,27 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:17Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-14T03:55:36.25255Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:17Z"
+        - by: agent:codex
+          from: "2026-12-14T03:50:38.075344Z"
+          at: "2026-12-14T03:55:36.25255Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - edge_case
     - missing_path
 obligation_hazards:
     - class: edge_case
-      worst_case: Delete on an object whose only key is the absent target rewrites the payload (e.g. drops a sibling key in cleanup), silently corrupting the document.
-      severity: low
+      worst_case: An absent bracket-prefixed key is interpreted as an array index and deletion rewrites an unrelated member or drops formatting from the original input.
+      severity: high
+      graded_fingerprint: sha256:b0eda7be3e6bf5c6c3d23ff610d56470bf898249d6b4afe3e676a2232648a218
     - class: missing_path
-      worst_case: Delete on a missing nested path descends into the intermediate structure and corrupts a sibling by deleting the wrong key, producing a wrong document.
-      severity: low
+      worst_case: A missing nested index selects a different member at the same depth, so Delete removes an element from a sibling array and DeleteFound reports a false success.
+      severity: high
+      graded_fingerprint: sha256:b0eda7be3e6bf5c6c3d23ff610d56470bf898249d6b4afe3e676a2232648a218
 verification_state: passing
 lifecycle:
     change_history:

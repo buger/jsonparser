@@ -1398,9 +1398,7 @@ func runDeleteTests(t *testing.T, testKind string, tests []DeleteTest, runner fu
 // Verifies: SYS-REQ-010 [example]
 // MCDC SYS-REQ-010: delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
 // Verifies: SYS-REQ-033 [example]
-// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_target_exists=T, delete_returns_document_without_target=T => TRUE
 // Verifies: SYS-REQ-034 [example]
-// MCDC SYS-REQ-034: delete_path_is_provided=T, delete_target_exists=F, delete_input_is_unusable_for_requested_path=F, delete_preserves_input_when_target_missing=T => TRUE
 func TestDelete(t *testing.T) {
 	runDeleteTests(t, "Delete()", deleteTests,
 		func(test DeleteTest) (interface{}, []byte) {

@@ -20,8 +20,8 @@
 //                        Catches: silent data corruption (SYS-REQ-110 / PR #286).
 //   3. ROUND-TRIP       — Get(out, path) returns the set value.
 //                        Catches: Set/Get asymmetry, index-beyond-length data loss.
-//   4. NUMERIC-ORACLE   — ParseInt/ParseFloat match strconv.
-//                        Catches: numeric edge cases (overflow, leading zeros).
+//   4. NUMERIC-ORACLE   — Compare numbers with strconv, including the legacy
+//                        and opt-in float overflow contracts (SYS-REQ-117).
 //
 // The gates are HONEST: no t.Skip, no soft exceptions for known bugs. If a
 // gate fires, it is a real bug or a documented-open divergence (the latter
@@ -31,13 +31,14 @@
 // Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
 //           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat
+//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 package jsonparser
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand"
 	"os"
 	"runtime/debug"
@@ -102,6 +103,7 @@ var structureAwareSeeds = []structureAwareSeed{
 	{[]byte("\xEF\xBB\xBF" + `{"a":1}`), []byte("a")}, // BOM at start of input
 	// --- Number edge cases (exponent extremes, negative zero, NaN text) ---
 	{[]byte(`{"a":1e999}`), []byte("a")},     // float overflow (+Inf)
+	{[]byte(`{"a":-1e999}`), []byte("a")},    // float overflow (-Inf)
 	{[]byte(`{"a":1e-999}`), []byte("a")},    // float underflow (0)
 	{[]byte(`{"a":1e308}`), []byte("a")},     // near float64 max
 	{[]byte(`{"a":1e-323}`), []byte("a")},    // near float64 min denormal
@@ -423,12 +425,14 @@ func genNumber(r *rand.Rand, buf *[]byte) {
 	case 10: // very small float
 		*buf = append(*buf, []byte("0.000001")...)
 	// --- exponent extremes (overflow / underflow paths) ---
-	case 11: // float overflow → +Inf
-		switch r.Intn(3) {
+	case 11: // float overflow → ±Inf
+		switch r.Intn(4) {
 		case 0:
 			*buf = append(*buf, []byte("1e999")...)
 		case 1:
 			*buf = append(*buf, []byte("1e400")...)
+		case 2:
+			*buf = append(*buf, []byte("-1e400")...)
 		default:
 			*buf = append(*buf, []byte("2.5e500")...)
 		}
@@ -1257,7 +1261,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		// disagree on those — that's the parser's lenient tokenization,
 		// not a numeric-parsing bug.
 		if dataValid {
-			checkNumericOracle(t, val)
+			checkNumericOracle(t, val, data, path...)
 		}
 	})
 	runOpNoPanic(t, "GetString", data, path, func() {
@@ -1304,14 +1308,14 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	runOpNoPanic(t, "ArrayEach", data, path, func() {
 		_, _ = ArrayEach(data, func(value []byte, vt ValueType, off int, err error) {
 			if dataValid && vt == Number && len(value) > 0 {
-				checkNumericOracle(t, value)
+				checkNumericOracle(t, value, nil)
 			}
 		}, path...)
 	})
 	runOpNoPanic(t, "ObjectEach", data, path, func() {
 		_ = ObjectEach(data, func(key, value []byte, vt ValueType, off int) error {
 			if dataValid && vt == Number && len(value) > 0 {
-				checkNumericOracle(t, value)
+				checkNumericOracle(t, value, nil)
 			}
 			return nil
 		}, path...)
@@ -1320,7 +1324,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		runOpNoPanic(t, "EachKey", data, path, func() {
 			EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 				if dataValid && vt == Number && len(value) > 0 {
-					checkNumericOracle(t, value)
+					checkNumericOracle(t, value, nil)
 				}
 			}, path)
 		})
@@ -1339,7 +1343,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 			}
 			EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 				if dataValid && vt == Number && len(value) > 0 {
-					checkNumericOracle(t, value)
+					checkNumericOracle(t, value, nil)
 				}
 			}, paths...)
 		})
@@ -1428,12 +1432,10 @@ func runOpNoPanic(t *testing.T, opName string, data []byte, path []string, fn fu
 	fn()
 }
 
-// checkNumericOracle cross-checks jsonparser's ParseInt/ParseFloat against
-// the strconv reference (the NUMERIC-ORACLE gate). strconv is the reference
-// implementation per the Go specification; disagreements indicate either a
-// parser bug or a token where jsonparser and strconv legitimately disagree
-// on accepted syntax (both are worth surfacing).
-func checkNumericOracle(t *testing.T, val []byte) {
+// checkNumericOracle compares numeric tokens from valid JSON with strconv.
+// Get supplies the document and path for checking both float getters.
+// Iterator callbacks supply just the token because their path may name its parent.
+func checkNumericOracle(t *testing.T, val, doc []byte, path ...string) {
 	t.Helper()
 
 	// ParseInt cross-check (only for integer-looking tokens).
@@ -1456,15 +1458,34 @@ func checkNumericOracle(t *testing.T, val []byte) {
 		}
 	}
 
-	// ParseFloat cross-check (all numeric tokens).
-	jfVal, jfErr := ParseFloat(val)
-	sfVal, sfErr := strconv.ParseFloat(string(val), 64)
-	if (jfErr == nil) != (sfErr == nil) {
-		t.Errorf("ParseFloat disagreement on %q: jsonparser=(%f,%v) strconv=(%f,%v)",
-			val, jfVal, jfErr, sfVal, sfErr)
-	} else if jfErr == nil && jfVal != sfVal {
-		t.Errorf("ParseFloat value mismatch on %q: jsonparser=%f strconv=%f",
-			val, jfVal, sfVal)
+	// SYS-REQ-117: strconv supplies the correctly signed infinity on overflow.
+	// The original helpers must still return zero and the old sentinel.
+	ref, err := strconv.ParseFloat(string(val), 64)
+	legacy := ref
+	var legacyErr, rangeErr error
+	if err != nil {
+		if e, ok := err.(*strconv.NumError); !ok || e.Err != strconv.ErrRange {
+			t.Errorf("strconv rejected number %q from valid JSON: %v", val, err)
+			return
+		}
+		legacy, legacyErr = 0, MalformedValueError
+		rangeErr = OverflowFloatError
+	}
+	check := func(name string, got float64, gotErr error, want float64, wantErr error) {
+		t.Helper()
+		if gotErr != wantErr || math.Float64bits(got) != math.Float64bits(want) {
+			t.Errorf("%s on %q = (%g, %v), want (%g, %v)", name, val, got, gotErr, want, wantErr)
+		}
+	}
+	got, gotErr := ParseFloat(val)
+	check("ParseFloat", got, gotErr, legacy, legacyErr)
+	got, gotErr = ParseFloatWithRangeError(val)
+	check("ParseFloatWithRangeError", got, gotErr, ref, rangeErr)
+	if doc != nil {
+		got, gotErr = GetFloat(doc, path...)
+		check("GetFloat", got, gotErr, legacy, legacyErr)
+		got, gotErr = GetFloatWithRangeError(doc, path...)
+		check("GetFloatWithRangeError", got, gotErr, ref, rangeErr)
 	}
 }
 
@@ -1503,9 +1524,10 @@ func looksLikeJSON(data []byte) bool {
 // classes, empty-key, OOB index) so they are exercised on every run.
 //
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
+// Verifies: SYS-REQ-117 [boundary]
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
 //           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat
+//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 func FuzzJSONStructureAware(f *testing.F) {
 	// Seed with known-dangerous corpora (the actual bugs we've found).
 	for _, s := range structureAwareSeeds {
@@ -1577,7 +1599,7 @@ func FuzzJSONStructureAware(f *testing.F) {
 // without needing `-fuzz`. It also cross-checks that genJSON always produces
 // valid JSON (the generator invariant).
 //
-// Verifies: SYS-REQ-035
+// Verifies: SYS-REQ-035, SYS-REQ-117
 func TestJSONFuzzCorpusSanity(t *testing.T) {
 	// 1. Run each static seed through the gates.
 	for i, seed := range structureAwareSeeds {

@@ -8,17 +8,13 @@ import (
 
 // Verifies: SYS-REQ-009 [example]
 // SYS-REQ-009:malformed_input:nominal
-//   Nominal witness for SYS-REQ-009's malformed_input obligation: a
-//   well-formed Set call (valid path, valid value, parent matches the path
-//   component kind) returns a parseable mutated JSON document with nil
-//   error. The full setTests corpus below covers the happy-path partition
-//   symmetric to the KI-3 negative tripwire
-//   (TestSetArrayIndexUnderObjectMalformedJSON_KI3).
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=F, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => FALSE
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=T => TRUE
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_returns_not_found_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_returns_not_found_error=T, set_returns_updated_document=F, set_target_exists=F => TRUE
+//
+//	Nominal witness for SYS-REQ-009's malformed_input obligation: a
+//	well-formed Set call (valid path, valid value, parent matches the path
+//	component kind) returns a parseable mutated JSON document with nil
+//	error. The full setTests corpus below covers the happy-path partition
+//	symmetric to the KI-3 negative tripwire
+//	(TestSetArrayIndexUnderObjectMalformedJSON_KI3).
 func TestSet(t *testing.T) {
 	runSetTests(t, "Set()", setTests,
 		func(test SetTest) (value interface{}, dataType ValueType, err error) {
@@ -32,8 +28,63 @@ func TestSet(t *testing.T) {
 	)
 }
 
+// Verifies: SYS-REQ-009
+// FALSE rows below are counterexamples fed to the same result checks as Set.
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => FALSE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_returns_not_found_error=T, set_returns_updated_document=F, set_target_exists=F => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_returns_not_found_error=T, set_returns_updated_document=F, set_target_exists=F => FALSE
+func TestSetUnusableRoot(t *testing.T) {
+	rejected := func(out []byte, err error) bool {
+		return out == nil && err == KeyPathNotFoundError
+	}
+	out, err := Set([]byte("1"), []byte("9"), "x")
+	if !rejected(out, err) {
+		t.Fatalf("Set through scalar root = %s, %v", out, err)
+	}
+	if rejected(nil, nil) || rejected([]byte(`{"x":9}`), KeyPathNotFoundError) {
+		t.Fatal("missing error or partial output escaped the rejection check")
+	}
+}
+
+// Verifies: SYS-REQ-009
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_returns_not_found_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+func TestSetReplaceExistingLeaf(t *testing.T) {
+	out, err := Set([]byte(`{"a":[1,2],"b":[7]}`), []byte("9"), "a", "[0]")
+	if err != nil || string(out) != `{"a":[9,2],"b":[7]}` {
+		t.Fatalf("replacing one element = %s, %v", out, err)
+	}
+}
+
+// Verifies: SYS-REQ-009
+// SYS-REQ-009:nested_mutation:nominal
+// SYS-REQ-009:nested_mutation:negative
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_returns_not_found_error=T, set_returns_updated_document=F, set_target_exists=F => FALSE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_returns_not_found_error=F, set_returns_updated_document=T, set_target_exists=F => FALSE
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_returns_not_found_error=F, set_returns_updated_document=T, set_target_exists=F => FALSE
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => FALSE
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_returns_not_found_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+func TestSetCreatePreservesUnrelatedMembers(t *testing.T) {
+	const doc = `{"a":1,"b":[7]}`
+	accepts := func(out []byte, err error) bool {
+		return err == nil && string(out) == `{"a":[9],"b":[7]}`
+	}
+	out, err := Set([]byte(doc), []byte("9"), "a", "[0]")
+	if !accepts(out, err) {
+		t.Fatalf("nested creation = %s, %v", out, err)
+	}
+	// A usable path cannot be rejected, silently ignored, written in a
+	// sibling array, or created with a missing or incorrect value.
+	if accepts(nil, KeyPathNotFoundError) {
+		t.Fatal("accepted rejection of a usable path")
+	}
+	for _, bad := range []string{doc, `{"a":1,"b":[9]}`, `{"a":[9],"b":[]}`, `{"a":[null],"b":[7]}`} {
+		if accepts([]byte(bad), nil) {
+			t.Fatalf("accepted corrupt creation: %s", bad)
+		}
+	}
+}
+
 // Verifies: SYS-REQ-009 [boundary]
-// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE
 func TestSetCreatesMissingEntryInExistingArray(t *testing.T) {
 	value, err := Set(
 		[]byte(`{"top":[{"middle":[{"present":true}]}]}`),

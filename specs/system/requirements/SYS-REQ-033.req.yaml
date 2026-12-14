@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !delete_path_is_provided | !delete_target_exists | delete_returns_document_without_target
-description: When Delete is called with a provided path and the addressed target exists in usable input, the parser shall return the JSON document with that target removed.
+fretish: the parser shall always satisfy !delete_path_is_provided | !delete_target_exists | (delete_returns_document_without_target & delete_preserves_unrelated_values)
+description: When a provided path selects a target in usable input, Delete shall remove only that member or array element. The resulting JSON shall retain all other members and elements, their values and their relative order at every level. Later elements of the edited array shift left by one. The parent container determines whether a bracketed segment is a literal key or an index. Escaped member names match the decoded path component.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -21,6 +21,7 @@ variables:
     - delete_path_is_provided
     - delete_target_exists
     - delete_returns_document_without_target
+    - delete_preserves_unrelated_values
 traces:
     satisfies:
         - STK-REQ-005
@@ -43,7 +44,19 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-14T03:50:37.714931Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-14T03:50:37.451154Z"
+          at: "2026-12-14T03:50:37.714931Z"
+    ai_edited_since_review: true
+obligation_checklist:
+    - nested_mutation
+obligation_hazards:
+    - class: nested_mutation
+      worst_case: Deleting an escaped or bracket-prefixed key can erase unrelated members or leave invalid JSON even when the target disappears. Nested deletion can also remove an element in a different array.
+      severity: high
+      graded_fingerprint: sha256:3a5b7a8b8be2682f119f36a7f367c5e27aad691be7767e4eb071fb85e0faac78
 verification_state: passing
 lifecycle:
     change_history:

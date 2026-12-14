@@ -1,10 +1,23 @@
 name: ReqProof Audit
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
 
 jobs:
+  test:
+    permissions:
+      contents: read
+    name: Full Go suite with race detector
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+      - run: make test-full
+
   audit:
     runs-on: ubuntu-24.04
     steps:

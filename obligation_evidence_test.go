@@ -216,14 +216,10 @@ func TestObligation_SYS_REQ_015(t *testing.T) {
 
 // SYS-REQ-016:missing_path:nominal
 func TestObligation_SYS_REQ_016(t *testing.T) {
-	// Witness the positive missing-path outcome: well-formed lookup that
-	// returns the documented NotFound tuple.
-	_, dataType, offset, err := Get([]byte(`{"a":1}`), "missing")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
-	}
-	if dataType != NotExist || offset != -1 {
-		t.Fatalf("expected not-found tuple, got type=%v offset=%d", dataType, offset)
+	// Exercise a missing nested path with a later array at the same depth.
+	v, typ, offset, err := Get([]byte(`{"row":{"a":null,"b":[7]},"a":[8]}`), "row", "a", "[0]")
+	if v != nil || typ != NotExist || offset != -1 || err != KeyPathNotFoundError {
+		t.Fatalf("Get through null = %q, %v, %d, %v", v, typ, offset, err)
 	}
 }
 
@@ -322,12 +318,18 @@ func TestObligation_SYS_REQ_029(t *testing.T) {
 
 // SYS-REQ-034:edge_case:nominal
 // SYS-REQ-034:missing_path:nominal
+// SYS-REQ-034:edge_case:negative
+// SYS-REQ-034:missing_path:negative
 func TestObligation_SYS_REQ_034(t *testing.T) {
-	// Missing target on usable input preserves the original document.
-	data := []byte(`{"a":1}`)
-	result := Delete(data, "missing")
-	if !bytes.Equal(result, data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	for _, doc := range []string{` { "a": {"keep": 1}, "b": [7] } `, ` {"a":1, "b":[7]} `} {
+		for _, key := range []string{"missing", "[0]", "[tag]"} {
+			if got := Delete([]byte(doc), "a", key); string(got) != doc {
+				t.Fatalf("Delete missing %q in %s changed bytes: %s", key, doc, got)
+			}
+			if got, found := DeleteFound([]byte(doc), "a", key); found || string(got) != doc {
+				t.Fatalf("DeleteFound missing %q in %s = %s, %v", key, doc, got, found)
+			}
+		}
 	}
 }
 

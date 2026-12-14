@@ -1,11 +1,11 @@
 id: SYS-REQ-016
 version: 1
-status: approved
+status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | addressed_path_exists | returns_missing_path_result_for_well_formed_lookup
-description: When the JSON input is well formed, a key path is provided, and the addressed path does not exist, the parser shall return the defined not-found result with `NotExist`, offset `-1`, and `KeyPathNotFoundError`.
+fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | addressed_path_exists | (returns_missing_path_result_for_well_formed_lookup & missing_lookup_returns_nil_value)
+description: For a provided path that does not exist in well-formed JSON, Get shall return nil, NotExist, offset -1 and KeyPathNotFoundError. Each selector applies only to the value selected by its prefix. An array in another member cannot supply an element missing from that value.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -21,6 +21,7 @@ variables:
     - key_path_is_provided
     - addressed_path_exists
     - returns_missing_path_result_for_well_formed_lookup
+    - missing_lookup_returns_nil_value
 traces:
     satisfies:
         - STK-REQ-001
@@ -65,16 +66,24 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T18:58:57Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-14T03:55:36.017795Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T18:58:57Z"
+        - by: agent:codex
+          from: "2026-12-14T03:50:37.147803Z"
+          at: "2026-12-14T03:55:36.017795Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - missing_path
     - nil_safety
     - no_path_provided
 obligation_hazards:
     - class: missing_path
-      worst_case: Get returns a stale value slice from a previously cached offset instead of KeyPathNotFoundError when the path is missing, leaking a sibling field's bytes to the caller (silent data corruption).
-      severity: low
+      worst_case: After matching a scalar, an array selector reads a later sibling array at the same depth, silently returning unrelated data instead of a missing path.
+      severity: high
+      graded_fingerprint: sha256:b291e3e401b3fcbb55dac4dc30047e0b2840c43206c9e4b043980a66634afaef
     - class: nil_safety
       worst_case: An empty-string key component flowing into searchKeys on nil-or-zero-length internal slices triggers an unguarded keys[i][0] / p[level][0] dereference, crashing the goroutine (OSS-Fuzz 4649128545288192 panic class, SYS-REQ-111 hazard).
       severity: high
@@ -114,4 +123,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T15:21:06Z comment="Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)")'
           changed_by: human:buger
+        - date: "2026-12-14T03:50:12.269335Z"
+          from: approved
+          to: review
+          reason: '[CHG-261214-FMC4] The approved examples missed cross-field reads and writes. Revisit the high-severity hazards and the strengthened mutation guarantee.'
+          changed_by: agent:codex
 obligation_class: missing_path
