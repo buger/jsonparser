@@ -400,6 +400,8 @@ measurements answer different questions.
 A covered row links a test to a Boolean case in the specification. Some
 forbidden cases use a neighboring successful example. This count alone
 cannot establish that a failure is unreachable for every JSON input.
+The [evidence benchmark](proof/benchmarks/README.md) compares selected
+tests against historical defects and isolated changes to the parser.
 
 The local full audit reported 0 errors and 20 warnings with a development
 build of Proof. The [Proof audit on PR #301](https://github.com/buger/jsonparser/actions/runs/49119990751)
