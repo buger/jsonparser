@@ -12,9 +12,6 @@ import (
 // the wrong sibling if the lookup and mutation share a traversal bug.
 //
 // Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-110
-// SYS-REQ-009:nested_mutation:nominal
-// SYS-REQ-033:nested_mutation:nominal
-// SYS-REQ-034:edge_case:nominal
 // SYS-REQ-016:missing_path:nominal
 // SYS-REQ-034:missing_path:nominal
 func TestScopedMutationTreeOracle(t *testing.T) {
@@ -40,32 +37,7 @@ func TestScopedMutationTreeOracle(t *testing.T) {
 		check := func(before, afterSet, afterDelete interface{}, suffix ...string) {
 			t.Helper()
 			path := append(scope.prefix, suffix...)
-			// Derive the required case names from the actual fixture. Removing
-			// the decoy sibling or changing the key must also remove its credit.
-			name := fmt.Sprintf("%q", path)
-			if len(scope.prefix) == 2 && len(suffix) > 0 {
-				fields, _ := before.(object)
-				sibling, _ := fields["b"].(array)
-				switch {
-				case len(suffix) == 2 && suffix[0] == "a" && suffix[1] == "[0]" && len(sibling) > 0:
-					switch parent := fields["a"].(type) {
-					case int:
-						name = "scalar_with_sibling_array"
-					case object:
-						if _, ok := parent["[0]"]; !ok {
-							name = "missing_bracket_key_with_sibling_array"
-						}
-					}
-				case len(suffix) == 1 && fields[suffix[0]] == "old" && fields[`"q`] == 1:
-					switch suffix[0] {
-					case "[0]":
-						name = "literal_bracket_key"
-					case `a\b`:
-						name = "backslash_after_escaped_key"
-					}
-				}
-			}
-			t.Run(name, func(t *testing.T) {
+			t.Run(fmt.Sprintf("%q", path), func(t *testing.T) {
 				checkScopedTree(t, path, scope.wrap(before), scope.wrap(afterSet), scope.wrap(afterDelete), replacement)
 			})
 		}

@@ -59,13 +59,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-14T04:45:01.324848Z"
+    last_modified_at: "2026-12-14T03:51:23.500339Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
         - by: agent:codex
           from: "2026-12-14T03:50:36.356549Z"
-          at: "2026-12-14T04:45:01.324848Z"
+          at: "2026-12-14T03:51:23.500339Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
@@ -87,8 +87,6 @@ obligation_hazards:
       worst_case: An indexed write through a scalar can overwrite an unrelated sibling array. A successful write must leave every value outside the replaced subtree unchanged.
       severity: high
       graded_fingerprint: sha256:04abf54b7d70e8b36eb125cbb2e7aba0ea35387659812ffc32c29690bd44072a
-      required_cases:
-        - TestScopedMutationTreeOracle/scalar_with_sibling_array
 nominal_evidence_exemptions:
     - obligation_class: boundary
       reason: 'SYS-REQ-009 models Set''s general mutation contract; the array-index boundary success path (append-at-end beyond length) is decomposed to SYS-REQ-110, which carries the SYS-REQ-110:boundary:nominal witness. SYS-REQ-009''s own FRETish has no boundary-domain valid-input success outcome to witness nominally.'

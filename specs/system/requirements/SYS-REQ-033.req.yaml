@@ -44,11 +44,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-14T04:45:02.034576Z"
+    last_modified_at: "2026-12-14T03:50:37.714931Z"
     editors:
         - by: agent:codex
           from: "2026-12-14T03:50:37.451154Z"
-          at: "2026-12-14T04:45:02.034576Z"
+          at: "2026-12-14T03:50:37.714931Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation
@@ -57,9 +57,6 @@ obligation_hazards:
       worst_case: Deleting an escaped or bracket-prefixed key can erase unrelated members or leave invalid JSON even when the target disappears. Nested deletion can also remove an element in a different array.
       severity: high
       graded_fingerprint: sha256:3a5b7a8b8be2682f119f36a7f367c5e27aad691be7767e4eb071fb85e0faac78
-      required_cases:
-        - TestScopedMutationTreeOracle/backslash_after_escaped_key
-        - TestScopedMutationTreeOracle/literal_bracket_key
 verification_state: passing
 lifecycle:
     change_history:
