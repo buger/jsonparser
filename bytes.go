@@ -1,7 +1,5 @@
 package jsonparser
 
-import "encoding/binary"
-
 const absMinInt64 = 1 << 63
 const maxInt64 = 1<<63 - 1
 const maxUint64 = 1<<64 - 1
@@ -70,31 +68,4 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 	} else {
 		return int64(n), true, false
 	}
-}
-
-// hasControlChar reports whether b contains a byte below 0x20. RFC 8259
-// section 7 requires those to be escaped inside a JSON string. Bytes of a
-// multi-byte UTF-8 sequence are always 0x80 or above, so a byte test is exact.
-func hasControlChar(b []byte) bool {
-	const swarLsb = 0x0101010101010101
-	const swarMsb = 0x8080808080808080
-	const broadcast20 = 0x2020202020202020
-
-	i := 0
-	n := len(b)
-	for ; i+8 <= n; i += 8 {
-		w := binary.LittleEndian.Uint64(b[i : i+8])
-		// A byte below 0x20 borrows in (b-0x20) and has its own high bit clear.
-		// A borrow can only start at such a byte, so a false hit on a later byte
-		// of the same word still means the word holds a control character.
-		if ((w - broadcast20) &^ w & swarMsb) != 0 {
-			return true
-		}
-	}
-	for ; i < n; i++ {
-		if b[i] < 0x20 {
-			return true
-		}
-	}
-	return false
 }

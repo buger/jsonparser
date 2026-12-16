@@ -303,7 +303,15 @@ func stringEnd(data []byte) (int, bool) {
 var quoteRelated = [256]bool{'"': true, '\'': true, '\\': true}
 
 // SYS-REQ-115
-func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
+func stringEndConfig(config Config, data []byte, quote byte) (int, bool) {
+	end, escaped, _ := stringEndControl(config, data, quote)
+	return end, escaped
+}
+
+// stringEndControl is stringEndConfig plus a report of whether the string
+// content holds a byte below 0x20, which RFC 8259 section 7 requires to be
+// escaped. The check rides along in the existing word-at-a-time scan.
+func stringEndControl(_ Config, data []byte, quote byte) (int, bool, bool) {
 	// Scan eight bytes at a time until a word contains a quote. Remember
 	// earlier backslashes so the byte loop can check escape parity even
 	// when a backslash run crosses a word boundary.
@@ -311,10 +319,16 @@ func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
 	const swarMsb = 0x8080808080808080
 	broadcastQuote := uint64(quote) * swarLsb
 	broadcastBackslash := uint64('\\') * swarLsb
+	broadcast20 := uint64(0x20) * swarLsb
 
 	i := 0
 	n := len(data)
 	escaped := uint64(0)
+	// control reports whether the string content holds a byte below 0x20.
+	// Only words that lie entirely inside the string are inspected here; the
+	// byte loop below covers the word that holds the closing quote, so bytes
+	// after the string can never be counted.
+	var controlBits uint64
 	for ; i+8 <= n; i += 8 {
 		w := binary.LittleEndian.Uint64(data[i : i+8])
 		xq := w ^ broadcastQuote
@@ -325,20 +339,25 @@ func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
 		xb := w ^ broadcastBackslash
 		bsHit := (xb - swarLsb) & ^xb & swarMsb
 		escaped |= bsHit
+		controlBits |= (w - broadcast20) & ^w & swarMsb
 	}
+	control := controlBits != 0
 	for ; i < n; i++ {
+		if data[i] < 0x20 {
+			control = true
+		}
 		if !quoteRelated[data[i]] {
 			continue
 		}
 		c := data[i]
 		if c == quote {
 			if escaped == 0 {
-				return i + 1, false
+				return i + 1, false, control
 			}
 			j := i - 1
 			for {
 				if j < 0 || data[j] != '\\' {
-					return i + 1, true // even run of backslashes
+					return i + 1, true, control // even run of backslashes
 				}
 				j--
 				if j < 0 || data[j] != '\\' {
@@ -350,7 +369,7 @@ func stringEndConfig(_ Config, data []byte, quote byte) (int, bool) {
 			escaped = 1
 		}
 	}
-	return -1, escaped != 0
+	return -1, escaped != 0, control
 }
 
 // SYS-REQ-046
@@ -1126,12 +1145,12 @@ func getTypeConfig(config Config, data []byte, offset int) ([]byte, ValueType, i
 	// if string value
 	if data[offset] == '"' || (config.AllowSingleQuotes && data[offset] == '\'') {
 		dataType = String
-		if idx, _ := stringEndConfig(config, data[offset+1:], data[offset]); idx != -1 {
-			endOffset += idx + 1
-		} else {
+		idx, _, control := stringEndControl(config, data[offset+1:], data[offset])
+		if idx == -1 {
 			return nil, dataType, offset, MalformedStringError
 		}
-		if hasControlChar(data[offset+1 : endOffset-1]) {
+		endOffset += idx + 1
+		if control {
 			return nil, dataType, offset, UnescapedControlCharacterError
 		}
 	} else if data[offset] == '[' { // if array value
