@@ -282,7 +282,7 @@ func TestObjectEachSupplementalErrors(t *testing.T) {
 		{name: "invalid escaped key", data: `{"\uD800\u":1}`, wantErr: MalformedStringEscapeError},
 		{name: "missing value after key", data: `{"a"`, wantErr: MalformedJsonError},
 		{name: "malformed value token", data: `{"a":u}`, wantErr: UnknownValueTypeError},
-		{name: "missing closing brace after value", data: `{"a":1 `, wantErr: MalformedArrayError},
+		{name: "missing closing brace after value", data: `{"a":1 `, wantErr: MalformedObjectError},
 	}
 
 	for _, tc := range cases {
@@ -303,8 +303,8 @@ func TestObjectEachSupplementalErrors(t *testing.T) {
 
 	t.Run("trailing comma without closing brace", func(t *testing.T) {
 		err := ObjectEach([]byte(`{"a":1, `), noop)
-		if !errors.Is(err, MalformedArrayError) {
-			t.Fatalf("ObjectEach trailing comma error = %v, want %v", err, MalformedArrayError)
+		if !errors.Is(err, MalformedObjectError) {
+			t.Fatalf("ObjectEach trailing comma error = %v, want %v", err, MalformedObjectError)
 		}
 	})
 }
