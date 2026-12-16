@@ -11,17 +11,18 @@ import (
 
 // Errors
 var (
-	KeyPathNotFoundError       = errors.New("Key path not found")
-	UnknownValueTypeError      = errors.New("Unknown value type")
-	MalformedJsonError         = errors.New("Malformed JSON error")
-	MalformedStringError       = errors.New("Value is string, but can't find closing '\"' symbol")
-	MalformedArrayError        = errors.New("Value is array, but can't find closing ']' symbol")
-	MalformedObjectError       = errors.New("Value looks like object, but can't find closing '}' symbol")
-	MalformedValueError        = errors.New("Value looks like Number/Boolean/None, but can't find its end: ',' or '}' symbol")
-	OverflowIntegerError       = errors.New("Value is number, but overflowed while parsing")
-	OverflowFloatError         = errors.New("Value is number, but out of float64 range")
-	MalformedStringEscapeError = errors.New("Encountered an invalid escape sequence in a string")
-	NullValueError             = errors.New("Value is null")
+	KeyPathNotFoundError           = errors.New("Key path not found")
+	UnknownValueTypeError          = errors.New("Unknown value type")
+	MalformedJsonError             = errors.New("Malformed JSON error")
+	MalformedStringError           = errors.New("Value is string, but can't find closing '\"' symbol")
+	MalformedArrayError            = errors.New("Value is array, but can't find closing ']' symbol")
+	MalformedObjectError           = errors.New("Value looks like object, but can't find closing '}' symbol")
+	MalformedValueError            = errors.New("Value looks like Number/Boolean/None, but can't find its end: ',' or '}' symbol")
+	OverflowIntegerError           = errors.New("Value is number, but overflowed while parsing")
+	OverflowFloatError             = errors.New("Value is number, but out of float64 range")
+	MalformedStringEscapeError     = errors.New("Encountered an invalid escape sequence in a string")
+	UnescapedControlCharacterError = errors.New("Value is string, but contains an unescaped control character")
+	NullValueError                 = errors.New("Value is null")
 )
 
 // How much stack space to allocate for unescaping JSON strings; if a string longer
@@ -1129,6 +1130,9 @@ func getTypeConfig(config Config, data []byte, offset int) ([]byte, ValueType, i
 			endOffset += idx + 1
 		} else {
 			return nil, dataType, offset, MalformedStringError
+		}
+		if hasControlChar(data[offset+1 : endOffset-1]) {
+			return nil, dataType, offset, UnescapedControlCharacterError
 		}
 	} else if data[offset] == '[' { // if array value
 		dataType = Array
