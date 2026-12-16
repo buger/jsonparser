@@ -19,6 +19,7 @@ var (
 	MalformedObjectError       = errors.New("Value looks like object, but can't find closing '}' symbol")
 	MalformedValueError        = errors.New("Value looks like Number/Boolean/None, but can't find its end: ',' or '}' symbol")
 	OverflowIntegerError       = errors.New("Value is number, but overflowed while parsing")
+	NotIntegerError            = errors.New("Value is number, but not an integer")
 	OverflowFloatError         = errors.New("Value is number, but out of float64 range")
 	MalformedStringEscapeError = errors.New("Encountered an invalid escape sequence in a string")
 	NullValueError             = errors.New("Value is null")
@@ -1539,7 +1540,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 
 		// Step 4: skip over the next comma to the following token, or stop if we hit the ending brace
 		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedArrayError
+			return MalformedObjectError
 		} else {
 			offset += off
 			switch data[offset] {
@@ -1554,7 +1555,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 
 		// Skip to the next token after the comma
 		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedArrayError
+			return MalformedObjectError
 		} else {
 			offset += off
 		}
@@ -1734,6 +1735,9 @@ func ParseInt(b []byte) (int64, error) {
 	if v, ok, overflow := parseInt(b); !ok {
 		if overflow {
 			return 0, OverflowIntegerError
+		}
+		if isJSONNumber(b) {
+			return 0, NotIntegerError
 		}
 		return 0, MalformedValueError
 	} else {

@@ -70,3 +70,52 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 		return int64(n), true, false
 	}
 }
+
+// isJSONNumber reports whether b matches the JSON number grammar of RFC 8259
+// section 6: -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?.
+func isJSONNumber(b []byte) bool {
+	l := len(b)
+	if l == 0 {
+		return false
+	}
+	i := 0
+	if b[i] == '-' {
+		i++
+		if i == l {
+			return false
+		}
+	}
+	switch {
+	case b[i] == '0':
+		i++
+	case b[i] >= '1' && b[i] <= '9':
+		i++
+		for i < l && b[i] >= '0' && b[i] <= '9' {
+			i++
+		}
+	default:
+		return false
+	}
+	if i < l && b[i] == '.' {
+		i++
+		if i == l || b[i] < '0' || b[i] > '9' {
+			return false
+		}
+		for i < l && b[i] >= '0' && b[i] <= '9' {
+			i++
+		}
+	}
+	if i < l && (b[i] == 'e' || b[i] == 'E') {
+		i++
+		if i < l && (b[i] == '+' || b[i] == '-') {
+			i++
+		}
+		if i == l || b[i] < '0' || b[i] > '9' {
+			return false
+		}
+		for i < l && b[i] >= '0' && b[i] <= '9' {
+			i++
+		}
+	}
+	return i == l
+}

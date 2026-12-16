@@ -2482,9 +2482,10 @@ func TestParseInt(t *testing.T) {
 	//   expected int64 value with no error.
 	// SYS-REQ-015:malformed_input:negative
 	//   Witness for the malformed-input partition of ParseInt. The "alpha
-	//   suffix", "fractional token", and "empty input" rows below all assert
-	//   MalformedValueError is returned for tokens that do not conform to the
-	//   JSON Number grammar. (Note: the sign-only partition `ParseInt("-")`
+	//   suffix" and "empty input" rows assert MalformedValueError for tokens
+	//   that do not conform to the JSON Number grammar; the "fractional token"
+	//   row is a well-formed Number that is not an integer, so it reports
+	//   NotIntegerError. (Note: the sign-only partition `ParseInt("-")`
 	//   is covered separately by TestParseIntSignOnly_KI2.)
 	tests := []struct {
 		name    string
@@ -2515,7 +2516,7 @@ func TestParseInt(t *testing.T) {
 		{
 			name:    "fractional token",
 			in:      "1.2",
-			wantErr: MalformedValueError,
+			wantErr: NotIntegerError,
 		},
 		{
 			name:    "alpha suffix",
