@@ -1,6 +1,9 @@
 package jsonparser
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 // Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-114
 func TestScopedArrayLookupPreservesObjectKeys(t *testing.T) {
@@ -99,5 +102,74 @@ func TestDeleteArrayInDuplicateMember(t *testing.T) {
 		if got, found := DeleteFound(data, "a", "[0]"); !found || string(got) != tc.want {
 			t.Errorf("DeleteFound(%s) = %s, %v, want %s, true", data, got, found, tc.want)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-047, SYS-REQ-116
+// SYS-REQ-016:missing_path:negative
+func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
+	for _, tc := range []struct {
+		name, doc string
+		path      []string
+		want      string
+		wantType  ValueType
+	}{
+		{"index past short first member", `{"token":[],"token":["s3cret"]}`, []string{"token", "[0]"}, "s3cret", String},
+		{"index past shorter first member", `{"a":[1],"a":[1,2]}`, []string{"a", "[1]"}, "2", Number},
+		{"key under indexed element", `{"a":[{"x":1}],"a":[{"b":2}]}`, []string{"a", "[0]", "b"}, "2", Number},
+		{"index under indexed element", `{"a":[[1]],"a":[["x",9]]}`, []string{"a", "[0]", "[1]"}, "9", Number},
+		{"intervening member", `{"a":[1],"b":2,"a":[1,2]}`, []string{"a", "[1]"}, "2", Number},
+		{"literal key after array member", `{"a":[1],"a":{"[x]":5}}`, []string{"a", "[x]"}, "5", Number},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.doc)
+			got, typ, _, err := Get(data, tc.path...)
+			if err != nil || typ != tc.wantType || string(got) != tc.want {
+				t.Errorf("Get = %s, %v, %v, want %s, %v", got, typ, err, tc.want, tc.wantType)
+			}
+			// The streaming parser resolves the same path; the two must agree.
+			rp := NewReaderParser(bytes.NewReader(data))
+			streamed, streamType, err := rp.Get(tc.path...)
+			if err != nil || streamType != typ || string(streamed) != string(got) {
+				t.Errorf("ReaderParser.Get = %s, %v, %v, want %s, %v", streamed, streamType, err, got, typ)
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-016, SYS-REQ-023, SYS-REQ-047
+// SYS-REQ-023:missing_path:negative
+func TestArrayIndexLookupStillMissesWhenAbsent(t *testing.T) {
+	for _, tc := range []struct {
+		name, doc string
+		path      []string
+	}{
+		{"out of bounds", `{"a":[1]}`, []string{"a", "[5]"}},
+		{"out of bounds in every member", `{"a":[1],"a":[2]}`, []string{"a", "[1]"}},
+		{"negative index", `{"a":[1,2]}`, []string{"a", "[-1]"}},
+		{"malformed index", `{"a":[1,2]}`, []string{"a", "[x]"}},
+		{"key missing under element", `{"a":[{"x":1}],"a":[{"y":2}]}`, []string{"a", "[0]", "b"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			value, typ, offset, err := Get([]byte(tc.doc), tc.path...)
+			if value != nil || typ != NotExist || offset != -1 || err != KeyPathNotFoundError {
+				t.Errorf("Get = %s, %v, %d, %v", value, typ, offset, err)
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-010
+func TestMutateArrayIndexInLaterDuplicateMember(t *testing.T) {
+	const doc = `{"token":[],"token":["s3cret"]}`
+
+	got, found := DeleteFound([]byte(doc), "token", "[0]")
+	if !found || string(got) != `{"token":[],"token":[]}` {
+		t.Errorf("DeleteFound = %s, %v", got, found)
+	}
+
+	updated, err := Set([]byte(doc), []byte(`"redacted"`), "token", "[0]")
+	if err != nil || string(updated) != `{"token":[],"token":["redacted"]}` {
+		t.Errorf("Set = %s, %v", updated, err)
 	}
 }
