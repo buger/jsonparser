@@ -533,52 +533,59 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 			// siblings. Only index a matched member's array (lastMatched is
 			// initially true for a root array). An object may have a literal
 			// key such as "[0]", so decide here, not at the preceding colon.
+			arraySkip := -1
 			if lastMatched && keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
 				keyLen := len(keys[level])
 				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
 				// so the former middle term `keys[level][0] != '['` was always false
 				// (dead code) and has been removed.
 				// guard: bounds-check on the same variable before the [keyLen-1] deref.
-				if len(keys[level]) < 3 || keys[level][keyLen-1] != ']' {
-					return -1
-				}
-				aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1])
-				if err != nil {
-					return -1
-				}
-				var curIdx int
-				var valueFound []byte
-				var valueOffset int
-				curI := i
-				arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
-					if curIdx == aIdx {
-						valueFound = value
-						valueOffset = offset
-						if dataType == String {
-							valueOffset = valueOffset - 2
-							valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
+				if len(keys[level]) >= 3 && keys[level][keyLen-1] == ']' {
+					if aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1]); err == nil {
+						var curIdx int
+						var valueFound []byte
+						var valueOffset int
+						curI := i
+						arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
+							if curIdx == aIdx {
+								valueFound = value
+								valueOffset = offset
+								if dataType == String {
+									valueOffset = valueOffset - 2
+									valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
+								}
+							}
+							curIdx += 1
+						})
+
+						if valueFound != nil {
+							if subIndex := searchKeysConfig(config, valueFound, keys[level+1:]...); subIndex >= 0 {
+								return i + valueOffset + subIndex
+							}
+						}
+						if arrayErr == nil {
+							// The walk already stopped on the closing bracket,
+							// so the skip below needs no second pass.
+							arraySkip = arrayEnd + 1
 						}
 					}
-					curIdx += 1
-				})
-
-				if valueFound == nil {
-					return -1
-				} else {
-					subIndex := searchKeysConfig(config, valueFound, keys[level+1:]...)
-					if subIndex < 0 {
-						return -1
-					}
-					return i + valueOffset + subIndex
-				}
-			} else {
-				// Do not search for keys inside arrays
-				if arraySkip := blockEndConfig(config, data[i:], '[', ']'); arraySkip == -1 {
-					return -1
-				} else {
-					i += arraySkip - 1
 				}
 			}
+
+			// Either the path does not address this array, or it does and the
+			// index (or the rest of the path under it) is not in it. Both cases
+			// skip the array and carry on scanning: returning -1 here abandons
+			// the whole document, so a later member of the same name that does
+			// satisfy the path is never reached, even though ReaderParser.Get
+			// and EachKey both resolve it. Keys are still never searched for
+			// inside the array itself.
+			if arraySkip == -1 {
+				arraySkip = blockEndConfig(config, data[i:], '[', ']')
+			}
+			if arraySkip == -1 {
+				return -1
+			}
+			i += arraySkip - 1
 		case ':': // If encountered, JSON data is malformed
 			return -1
 		}
