@@ -1519,6 +1519,12 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 			}
 		}
 
+		// Cap the key at its own length before handing it to the callback.
+		// Uncapped, it runs on into the rest of data (or into the unescape
+		// scratch buffer), so an append inside the callback overwrites the
+		// caller's document. internalGet caps every value the same way.
+		key = key[:len(key):len(key)]
+
 		// Step 2: skip the colon
 		if off := nextTokenConfig(config, data[offset:]); off == -1 {
 			return MalformedJsonError
