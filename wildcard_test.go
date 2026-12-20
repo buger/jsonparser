@@ -107,6 +107,58 @@ func TestEachKeyWildcard(t *testing.T) {
 			t.Fatalf("callback calls = %d, want 0", calls)
 		}
 	})
+
+	t.Run("element without the key does not end the fan-out", func(t *testing.T) {
+		data := []byte(`{"users":[{"name":"Alice"},{"id":2},{"name":"Carol"}]}`)
+		var names []string
+
+		err := EachKeyWildcard(data, func(_ int, value []byte, _ ValueType, err error) {
+			if err != nil {
+				t.Fatalf("callback error = %v, want nil", err)
+			}
+			names = append(names, string(value))
+		}, "users", "[*]", "name")
+
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if want := []string{"Alice", "Carol"}; !reflect.DeepEqual(names, want) {
+			t.Fatalf("names = %q, want %q", names, want)
+		}
+	})
+
+	t.Run("element without the nested array does not end the fan-out", func(t *testing.T) {
+		data := []byte(`{"groups":[{"items":[{"id":1}]},{"id":0},{"items":[{"id":2},{"id":3}]}]}`)
+		var ids []string
+
+		err := EachKeyWildcard(data, func(_ int, value []byte, _ ValueType, err error) {
+			if err != nil {
+				t.Fatalf("callback error = %v, want nil", err)
+			}
+			ids = append(ids, string(value))
+		}, "groups", "[*]", "items", "[*]", "id")
+
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if want := []string{"1", "2", "3"}; !reflect.DeepEqual(ids, want) {
+			t.Fatalf("ids = %q, want %q", ids, want)
+		}
+	})
+
+	t.Run("no element holds the key", func(t *testing.T) {
+		calls := 0
+		err := EachKeyWildcard([]byte(`{"users":[{"id":1},{"id":2}]}`), func(_ int, _ []byte, _ ValueType, _ error) {
+			calls++
+		}, "users", "[*]", "name")
+
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if calls != 0 {
+			t.Fatalf("callback calls = %d, want 0", calls)
+		}
+	})
 }
 
 // Verifies: SYS-REQ-113 (wildcard path support)
@@ -192,6 +244,19 @@ func TestSetWildcard(t *testing.T) {
 		_, err := SetWildcard([]byte(`{"items":{"flag":false}}`), []byte(`true`), "items", "[*]", "flag")
 		if !errors.Is(err, MalformedArrayError) {
 			t.Fatalf("SetWildcard() error = %v, want %v", err, MalformedArrayError)
+		}
+	})
+
+	t.Run("element without the nested array keeps the other elements", func(t *testing.T) {
+		data := []byte(`{"groups":[{"items":[{"flag":false}]},{"id":0},{"items":[{"flag":false}]}]}`)
+		got, err := SetWildcard(data, []byte(`true`), "groups", "[*]", "items", "[*]", "flag")
+		if err != nil {
+			t.Fatalf("SetWildcard() error = %v, want nil", err)
+		}
+
+		want := `{"groups":[{"items":[{"flag":true}]},{"id":0},{"items":[{"flag":true}]}]}`
+		if string(got) != want {
+			t.Fatalf("SetWildcard() = %s, want %s", got, want)
 		}
 	})
 }

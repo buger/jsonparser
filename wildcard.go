@@ -60,7 +60,15 @@ func eachKeyWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, e
 			return nil
 		}
 
-		return eachKeyWildcard(value, cb, nextMatch, remaining)
+		// An element that does not hold the rest of the path is simply not a
+		// match. Returning KeyPathNotFoundError from here would stop
+		// ArrayEachErr and hide every later element, so only real parse errors
+		// end the fan-out. A non-array at a wildcard position still reports
+		// MalformedArrayError.
+		if err := eachKeyWildcard(value, cb, nextMatch, remaining); err != nil && err != KeyPathNotFoundError {
+			return err
+		}
+		return nil
 	})
 	return err
 }
@@ -142,7 +150,13 @@ func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]s
 		nextPath[len(arrayPath)] = "[" + strconv.Itoa(index) + "]"
 		index++
 
-		return expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths)
+		// As in eachKeyWildcard: an element that does not hold the next array
+		// of the path contributes no concrete path, and must not cancel the
+		// elements after it.
+		if err := expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths); err != nil && err != KeyPathNotFoundError {
+			return err
+		}
+		return nil
 	})
 	return err
 }
