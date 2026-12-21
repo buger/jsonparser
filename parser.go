@@ -661,10 +661,30 @@ var (
 	nullLiteral  = []byte("null")
 )
 
+// SYS-REQ-009
+// isIndexComponent reports whether a path component is an array index
+// ("[0]", "[*]") rather than a literal object key that merely starts with
+// a bracket, such as "[typescript]".
+func isIndexComponent(key string) bool {
+	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+		return false
+	}
+	inner := key[1 : len(key)-1]
+	if inner == "*" {
+		return true
+	}
+	for i := 0; i < len(inner); i++ {
+		if inner[i] < '0' || inner[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
 func createInsertComponent(keys []string, setValue []byte, comma, object bool) []byte {
 	// guard: empty key component — not an array index.
-	isIndex := len(keys[0]) > 0 && string(keys[0][0]) == "["
+	isIndex := isIndexComponent(keys[0])
 	offset := 0
 	lk := calcAllocateSpace(keys, setValue, comma, object)
 	buffer := make([]byte, lk, lk)
@@ -685,7 +705,7 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 
 	for i := 1; i < len(keys); i++ {
 		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "[")
 		} else {
 			offset += WriteToBuffer(buffer[offset:], "{")
@@ -696,7 +716,7 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 	offset += copy(buffer[offset:], setValue)
 	for i := len(keys) - 1; i > 0; i-- {
 		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "]")
 		} else {
 			offset += WriteToBuffer(buffer[offset:], "}")
@@ -714,7 +734,7 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 // SYS-REQ-009, SYS-REQ-111
 func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 	// guard: empty key component — not an array index.
-	isIndex := len(keys[0]) > 0 && string(keys[0][0]) == "["
+	isIndex := isIndexComponent(keys[0])
 	lk := 0
 	if comma {
 		// ,
@@ -737,7 +757,7 @@ func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 	lk += len(setValue)
 	for i := 1; i < len(keys); i++ {
 		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			// []
 			lk += 2
 		} else {
@@ -980,7 +1000,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 			if firstToken < 0 {
 				return nil, KeyPathNotFoundError
 			}
-			pathIsIndex := len(keys[0]) > 0 && keys[0][0] == '['
+			pathIsIndex := isIndexComponent(keys[0])
 			// An empty trailing key component is the degenerate "no path
 			// provided" case (SYS-REQ-111), not a real object key — it must
 			// keep returning KeyPathNotFoundError on a non-object root, so it
@@ -1045,7 +1065,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		depthOffset := endOffset
 		if depth != 0 {
 			trailing := keys[depth:]
-			pathIsIndex := len(trailing) > 0 && len(trailing[0]) > 0 && trailing[0][0] == '['
+			pathIsIndex := len(trailing) > 0 && isIndexComponent(trailing[0])
 			containerIsObject := data[startOffset] == '{'
 			containerIsArray := data[startOffset] == '['
 			if (pathIsIndex && containerIsObject) || (!pathIsIndex && containerIsArray) {
