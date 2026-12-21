@@ -1474,8 +1474,8 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		return nil
 	}
 
-	// Loop pre-condition: data[offset] points to what should be either the next entry's key,
-	// or the closing brace (if it's anything else, the JSON is malformed).
+	// Empty objects are handled above, and a closing brace after a value ends
+	// the loop below. At the start of each iteration a key is required.
 	// Every iteration either returns or advances offset past a token, so the loop
 	// always exits via return; the former `offset < len(data)` guard was structurally
 	// always true because internal nextToken/stringEnd calls return errors before
@@ -1484,7 +1484,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		// Step 1: find the next key
 		var key []byte
 
-		// Check what the the next token is: start of string, end of object, or something else (error)
+		// A closing brace here would follow a trailing comma.
 		switch data[offset] {
 		case '"':
 			offset++ // accept as string and skip opening quote
@@ -1493,8 +1493,6 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 				return MalformedObjectError
 			}
 			offset++ // accept as string and skip opening quote
-		case '}':
-			return nil // we found the end of the object; stop and return success
 		default:
 			return MalformedObjectError
 		}
