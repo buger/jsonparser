@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_path_is_provided | !delete_target_exists | (delete_returns_document_without_target & delete_preserves_unrelated_values)
-description: When a provided path selects a target in usable input, Delete shall remove only that member or array element. The resulting JSON shall retain all other members and elements, their values and their relative order at every level. Later elements of the edited array shift left by one. The parent container determines whether a bracketed segment is a literal key or an index. Escaped member names match the decoded path component.
+description: Delete shall remove only the first complete match of a path in valid input. Preserve every other member and element, its value and its relative order. Shift later array elements left once. The parent determines whether a bracketed component names a member or selects an index. Match escaped names by decoded value.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -44,11 +44,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-14T03:50:37.714931Z"
+    last_modified_at: "2026-12-25T10:13:43.151948Z"
     editors:
         - by: agent:codex
           from: "2026-12-14T03:50:37.451154Z"
-          at: "2026-12-14T03:50:37.714931Z"
+          at: "2026-12-25T10:13:43.151948Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation

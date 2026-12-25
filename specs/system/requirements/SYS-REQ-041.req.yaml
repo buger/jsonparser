@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !input_is_truncated_at_value_boundary | returns_error_for_truncated_value_boundary
-description: When the JSON input is truncated at a value boundary (e.g., the value token ends at EOF with no closing delimiter such as '{"a":1' with no closing brace), Get shall return a parse-related error or not-found result and shall not panic or use an out-of-bounds index.
+description: When input ends before the requested value starts, Get shall return an error without panic. A complete scalar at EOF can still satisfy a named lookup in an unfinished object.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,8 +41,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:13:44.827034Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:13:44.827034Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:

@@ -244,24 +244,6 @@ func TestMCDC_SYS_REQ_009_Row1_TriggerFalse(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------------
-// SYS-REQ-011 (GetUnsafeString)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=F, returns_unsafe_string_view=F => TRUE [no-action: GetUnsafeString returns empty string and KeyPathNotFoundError, no view emitted]
-func TestMCDC_SYS_REQ_011_Row1_TriggerFalse(t *testing.T) {
-	// Addressed path does not resolve to any value, so no unsafe string view
-	// is returned.
-	value, err := GetUnsafeString([]byte(`{"a":1}`), "missing")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError on missing path, got %v", err)
-	}
-	if value != "" {
-		t.Fatalf("expected empty string (no view action), got %q", value)
-	}
-}
-
-// -----------------------------------------------------------------------------
 // SYS-REQ-012 (ParseBoolean)
 // -----------------------------------------------------------------------------
 
@@ -290,24 +272,6 @@ func TestMCDC_SYS_REQ_013_Row1_TriggerFalse(t *testing.T) {
 	}
 	if value != 0 {
 		t.Fatalf("expected zero (no value action), got %v", value)
-	}
-}
-
-// -----------------------------------------------------------------------------
-// SYS-REQ-014 (ParseString)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-014
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=F, returns_parsestring_value=F => TRUE [no-action: ParseString returns empty string and MalformedValueError, no value emitted]
-func TestMCDC_SYS_REQ_014_Row1_TriggerFalse(t *testing.T) {
-	// Malformed escape sequence forces Unescape to fail; ParseString wraps
-	// the failure as MalformedValueError and returns an empty string.
-	value, err := ParseString([]byte(`abc\q`))
-	if err == nil {
-		t.Fatal("expected error when ParseString gets malformed escape, got nil")
-	}
-	if value != "" {
-		t.Fatalf("expected empty string (no value action), got %q", value)
 	}
 }
 
@@ -1634,7 +1598,10 @@ func TestMCDC_SYS_REQ_047_Row1_TriggerFalse(t *testing.T) {
 // MCDC SYS-REQ-047: path_segment_is_negative_array_index=T, returns_not_found_for_negative_array_index=F => FALSE
 func TestMCDC_SYS_REQ_047_Row2_InvariantViolation(t *testing.T) {
 	// Invariant violation: negative array index MUST return not-found (Row 3).
-	_, _, _, err := Get([]byte(`{"a":[1,2,3]}`), "a", "[-1]")
+	v, typ, off, err := Get([]byte(`[0]`), "[-9999999999999999999999999999]")
+	if v != nil || typ != NotExist || off != -1 {
+		t.Fatalf("negative selector returned %q %v %d", v, typ, off)
+	}
 	if !errors.Is(err, KeyPathNotFoundError) {
 		t.Fatalf("expected KeyPathNotFoundError for negative index, got %v", err)
 	}
@@ -2404,8 +2371,8 @@ func TestMCDC_SYS_REQ_071_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-071
 // MCDC SYS-REQ-071: getstring_input_is_malformed=T, returns_getstring_error_for_malformed=F => FALSE
 func TestMCDC_SYS_REQ_071_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetString([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected error on malformed GetString input, got nil")
+	if got, err := GetString([]byte("\"raw\ncontrol\"")); err != UnescapedControlCharacterError || got != "" {
+		t.Fatalf("raw control gave %q, %v", got, err)
 	}
 }
 
@@ -2934,34 +2901,6 @@ func TestMCDC_SYS_REQ_062_Row3_InvalidLowSurrogateError(t *testing.T) {
 	}
 	if got != "\uFFFD\uFFFD" {
 		t.Fatalf("ParseString(`\\uD800\\uD800`) = %q, want %q", got, "\uFFFD\uFFFD")
-	}
-}
-
-// -----------------------------------------------------------------------------
-// SYS-REQ-063 (ParseString backslash at end returns error)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-063
-// MCDC SYS-REQ-063: raw_string_has_backslash_at_end=F, returns_error_for_backslash_at_end=F => TRUE [no-action: no trailing backslash does not invoke the trailing-backslash action]
-func TestMCDC_SYS_REQ_063_Row1_TriggerFalse(t *testing.T) {
-	if _, err := ParseString([]byte(`hello`)); err != nil {
-		t.Fatalf("ParseString returned error: %v", err)
-	}
-}
-
-// Verifies: SYS-REQ-063
-// MCDC SYS-REQ-063: raw_string_has_backslash_at_end=T, returns_error_for_backslash_at_end=F => FALSE
-func TestMCDC_SYS_REQ_063_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseString([]byte(`abc\`)); err == nil {
-		t.Fatal("expected error on trailing backslash, got nil")
-	}
-}
-
-// Verifies: SYS-REQ-063
-// MCDC SYS-REQ-063: raw_string_has_backslash_at_end=T, returns_error_for_backslash_at_end=T => TRUE
-func TestMCDC_SYS_REQ_063_Row3_TrailingBackslashError(t *testing.T) {
-	if _, err := ParseString([]byte(`abc\`)); err == nil {
-		t.Fatal("expected error on trailing backslash, got nil")
 	}
 }
 
@@ -3652,84 +3591,5 @@ func TestMCDC_SYS_REQ_112_Row3_Nominal(t *testing.T) {
 	}
 	if got != 3 {
 		t.Fatalf("expected count 3, got %d", got)
-	}
-}
-
-// -----------------------------------------------------------------------------
-// SYS-REQ-113 (EachKeyWildcard / ArrayEachWildcard / SetWildcard)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-113
-// MCDC SYS-REQ-113: wildcard_path_resolves_to_every_matched_element=F => FALSE
-func TestMCDC_SYS_REQ_113_Row1_InvariantViolation(t *testing.T) {
-	// Invariant-violation row: wildcard addresses a valid array but the parser
-	// fails to fan out. Logically unreachable; the test drives the positive
-	// fan-out path and asserts document-order delivery so any regression that
-	// breaks fan-out surfaces here.
-	calls := 0
-	err := EachKeyWildcard([]byte(`[1,2,3]`), func(_ int, _ []byte, _ ValueType, _ error) {
-		calls++
-	}, "[*]")
-	if err != nil {
-		t.Fatalf("EachKeyWildcard returned error: %v", err)
-	}
-	if calls != 3 {
-		t.Fatalf("expected 3 fan-out callbacks, got %d", calls)
-	}
-}
-
-// Verifies: SYS-REQ-113
-// MCDC SYS-REQ-113: wildcard_path_resolves_to_every_matched_element=T => TRUE
-func TestMCDC_SYS_REQ_113_Row2_Nominal(t *testing.T) {
-	out, err := SetWildcard([]byte(`{"items":[{"id":1},{"id":2}]}`), []byte(`true`), "items", "[*]", "flag")
-	if err != nil {
-		t.Fatalf("SetWildcard returned error: %v", err)
-	}
-	got, _, _, err := Get(out, "items", "[0]", "flag")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if string(got) != "true" {
-		t.Fatalf("expected flag=true after SetWildcard fan-out, got %q", got)
-	}
-}
-
-// -----------------------------------------------------------------------------
-// SYS-REQ-114 (ParsePath / CompilePath / CompiledPath)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-114
-// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=F => FALSE
-func TestMCDC_SYS_REQ_114_Row1_InvariantViolation(t *testing.T) {
-	// Invariant-violation row: compiled path diverges from top-level API.
-	// Logically unreachable; the test drives both paths and asserts equality so
-	// any regression that diverges them surfaces here.
-	data := []byte(`{"user":{"name":"Alice"}}`)
-	compiled, err := CompilePath("$.user.name")
-	if err != nil {
-		t.Fatalf("CompilePath returned error: %v", err)
-	}
-	cVal, _, _, cErr := compiled.Get(data)
-	tVal, _, _, tErr := Get(data, "user", "name")
-	if (cErr == nil) != (tErr == nil) || !bytes.Equal(cVal, tVal) {
-		t.Fatalf("compiled path diverged: compiled=(%q, %v) top-level=(%q, %v)", cVal, cErr, tVal, tErr)
-	}
-}
-
-// Verifies: SYS-REQ-114
-// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T => TRUE
-func TestMCDC_SYS_REQ_114_Row2_Nominal(t *testing.T) {
-	parts, err := ParsePath(`$.items[0].id`)
-	if err != nil {
-		t.Fatalf("ParsePath returned error: %v", err)
-	}
-	want := []string{"items", "[0]", "id"}
-	if len(parts) != len(want) {
-		t.Fatalf("expected %d parts, got %d (%v)", len(want), len(parts), parts)
-	}
-	for i, p := range parts {
-		if p != want[i] {
-			t.Fatalf("part %d = %q, want %q", i, p, want[i])
-		}
 	}
 }

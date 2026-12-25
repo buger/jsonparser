@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !raw_string_has_backslash_at_end | returns_error_for_backslash_at_end
-description: When ParseString encounters a string literal ending with a lone backslash (the escape sequence is incomplete because there is no character after the backslash), the parser shall return MalformedValueError.
+fretish: the parser shall always satisfy !raw_string_has_backslash_at_end | (trailing_run_is_even & returns_paired_backslashes & !returns_error_for_backslash_at_end) | (!trailing_run_is_even & !returns_paired_backslashes & returns_error_for_backslash_at_end)
+description: ParseString shall return MalformedValueError if a string body ends in an incomplete escape. An odd run of final backslashes leaves an incomplete escape. An even run represents literal backslashes.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -20,6 +20,8 @@ tags:
     - edge-case
 variables:
     - raw_string_has_backslash_at_end
+    - trailing_run_is_even
+    - returns_paired_backslashes
     - returns_error_for_backslash_at_end
 traces:
     satisfies:
@@ -42,8 +44,13 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:15:03.738792Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:46.759873Z"
+          at: "2026-12-25T10:15:03.738792Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

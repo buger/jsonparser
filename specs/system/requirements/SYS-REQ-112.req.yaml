@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_container_is_array_or_object | returns_container_element_count
-description: GetArrayLen returns the number of elements in the addressed JSON array (0 for an empty array), and GetObjectLen returns the number of key-value pairs in the addressed JSON object (0 for an empty object). Both helpers address the container by key path without invoking a caller callback, returning KeyPathNotFoundError when the path is missing and MalformedArrayError / MalformedObjectError when the addressed value is not the expected container type.
+description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Reject malformed primitive tokens, including incomplete exponents. Return KeyPathNotFoundError for a missing path. Return MalformedArrayError or MalformedObjectError for a wrong target type.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Existing ArrayEach/ObjectEach iteration APIs force the caller to provide a callback that runs per element; callers who only need the count pay callback overhead and must carry mutation hazards in the callback closure. A direct length accessor closes the gap as a v1.4.0 exported helper.
+rationale: Callers need accurate counts without providing a per-element callback.
 tags:
     - container_length
     - array
@@ -52,8 +52,12 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T08:49:36Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:13:48.726586Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:13:48.726586Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - nominal
     - boundary

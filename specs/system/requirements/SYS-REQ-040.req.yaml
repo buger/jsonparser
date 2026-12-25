@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy raw_int_token_is_well_formed | raw_int_token_overflows_int64 | returns_parseint_malformed_error
-description: When ParseInt receives a non-integer or otherwise malformed token that is not an overflow case, the parser shall return the documented malformed-value error.
+description: ParseInt shall return MalformedValueError for a malformed integer token. This includes a lone sign, a fraction or an exponent. Preserve error identity. Report magnitude overflow separately.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -44,7 +44,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:13:44.311304Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:13:44.311304Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

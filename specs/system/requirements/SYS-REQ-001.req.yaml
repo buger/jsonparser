@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | !addressed_path_exists | returns_existing_path_lookup_result
-description: When the JSON input is well formed, a key path is provided, and the addressed path exists, the parser shall return the addressed value slice, the corresponding value type classification, the end offset of that value, and no error. If names repeat, use the first occurrence that satisfies the complete path. A short array cannot hide a later complete match. Skip only JSON whitespace at the root. A named lookup can recover a field after an invalid prefix.
+description: For a complete path in valid JSON, Get shall return the selected bytes, type and end offset without error. Select the first occurrence that satisfies the entire path. A short array cannot hide a later match. Skip only JSON whitespace at the root. Named lookup can recover a field after an invalid prefix.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: The exported Get API is the fundamental primitive that all typed accessor helpers build on, so successful addressed lookup should be specified independently from not-found, empty-input, incomplete-input, no-key-path behavior, and lower-level path interpretation rules.
+rationale: Typed getters rely on Get for value selection. Missing paths and incomplete input have separate contracts.
 tags: []
 variables:
     - json_input_is_well_formed
@@ -60,10 +60,11 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:07:02.456869Z"
+    last_modified_at: "2026-12-25T10:13:37.985608Z"
     editors:
         - by: agent:codex
-          at: "2026-12-25T10:07:02.456869Z"
+          from: "2026-12-25T10:07:02.456869Z"
+          at: "2026-12-25T10:13:37.985608Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism

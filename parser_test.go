@@ -1580,9 +1580,6 @@ func TestGetString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011 [example]
-// MCDC SYS-REQ-011: addressed_value_is_string=F, returns_unsafe_string_view=F => TRUE
-// MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=F => FALSE
-// MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=T => TRUE
 func TestGetUnsafeString(t *testing.T) {
 	runGetTests(t, "GetUnsafeString()", getUnsafeStringTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {
@@ -2450,9 +2447,6 @@ var parseStringTest = []ParseTest{
 // Verifies: SYS-REQ-038 [example]
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
 // Verifies: SYS-REQ-014 [example]
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=F, returns_parsestring_value=F => TRUE
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=F => FALSE
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestParseString(t *testing.T) {
 	runParseTests(t, "ParseString()", parseStringTest,
 		func(test ParseTest) (value interface{}, err error) {

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy addressed_object_is_well_formed | malformed_object_input_returns_error
-description: When ObjectEach receives malformed or otherwise unusable addressed object input, the parser shall return an error.
+description: ObjectEach shall reject a malformed target object. Return MalformedObjectError for a trailing comma or missing closing brace. Keep earlier callbacks and never emit a phantom member. A raw control in a key gives UnescapedControlCharacterError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -42,7 +42,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:13:42.789207Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:13:42.789207Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

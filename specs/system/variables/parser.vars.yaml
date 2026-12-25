@@ -604,7 +604,7 @@ variables:
     - name: raw_string_has_backslash_at_end
       type: bool
       direction: input
-      description: True when ParseString encounters a string ending with a lone backslash with no character after it.
+      description: A nonempty final run of backslashes ends a string body with an otherwise valid prefix.
     - name: returns_error_for_backslash_at_end
       type: bool
       direction: output
@@ -1099,7 +1099,7 @@ variables:
     - name: wildcard_path_resolves_to_every_matched_element
       type: bool
       direction: output
-      description: True when EachKeyWildcard/ArrayEachWildcard/SetWildcard fan out over every element matched by [*] components in document order (EachKeyWildcard one callback per matched combination, SetWildcard applies to every expanded concrete path), returning MalformedArrayError for a non-array container and treating an empty matched array as a no-op.
+      description: The caller observes every complete match once in order or the exact concrete Set updates. Sparse branches do not stop expansion.
       properties:
         merge: last_wins
         commutative: true
@@ -1107,7 +1107,7 @@ variables:
     - name: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path
       type: bool
       direction: output
-      description: True when ParsePath converts a JSONPath-style string ($.dot, [N], [*], "quoted") into the path-component slice accepted by Get/Set/Delete/ArrayEach/EachKey and CompiledPath methods are observationally equivalent to invoking the matching top-level function with the parsed components, with errEmptyPath for empty input and errMalformedPath for non-conforming syntax.
+      description: Parsed parts match the requested selectors. A compiled operation and the corresponding direct operation have the same observable result.
       properties:
         merge: last_wins
         commutative: true
@@ -1115,7 +1115,7 @@ variables:
     - name: config_lenient_modes_are_opt_in_and_default_remains_strict
       type: bool
       direction: output
-      description: True when Config accepts single-quoted strings only with AllowSingleQuotes, passes unknown escape bytes through literally only with AllowUnknownEscapes, and the zero/default Config plus package-level functions retain strict RFC 8259 behavior.
+      description: The selected string decodes with the configured quote and escape rules. Standard strings remain unchanged under either option.
       properties:
         merge: last_wins
         commutative: true
@@ -1123,7 +1123,7 @@ variables:
     - name: reader_parser_provides_incremental_stream_access
       type: bool
       direction: output
-      description: True when ReaderParser resolves paths and iterates root arrays from an io.Reader while retaining only the active sliding window or value and reporting empty or malformed streams without panicking or looping.
+      description: ReaderParser returns the requested value or visits the elements in order without first loading unrelated data.
       properties:
         merge: last_wins
         commutative: true
@@ -1160,6 +1160,58 @@ variables:
       type: bool
       direction: output
       description: True when DeleteFound returns the original bytes and a false found flag for a missing target.
+    - name: wildcard_expansion_is_resolvable
+      type: bool
+      direction: input
+      description: The initial array exists and each present wildcard target is an array. Empty arrays and missing branches after expansion are valid.
+    - name: wildcard_reports_target_error
+      type: bool
+      direction: output
+      description: A missing initial path gives KeyPathNotFoundError. A non-array at a wildcard gives MalformedArrayError.
+    - name: path_syntax_is_valid
+      type: bool
+      direction: input
+      description: The path follows the supported root, member, quote and bracket grammar.
+    - name: invalid_path_fails_compilation
+      type: bool
+      direction: output
+      description: Compilation refuses the invalid path with the corresponding syntax error.
+    - name: string_extension_permitted
+      type: bool
+      direction: input
+      description: Every extension in the selected string has its matching Config flag. Raw controls are never permitted.
+    - name: string_extension_is_rejected
+      type: bool
+      direction: output
+      description: The string getter returns an error for a disabled extension or raw control.
+    - name: reader_can_supply_requested_value
+      type: bool
+      direction: input
+      description: A reader supplies the requested complete path or root array before a terminal failure.
+    - name: reader_reports_input_error
+      type: bool
+      direction: output
+      description: The reader fails the incomplete request on EOF, invalid input, transport error or repeated absence of progress.
+    - name: raw_view_has_control
+      type: bool
+      direction: input
+      description: The selected quoted body contains an unescaped byte below space.
+    - name: raw_view_reports_control
+      type: bool
+      direction: output
+      description: GetUnsafeString returns an empty result and UnescapedControlCharacterError.
+    - name: quoted_bytes_round_trip
+      type: bool
+      direction: output
+      description: ParseString on the body produced by Escape recovers the original bytes, including high bytes and controls.
+    - name: trailing_run_is_even
+      type: bool
+      direction: input
+      description: The final backslashes form complete pairs.
+    - name: returns_paired_backslashes
+      type: bool
+      direction: output
+      description: ParseString returns one literal backslash per pair without error.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

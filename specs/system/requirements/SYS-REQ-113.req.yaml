@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy wildcard_path_resolves_to_every_matched_element
-description: EachKeyWildcard, ArrayEachWildcard, and SetWildcard accept [*] as a wildcard array-index component that fans out over every element of the addressed array. EachKeyWildcard invokes the callback once per matched combination in document order; ArrayEachWildcard iterates an array addressed by a path that may end in [*]; SetWildcard applies Set to every concrete path produced by expanding all [*] components. Multiple wildcards compose by cartesian fan-out. If a wildcard addresses a non-array container the parser returns MalformedArrayError; an empty matched array is a no-op (SetWildcard returns data unchanged, EachKeyWildcard invokes no callback).
+fretish: the parser shall always satisfy (wildcard_expansion_is_resolvable & wildcard_path_resolves_to_every_matched_element & !wildcard_reports_target_error) | (!wildcard_expansion_is_resolvable & !wildcard_path_resolves_to_every_matched_element & wildcard_reports_target_error)
+description: EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array. An empty array contributes no matches or writes. A missing initial array gives KeyPathNotFoundError. A non-array at [*] gives MalformedArrayError, even for a string containing array text. ArrayEachWildcard accepts a terminal [*] and observes callback cancellation.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: v1.4.0 introduces [*] wildcard path components so library users can fan out over array elements without pre-walking the JSON; the contract must be explicit so future refactors preserve document order, multi-wildcard composition, and the no-panic-on-non-array guarantee.
+rationale: Stopping at a sparse member can hide later matches or leave related records with inconsistent updates.
 tags:
     - wildcard
     - path
@@ -23,7 +23,9 @@ tags:
     - boundary
     - malformed_input
 variables:
+    - wildcard_expansion_is_resolvable
     - wildcard_path_resolves_to_every_matched_element
+    - wildcard_reports_target_error
 traces:
     satisfies:
         - STK-REQ-004
@@ -54,8 +56,13 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T08:49:36Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:15:01.707183Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.072014Z"
+          at: "2026-12-25T10:15:01.707183Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - nominal
     - boundary

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_object_is_well_formed | addressed_object_is_empty | object_callback_receives_entries
-description: When ObjectEach addresses a well-formed non-empty JSON object, the parser shall invoke the callback with the correct key, value, and value type tuple for each addressed object entry.
+description: ObjectEach shall deliver each member of a valid object in order with its decoded key, value and type. Require cap(key) == len(key) and cap(value) == len(value), including decoded keys. Appending to a key must preserve the document and later callbacks. The caller must treat borrowed bytes as read-only.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -44,7 +44,12 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:14:28.808207Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:40.125833Z"
+          at: "2026-12-25T10:14:28.808207Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

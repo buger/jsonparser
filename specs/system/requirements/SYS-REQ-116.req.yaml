@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy reader_parser_provides_incremental_stream_access
-description: 'A ReaderParser shall provide path-based access to JSON data from an io.Reader stream, supporting Get, GetString, and ArrayEach without requiring the entire document to be loaded into memory. The parser shall buffer data incrementally and yield values as they are found.'
+fretish: the parser shall always satisfy (reader_can_supply_requested_value & reader_parser_provides_incremental_stream_access & !reader_reports_input_error) | (!reader_can_supply_requested_value & !reader_parser_provides_incremental_stream_access & reader_reports_input_error)
+description: 'ReaderParser shall read incrementally for Get, GetString and root ArrayEach. Deliver complete values across chunk boundaries. Retain the active value and read window. MaxBufferSize limits the read size, not the entire captured value. Preserve reader errors and terminate after repeated empty reads. Report raw controls in strings. ReaderParser.Get rejects empty names.'
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Large JSON documents can exceed available memory even when callers need only one path or need to process array elements sequentially. ReaderParser preserves jsonparser's path-based access model while bounding retained stream data to the current window or value.
+rationale: Callers need to process a large stream before the entire document arrives.
 tags:
     - streaming
     - io_reader
@@ -22,7 +22,9 @@ tags:
     - empty_input
     - malformed_input
 variables:
+    - reader_can_supply_requested_value
     - reader_parser_provides_incremental_stream_access
+    - reader_reports_input_error
 traces:
     satisfies:
         - STK-REQ-001
@@ -54,8 +56,13 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T13:58:53Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:15:02.948364Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.855262Z"
+          at: "2026-12-25T10:15:02.948364Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - nominal
     - boundary

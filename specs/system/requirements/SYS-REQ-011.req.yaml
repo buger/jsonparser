@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !addressed_value_is_string | returns_unsafe_string_view
-description: When GetUnsafeString addresses a JSON string value, the parser shall return the addressed raw value bytes mapped directly as a Go string without JSON unescaping. Preserve escapes and invalid UTF-8 bytes in the raw body. An empty string has an empty body. Reject a raw control byte in the addressed string.
+fretish: the parser shall always satisfy !addressed_value_is_string | (raw_view_has_control & raw_view_reports_control & !returns_unsafe_string_view) | (!raw_view_has_control & !raw_view_reports_control & returns_unsafe_string_view)
+description: GetUnsafeString shall return the raw body of a selected string without decoding escapes. Preserve invalid UTF-8 and empty bodies. Reject raw controls with UnescapedControlCharacterError. StringToBytes shall preserve the source bytes. Treat both views as read-only because the default build can share source memory.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -16,6 +16,8 @@ rationale: GetUnsafeString is explicitly documented as the low-allocation altern
 tags: []
 variables:
     - addressed_value_is_string
+    - raw_view_has_control
+    - raw_view_reports_control
     - returns_unsafe_string_view
 traces:
     satisfies:
@@ -40,12 +42,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:07:04.958147Z"
+    last_modified_at: "2026-12-25T10:15:03.284462Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:14Z"
         - by: agent:codex
-          at: "2026-12-25T10:07:04.958147Z"
+          from: "2026-12-25T10:07:04.958147Z"
+          at: "2026-12-25T10:15:03.284462Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism

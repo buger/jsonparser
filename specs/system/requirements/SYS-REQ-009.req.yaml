@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_path_is_provided | (set_path_is_usable & ((set_target_exists & !set_creates_missing_path) | (!set_target_exists & set_creates_missing_path)) & set_returns_updated_document & set_preserves_unrelated_values & !set_returns_not_found_error) | (!set_path_is_usable & set_returns_not_found_error & !set_returns_updated_document & !set_creates_missing_path)
-description: 'For a provided path and valid JSON value, Set shall replace an existing target or create a usable missing path and return the updated JSON. Every successful write shall preserve unrelated fields and array elements at each ancestor. If creating a path requires a different container type, Set replaces only that mismatched subtree, which can be the root. Existing literal bracket keys resolve as object members. An index beyond the end appends one element as specified in SYS-REQ-110. When the missing path is unusable, Set shall return KeyPathNotFoundError. SetString passes the quoted, escaped value to Set. Create a missing nonnumeric bracket name as a literal key. Encode quotes, backslashes and control bytes when writing new names. Add exactly one decoded member per missing object step. Preserve the selected occurrence when names repeat.'
+description: 'Set shall replace the selected value or create a usable missing path for a valid JSON replacement. Preserve unrelated fields and elements at each ancestor. Replace only an incompatible subtree, which can include the root. Prefer existing literal bracket keys. Create missing nonnumeric bracket names as object keys. An index beyond the end appends one element under SYS-REQ-110. Return KeyPathNotFoundError for an unusable missing path. SetString passes its quoted value to Set. Escape quotes, backslashes and controls in new names. Emit one decoded member per missing object step. Use the first complete match for duplicate names.'
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -59,13 +59,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:07:04.463397Z"
+    last_modified_at: "2026-12-25T10:13:40.437763Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
         - by: agent:codex
           from: "2026-12-14T03:50:36.356549Z"
-          at: "2026-12-25T10:07:04.463397Z"
+          at: "2026-12-25T10:13:40.437763Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
