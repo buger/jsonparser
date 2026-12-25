@@ -20,6 +20,8 @@ disposition:
     rationale: Replayed TestUnescapeOverlappingBuffers at c3372e2. Moving the destination forward one byte broke a newline escape after two literal bytes. At 81332f5 the full overlap-safe copy precedes in-place decoding, and the shift sweep checks the result bytes, returned buffer and invalid escape errors.
     reviewer: agent:trace-verify
     reviewed_at: "2026-12-25T11:01:03Z"
+affects:
+    - SYS-REQ-014
 history:
     - at: "2026-12-25T10:59:21Z"
       by: agent:codex
@@ -28,6 +30,10 @@ history:
       by: agent:trace-verify
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-014; verified_by=escape_test.go:TestUnescapeOverlappingBuffers; regression_evidence=present'
+    - at: "2026-12-25T11:02:09.725762Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-014'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

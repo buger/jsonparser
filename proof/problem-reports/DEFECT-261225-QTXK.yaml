@@ -23,6 +23,8 @@ disposition:
     rationale: TestSignedSelectors failed at c3372e2 and passes at 81332f5. The shared digit predicate excludes signed spellings before conversion in direct, reader and both generated scans. The test checks literal object names separately and verifies that deletion cannot select an array element with a signed index.
     reviewer: agent:trace-verify
     reviewed_at: "2026-12-25T11:01:03Z"
+affects:
+    - SYS-REQ-022
 history:
     - at: "2026-12-25T10:59:21Z"
       by: agent:codex
@@ -31,6 +33,10 @@ history:
       by: agent:trace-verify
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-008,SYS-REQ-022,SYS-REQ-047,SYS-REQ-116; verified_by=selector_callback_test.go:TestSignedSelectors; regression_evidence=present'
+    - at: "2026-12-25T11:02:10.023352Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-022'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

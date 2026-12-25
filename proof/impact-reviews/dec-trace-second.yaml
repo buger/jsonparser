@@ -1,0 +1,14 @@
+schema_version: 1
+branch: dec-trace-second
+generated_at: "2026-12-25T11:02:10Z"
+reviews:
+    - requirement: SYS-REQ-022
+      artifact: specs/system/requirements/SYS-REQ-022.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:trace-verify
+      reason: The array guard is independent of valid syntax. A sign forces the valid predicate false, so an array lookup must return the existing miss result. Object names bypass this implication. Checked TestSignedSelectors and SYS-021 through SYS-023 MC/DC cases.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      reviewed_at: "2026-12-25T11:02:10.943916Z"
