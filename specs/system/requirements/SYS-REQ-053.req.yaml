@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !array_is_truncated_mid_element | returns_error_for_truncated_array_element
-description: When ArrayEach encounters an array element that is truncated (e.g., '[1, {"a":' where the second element is incomplete), the parser shall return a parse-related error and shall not panic.
+description: If input ends inside an incomplete array element, ArrayEach shall return a parse error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,14 +40,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:02.177188Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:02.177188Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_element
 obligation_hazards:
     - class: truncated_mid_element
       worst_case: 'ArrayEach on [1,{"a": (truncated second element) advances i past EOF in the next iteration; an unchecked data[i] peek of the comma/delimiter panics with index-out-of-range.'
       severity: critical
+      graded_fingerprint: sha256:a6ec90b6ef0bd60c61e10853fc47dbb38240060bfb9ebd9fda0d436e4369f26b
 verification_state: passing
 lifecycle:
     change_history:

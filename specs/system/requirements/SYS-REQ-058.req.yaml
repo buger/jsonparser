@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_int_token_is_at_int64_max_boundary | returns_correct_value_at_int64_boundary
-description: When ParseInt receives integer tokens at the exact int64 boundary values (9223372036854775807 for max, -9223372036854775808 for min), the parser shall return the correct int64 value without overflow error.
+description: For 9223372036854775807 and -9223372036854775808, ParseInt shall return the exact int64 value without an overflow error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: The int64 boundary is a critical boundary value where off-by-one errors in overflow detection would produce incorrect results. Both max positive and min negative must be tested.
+rationale: An incorrect range comparison can reject a legal endpoint. Tests must cover both the minimum and maximum int64 values.
 tags:
     - parse
     - int
@@ -41,8 +41,12 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:03.232155Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:03.232155Z"
+    ai_edited_since_review: true
 verification_state: failing
 lifecycle:
     change_history:

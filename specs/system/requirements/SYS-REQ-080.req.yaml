@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_is_malformed | returns_getunsafestring_error_for_malformed
-description: When GetUnsafeString is called on malformed input where the underlying Get call returns an error, GetUnsafeString shall propagate that error to the caller.
+description: If Get returns an error on malformed input, GetUnsafeString shall return that error to the caller.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: GetUnsafeString delegates to Get for path resolution. Malformed input errors from Get must be propagated.
+rationale: GetUnsafeString relies on Get to locate the value. Ignoring a lookup error can expose an invalid byte range as a string.
 tags:
     - getunsafestring
     - malformed
@@ -40,14 +40,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:23Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:05.235596Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:23Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:05.235596Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
       worst_case: GetUnsafeString on adversarial input where Get returns an error discards the error and returns a stale raw slice past EOF; the caller reads out-of-range bytes and panics in the unescape path.
       severity: critical
+      graded_fingerprint: sha256:84a2c78ae47df9e464cdda09fc1fbee986792d76a1a620a3f54db1e2acf996f5
 verification_state: passing
 lifecycle:
     change_history:

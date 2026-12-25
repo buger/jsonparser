@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_string_has_truncated_escape_sequence | returns_error_for_truncated_escape_sequence
-description: When ParseString receives a string literal containing a truncated escape sequence (e.g., a backslash at end of string, or a unicode escape like '\u00' with insufficient hex digits), the parser shall return MalformedValueError.
+description: For a truncated escape, such as a trailing backslash or an incomplete Unicode escape like \u00, ParseString shall return MalformedValueError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Truncated escape sequences exercise the unescapeToUTF8 and decodeUnicodeEscape boundary conditions where insufficient input length is checked.
+rationale: Truncated escapes test whether unescapeToUTF8 and decodeUnicodeEscape check the remaining length before reading each sequence.
 tags:
     - parse
     - string
@@ -42,14 +42,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:03.833381Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:03.833381Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
     - class: truncated_escape_sequence
       worst_case: ParseString on a token like \u00 (truncated unicode escape) reads 4 hex digits past EOF in the hex-decode loop, panicking with index-out-of-range or producing a corrupt rune.
       severity: critical
+      graded_fingerprint: sha256:1e31b11d1a67ad5aaebb1fcf654d440a588d45028a7da812198e6f061b19ce08
 verification_state: passing
 lifecycle:
     change_history:

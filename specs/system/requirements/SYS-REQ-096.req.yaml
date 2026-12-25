@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_input_has_large_number_edge_case | getint_handles_large_numbers_safely
-description: When GetInt is called on JSON containing numeric edge cases such as numbers with many leading zeros, maximum-length digit strings, or values at float64 precision boundaries, the parser shall return a correct int64 result or a well-defined error without panicking.
+description: For numeric edge cases, GetInt shall return the correct int64 value or a defined error without panicking. Examples include many leading zeros, maximum-length digit strings and numbers at float64 precision boundaries.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,8 +41,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:09.271984Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:09.271984Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

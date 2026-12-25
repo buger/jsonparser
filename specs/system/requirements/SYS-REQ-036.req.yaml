@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Invalid-token failure is externally visible and should be specified independently from valid ParseBoolean success behavior.
+rationale: Callers need an explicit error to distinguish an invalid boolean token from the valid value false.
 tags:
     - decomposition
     - parse
@@ -42,14 +42,21 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:17Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:58.15336Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:17Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.15336Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
       worst_case: ParseBoolean on adversarial input like truN over-reads past the literal check and returns true, misclassifying malformed input as a valid boolean and corrupting downstream control flow.
       severity: high
+      graded_fingerprint: sha256:18ce2aafccb4dedcdd5cb09ea71ca13e85119fb25a12e280700be9a4c1507410
 verification_state: passing
 lifecycle:
     change_history:

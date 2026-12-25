@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_targets_array_index_beyond_length | set_appends_value_at_array_end
-description: When Set targets an array-index path component [N] where N >= the current length of the addressed array, the parser shall append the value at the end of the array (index becomes len(array)) and return the mutated document, rather than overwriting existing elements or panicking. This contract applies regardless of the existing array's element types (scalars, objects, nested arrays, mixed); the previous implementation only honored it when the first element was an object, silently replacing scalar arrays — fixed (DEFECT-260727-WWWY).
+description: When an index [N] equals or exceeds the current array length, Set shall append the value and return the updated document. The new index shall equal the original length, with no overwrites or panic. This applies to arrays of scalars, objects, nested arrays and mixed types. DEFECT-260727-WWWY records the earlier loss of data in arrays whose first element was not an object.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: 'Set on an array-index beyond current length was underspecified; PR #286 found it silently overwrites element 0, destroying data the caller did not address. The append-at-end contract must be explicit so the overwrite path can never regress.'
+rationale: 'PR #286 exposed a write to element zero for an index beyond the array length. Appending at the end protects every existing element from that data loss.'
 tags:
     - set
     - array_index
@@ -75,8 +75,12 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:12:59Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-27T06:53:38Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:12.832105Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:11:12.832105Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - boundary
     - nested_mutation
@@ -91,12 +95,15 @@ obligation_hazards:
     - class: boundary
       worst_case: Set on [len(array)] or beyond silently overwrites element 0 (or another existing element the caller did not address), destroying data and returning a mutated document with no error — silent corruption of unaddressed state.
       severity: high
+      graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
     - class: nested_mutation
       worst_case: Set on a beyond-length array index inside a nested container drives createInsertComponent to emit array scaffolding at the wrong offset; a regression overwrites a sibling element or builds malformed JSON, silently corrupting the nested structure.
       severity: medium
+      graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
     - class: element_type_partition
       worst_case: Set on a beyond-length array index under a nested key whose existing array contains SCALAR first elements (numbers, strings, bools, nulls, nested arrays — anything where the first element byte is not '{') silently replaces the entire array with a single-element [value], destroying all existing data. The append-at-end code path's guard previously required data[subObjOff]=='{' , so only object-first-element arrays took the append branch; scalar arrays fell through to the replace-container branch. Fixed in DEFECT-260727-WWWY; regression test TestSetBeyondLengthScalarArrayPreservesElements_SYS110 locks all scalar element-type partitions.
       severity: high
+      graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
 verification_state: failing
 lifecycle:
     change_history:

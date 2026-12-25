@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getboolean_addressed_value_is_partial_literal | returns_getboolean_error_for_partial
-description: When GetBoolean addresses a value that appears to be a partial boolean literal (e.g., the addressed token is "tru" or "fals" due to truncation), the parser shall return an error from the type-classification or ParseBoolean step.
+description: For a partial boolean token such as "tru" or "fals", GetBoolean shall return an error from type classification or ParseBoolean.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Partial boolean literals can occur when input is truncated at a token boundary. The getType function uses tokenEnd to find the token end, and if the token is partial, it may be classified as Unknown rather than Boolean.
+rationale: Truncation can leave part of a boolean at the end of input. When tokenEnd reaches that boundary, getType can classify the token as Unknown.
 tags:
     - getboolean
     - partial-literal
@@ -40,14 +40,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:22Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:04.959648Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:22Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:04.959648Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
       worst_case: GetBoolean on an addressed token like tru (3 bytes) over-reads 4 bytes past the literal check in ParseBoolean, panicking with index-out-of-range or returning a wrong bool to the caller.
       severity: critical
+      graded_fingerprint: sha256:53fdb53c121d1a18482422ea4bc56f058b545ec36ec1ac2cf8617a3fcd4f3bd6
 verification_state: passing
 lifecycle:
     change_history:

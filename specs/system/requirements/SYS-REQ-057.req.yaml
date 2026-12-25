@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_boolean_literal_is_partial | returns_error_for_partial_boolean_literal
-description: When ParseBoolean receives a partial boolean literal (e.g., "tru", "fals", "t", "f"), the parser shall return MalformedValueError because the token does not match either "true" or "false" exactly.
+description: For a partial boolean literal such as "tru", "fals", "t" or "f", ParseBoolean shall return MalformedValueError. Only "true" and "false" match complete literals.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,14 +41,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:02.859627Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:02.859627Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
       worst_case: ParseBoolean on a 3-byte tru over-reads 4 bytes past EOF checking for the true/false literal, panicking with index-out-of-range on a buffer that is exactly 3 bytes long.
       severity: critical
+      graded_fingerprint: sha256:3a2646b0a7586c286c2c9b75ceb0b67ff12e0cceb6889a57c25a331d0fe55455
 verification_state: passing
 lifecycle:
     change_history:

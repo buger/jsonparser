@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !array_callback_returns_error | array_callback_error_is_propagated
-description: When ArrayEach iterates a well-formed array and the Get call for an element returns an error (e.g., due to a truncated element within the array), ArrayEach shall propagate that error to the caller rather than silently continuing iteration.
+description: If Get fails while reading an element during array traversal, ArrayEach shall stop iteration and return that error to the caller.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,14 +41,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:01.89974Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:01.89974Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - callback_error_propagation
 obligation_hazards:
     - class: callback_error_propagation
       worst_case: ArrayEach silently continues iteration after a Get error returns a stale (value,offset) pair; the next loop iteration dereferences data[offset] past EOF, panicking with index-out-of-range.
       severity: critical
+      graded_fingerprint: sha256:34c6fab8b08f6c9517d5217070ff11561c29946f7b3b58602d5263fbaca7e1d9
 verification_state: passing
 lifecycle:
     change_history:

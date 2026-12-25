@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_input_is_truncated_at_value_boundary | (delete_returns_original_input_on_truncated_value & delete_completes_without_panic_on_truncated_value)
-description: When Delete is called on input that is truncated at a value boundary (the exact PR
+description: 'If input ends prematurely at a value boundary, Delete shall return the original bytes unchanged without panicking. PR #280 covers this truncation case.'
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -43,14 +43,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:00.687409Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:00.687409Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
     - class: truncated_at_value_boundary
       worst_case: Delete on {"a":1 (the PR-truncation witness) drives internalGet to return stale offsets; the cleanup path slices data[:start] + data[end:] with end > len(data) and panics with slice-out-of-range.
       severity: critical
+      graded_fingerprint: sha256:2fb256e469546dad03152716414fb94e161b8335cb52b5fd3200f02cac948005
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !objecteach_input_is_truncated_mid_structure | returns_error_for_objecteach_truncated_structure
-description: When ObjectEach is called on input truncated mid-structure where the object or a nested structure is not closed, the parser shall return an error without panicking.
+description: If input ends before the object or a nested structure closes, ObjectEach shall return an error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,14 +41,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:24Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:06.329329Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:24Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:06.329329Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
       worst_case: ObjectEach on {"a":1 (unclosed object) recurses past EOF in findKeyStart; the value-offset read at data[i] panics with index-out-of-range on the truncated input.
       severity: critical
+      graded_fingerprint: sha256:af1960511e4594ed0ca8ff5d235c6af5100afd7ba9c87263f9a35dd6826171a8
 verification_state: passing
 lifecycle:
     change_history:

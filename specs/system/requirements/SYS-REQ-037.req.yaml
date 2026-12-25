@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed-token failure is externally visible and should be specified independently from valid ParseFloat success behavior.
+rationale: Callers need an explicit error to distinguish malformed numeric input from a valid floating-point zero.
 tags:
     - decomposition
     - parse
@@ -43,7 +43,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:09:58.408513Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.408513Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

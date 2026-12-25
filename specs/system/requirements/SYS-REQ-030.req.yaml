@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Empty-object behavior is externally visible and should be reviewed independently from non-empty entry reporting, malformed-input failure, and callback error propagation.
+rationale: An empty object has no members. Reporting an entry would give the caller a nonexistent key and value.
 tags:
     - decomposition
     - objecteach
@@ -43,7 +43,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:09:57.337496Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:57.337496Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

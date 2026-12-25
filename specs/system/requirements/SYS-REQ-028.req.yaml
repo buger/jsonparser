@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Empty-array behavior is externally visible and should be reviewed independently from non-empty iteration and malformed-input failure.
+rationale: An empty array has no elements. A spurious callback would make the caller process a nonexistent value.
 tags:
     - decomposition
     - arrayeach
@@ -42,8 +42,14 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:16Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:56.775063Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:16Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:56.775063Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
@@ -51,9 +57,11 @@ obligation_hazards:
     - class: empty_input
       worst_case: ArrayEach on [] emits one spurious callback with a stale element slice, misleading the caller to process a phantom element from a stale buffer.
       severity: low
+      graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
     - class: nil_safety
       worst_case: ArrayEach on nil data panics in nextToken at data[0] instead of returning without invoking the callback, crashing the caller on a nil trust-boundary input.
       severity: high
+      graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
 verification_state: passing
 lifecycle:
     change_history:
