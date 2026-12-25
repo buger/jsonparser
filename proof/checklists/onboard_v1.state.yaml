@@ -463,7 +463,7 @@ adopted:
             version: 1
             sha256: 53e571fbb09670b9b46d109676f861c337583969a4e4407c5eaf480dabf97f61
 checklist: onboard_v1
-updated_at: "2026-12-25T10:54:26Z"
+updated_at: "2026-12-25T11:06:42Z"
 steps:
     ac-sweep:
         provenance:
@@ -482,6 +482,23 @@ steps:
             - id: acceptance_witness_quality
               status: pass
               at: "2026-12-25T10:54:25Z"
+    annotations-heavy:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 91817a106f5c4c0a316dd7269501c787acde17c9c9075e50a50f80bf6a15b719
+        status: confirmed
+        confirmed_at: "2026-12-25T11:06:42Z"
+        confirmed_by: agent:codex
+        note: Checked branch witnesses at the decoder, actual array loops and direct searchKeyLocation implementation. Cross-checked empty member hits and misses, raw controls, malformed tokens and indexed callback counts.
+        scope_key: parser
+        check_results:
+            - id: annotation_validity
+              status: pass
+              at: "2026-12-25T11:06:42Z"
+            - id: obligation_witness_grounded
+              status: pass
+              at: "2026-12-25T11:06:42Z"
     hazard:
         provenance:
             version: 1
@@ -496,6 +513,20 @@ steps:
             - id: spec_lint_hazard_consequence
               status: pass
               at: "2026-12-25T10:54:25Z"
+    residual:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 3de8b8e2baa2b7f916dbf1473dbdbc7e7bb1e16780578a989dfceb50f11279f7
+        status: confirmed
+        confirmed_at: "2026-12-25T11:06:32Z"
+        confirmed_by: agent:codex
+        note: Inspected all fourteen vectors after the final replay. No open vector or unexplained residual remains. See the independent issue inventory for excluded requests and missing inputs.
+        scope_key: parser
+        check_results:
+            - id: residual_kill_hygiene
+              status: pass
+              at: "2026-12-25T11:06:32Z"
     spec-review-1:
         provenance:
             version: 1
@@ -575,6 +606,20 @@ steps:
         confirmed_by: agent:independent
         note: Ran proof surfaces matrix and proof surfaces check --fail-on-gap across the full repository. The declared parser.byte_domain surface in proof/surfaces/threat-surface.yaml is reviewed under CHG-261225-5SN3. The matrix counts one reviewed row, zero gaps and zero debt. The extractor groups this row under threat-surface. A parser-only package filter selects zero rows. Replayed TestLookupRecoveryIsLocal, TestStringControlWordBoundaries and TestSetLiteralKeyCreation.
         scope_key: parser
+    threat_surface_synthesis:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 2a9c75aac885686531a5d378d290ac2ed47c08e396139897f7aafe3fb022392f
+        status: confirmed
+        confirmed_at: "2026-12-25T11:06:31Z"
+        confirmed_by: agent:codex
+        note: Reviewed the byte-domain surface and its comparison rules against ordered duplicate traversal, caller storage, error identity and reader progress. Replayed V-input-domain after the four additional repairs.
+        scope_key: parser
+        check_results:
+            - id: spec_lint_threat_surface_present
+              status: pass
+              at: "2026-12-25T11:06:31Z"
     traces-light:
         provenance:
             version: 1

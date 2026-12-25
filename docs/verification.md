@@ -27,6 +27,11 @@ for the copying conversions.
 | Adjacent numbers appear as one token | TestRejectJoinedArrayPrimitives | SYS-REQ-055, 112 |
 | A truncated edit invents an insertion point | TestSetMissingPathNeedsCompleteParent | SYS-REQ-051, 068 |
 | An incomplete object loses its final member | TestDeleteRequiresDelimiterAfterWhitespace | SYS-REQ-048 |
+| An unsigned suffix changes the error | TestUnsignedSyntaxAfterOverflow | SYS-REQ-003 |
+| A signed selector reads a real element | TestSignedSelectors | SYS-REQ-022, 047 |
+| A space changes callback delivery | TestIndexedErrorDelivery | SYS-REQ-008, 052 |
+| A wildcard writes through a later duplicate | TestSetWildcardKeepsSelectedArray | SYS-REQ-113 |
+| Output overwrites unread escape bytes | TestUnescapeOverlappingBuffers | SYS-REQ-014 |
 | A reader repeatedly returns no bytes | TestReaderNoProgressLimit | SYS-REQ-116 |
 
 Use `go test -count=1 -run '^TestSetLiteralKeyCreation$' .` to run one row.
@@ -96,3 +101,35 @@ Requirement MC/DC counts logical decisions. A forbidden row names the
 observation an assertion must catch. Its presence alone does not prove
 that a faulty implementation would fail the test. Inspect the concrete
 assertions and the [evidence benchmark](../proof/benchmarks/README.md).
+
+## December review record
+
+The first pass identified four behavior changes. Each row below links the
+original observation to a new test. To check the earlier behavior, use
+a disposable checkout of `c3372e2` and copy in the named test file from
+this revision. Run the indicated test with `go test -count=1 -run NAME .`
+on both revisions. These tests do not require the Proof runtime directory.
+
+| Report | Test file | Name | Observable difference |
+|---|---|---|---|
+| DEFECT-261225-QTXK | selector_callback_test.go | TestSignedSelectors | A signed selector previously selected an array element |
+| DEFECT-261225-H1BJ | selector_callback_test.go | TestIndexedErrorDelivery | The first malformed token previously produced no error callback |
+| DEFECT-261225-TZTF | escape_test.go | TestUnescapeOverlappingBuffers | Moving the destination one byte forward previously damaged an escape |
+| DEFECT-261225-9D8C | wildcard_test.go | TestSetWildcardKeepsSelectedArray | A matching suffix under a later duplicate previously received a write |
+
+The second pass covered 117 system requirements. Many requirements point
+to the same file. Reviewers shared a function inspection when the staged
+source bytes matched and kept the contract, function list and decision
+records in each cell. They checked the changed branches again, including
+the missing-token guard before offset indexing and the original input
+coordinates used for nested wildcard writes.
+
+The 3,358 entries across the final cells represent 66 distinct candidate
+IDs. Each entry has a reason for dismissal on the corrected revision.
+The four confirmed regressions above have separate problem reports.
+These are local agent reviews. The CLI records its default backend in the
+plan even when no external dispatch occurs. Use `proof claims status` to
+inspect the route. Source comments identify earlier reports, so these
+reviews were not blind. Git stores the session summaries and requirement
+stamps. The detailed ledgers live in the local review cells. Plan a new
+session to review the next revision.

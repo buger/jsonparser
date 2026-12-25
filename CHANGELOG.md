@@ -12,6 +12,7 @@
   the input unchanged. The same holds for a final member followed only by
   whitespace in an unfinished object.
 - Wildcard scans and writes continue past missing inner paths (#309, #313).
+  Writes stay in the selected array when a later parent has the same name.
   Multi-path scans no longer treat strings containing array text as arrays.
 - Appending to an `ObjectEach` callback key cannot overwrite the next field
   (#310). The iterator now rejects a trailing comma (#314) and uses
@@ -24,6 +25,13 @@
   reporting a successful value. Invalid integer syntax returns
   `MalformedValueError` (#306), including fractions and exponents that
   follow an oversized digit sequence in `ParseInt`, `GetInt` and `GetUint64`.
+- Array lookups accept only digits between the brackets. Signed selectors
+  such as `[+1]` and `[-0]` no longer read or delete an element. They
+  remain valid literal names on objects.
+- Array callbacks now receive an element lookup error even when the token
+  starts immediately after a comma. An absent element has no callback.
+  `ArrayEachErr` includes the error callback in its count.
+- `Unescape` works when the output starts inside the input buffer.
 
 Thanks to @danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
 @waw666waw666 (#309), @Boulea7 (#311), @wangentong50-cmyk (#312),

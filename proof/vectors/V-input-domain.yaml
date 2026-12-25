@@ -2,16 +2,20 @@ id: V-input-domain
 title: Byte boundaries across reads, traversal and writes
 description: Exercise non-JSON prefixes, raw controls near scan word boundaries, escaped keys, long tokens, invalid UTF-8 bytes and empty values. Compare ordered writes and decoded reads independently.
 priority: P0
-status: researched
+status: closed-null
 related_obligation_classes:
     - input_domain
     - totality
     - no_input_mutation
 stacks:
     - go
-close_note: 'Replayed raw control bytes around word boundaries, literal keys, non-JSON prefixes, long names, typed roots and empty inputs in input_domain_test.go and set_literal_test.go. The tests cover the input families reported in #304, #307 and #311.'
+close_note: Post-fix replay at 15af01b passed all 28 selected Go tests. TestStringControlWordBoundaries and TestLookupByteDomain cover raw controls, prefixes and high bytes. TestIntegerSyntaxAfterOverflow and TestUnsignedSyntaxAfterOverflow cover long digits with malformed suffixes. TestSignedSelectors and TestIndexedErrorDelivery cover array boundaries. TestSetLiteralKeyCreation, TestUnescapeOverlappingBuffers and TestSetWildcardKeepsSelectedArray verify full results. Earlier failures are tracked in DEFECT-261225-C3RM, QTXK, H1BJ, TZTF and 9D8C. No additional defect remained in this replay.
 campaign_log:
     - at: "2026-12-25T10:12:22Z"
       status: researched
       note: 'Replayed raw control bytes around word boundaries, literal keys, non-JSON prefixes, long names, typed roots and empty inputs in input_domain_test.go and set_literal_test.go. The tests cover the input families reported in #304, #307 and #311.'
+      actor: agent:codex
+    - at: "2026-12-25T11:06:30Z"
+      status: closed-null
+      note: Post-fix replay at 15af01b passed all 28 selected Go tests. TestStringControlWordBoundaries and TestLookupByteDomain cover raw controls, prefixes and high bytes. TestIntegerSyntaxAfterOverflow and TestUnsignedSyntaxAfterOverflow cover long digits with malformed suffixes. TestSignedSelectors and TestIndexedErrorDelivery cover array boundaries. TestSetLiteralKeyCreation, TestUnescapeOverlappingBuffers and TestSetWildcardKeepsSelectedArray verify full results. Earlier failures are tracked in DEFECT-261225-C3RM, QTXK, H1BJ, TZTF and 9D8C. No additional defect remained in this replay.
       actor: agent:codex
