@@ -1,0 +1,19 @@
+id: V-nominal-path-values
+title: Check decoded names, scoped values and callback termination on valid JSON
+description: Exercise nested object names containing JSON escapes and adjacent array values with opposite booleans and different numeric values. Check Get, GetFloat, ParseFloat and GetBoolean against independently constructed data and stop ObjectEach at different positions. Detect successful wrong-scope reads and callbacks delivered after cancellation under SYS-REQ-004, SYS-REQ-005, SYS-REQ-013, SYS-REQ-020, SYS-REQ-021, SYS-REQ-024 and SYS-REQ-032.
+priority: P0
+status: closed-null
+axes:
+    - path-selection
+    - typed-values
+    - callback-termination
+related_obligation_classes:
+    - nominal
+stacks:
+    - go
+close_note: TestNominalPathValuesAndCallbackStops passed 1,024 deterministic cases on the default build and with -tags=tinygo. Crossed four escaped names, three array positions, opposite sibling booleans and exact half-integers with all three ObjectEach stop positions. The default build also passed TestOracleGetRoundTrip, TestScopedMutationTreeOracle, TestPropertyNumericRanges, TestObjectEachCallbackErrorPropagation and TestGetRequirementSlices. No new medium-or-higher issue was observed within these valid-input cases.
+campaign_log:
+    - at: "2026-12-25T10:30:04Z"
+      status: closed-null
+      note: TestNominalPathValuesAndCallbackStops passed 1,024 deterministic cases on the default build and with -tags=tinygo. Crossed four escaped names, three array positions, opposite sibling booleans and exact half-integers with all three ObjectEach stop positions. The default build also passed TestOracleGetRoundTrip, TestScopedMutationTreeOracle, TestPropertyNumericRanges, TestObjectEachCallbackErrorPropagation and TestGetRequirementSlices. No new medium-or-higher issue was observed within these valid-input cases.
+      actor: agent:setter
