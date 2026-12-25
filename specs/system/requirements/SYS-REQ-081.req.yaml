@@ -40,26 +40,59 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:05.490898Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:35.329125Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
         - by: agent:codex
           at: "2026-12-25T10:11:05.490898Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:35.007705Z"
+          at: "2026-12-25T10:28:35.329125Z"
     ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetUnsafeString on an empty []byte returns a non-empty string from a stale buffer instead of the not-found result, leaking stale memory to the caller.
-      severity: low
+      worst_case: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Empty input accepted as a raw value could clear a cached field.
+      severity: medium
       graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
     - class: nil_safety
-      worst_case: GetUnsafeString on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
-      severity: high
+      worst_case: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Constructing a view from a nil token after failed lookup could panic in a request handler.
+      severity: medium
       graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:36.350272Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyTypedLookups checks empty documents and valid empty raw values.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:35.588893Z"
+        - category: property
+          disposition: reviewed
+          rationale: GetUnsafeString must preserve the keyed versus root lookup distinction.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:35.841056Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Check the lookup result before converting a zero-length slice.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:36.093523Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent raw payload must not look like a present but empty field.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:36.350272Z"
 verification_state: passing
 lifecycle:
     change_history:

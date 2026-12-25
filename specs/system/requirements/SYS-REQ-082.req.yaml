@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_is_truncated_at_value_boundary | returns_getunsafestring_error_for_truncated_value
-description: If input ends prematurely at a value boundary, GetUnsafeString shall propagate the Get error without panicking.
+description: When a missing or incomplete selected value causes Get to fail at end of input, GetUnsafeString shall return an empty string and propagate that error. Preserve successful reads of complete tokens before an unrelated truncation.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,26 +40,58 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:05.756289Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:37.172583Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
         - by: agent:codex
           at: "2026-12-25T10:11:05.756289Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:36.62405Z"
+          at: "2026-12-25T10:28:37.172583Z"
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case
     - truncated_at_value_boundary
 obligation_hazards:
     - class: edge_case
-      worst_case: GetUnsafeString on a 1-byte truncated value returns a wrong-length raw slice that points past the value boundary, corrupting downstream byte math.
-      severity: low
-      graded_fingerprint: sha256:125b7d6e9c675b3323992324854616bc25b2cba7e5d227cf6aee4295c49f1973
+      worst_case: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Rejecting complete earlier fields would drop usable diagnostic data.
+      severity: medium
+      graded_fingerprint: sha256:c2f0cba821007a75f4b86a701dab0b911e52f5f8e12be2f3f8cb3f72029700e4
     - class: truncated_at_value_boundary
-      worst_case: 'GetUnsafeString on {"a": (truncated value) propagates a stale offset from Get; the returned slice points past EOF and the caller''s bytes access traverses out-of-range memory.'
-      severity: critical
-      graded_fingerprint: sha256:125b7d6e9c675b3323992324854616bc25b2cba7e5d227cf6aee4295c49f1973
+      worst_case: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Ignoring a missing token can pass a false empty value to a log consumer.
+      severity: medium
+      graded_fingerprint: sha256:c2f0cba821007a75f4b86a701dab0b911e52f5f8e12be2f3f8cb3f72029700e4
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:38.191206Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:c2f0cba821007a75f4b86a701dab0b911e52f5f8e12be2f3f8cb3f72029700e4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - truncated_at_value_boundary
+          rationale: TestTruncatedStringLayers checks a missing token after whitespace and an intact earlier token.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:37.43122Z"
+        - category: property
+          disposition: reviewed
+          rationale: An unrelated truncated suffix must not invalidate a previously isolated value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:37.691866Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Check the token sentinel before building the byte view.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:37.939956Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A stream cut between the colon and value must not yield fabricated text.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:38.191206Z"
 verification_state: passing
 lifecycle:
     change_history:

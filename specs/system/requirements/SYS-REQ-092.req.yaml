@@ -41,14 +41,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:08.448841Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:24.330104Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
         - by: agent:codex
           at: "2026-12-25T10:11:08.448841Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:24.330104Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - encoding_safety
+obligation_hazards:
+    - class: encoding_safety
+      worst_case: GetString at parser.go:1668 and Unicode conversion at escape.go:129. Incorrect surrogate combination could change a user-visible label or remove part of a multibyte identifier.
+      severity: medium
+      graded_fingerprint: sha256:a954c95f4dcfb671a4b13bc001b5cf66677730fad20da63afa1c707f549de1d2
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:25.6484Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a954c95f4dcfb671a4b13bc001b5cf66677730fad20da63afa1c707f549de1d2
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestUnicodeViews checks BMP escapes, a surrogate pair, combining marks and embedded zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:24.622566Z"
+        - category: property
+          disposition: reviewed
+          rationale: Decoding and re-encoding through encoding/json must preserve the rune sequence.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:24.926781Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: GetString at parser.go:1668 and Unicode conversion at escape.go:129. Check the BMP path and surrogate combination independently of raw UTF-8.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:25.242697Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Two distinct Unicode labels must not collapse through implicit normalization.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:25.6484Z"
 verification_state: passing
 lifecycle:
     change_history:

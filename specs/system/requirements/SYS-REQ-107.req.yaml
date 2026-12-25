@@ -43,14 +43,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:12.29815Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:42.242878Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
           at: "2026-12-25T10:11:12.29815Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:42.242878Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: Nil primitive inputs at parser.go:1772, parser.go:1785, parser.go:1810 and parser.go:1834. Applying a common nil fallback could silently accept missing numbers or reject valid empty string content.
+      severity: medium
+      graded_fingerprint: sha256:2b3de6390187cabb549dacaf48c5099fdcc3ad4c6dd491dc2be96d8a9207d38e
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:43.391874Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2b3de6390187cabb549dacaf48c5099fdcc3ad4c6dd491dc2be96d8a9207d38e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilPrimitiveResults checks nil tokens for all four direct conversion helpers.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:42.520201Z"
+        - category: property
+          disposition: reviewed
+          rationale: Preserve the empty string identity while rejecting absent numbers and booleans.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:42.792484Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Nil primitive inputs at parser.go:1772, parser.go:1785, parser.go:1810 and parser.go:1834. Check input length before probing digits or decoding escape bytes.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:43.07014Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An optional empty string differs from an omitted numeric measurement.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:43.391874Z"
 verification_state: passing
 lifecycle:
     change_history:

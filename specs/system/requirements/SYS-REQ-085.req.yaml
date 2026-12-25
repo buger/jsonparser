@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !eachkey_tokenEnd_sentinel_reached | eachkey_handles_sentinel_safely
-description: During a multi-path scan, EachKey shall treat len(data) from tokenEnd as end of input. At that sentinel, EachKey shall report failure through -1 or an error without indexing data at that position.
+description: EachKey shall handle a final scalar without indexing past the input. If paths remain outstanding, return -1 after reporting matches. If the final token completes all requests, preserve the normal match offset. Deliver classification errors to the callback.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,21 +40,52 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:06.589996Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:41.212999Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:24Z"
         - by: agent:codex
           at: "2026-12-25T10:11:06.589996Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:40.927211Z"
+          at: "2026-12-25T10:28:41.212999Z"
     ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
-      worst_case: EachKeys uses the tokenEnd sentinel len(data) as an array index into data[] during multi-path scan (e.g. data[tokenEnd(offset)]), panicking with index-out-of-range instead of returning -1.
-      severity: critical
-      graded_fingerprint: sha256:2efc64f4184d39d8658c53df3e15a2a8b32ca77b7c69f1d1c15f2323d8b451b4
+      worst_case: EachKey at eachkey.go:16 and the final match return at eachkey.go:105. Indexing at the length sentinel could panic on a truncated event after invoking earlier callbacks.
+      severity: high
+      graded_fingerprint: sha256:219bd5cd9b8ef96172fb89eeb91e051b72953e67ca47f4ddba76bf00bd928413
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:42.200271Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:219bd5cd9b8ef96172fb89eeb91e051b72953e67ca47f4ddba76bf00bd928413
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestEachKeyEOFCompletion checks a final scalar with all paths matched and with one outstanding path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:41.458963Z"
+        - category: property
+          disposition: reviewed
+          rationale: Return the normal offset on completion and minus one for outstanding paths.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:41.705758Z"
+        - category: structural
+          disposition: reviewed
+          rationale: EachKey at eachkey.go:16 and the final match return at eachkey.go:105. Use tokenEnd at parser.go:57 as an exclusive bound and preserve callback errors.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:41.952868Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A multi-key stream ending during the last field must not report unrelated missing fields as present.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:42.200271Z"
 verification_state: passing
 lifecycle:
     change_history:

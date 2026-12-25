@@ -42,14 +42,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:09.822278Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:31.401588Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
         - by: agent:codex
           at: "2026-12-25T10:11:09.822278Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:31.401588Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. An unexpected callback on a nil document could enqueue an empty record or panic in consumer logic.
+      severity: medium
+      graded_fingerprint: sha256:a174efa41f13202d291075185f79b7e80a08a35786aeff03d9f06b332593b80e
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:32.46847Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a174efa41f13202d291075185f79b7e80a08a35786aeff03d9f06b332593b80e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilTraversal checks nil traversals alongside one-member documents.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:31.673405Z"
+        - category: property
+          disposition: reviewed
+          rationale: No callback should fire before a nil-input return.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:31.936942Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. Both iterators require an opening token and EachKey must exit its empty scan with minus one.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:32.200052Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An empty delivery must not produce an event with fabricated fields.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:32.46847Z"
 verification_state: passing
 lifecycle:
     change_history:

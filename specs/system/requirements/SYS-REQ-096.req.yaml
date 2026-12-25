@@ -41,14 +41,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:09.271984Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:28.774633Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
         - by: agent:codex
           at: "2026-12-25T10:11:09.271984Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:28.774633Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - edge_case
+obligation_hazards:
+    - class: edge_case
+      worst_case: GetInt at parser.go:1732 and accumulator checks at bytes.go:51. A long integer wrapping to a smaller accepted value could bypass a configured quantity limit.
+      severity: high
+      graded_fingerprint: sha256:2e3988e8719ae17d2e07eb4420e54d3d6ae2d8e921ffe07efde421cd7947feb0
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:29.838691Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2e3988e8719ae17d2e07eb4420e54d3d6ae2d8e921ffe07efde421cd7947feb0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          rationale: TestIntegerSyntaxAndRange checks wide tokens, leading zeros and adjacent int64 bounds.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.05094Z"
+        - category: property
+          disposition: reviewed
+          rationale: Leading zeros must not change the value of the significant digits.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.308914Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt at parser.go:1732 and accumulator checks at bytes.go:51. Guard multiplication and addition before narrowing the accumulator.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.56756Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Unusually wide integer fields must not wrap to small plausible counts.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.838691Z"
 verification_state: passing
 lifecycle:
     change_history:

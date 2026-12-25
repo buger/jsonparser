@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:08.202373Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:22.978815Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:39Z"
         - by: agent:codex
           at: "2026-12-25T10:11:08.202373Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:22.978815Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: GetString at parser.go:1668 and its error return at parser.go:1671. Dereferencing nil during string conversion could interrupt processing of otherwise independent records.
+      severity: medium
+      graded_fingerprint: sha256:ee7065d5ac0e5d24df679f6dd2aaa468aad7bf8e545ebe6390bad242d9f581c4
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:24.060498Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ee7065d5ac0e5d24df679f6dd2aaa468aad7bf8e545ebe6390bad242d9f581c4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilLookups checks nil lookup before string conversion.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:23.26046Z"
+        - category: property
+          disposition: reviewed
+          rationale: The empty return must accompany the Get error rather than indicate a valid string.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:23.535599Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: GetString at parser.go:1668 and its error return at parser.go:1671. Return before accessing escaped content when input is absent.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:23.795323Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A missing optional body must not become a valid empty username.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:24.060498Z"
 verification_state: passing
 lifecycle:
     change_history:

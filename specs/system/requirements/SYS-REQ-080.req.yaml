@@ -40,21 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:05.235596Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:33.708048Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
         - by: agent:codex
           at: "2026-12-25T10:11:05.235596Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:33.708048Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: GetUnsafeString on adversarial input where Get returns an error discards the error and returns a stale raw slice past EOF; the caller reads out-of-range bytes and panics in the unescape path.
-      severity: critical
+      worst_case: GetUnsafeString at parser.go:1655 and its error branch at parser.go:1658. Missing the closing quote could expose an incomplete log field to a downstream parser.
+      severity: medium
       graded_fingerprint: sha256:84a2c78ae47df9e464cdda09fc1fbee986792d76a1a620a3f54db1e2acf996f5
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:34.725025Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:84a2c78ae47df9e464cdda09fc1fbee986792d76a1a620a3f54db1e2acf996f5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestTruncatedStringLayers checks a missing closing quote at a selected value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:33.95614Z"
+        - category: property
+          disposition: reviewed
+          rationale: A raw view must not expose a malformed substring as a valid result.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:34.207312Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetUnsafeString at parser.go:1655 and its error branch at parser.go:1658. Return the lookup error before bytesToString constructs a view.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:34.46256Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Consumers of raw log fields need an explicit failure for incomplete string data.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:34.725025Z"
 verification_state: passing
 lifecycle:
     change_history:

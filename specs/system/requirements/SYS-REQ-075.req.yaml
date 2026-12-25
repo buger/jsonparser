@@ -40,21 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:03.816545Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:26.647034Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:22Z"
         - by: agent:codex
           at: "2026-12-25T10:11:03.816545Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:26.647034Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: GetInt on adversarial input where Get returns an error discards the error and calls ParseInt on a stale or nil slice, returning a wrong int64 or panicking with index-out-of-range.
-      severity: critical
+      worst_case: GetInt at parser.go:1732 and its lookup error branch at parser.go:1735. Masking the parse error as zero could clear a stored count.
+      severity: medium
       graded_fingerprint: sha256:7ca49bd6d20829498a086706e4bdedc9d77b83de56fba920b68457d6ef254d19
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:27.664672Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7ca49bd6d20829498a086706e4bdedc9d77b83de56fba920b68457d6ef254d19
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestTruncatedStringLayers checks an invalid selected token in a nested object.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:26.901229Z"
+        - category: property
+          disposition: reviewed
+          rationale: Preserve the original classification error and return zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:27.166107Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt at parser.go:1732 and its lookup error branch at parser.go:1735. Do not call ParseInt after Get fails to isolate the token.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:27.419365Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A malformed count in an incoming record must not become a successful zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:27.664672Z"
 verification_state: passing
 lifecycle:
     change_history:

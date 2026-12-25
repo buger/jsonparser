@@ -40,21 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:04.417872Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:29.692081Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:22Z"
         - by: agent:codex
           at: "2026-12-25T10:11:04.417872Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:29.692081Z"
     ai_edited_since_review: true
 obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: GetInt on a string value like "42" silently returns 42 by accepting the wrapped token, masking the type error and corrupting the caller's numeric schema.
+      worst_case: GetInt at parser.go:1732 and the number guard at parser.go:1739. Parsing quoted digits as a number can merge distinct identifier types.
       severity: medium
       graded_fingerprint: sha256:d940c8db33c17a460d6ae7d98089a8e5487f606a1a43a776531f5670cf8dcd85
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:30.706672Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d940c8db33c17a460d6ae7d98089a8e5487f606a1a43a776531f5670cf8dcd85
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - type_mismatch
+          rationale: TestTypedMismatchPartitions checks quoted digits, containers, booleans and null.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:29.944454Z"
+        - category: property
+          disposition: reviewed
+          rationale: Do not coerce quoted numbers into numeric values.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:30.202013Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt at parser.go:1732 and the number guard at parser.go:1739. Check Number before handing bytes to ParseInt and preserve the null sentinel.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:30.456793Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A string record code must not satisfy an integer sequence field.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:30.706672Z"
 verification_state: passing
 lifecycle:
     change_history:

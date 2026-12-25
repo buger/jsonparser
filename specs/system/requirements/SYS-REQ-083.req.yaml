@@ -41,21 +41,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:06.036221Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:38.443702Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
         - by: agent:codex
           at: "2026-12-25T10:11:06.036221Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:38.443702Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
     - class: truncated_at_value_boundary
-      worst_case: ArrayEach on [1, (truncated array at value boundary) advances i to EOF and the next loop body dereferences data[i] to peek the next delimiter, panicking with index-out-of-range.
-      severity: critical
+      worst_case: ArrayEach at parser.go:1324 and delimiter selection at parser.go:1405. Silent success after the final available element could advance a checkpoint beyond missing records.
+      severity: high
       graded_fingerprint: sha256:6bbfde7a5d93eda68a432c2c61c1032bb983fae9a8d2b0e31c575471e7294810
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:39.447566Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:6bbfde7a5d93eda68a432c2c61c1032bb983fae9a8d2b0e31c575471e7294810
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_at_value_boundary
+          rationale: TestIteratorPrefixesAtEOF checks an array ending immediately after a valid scalar.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:38.692527Z"
+        - category: property
+          disposition: reviewed
+          rationale: Emit the complete prefix once and still report the missing delimiter.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:38.938824Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ArrayEach at parser.go:1324 and delimiter selection at parser.go:1405. Check the next token before indexing after the last element.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:39.193847Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A truncated batch must not look like a fully delivered sequence.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:39.447566Z"
 verification_state: passing
 lifecycle:
     change_history:

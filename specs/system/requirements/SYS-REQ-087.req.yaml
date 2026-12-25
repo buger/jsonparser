@@ -40,14 +40,58 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:07.152683Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:17.521448Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:39Z"
         - by: agent:codex
           at: "2026-12-25T10:11:07.152683Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:30:17.23277Z"
+          at: "2026-12-25T10:30:17.521448Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - idempotency
+    - no_input_mutation
+obligation_hazards:
+    - class: idempotency
+      worst_case: Get at parser.go:1270 and slicing at parser.go:1314. A destructive first lookup could change the field selected by the next read.
+      severity: medium
+      graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+    - class: no_input_mutation
+      worst_case: Get at parser.go:1270 and slicing at parser.go:1314. Rewriting escapes in place would corrupt a caller-owned payload used for later serialization.
+      severity: medium
+      graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:18.599748Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestLookupInputOwnership checks a failed lookup between two successful escaped-key lookups.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:17.795931Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - idempotency
+            - no_input_mutation
+          rationale: Reading an addressed string twice must leave the original byte sequence intact.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:18.066783Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Get at parser.go:1270 and slicing at parser.go:1314. The result slice may borrow the data but ends with capacity equal to length.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:18.331766Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A document shared by several readers must retain its original spelling and surrounding bytes.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:18.599748Z"
 verification_state: passing
 lifecycle:
     change_history:

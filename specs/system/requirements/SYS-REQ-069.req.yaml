@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_target_is_nested_in_existing_structure | set_performs_nested_mutation_correctly
-description: For a nested path with all intermediate levels present, Set shall create the missing leaf and insert the value at that location.
+description: For an existing nested object with a missing leaf, Set shall insert that member at the addressed location and preserve siblings. Apply the array append and container replacement rules when the path requests them.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,21 +41,52 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:02.45035Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:19.845077Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
         - by: agent:codex
           at: "2026-12-25T10:11:02.45035Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:19.564046Z"
+          at: "2026-12-25T10:28:19.845077Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation
 obligation_hazards:
     - class: nested_mutation
-      worst_case: Set on path [a][b] where a exists but b does not overwrites the sibling [a][c] value or builds malformed JSON like {"a":{"b":1}} missing a comma, silently corrupting the document.
+      worst_case: Set at parser.go:1004 and prefix resolution at parser.go:1024. Reusing an ancestor offset could overwrite sibling fields or move an update to the wrong object.
       severity: medium
-      graded_fingerprint: sha256:2aa302b35dd08744224280c692a8c90e9c5e9c02e88947454bef6e83aecbd926
+      graded_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:20.82274Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nested_mutation
+          rationale: TestNestedLeafInsertion checks a missing member below an existing array element.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.081035Z"
+        - category: property
+          disposition: reviewed
+          rationale: The inserted leaf must leave both adjacent elements and outer siblings intact.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.324262Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Set at parser.go:1004 and prefix resolution at parser.go:1024. Use the deepest complete parent to bound insertion.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.570887Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A nested profile update must not replace another profile with the same field name.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.82274Z"
 verification_state: passing
 lifecycle:
     change_history:

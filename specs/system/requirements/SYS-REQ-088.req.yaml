@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:07.443299Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:18.87829Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
         - by: agent:codex
           at: "2026-12-25T10:11:07.443299Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:18.87829Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: Get at parser.go:1270 and nextTokenConfig at parser.go:1298. Reading byte zero of an absent payload could panic before its caller can handle missing data.
+      severity: medium
+      graded_fingerprint: sha256:2c0f7e4114054f35efe9b406bfcbfefdc6b9a038e099f0d91f3305bdc0c7ca76
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:19.950215Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2c0f7e4114054f35efe9b406bfcbfefdc6b9a038e099f0d91f3305bdc0c7ca76
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilLookups checks nil input as a root and as a keyed lookup.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.149271Z"
+        - category: property
+          disposition: reviewed
+          rationale: Missing-path and root errors must both return no value with offset minus one.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.41579Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Get at parser.go:1270 and nextTokenConfig at parser.go:1298. No byte exists at index zero when Get receives nil.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.688527Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A caller with an absent body can still use the standard lookup error path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.950215Z"
 verification_state: passing
 lifecycle:
     change_history:

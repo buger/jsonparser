@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_string_has_invalid_low_surrogate | substitutes_replacement_for_invalid_low_surrogate
-description: If a Unicode escape below the low surrogate range follows a high surrogate escape, ParseString shall replace the high surrogate with U+FFFD. It shall continue decoding from the second escape without reporting a pairing error. For example, \uD800\u0041 yields U+FFFD followed by A, matching encoding/json.
+description: If a valid Unicode escape outside the low surrogate range follows a high surrogate, ParseString shall emit U+FFFD for the first escape. Resume decoding at the second escape. A second high surrogate can start a valid pair.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -50,14 +50,52 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:04.546019Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:13.243253Z"
     editors:
         - by: human:buger
           at: "2026-07-27T11:43:30Z"
         - by: agent:codex
           at: "2026-12-25T10:10:04.546019Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:12.955364Z"
+          at: "2026-12-25T10:28:13.243253Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_escape_sequence
+obligation_hazards:
+    - class: truncated_escape_sequence
+      worst_case: ParseString at parser.go:1785 and the second escape at escape.go:155. Discarding the second escape silently truncates a label or splits the next valid surrogate pair.
+      severity: medium
+      graded_fingerprint: sha256:d45e0104939dd370d2f514e93f8048c12d1e4eb23c37a8d8f03e3610c875f6da
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:14.244967Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d45e0104939dd370d2f514e93f8048c12d1e4eb23c37a8d8f03e3610c875f6da
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          rationale: TestSurrogateRecovery checks a high surrogate before a BMP escape and before another valid pair.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:13.494185Z"
+        - category: property
+          disposition: reviewed
+          rationale: A rejected partner remains the next independent code unit.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:13.749767Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ParseString at parser.go:1785 and the second escape at escape.go:155. Validate both the second escape syntax and the low-surrogate interval.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.001352Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A supplementary character following an invalid prefix still belongs to the decoded identifier.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.244967Z"
 verification_state: passing
 lifecycle:
     change_history:

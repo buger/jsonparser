@@ -42,14 +42,49 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:14.487711Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:14.487711Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
 obligation_hazards:
     - class: empty_input
-      worst_case: ParseInt on a zero-length token returns 0 (silent success) instead of MalformedValueError, masking missing data as a valid zero and corrupting downstream accumulator invariants.
-      severity: low
+      worst_case: ParseInt at parser.go:1834 and the length guard at bytes.go:12. Accepting an empty integer token as zero could silently disable retries.
+      severity: medium
+      graded_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:15.461673Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+    categories:
+        - category: property
+          disposition: reviewed
+          rationale: Only an explicit zero may return zero with a nil error.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.968844Z"
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyPrimitiveTokens checks empty input versus the digit zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.726252Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ParseInt at parser.go:1834 and the length guard at bytes.go:12. Check length before reading a sign or iterating over digits.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:15.208989Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An empty numeric field must not reset a configured retry count.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:15.461673Z"
 verification_state: failing
 lifecycle:
     change_history:

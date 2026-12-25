@@ -42,8 +42,47 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:16.935159Z"
+    editors:
+        - by: agent:lookup
+          at: "2026-12-25T10:28:16.935159Z"
+    ai_edited_since_review: true
+obligation_checklist:
+    - empty_input
+obligation_hazards:
+    - class: empty_input
+      worst_case: ParseBoolean at parser.go:1772 and its fallback at parser.go:1779. Reporting an empty byte slice as a valid false could turn off a configured feature.
+      severity: medium
+      graded_fingerprint: sha256:728de41ac93a3d5a948269822a5f03969ee7ce809effc8358338498c395633cf
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:17.908112Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:728de41ac93a3d5a948269822a5f03969ee7ce809effc8358338498c395633cf
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyPrimitiveTokens checks a missing token next to the valid false literal.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:17.186248Z"
+        - category: property
+          disposition: reviewed
+          rationale: A false result requires a separate success signal.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:17.428367Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ParseBoolean at parser.go:1772 and its fallback at parser.go:1779. Compare both complete literals before accepting a boolean.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:17.670881Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent feature flag must not silently override its default.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:17.908112Z"
 verification_state: passing
 lifecycle:
     change_history:
