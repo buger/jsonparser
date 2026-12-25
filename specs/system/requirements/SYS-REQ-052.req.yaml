@@ -28,7 +28,7 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:31.492504Z"
+    reviewed_at: "2026-12-25T11:03:09.932155Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:97af90f15f37f07535a60e005804def997259844ad8e7fbf0783572c7fe84f12
     reviewed_targets:
@@ -37,6 +37,8 @@ traces:
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachErr: gosym1:a04414489d031a614c3fb1134834d15c
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -44,6 +46,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:09.932155Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared both iteration loops with TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and the partial object witness. Matched Get errors reach the callback once even at relative offset zero. Missing tokens and rejected numeric grammar stop before that callback.
           source: proof trace review
 verification:
     assurance_level: E
@@ -148,6 +155,20 @@ history:
           kind: approve
           by: agent:trace-verify
           at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.957101Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.957101Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

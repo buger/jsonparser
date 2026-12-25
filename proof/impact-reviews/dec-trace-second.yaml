@@ -1,7 +1,187 @@
 schema_version: 1
 branch: dec-trace-second
-generated_at: "2026-12-25T11:02:10Z"
+generated_at: "2026-12-25T11:03:05Z"
 reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778011Z"
+    - requirement: SYS-REQ-002
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
+      approval_fingerprint: sha256:76ae54c67ae9126754212b060760e6dd2fea6a502a88a56071caaf7dc22c2054
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200924Z"
+    - requirement: SYS-REQ-003
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-C3RM
+      reviewer: agent:trace-verify
+      reason: The selector changes leave conversion after a successful lookup intact. TestIntegerSyntaxAfterOverflow and TestUnsignedSyntaxAfterOverflow still distinguish signed and unsigned excess magnitude from a malformed suffix. TestSignedSelectors verifies that a literal signed bracket key can reach GetInt.
+      base: origin/master
+      requirement_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
+      approval_fingerprint: sha256:c11a897fe11e70bf6bb1d914eb10daa49ff8841053d9ef65fd7f80b9b45335a4
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:57.057192Z"
+    - requirement: SYS-REQ-006
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:trace-verify
+      reason: Both array loops deliver the failed Get at offset zero or after padding. A missing token has no callback. TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback exercise callback counts and offsets. The updated SYS-053 witness checks an unfinished object after one valid element.
+      base: origin/master
+      requirement_fingerprint: sha256:a5258fa11cf512f0f8024b2f22aa8a3895ea56fd8995c70b72055f9caeb6639c
+      approval_fingerprint: sha256:b439655d8de92420a008d1a00c07c7ffb77106032966227b9605ea31131368e3
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:53.559084Z"
+    - requirement: SYS-REQ-007
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-7KAA
+      reviewer: agent:trace-verify
+      reason: The iterator change leaves objectEachConfig key slicing intact. TestExportObjectFields verifies capped raw and decoded keys, capped values and source preservation across append operations.
+      base: origin/master
+      requirement_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+      approval_fingerprint: sha256:99943cc5ecc77c04ea93ed9cd2d04fda0e3d7e0c3822da7505aa8032f3006087
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:57.927983Z"
+    - requirement: SYS-REQ-008
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: Compared EachKey and EachKeyErr to the template. isIndexComponent rejects signed and empty selectors before Atoi. The request links preserve native int width. TestSignedSelectors, TestIndexedErrorDelivery, TestIndexedNumberRejectedBeforeDelivery and TestEachKeyEmptyKeyPathComponent cover selection and callback behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:3392e6c2dc4928a46049ae382d1a1d2ef6c9211e2031dbe501fe9ba47b6d51b9
+      reviewed_at: "2026-12-25T11:03:02.495495Z"
+    - requirement: SYS-REQ-008
+      artifact: internal/eachkey/eachkey.go.tmpl
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: Compared EachKey and EachKeyErr to the template. isIndexComponent rejects signed and empty selectors before Atoi. The request links preserve native int width. TestSignedSelectors, TestIndexedErrorDelivery, TestIndexedNumberRejectedBeforeDelivery and TestEachKeyEmptyKeyPathComponent cover selection and callback behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: sha256:f75753c9925d9ee69436903eb2f70660b64d14f4d2a31ede34c4bd1e7d1fb83a
+      reviewed_at: "2026-12-25T11:03:02.495496Z"
+    - requirement: SYS-REQ-009
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-31S8
+      reviewer: agent:trace-verify
+      reason: The overlap fix affects decoding only. jsonKeyLen and appendJSONLiteral still agree on the two-byte short escapes and six-byte Unicode control escapes. TestSetLiteralKeyCreation and TestSetEscapesNestedObjectKeys verify sibling and decoded name preservation.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:d7b2335349f61dbc613192c17c33ef60f352d605dc8d40a96da031036989e7e2
+      artifact_fingerprint: behavior1:beaf6ac3b55df02e4281c73b4fc90e2376ee38b37960d3e47fca5b0e62f69fe1
+      reviewed_at: "2026-12-25T11:03:05.499322Z"
+    - requirement: SYS-REQ-009
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-K8QA
+      reviewer: agent:trace-verify
+      reason: Set and lookup now share isIndexComponent for array syntax. Existing named members are resolved first. TestSetLiteralKeyCreation and TestSetIndexCreationAndLiteralReplacement preserve siblings and distinguish array growth from a literal bracket name.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:d7b2335349f61dbc613192c17c33ef60f352d605dc8d40a96da031036989e7e2
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:58.824921Z"
+    - requirement: SYS-REQ-014
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-TZTF
+      reviewer: agent:trace-verify
+      reason: unescapeConfig copies the complete body before contraction, so a shifted destination cannot corrupt unread escapes. The no-escape return and configuration flags remain intact. TestUnescapeOverlappingBuffers checks all shifts, storage choice and malformed inputs. TestPropertyConfigAndTraversal checks lenient behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:42e185b0bc20a8b2b0b92974d90b497dd991c5fead2a821aca4f3b4b547e4103
+      artifact_fingerprint: behavior1:beaf6ac3b55df02e4281c73b4fc90e2376ee38b37960d3e47fca5b0e62f69fe1
+      reviewed_at: "2026-12-25T11:03:04.422034Z"
+    - requirement: SYS-REQ-014
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:42e185b0bc20a8b2b0b92974d90b497dd991c5fead2a821aca4f3b4b547e4103
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200925Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778012Z"
+    - requirement: SYS-REQ-020
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: The digit predicate applies only after the array dispatch. Object lookup still decodes the current member before comparison, preserving literal bracket and empty names. Checked TestSignedSelectors, TestDeleteBracketKeysByParent, TestEmptyComponentContexts and TestFirstCompletePathAcrossDuplicateParents for scope and no-op deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:52.662769Z"
+    - requirement: SYS-REQ-021
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778012Z"
+    - requirement: SYS-REQ-022
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778012Z"
     - requirement: SYS-REQ-022
       artifact: specs/system/requirements/SYS-REQ-022.req.yaml
       decision: no-formalization-change
@@ -12,3 +192,267 @@ reviews:
       approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
       artifact_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
       reviewed_at: "2026-12-25T11:02:10.943916Z"
+    - requirement: SYS-REQ-023
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778012Z"
+    - requirement: SYS-REQ-024
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: The digit predicate applies only after the array dispatch. Object lookup still decodes the current member before comparison, preserving literal bracket and empty names. Checked TestSignedSelectors, TestDeleteBracketKeysByParent, TestEmptyComponentContexts and TestFirstCompletePathAcrossDuplicateParents for scope and no-op deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:52.66277Z"
+    - requirement: SYS-REQ-027
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:6b19cfb58bedfde5e4fbfa79b54b19cac9e38ba7a821a4ad2e93149ffe19c023
+      approval_fingerprint: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200925Z"
+    - requirement: SYS-REQ-031
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:trace-verify
+      reason: validJSONNumber now rejects empty input before indexing it. The grammar and delimiter checks for nonempty numbers remain in force. TestRejectJoinedArrayPrimitives compares ObjectEach and reader traversal with the ordinary array loops.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:e5d834b2e170465d78ced292380034a2bf7f97489a46bd3145a82830de2037c4
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:55.293108Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: The digit predicate applies only after the array dispatch. Object lookup still decodes the current member before comparison, preserving literal bracket and empty names. Checked TestSignedSelectors, TestDeleteBracketKeysByParent, TestEmptyComponentContexts and TestFirstCompletePathAcrossDuplicateParents for scope and no-op deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:52.66277Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: The digit predicate applies only after the array dispatch. Object lookup still decodes the current member before comparison, preserving literal bracket and empty names. Checked TestSignedSelectors, TestDeleteBracketKeysByParent, TestEmptyComponentContexts and TestFirstCompletePathAcrossDuplicateParents for scope and no-op deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:52.66277Z"
+    - requirement: SYS-REQ-038
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:ba9c29a5ef3d4b70364b05a43a455a352e8b88d00fe050eb4def0b6e87b9c8fc
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200925Z"
+    - requirement: SYS-REQ-045
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+      approval_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200926Z"
+    - requirement: SYS-REQ-047
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: searchKeyLocation now checks bracketed ASCII digits before conversion. Array scope, syntax and bounds are independent decisions. TestSignedSelectors, TestNegativeSelectorPartitions and the SYS-021 through SYS-023 cases verify the miss tuple, in-bounds reads and recovery from a short duplicate.
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:51.778013Z"
+    - requirement: SYS-REQ-050
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-3T1P
+      reviewer: agent:trace-verify
+      reason: The revised selector guard preserves the block-end check when a complete indexed element precedes an iteration failure. TestDeleteTruncatedArrayInput and TestGetAndDeleteTruncatedArray still keep partial documents unchanged on deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:59.73803Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-P6TH
+      reviewer: agent:trace-verify
+      reason: The selector guard preserves the mutation error from an incomplete parent. TestSetPathBeyondEOF and TestSetMissingPathNeedsCompleteParent check nil output, the original input and an error instead of guessed insertion.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:ec2fca2000746cc5cf64b6c6f8af5a3f46de02636ef1b4498f50ba6254747242
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:03:00.644585Z"
+    - requirement: SYS-REQ-052
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:trace-verify
+      reason: Both array loops deliver the failed Get at offset zero or after padding. A missing token has no callback. TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback exercise callback counts and offsets. The updated SYS-053 witness checks an unfinished object after one valid element.
+      base: origin/master
+      requirement_fingerprint: sha256:97af90f15f37f07535a60e005804def997259844ad8e7fbf0783572c7fe84f12
+      approval_fingerprint: sha256:369cee6b3815b496f42fc621316ba103728c1ed12ad8a6e57f0de7bf226a76c2
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:53.559085Z"
+    - requirement: SYS-REQ-053
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:trace-verify
+      reason: Both array loops deliver the failed Get at offset zero or after padding. A missing token has no callback. TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback exercise callback counts and offsets. The updated SYS-053 witness checks an unfinished object after one valid element.
+      base: origin/master
+      requirement_fingerprint: sha256:aec0bb24dccd362ec97407a28b0891656a7df2c1beadb9899fff379d40ec6cce
+      approval_fingerprint: sha256:bf9cb832a467ad4ec6bc3a85d5ef4df2ba4bb445b91a5e16ec0cdac68ecd5747
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:53.559088Z"
+    - requirement: SYS-REQ-055
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:trace-verify
+      reason: The iterator returns MalformedArrayError before reporting a joined numeric token, while a failed Get on a present token now reaches the callback even at offset zero. TestRejectJoinedArrayPrimitives and TestIndexedNumberRejectedBeforeDelivery distinguish these outcomes.
+      base: origin/master
+      requirement_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+      approval_fingerprint: sha256:ba8978fcd6f62dec17dedc34423695c7f7eb399b98b52615f780c52535089ba8
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:54.405507Z"
+    - requirement: SYS-REQ-060
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: Rechecked the string path after the array callback fix. getTypeConfig still separates missing quotes and raw controls. A failed indexed scan cannot create a string location. ParseString and GetString preserve escape errors and valid controls, checked by TestFailedArrayCandidateHasNoOffset, TestTruncatedStringLayers and TestStringControlWordBoundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+      approval_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:56.200926Z"
+    - requirement: SYS-REQ-111
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: Compared EachKey and EachKeyErr to the template. isIndexComponent rejects signed and empty selectors before Atoi. The request links preserve native int width. TestSignedSelectors, TestIndexedErrorDelivery, TestIndexedNumberRejectedBeforeDelivery and TestEachKeyEmptyKeyPathComponent cover selection and callback behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:3392e6c2dc4928a46049ae382d1a1d2ef6c9211e2031dbe501fe9ba47b6d51b9
+      reviewed_at: "2026-12-25T11:03:02.495496Z"
+    - requirement: SYS-REQ-111
+      artifact: internal/eachkey/eachkey.go.tmpl
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: Compared EachKey and EachKeyErr to the template. isIndexComponent rejects signed and empty selectors before Atoi. The request links preserve native int width. TestSignedSelectors, TestIndexedErrorDelivery, TestIndexedNumberRejectedBeforeDelivery and TestEachKeyEmptyKeyPathComponent cover selection and callback behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: sha256:f75753c9925d9ee69436903eb2f70660b64d14f4d2a31ede34c4bd1e7d1fb83a
+      reviewed_at: "2026-12-25T11:03:02.495496Z"
+    - requirement: SYS-REQ-111
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: The digit predicate applies only after the array dispatch. Object lookup still decodes the current member before comparison, preserving literal bracket and empty names. Checked TestSignedSelectors, TestDeleteBracketKeysByParent, TestEmptyComponentContexts and TestFirstCompletePathAcrossDuplicateParents for scope and no-op deletion.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:52.66277Z"
+    - requirement: SYS-REQ-115
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-TZTF
+      reviewer: agent:trace-verify
+      reason: unescapeConfig copies the complete body before contraction, so a shifted destination cannot corrupt unread escapes. The no-escape return and configuration flags remain intact. TestUnescapeOverlappingBuffers checks all shifts, storage choice and malformed inputs. TestPropertyConfigAndTraversal checks lenient behavior.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:beaf6ac3b55df02e4281c73b4fc90e2376ee38b37960d3e47fca5b0e62f69fe1
+      reviewed_at: "2026-12-25T11:03:04.422035Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: Both strict and configurable lookups use searchKeyLocation. The decimal selector test is separate from quote and escape decoding. TestPropertyConfigAndTraversal and TestLenientDeleteBracketKey exercise the independent parsing options and literal member precedence.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:03:01.619622Z"
+    - requirement: SYS-REQ-116
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:trace-verify
+      reason: validJSONNumber now rejects empty input before indexing it. The grammar and delimiter checks for nonempty numbers remain in force. TestRejectJoinedArrayPrimitives compares ObjectEach and reader traversal with the ordinary array loops.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+      artifact_fingerprint: behavior1:a36f673a5b9d92c3f232afbefa5bdd39dbd97cda11325609bcc2e686f22f4827
+      reviewed_at: "2026-12-25T11:02:55.29311Z"
+    - requirement: SYS-REQ-116
+      artifact: reader_parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:trace-verify
+      reason: parseReaderArrayIndex uses the same digit predicate as the slice scanner. findArrayValue skips an unmatched selector without entering an unrelated element. TestSignedSelectors compares reader and direct lookup. TestPropertyStreamingAcrossWindows still verifies split-token reads.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+      artifact_fingerprint: behavior1:d7f8721f50ff766d8d45d14c5571b421b3790d7b57754feed06f1b7ce6d7d838
+      reviewed_at: "2026-12-25T11:03:03.476146Z"

@@ -37,14 +37,14 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:36.85249Z"
+    reviewed_at: "2026-12-25T11:03:11.521809Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
-            parser.go:validJSONNumber: gosym1:0f8866bfd2cad120a5e3b8f9af0b7cbd
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
             reader_parser.go:ReaderParser: gosym1:6c2512e3c6690d0f35cff76fde090aac
             reader_parser.go:ReaderParser.ArrayEach: gosym1:4a4ae7040d52e3a7a0bc2622ebcf75ff
@@ -66,7 +66,7 @@ traces:
             reader_parser.go:ReaderParser.skipWhitespace: gosym1:7eee9b42c75dec89b19d2ad91ae5a3d1
             reader_parser.go:closingDelimiter: gosym1:d22cfaf56e627220cc05bf20882d0ce5
             reader_parser.go:isReaderValueDelimiter: gosym1:e540f76539983ed2b61f073235dec616
-            reader_parser.go:parseReaderArrayIndex: gosym1:92148d2f51c4613c7c30fe06f3efdd35
+            reader_parser.go:parseReaderArrayIndex: gosym1:ed881611870224cd7249d12319ff5d07
             reader_parser.go:readerTypeError.Error: gosym1:91375d0cc6fb36834a1d8e18d656691c
             reader_parser.go:valueTypeError: gosym1:9f8b3a688125eaee3e11abccb05f3e74
         satisfies:
@@ -83,6 +83,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed README streaming limits and the ReaderParser read and capture paths. TestPropertyStreamingAcrossWindows splits keys, escapes and nested values across small chunks. Reader tests cover empty reads and retained values.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:11.521809Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed validJSONNumber for empty input and verified the shared selector guard in parseReaderArrayIndex. The joined-number tests cover object and streaming errors. TestSignedSelectors rejects signed reader indexes.
           source: proof trace review
 verification:
     assurance_level: B
@@ -187,6 +192,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:36.868411Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.540057Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.540057Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

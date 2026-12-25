@@ -33,7 +33,7 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:29.323598Z"
+    reviewed_at: "2026-12-25T11:03:10.995071Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
     reviewed_targets:
@@ -47,6 +47,7 @@ traces:
             escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
             escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
             escape.go:isUTF16EncodedRune: gosym1:2322dc169ef59294296b5e9f412e432d
+            escape.go:unescapeConfig: gosym1:fa68217edb97f07971b1fa691ed9f7ce
             escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
             fuzz.go:FuzzParseString: gosym1:f6dc9debccae5f0eded2a02ce49a5c8c
             parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
@@ -58,6 +59,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:10.995071Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the full copy preceding in-place contraction in unescapeConfig. TestUnescapeOverlappingBuffers covers nonzero shifts and in-place decoding. The configurable array and path scanners retain the same parsing flags, checked by config and traversal tests.
           source: proof trace review
 verification:
     assurance_level: E
@@ -196,6 +202,20 @@ history:
           kind: approve
           by: agent:trace-verify
           at: "2026-12-25T11:02:09.748111Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.031205Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.031205Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

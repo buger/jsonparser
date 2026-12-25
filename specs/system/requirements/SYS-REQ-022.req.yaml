@@ -30,14 +30,15 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:20.767483Z"
+    reviewed_at: "2026-12-25T11:03:08.592337Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
     reviewed_targets:
         documented_by:
             README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
         implemented_by:
-            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:isIndexComponent: gosym1:1fed0f375dfc9d3f41c55dc44859387d
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
@@ -46,6 +47,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.592337Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
           source: proof trace review
 verification:
     assurance_level: B
@@ -186,6 +192,20 @@ history:
           kind: approve
           by: agent:trace-verify
           at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.62579Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.62579Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -30,7 +30,7 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:35.134385Z"
+    reviewed_at: "2026-12-25T11:03:09.427489Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
     reviewed_targets:
@@ -39,7 +39,7 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
-            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
         satisfies:
             STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
     review_history:
@@ -52,6 +52,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:09.427489Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: The array selector guard runs before mutation lookup, leaving the selected parent and closure checks intact. TestSignedSelectors checks no deletion of signed indexes. Scoped duplicate updates and truncated-input regressions verify the resulting bytes.
           source: proof trace review
 verification:
     assurance_level: E
@@ -99,6 +104,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:35.175475Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.464728Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.464728Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

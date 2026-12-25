@@ -36,19 +36,19 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-25T10:48:41.551239Z"
-    reviewed_by: agent:independent
+    reviewed_at: "2026-12-25T11:03:10.481674Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
-            eachkey.go:EachKey: gosym1:941971067c9d81168c14b060027dfe01
-            internal/eachkey/eachkey.go.tmpl: file1:a3622258ec43d9bd05de96e7be31aa22
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
         satisfies:
@@ -58,6 +58,11 @@ traces:
           reviewed_by: agent:independent
           method: inspection
           rationale: Reviewed the prior unchecked component accesses, searchKeyLocation, generated EachKey and its template, sizing and insertion. TestEmptyComponentContexts and the updated MC/DC tests cover a real empty name, a missing name, object creation and rejection at an array root.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:10.481674Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked both generated scans and the shared template for native-width links and the same array selector rule. Signed and empty names do not select an array. Error delivery and the grammar exception have separate tests in selector_callback_test.go.
           source: proof trace review
 verification:
     assurance_level: B
@@ -153,6 +158,20 @@ history:
           kind: review_stamp
           by: agent:independent
           at: "2026-12-25T10:48:41.590341Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.505157Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.505157Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

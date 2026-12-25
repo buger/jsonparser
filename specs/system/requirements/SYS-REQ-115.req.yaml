@@ -35,7 +35,7 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:36.451868Z"
+    reviewed_at: "2026-12-25T11:03:11.059286Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
@@ -52,9 +52,9 @@ traces:
             config.go:DefaultConfig: gosym1:08e871bbae10dff8df59485a51f73818
             config.go:Lenient: gosym1:234abfbd9fac1c7a61a6aaa460525d54
             escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
-            escape.go:unescapeConfig: gosym1:6a5351317e929e87e6dccb340b90dadf
+            escape.go:unescapeConfig: gosym1:fa68217edb97f07971b1fa691ed9f7ce
             escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
-            parser.go:arrayEachConfig: gosym1:849fec90c5e03d21d13979e7de7e5f01
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
             parser.go:blockEndConfig: gosym1:46afd4c49a3889e5f74845842b5338e9
             parser.go:deleteFoundConfig: gosym1:474df01eebd9465c4a5d5161dd778a2b
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
@@ -63,7 +63,7 @@ traces:
             parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
             parser.go:nextTokenConfig: gosym1:3c9cb635c8ab6d7651b19b3615b15151
             parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
-            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
             parser.go:searchKeysConfig: gosym1:e073f259576cbabdb0fbc4021008dffa
             parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
             parser.go:stringEndConfig: gosym1:3cc503f5f4955de615c2bec236c05bf8
@@ -83,6 +83,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed the README configuration options and Config methods. Tests distinguish independent extension flags, strict decoding and rejection of raw controls.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:11.059286Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the full copy preceding in-place contraction in unescapeConfig. TestUnescapeOverlappingBuffers covers nonzero shifts and in-place decoding. The configurable array and path scanners retain the same parsing flags, checked by config and traversal tests.
           source: proof trace review
 verification:
     assurance_level: B
@@ -187,6 +192,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:36.472576Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.077855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.077855Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -30,7 +30,7 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:20.463073Z"
+    reviewed_at: "2026-12-25T11:03:08.292689Z"
     reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
@@ -50,7 +50,7 @@ traces:
             parser.go:lastToken: gosym1:b1fcf1b747ac945f03b5d5a7dc911be4
             parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
             parser.go:nextToken: gosym1:506a510a2abaa93022b2ac45625cabc7
-            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:tokenStart: gosym1:496b7c400ce1b8945961325c4323dc0d
             path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
@@ -66,6 +66,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.292689Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
           source: proof trace review
 verification:
     assurance_level: B
@@ -179,6 +184,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:20.514778Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.344085Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.344085Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
