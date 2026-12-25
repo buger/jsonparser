@@ -132,6 +132,7 @@ func TestEachKeyDescendsIntoArrayIndexAtEndOfPath(t *testing.T) {
 	}
 }
 
+// SYS-REQ-007:boundary:negative
 // Verifies: SYS-REQ-007 [regression, issues #209 and #141]
 func TestObjectEachKeyDoesNotAliasInputBackingArray(t *testing.T) {
 	input, snapshot := inputWithSpareCapacity(`{"user":"alice","ro\u006ce":"guest"}`)

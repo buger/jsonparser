@@ -45,12 +45,44 @@ history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:15:03.738792Z"
+    last_modified_at: "2026-12-25T10:29:28.975418Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:46.759873Z"
-          at: "2026-12-25T10:15:03.738792Z"
+          at: "2026-12-25T10:29:28.975418Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_escape_sequence
+obligation_hazards:
+    - class: truncated_escape_sequence
+      worst_case: A decoder can accept a trailing backslash as text or read past the body while looking for its escape code.
+      severity: high
+      graded_fingerprint: sha256:603be922a9c1582dcdda899d58d44422e2e5ec15d04af8d79964ad7fd94bb697
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:30.084678Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:603be922a9c1582dcdda899d58d44422e2e5ec15d04af8d79964ad7fd94bb697
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:29.334679Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:29.591388Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:29.835036Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare even and odd runs across scratch-buffer boundaries. The last unmatched backslash prevents partial success.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:30.084678Z"
 verification_state: passing
 lifecycle:
     change_history:

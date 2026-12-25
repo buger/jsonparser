@@ -75,15 +75,47 @@ obligation_hazards:
     - class: nominal
       worst_case: ReaderParser returns a different value or ValueType than the byte-slice parser for the same path because incremental matching loses nesting or quote state at a read boundary.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: boundary
       worst_case: A key, escape sequence, scalar, string, or composite value crossing the sliding-window boundary is truncated, duplicated, or skipped, returning corrupt value bytes or retaining the whole stream.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: empty_input
       worst_case: An empty or nil reader causes a panic or an unbounded read loop instead of returning the defined not-found or malformed-input result.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: malformed_input
       worst_case: A truncated string, array, or object is treated as complete and yielded to the caller, or the parser loops forever waiting for a delimiter after stream EOF.
       severity: high
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:44.883303Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - empty_input
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:43.953395Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.291515Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.587648Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Split tokens across reads. Test empty input, early matches and reader errors. A read window does not bound captured value length.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.883303Z"
 verification_state: passing
 lifecycle:
     change_history:

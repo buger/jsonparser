@@ -57,10 +57,38 @@ obligation_hazards:
     - class: determinism
       worst_case: GetUnsafeString returns different raw bytes for identical input across calls, corrupting downstream byte-equality or hash invariants.
       severity: medium
+      graded_fingerprint: sha256:faabb94fa4275eb1f7871b4fab1bcfd602dd1e2ea7b97e978bf9c0e0618093b5
     - class: input_domain
       worst_case: An application can compare a raw escape with a decoded byte and select a different identifier.
       severity: high
-      graded_fingerprint: sha256:8936cf7669d2267ab1c3eb1247663a90315d1122bad1bdcd17637ecd04ce8f0d
+      graded_fingerprint: sha256:faabb94fa4275eb1f7871b4fab1bcfd602dd1e2ea7b97e978bf9c0e0618093b5
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:08.901498Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:faabb94fa4275eb1f7871b4fab1bcfd602dd1e2ea7b97e978bf9c0e0618093b5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - input_domain
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:08.172662Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:08.420584Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:08.661619Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check byte spelling and empty or malformed tokens. Slice conversion can share immutable storage or copy on safe builds.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:08.901498Z"
 verification_state: passing
 lifecycle:
     change_history:

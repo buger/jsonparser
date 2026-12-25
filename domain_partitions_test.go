@@ -1,6 +1,7 @@
 package jsonparser
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -47,6 +48,8 @@ func TestUnicodeBoundaryPartitions(t *testing.T) {
 	}
 }
 
+// SYS-REQ-040:malformed_input:nominal
+// SYS-REQ-040:malformed_input:negative
 // Verifies: SYS-REQ-109, SYS-REQ-040
 // SYS-REQ-109:totality:nominal
 // SYS-REQ-109:totality:negative
@@ -80,6 +83,54 @@ func TestFailedArrayCandidateHasNoOffset(t *testing.T) {
 			if n, e := GetInt(data, "[0]"); n != 1 || e != nil {
 				t.Fatalf("lost earlier scalar in %q: %d %v", data, n, e)
 			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-004, SYS-REQ-013
+// SYS-REQ-004:nominal:nominal
+// SYS-REQ-013:nominal:nominal
+func TestFiniteFloatAgreement(t *testing.T) {
+	for _, token := range []string{"-0", "3.125", "1.25e-10", "5e-324", "1.7976931348623157e308"} {
+		want, err := strconv.ParseFloat(token, 64)
+		a, ea := ParseFloat([]byte(token))
+		b, eb := GetFloat([]byte(`{"v":`+token+`}`), "v")
+		if err != nil || ea != nil || eb != nil || math.Float64bits(a) != math.Float64bits(want) || math.Float64bits(b) != math.Float64bits(want) {
+			t.Fatalf("%s got %v %v, %v %v", token, a, ea, b, eb)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-005, SYS-REQ-007
+// SYS-REQ-005:nominal:nominal
+// SYS-REQ-007:boundary:nominal
+func TestBooleanMemberViews(t *testing.T) {
+	doc := []byte(`{"a":false,"b":true}`)
+	count := 0
+	err := ObjectEach(doc, func(k, v []byte, typ ValueType, _ int) error {
+		got, e := GetBoolean(doc, string(k))
+		if e != nil || got != (count == 1) || typ != Boolean || string(v) != strconv.FormatBool(got) || len(k) != cap(k) || len(v) != cap(v) {
+			t.Fatal(k, v, got, e)
+		}
+		count++
+		return nil
+	})
+	if err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+}
+
+// Verifies: SYS-REQ-108
+// SYS-REQ-108:encoding_safety:nominal
+// SYS-REQ-108:encoding_safety:negative
+func TestStandardEscapePartitions(t *testing.T) {
+	v, e := ParseString([]byte(`\t\r\n\f\b\\\"\/\u96ea`))
+	if e != nil || v != "\t\r\n\f\b\\\"/雪" {
+		t.Fatal(v, e)
+	}
+	for _, s := range []string{`\u00`, `\u0g00`, `\uD800\u123`} {
+		if v, e := ParseString([]byte(s)); e != MalformedValueError || v != "" {
+			t.Fatal(s, v, e)
 		}
 	}
 }

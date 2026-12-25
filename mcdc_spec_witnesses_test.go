@@ -1008,6 +1008,7 @@ func TestMCDC_SYS_REQ_030_Row3_InvariantViolation(t *testing.T) {
 // SYS-REQ-031 (malformed object input returns error via ObjectEach)
 // -----------------------------------------------------------------------------
 
+// SYS-REQ-031:malformed_input:negative
 // Verifies: SYS-REQ-031
 // MCDC SYS-REQ-031: addressed_object_is_well_formed=F, malformed_object_input_returns_error=F => FALSE
 func TestMCDC_SYS_REQ_031_Row1_InvariantViolation(t *testing.T) {
@@ -1016,6 +1017,7 @@ func TestMCDC_SYS_REQ_031_Row1_InvariantViolation(t *testing.T) {
 	}
 }
 
+// SYS-REQ-031:malformed_input:nominal
 // Verifies: SYS-REQ-031
 // MCDC SYS-REQ-031: addressed_object_is_well_formed=T, malformed_object_input_returns_error=F => TRUE [no-action: well-formed object does not invoke the malformed-error action]
 func TestMCDC_SYS_REQ_031_Row2_WellFormed(t *testing.T) {
@@ -1302,6 +1304,7 @@ func TestMCDC_SYS_REQ_037_Row2_WellFormed(t *testing.T) {
 // SYS-REQ-038 (ParseString malformed literal returns error)
 // -----------------------------------------------------------------------------
 
+// SYS-REQ-038:malformed_input:negative
 // Verifies: SYS-REQ-038
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=F => FALSE
 func TestMCDC_SYS_REQ_038_Row1_InvariantViolation(t *testing.T) {
@@ -1310,6 +1313,7 @@ func TestMCDC_SYS_REQ_038_Row1_InvariantViolation(t *testing.T) {
 	}
 }
 
+// SYS-REQ-038:malformed_input:nominal
 // Verifies: SYS-REQ-038
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=T, returns_parsestring_error=F => TRUE [no-action: well-formed string does not invoke the parse-error action]
 func TestMCDC_SYS_REQ_038_Row2_WellFormed(t *testing.T) {
@@ -1922,6 +1926,7 @@ func TestMCDC_SYS_REQ_054_Row3_TruncatedError(t *testing.T) {
 // SYS-REQ-055 (ArrayEach returns error for malformed delimiter)
 // -----------------------------------------------------------------------------
 
+// SYS-REQ-055:malformed_input:nominal
 // Verifies: SYS-REQ-055
 // MCDC SYS-REQ-055: array_has_malformed_delimiter=F, returns_error_for_malformed_array_delimiter=F => TRUE [no-action: well-formed delimiters do not invoke the malformed-delimiter action]
 func TestMCDC_SYS_REQ_055_Row1_TriggerFalse(t *testing.T) {
@@ -1936,6 +1941,7 @@ func TestMCDC_SYS_REQ_055_Row1_TriggerFalse(t *testing.T) {
 	}
 }
 
+// SYS-REQ-055:malformed_input:negative
 // Verifies: SYS-REQ-055
 // MCDC SYS-REQ-055: array_has_malformed_delimiter=T, returns_error_for_malformed_array_delimiter=F => FALSE
 func TestMCDC_SYS_REQ_055_Row2_InvariantViolation(t *testing.T) {

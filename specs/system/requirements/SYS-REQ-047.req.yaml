@@ -56,10 +56,38 @@ obligation_hazards:
     - class: negative_array_index
       worst_case: Get on path [-1] is parsed by strconv.Atoi as -1 and then used as data[i-1] or an array element index, wrapping to a large unsigned index and panicking with index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
     - class: totality
       worst_case: A negative selector can wrap into the array and return a different record.
       severity: high
       graded_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:26.198907Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - negative_array_index
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.445133Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.692545Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.958037Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Use negative indexes on empty and populated arrays. The same bytes can denote a literal object member.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:26.198907Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -67,13 +67,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:23:33.263095Z"
+    last_modified_at: "2026-12-25T10:29:14.182674Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:58:57Z"
         - by: agent:codex
           from: "2026-12-14T03:50:37.147803Z"
-          at: "2026-12-25T10:23:33.263095Z"
+          at: "2026-12-25T10:29:14.182674Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path
@@ -83,13 +83,43 @@ obligation_hazards:
     - class: missing_path
       worst_case: After matching a scalar, an array selector reads a later sibling array at the same depth, silently returning unrelated data instead of a missing path.
       severity: high
-      graded_fingerprint: sha256:b291e3e401b3fcbb55dac4dc30047e0b2840c43206c9e4b043980a66634afaef
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
     - class: nil_safety
       worst_case: An empty-string key component flowing into searchKeys on nil-or-zero-length internal slices triggers an unguarded keys[i][0] / p[level][0] dereference, crashing the goroutine (OSS-Fuzz 4649128545288192 panic class, SYS-REQ-111 hazard).
       severity: high
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
     - class: no_path_provided
-      worst_case: An empty-string key component is structurally a no-effective-path case; if the early guard regresses the keys[i][0] dereference panics with index-out-of-range on the empty component slice (SYS-REQ-111 hazard class).
+      worst_case: Treating a requested empty name as no path can return the whole document instead of reporting a missing member.
       severity: high
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:15.231761Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - missing_path
+            - no_path_provided
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.46622Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.719692Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.976004Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A later complete match defeats a local miss. Never report an offset for an invalid array candidate or a value in a different sibling.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:15.231761Z"
 verification_state: passing
 lifecycle:
     change_history:

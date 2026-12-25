@@ -43,12 +43,44 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:37.820135Z"
+    last_modified_at: "2026-12-25T10:29:20.368182Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:43.904663Z"
-          at: "2026-12-25T10:19:37.820135Z"
+          at: "2026-12-25T10:29:20.368182Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: A raw control can split one logical value into two records after a caller decodes it.
+      severity: high
+      graded_fingerprint: sha256:ec842f841a1f5d00a090fa40fb7b7ae961b84da1180690a3acc84a14cab739c2
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:21.429972Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ec842f841a1f5d00a090fa40fb7b7ae961b84da1180690a3acc84a14cab739c2
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:20.703462Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:20.962544Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:21.196662Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Try raw controls at word boundaries and malformed escapes. Successful escape decoding can still yield a control byte.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:21.429972Z"
 verification_state: passing
 lifecycle:
     change_history:

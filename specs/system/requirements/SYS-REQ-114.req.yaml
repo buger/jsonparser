@@ -56,11 +56,11 @@ history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:25Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:15:02.115168Z"
+    last_modified_at: "2026-12-25T10:29:39.738438Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.362738Z"
-          at: "2026-12-25T10:15:02.115168Z"
+          at: "2026-12-25T10:29:39.738438Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nominal
@@ -70,12 +70,42 @@ obligation_hazards:
     - class: nominal
       worst_case: CompiledPath methods diverge observationally from invoking the equivalent top-level function with the parsed components (different error semantics, different returned offsets, different mutated document shape), breaking the substitution invariant callers rely on.
       severity: medium
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
     - class: boundary
-      worst_case: A root path ("$" or "$.") or empty input drives ParsePath to return a wrong-shaped slice (nil vs empty) or to panic; the root-array-index case ("$[0]") misroutes through the dotted-key parser and returns errMalformedPath for a valid path.
+      worst_case: Confusing the root selector with an empty path or a trailing dot can turn invalid input into an unintended root operation.
       severity: medium
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
     - class: malformed_input
       worst_case: An unbalanced bracket, missing key between dots, control character in a quoted key, or non-numeric bracket index other than * is accepted as a parsed component instead of returning errMalformedPath / errUnterminatedKey, producing a path slice that silently fails to resolve downstream or crashes searchKeys.
       severity: high
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:41.074841Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:39.983696Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:40.233749Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:40.71772Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare root, quoted and indexed paths with direct calls. Reject incomplete components without exposing a usable prefix. Mutating Parts must not change the compiled path.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:41.074841Z"
 verification_state: passing
 lifecycle:
     change_history:

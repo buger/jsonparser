@@ -56,7 +56,32 @@ obligation_hazards:
     - class: totality
       worst_case: A very long digit sequence can wrap an integer into an apparently valid signed result.
       severity: high
-      graded_fingerprint: sha256:6b34c71da99699619be49ee567e1e2787ff0353e2ca2789321d9f2e40d7ee4f2
+      graded_fingerprint: sha256:0c74286be86f9c4be6c3b473fa40b2465b96180c01a75c2eae8ca3d96a7b3907
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:37.158079Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0c74286be86f9c4be6c3b473fa40b2465b96180c01a75c2eae8ca3d96a7b3907
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.470793Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.698614Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.931627Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare negative zero, signed extrema, adjacent overflow and long digit sequences with an independent integer conversion.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.158079Z"
 verification_state: passing
 lifecycle:
     change_history:

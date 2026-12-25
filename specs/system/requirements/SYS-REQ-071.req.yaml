@@ -56,6 +56,32 @@ obligation_hazards:
     - class: malformed_input
       worst_case: GetString on adversarial input where Get returns an error discards the error and calls ParseString on a stale value slice, panicking with index-out-of-range in the unescape step.
       severity: critical
+      graded_fingerprint: sha256:9c3fc0767db02e56b08fadfc37a6daa547297a6cab102c5147a721ff58e77f74
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:32.284778Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9c3fc0767db02e56b08fadfc37a6daa547297a6cab102c5147a721ff58e77f74
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:31.574989Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:31.800152Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.041393Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Keep the original scan error before decoding. Invalid escapes in a located value fail in the decoder instead.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.284778Z"
 verification_state: passing
 lifecycle:
     change_history:

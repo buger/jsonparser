@@ -41,11 +41,44 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:40.744393Z"
+    last_modified_at: "2026-12-25T10:28:59.44891Z"
     editors:
         - by: agent:codex
-          at: "2026-12-25T10:19:40.744393Z"
+          from: "2026-12-25T10:19:40.744393Z"
+          at: "2026-12-25T10:28:59.44891Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: Rounding an exponent twice can change a threshold comparison even for an in-range float.
+      severity: medium
+      graded_fingerprint: sha256:b6ec9bb9f6574319fc2cd54d96bf83b73d9cc9e4e56130407d1fb64fd47670b8
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:00.469201Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b6ec9bb9f6574319fc2cd54d96bf83b73d9cc9e4e56130407d1fb64fd47670b8
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:59.769495Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:59.999796Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:00.241393Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Use in-range finite examples with exponents. The overflow and signed infinity partition belongs to SYS-REQ-117.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:00.469201Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -711,6 +711,7 @@ func TestGetIntLargeNumberEdgeCases(t *testing.T) {
 	}
 }
 
+// SYS-REQ-099:boundary:nominal
 // Verifies: SYS-REQ-099
 func TestTraversalDeepNesting(t *testing.T) {
 	for _, depth := range []int{63, 64, 65, 1024} {

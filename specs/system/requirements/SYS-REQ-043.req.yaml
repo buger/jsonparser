@@ -54,6 +54,32 @@ obligation_hazards:
     - class: truncated_mid_key
       worst_case: Get on {"a (unclosed key string) drives stringEnd to return -1; the unguarded break leaves i past EOF and a subsequent data[i] dereference panics with index-out-of-range.
       severity: critical
+      graded_fingerprint: sha256:e5c9d39379694426906c22cce6e77372eb09d974d2454c024c612bed5a65db1b
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:24.997127Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e5c9d39379694426906c22cce6e77372eb09d974d2454c024c612bed5a65db1b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_key
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.311806Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.538229Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.766511Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Cut both literal and escaped keys before the closing quote. Distinguish the root error from a missing path.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.997127Z"
 verification_state: passing
 lifecycle:
     change_history:

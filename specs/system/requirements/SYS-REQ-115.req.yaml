@@ -58,11 +58,11 @@ history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:15:02.539Z"
+    last_modified_at: "2026-12-25T10:29:41.429148Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.607549Z"
-          at: "2026-12-25T10:15:02.539Z"
+          at: "2026-12-25T10:29:41.429148Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nominal
@@ -72,12 +72,43 @@ obligation_hazards:
     - class: nominal
       worst_case: A Config with AllowSingleQuotes enabled fails to recognize matching single-quoted keys or values, returns incorrect offsets, or lets a quote/bracket inside a single-quoted string terminate the surrounding container early.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
     - class: malformed_input
       worst_case: DefaultConfig or an existing package-level function silently accepts single-quoted input or unknown escapes, weakening the established strict contract for callers that rely on malformed-input rejection.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
     - class: encoding_safety
-      worst_case: AllowUnknownEscapes drops or duplicates bytes, consumes a malformed Unicode escape as an unknown escape, or emits a different literal value than the escaped input represents.
+      worst_case: An opt-in unknown escape can consume the following byte. Treating a raw control as an unknown escape can silently bypass rejection.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:43.146307Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:41.725152Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:42.044922Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:42.638394Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exercise quote and escape flags independently and together. Raw controls stay invalid even when both flags are on.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:43.146307Z"
 verification_state: passing
 lifecycle:
     change_history:

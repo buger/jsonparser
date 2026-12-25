@@ -68,16 +68,49 @@ obligation_hazards:
     - class: empty_input
       worst_case: Delete with no path returns a non-empty document instead of an empty one, leaking data the caller explicitly asked to erase.
       severity: low
+      graded_fingerprint: sha256:365ae4096c1bb30dc0d701d5194b0e9480dee6bced92030da2206591a653f1eb
     - class: malformed_input
       worst_case: Delete on a well-formed array/object with whitespace between the deleted element and the trailing comma (or the close bracket) leaves a dangling comma or close-bracket sequence in the output, producing malformed JSON the caller cannot re-parse (DEFECT-260726-3PSJ, found by FuzzPathMutation).
       severity: high
+      graded_fingerprint: sha256:365ae4096c1bb30dc0d701d5194b0e9480dee6bced92030da2206591a653f1eb
     - class: nil_safety
       worst_case: Delete on nil data panics in nextToken at data[0] instead of returning the empty document, crashing the caller on a nil trust-boundary input.
       severity: high
+      graded_fingerprint: sha256:365ae4096c1bb30dc0d701d5194b0e9480dee6bced92030da2206591a653f1eb
     - class: no_input_mutation
       worst_case: A deletion can compact bytes in place and silently change a record still visible through another slice.
       severity: high
       graded_fingerprint: sha256:365ae4096c1bb30dc0d701d5194b0e9480dee6bced92030da2206591a653f1eb
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:07.735829Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:365ae4096c1bb30dc0d701d5194b0e9480dee6bced92030da2206591a653f1eb
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:07.039807Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:07.267881Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:07.503111Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Separate clearing the root, removing a selected member and preserving a missing path. Inspect the found flag and original storage.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:07.735829Z"
 verification_state: passing
 lifecycle:
     change_history:

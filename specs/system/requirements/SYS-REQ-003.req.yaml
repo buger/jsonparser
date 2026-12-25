@@ -56,10 +56,38 @@ obligation_hazards:
     - class: determinism
       worst_case: GetInt returns a different int64 across calls on identical well-formed input, inverting downstream branching that relies on hash/equality invariants.
       severity: medium
+      graded_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
     - class: input_domain
       worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
       severity: high
-      graded_fingerprint: sha256:1ff26afbbc154b6d1834abd14a6e54f4dd9e85e815e08d08771c3a9e00fd9302
+      graded_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:59.209077Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - input_domain
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:58.51434Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:58.744426Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:58.973673Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check signed extrema, the unsigned maximum and its successor. Root prefix rejection precedes conversion.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:59.209077Z"
 verification_state: passing
 lifecycle:
     change_history:

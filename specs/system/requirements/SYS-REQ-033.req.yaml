@@ -56,7 +56,32 @@ obligation_hazards:
     - class: nested_mutation
       worst_case: Deleting an escaped or bracket-prefixed key can erase unrelated members or leave invalid JSON even when the target disappears. Nested deletion can also remove an element in a different array.
       severity: high
-      graded_fingerprint: sha256:3a5b7a8b8be2682f119f36a7f367c5e27aad691be7767e4eb071fb85e0faac78
+      graded_fingerprint: sha256:f6f7c1bc44d57b493a78f9710343aea3c035a71c36253547a5ee0b0f42743a5e
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:18.907015Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f6f7c1bc44d57b493a78f9710343aea3c035a71c36253547a5ee0b0f42743a5e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nested_mutation
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.14412Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.403861Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.661765Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Remove exactly the selected occurrence and compare untouched members and shifted elements with an ordered tree.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.907015Z"
 verification_state: passing
 lifecycle:
     change_history:

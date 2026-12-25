@@ -41,14 +41,46 @@ history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:42.177009Z"
+    last_modified_at: "2026-12-25T10:29:35.034456Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
           from: "2026-12-25T10:11:12.561281Z"
-          at: "2026-12-25T10:19:42.177009Z"
+          at: "2026-12-25T10:29:35.034456Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - encoding_safety
+obligation_hazards:
+    - class: encoding_safety
+      worst_case: An escape can consume the next byte or split a Unicode pair and change a decoded identifier.
+      severity: medium
+      graded_fingerprint: sha256:e0bd31d12c3b9ba074f17105f36d70eaaf8d3d3a5351bfb90ccd51df834695e0
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:36.055144Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e0bd31d12c3b9ba074f17105f36d70eaaf8d3d3a5351bfb90ccd51df834695e0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.361512Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.587099Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.814326Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exercise slash, reverse solidus, quote, whitespace and Unicode escapes against the decoded text and an independent encoder.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.055144Z"
 verification_state: passing
 lifecycle:
     change_history:

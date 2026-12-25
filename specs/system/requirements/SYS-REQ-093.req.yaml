@@ -56,7 +56,32 @@ obligation_hazards:
     - class: totality
       worst_case: An incomplete Unicode sequence can truncate an identifier or stop decoding at the wrong byte.
       severity: high
-      graded_fingerprint: sha256:505439eaab855583ab5531e94152f0f0ac618194862f9f9e3ed67c6c9905129e
+      graded_fingerprint: sha256:8edfeb71e729fad854801f2a31572b31ea969261a7e7afa0d90eacc7b0ed8b21
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:33.41346Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:8edfeb71e729fad854801f2a31572b31ea969261a7e7afa0d90eacc7b0ed8b21
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.714143Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.951635Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:33.177111Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check every byte prefix of a multibyte value and compare lone surrogates with malformed hex sequences.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:33.41346Z"
 verification_state: passing
 lifecycle:
     change_history:

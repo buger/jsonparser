@@ -128,6 +128,7 @@ func TestMCDC_SYS_REQ_063_RejectLoneSlash(t *testing.T) {
 	}
 }
 
+// SYS-REQ-063:truncated_escape_sequence:nominal
 // Verifies: SYS-REQ-063
 // MCDC SYS-REQ-063: raw_string_has_backslash_at_end=T, returns_error_for_backslash_at_end=F, returns_paired_backslashes=T, trailing_run_is_even=T => TRUE
 func TestMCDC_SYS_REQ_063_EvenSuffix(t *testing.T) {
@@ -136,6 +137,7 @@ func TestMCDC_SYS_REQ_063_EvenSuffix(t *testing.T) {
 	}
 }
 
+// SYS-REQ-063:truncated_escape_sequence:negative
 // Verifies: SYS-REQ-063
 // MCDC SYS-REQ-063: raw_string_has_backslash_at_end=T, returns_error_for_backslash_at_end=T, returns_paired_backslashes=F, trailing_run_is_even=F => TRUE
 func TestMCDC_SYS_REQ_063_OddSuffix(t *testing.T) {

@@ -42,12 +42,44 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:37.414819Z"
+    last_modified_at: "2026-12-25T10:29:16.627645Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:42.789207Z"
-          at: "2026-12-25T10:19:37.414819Z"
+          at: "2026-12-25T10:29:16.627645Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: An iterator can report success after a trailing comma and publish a partial object as complete.
+      severity: high
+      graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:17.681924Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:16.949137Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.183964Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.43226Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Reject a trailing comma or an absent closing brace. Count earlier deliveries and verify the final object error.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.681924Z"
 verification_state: passing
 lifecycle:
     change_history:

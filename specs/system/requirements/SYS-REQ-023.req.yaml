@@ -76,9 +76,37 @@ obligation_hazards:
     - class: boundary
       worst_case: Get with path [5] on [1,2,3] returns the last element instead of not-found due to an off-by-one in the array bounds check, masking an out-of-range access as a valid value.
       severity: medium
+      graded_fingerprint: sha256:a4533d38845ffc98289f12c6f2390f8759fce60c4e1e113f05d36ca9133d5193
     - class: edge_case
       worst_case: Get on a single-element array with index [0] returns wrong element due to off-by-one in i+1 increment, or panics on [1] due to unchecked post-increment dereference.
       severity: medium
+      graded_fingerprint: sha256:a4533d38845ffc98289f12c6f2390f8759fce60c4e1e113f05d36ca9133d5193
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:16.386167Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a4533d38845ffc98289f12c6f2390f8759fce60c4e1e113f05d36ca9133d5193
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:15.684024Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:15.917611Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:16.150655Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare the last valid index with the length and larger indexes. Continue at a duplicate parent only if its full path matches.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:16.386167Z"
 verification_state: passing
 lifecycle:
     change_history:

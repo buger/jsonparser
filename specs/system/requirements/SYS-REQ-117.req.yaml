@@ -55,6 +55,32 @@ obligation_hazards:
       worst_case: If the opt-in helpers classify a malformed exponent or trailing garbage as overflow, a caller may treat invalid input as a valid quantity beyond the supported range.
       severity: medium
       graded_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:46.356991Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:45.322842Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:45.732215Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:46.071495Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare both overflow signs with the legacy zero and malformed result. A malformed exponent cannot qualify as a range error.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:46.356991Z"
 lifecycle:
     change_history:
         - date: "2026-12-13T13:36:03.694469Z"

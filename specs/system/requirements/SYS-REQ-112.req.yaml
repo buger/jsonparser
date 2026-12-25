@@ -66,10 +66,40 @@ obligation_hazards:
     - class: nominal
       worst_case: GetArrayLen/GetObjectLen return a count that does not match the actual number of elements/pairs in the addressed container, silently corrupting downstream length-based branching.
       severity: medium
+      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
     - class: boundary
       worst_case: An empty addressed array ([]) or object ({}) drives a regression in scanContainerLen that double-counts the closing delimiter or panics on the empty body, inverting the zero-vs-nonzero branch downstream.
       severity: medium
+      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
     - class: malformed_input
       worst_case: A non-container addressed value (scalar, mismatched bracket) or a missing path returns a silent zero count or a wrong error type (e.g. nil instead of MalformedArrayError / KeyPathNotFoundError), hiding the lookup failure from the caller.
       severity: high
+      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:38.244689Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.565562Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.789492Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.01202Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Count ordered object entries and array elements without callbacks. Reject malformed primitives and distinguish an empty container from a missing target.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.244689Z"
 verification_state: passing

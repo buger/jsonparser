@@ -156,6 +156,7 @@ func TestMCDC_SYS_REQ_099_ShortInput(t *testing.T) {
 	}
 }
 
+// SYS-REQ-099:boundary:negative
 // Verifies: SYS-REQ-099
 // MCDC SYS-REQ-099: json_input_is_well_formed=F, traversal_handles_deep_nesting_safely=F, traversal_input_is_deeply_nested=T, traversal_preserves_outer_entries=F => FALSE
 func TestMCDC_SYS_REQ_099_UnfinishedArray(t *testing.T) {

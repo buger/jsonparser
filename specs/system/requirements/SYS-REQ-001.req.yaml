@@ -63,23 +63,51 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:25:59.337858Z"
+    last_modified_at: "2026-12-25T10:28:55.934556Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:07:02.456869Z"
-          at: "2026-12-25T10:25:59.337858Z"
+          at: "2026-12-25T10:28:55.934556Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism
     - input_domain
 obligation_hazards:
     - class: determinism
-      worst_case: Get on identical well-formed input returns a different (value,start,end) triple across calls; an offset-math layer downstream computes value[end-start:] past the buffer and slices out of range, panicking the caller.
+      worst_case: Repeating a complete lookup can select a different duplicate occurrence and return an inconsistent value, type or offset.
       severity: medium
+      graded_fingerprint: sha256:8a4b0f0ccef0a41c058ee8c4fabbaee684bb41c8ca2bfdb0a533542826c6a2a0
     - class: input_domain
       worst_case: A non-JSON prefix can hide a successful named lookup. A caller could treat that result as proof that the whole payload parsed.
       severity: high
-      graded_fingerprint: sha256:059a440112a74a5cd53b66a1b1af6ec50000d37b06c0aa5575ff6d920ec32132
+      graded_fingerprint: sha256:8a4b0f0ccef0a41c058ee8c4fabbaee684bb41c8ca2bfdb0a533542826c6a2a0
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:56.895349Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:8a4b0f0ccef0a41c058ee8c4fabbaee684bb41c8ca2bfdb0a533542826c6a2a0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - input_domain
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:56.183518Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:56.420716Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:56.655277Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Use the first complete path across duplicate names. Compare raw value, type, end offset and capacity. Named recovery is local.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:56.895349Z"
 verification_state: passing
 lifecycle:
     change_history:

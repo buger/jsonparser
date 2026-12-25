@@ -76,10 +76,38 @@ obligation_hazards:
     - class: determinism
       worst_case: ArrayEach invokes callbacks in non-deterministic encounter order on identical input, breaking caller-side slice-append or sum accumulation invariants.
       severity: medium
+      graded_fingerprint: sha256:60b561145b1caefd54469443d5aef725a24be92a2d1a9ace8a5730c0774027d9
     - class: input_domain
       worst_case: An iterator can drop an element at a line break or count a Unicode separator as an empty member.
       severity: high
-      graded_fingerprint: sha256:f345bdc2cccec5127e1f784b60a2808f24a3946337ea1f1c2e2e4bde660ab585
+      graded_fingerprint: sha256:60b561145b1caefd54469443d5aef725a24be92a2d1a9ace8a5730c0774027d9
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:02.804875Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:60b561145b1caefd54469443d5aef725a24be92a2d1a9ace8a5730c0774027d9
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - input_domain
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:02.113044Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:02.343027Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:02.5733Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Count ordered elements across JSON whitespace. Include the stopping element when a callback cancels and distinguish io.EOF.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:02.804875Z"
 verification_state: passing
 lifecycle:
     change_history:

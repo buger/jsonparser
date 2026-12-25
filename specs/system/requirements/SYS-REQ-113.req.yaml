@@ -60,11 +60,11 @@ history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:39.93351Z"
+    last_modified_at: "2026-12-25T10:29:38.479034Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.072014Z"
-          at: "2026-12-25T10:19:39.93351Z"
+          at: "2026-12-25T10:29:38.479034Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nominal
@@ -74,10 +74,40 @@ obligation_hazards:
     - class: nominal
       worst_case: EachKeyWildcard/SetWildcard emit callbacks or apply mutations in non-document order, or skip matched elements / emit extra callbacks, breaking deterministic fan-out that downstream callers rely on.
       severity: medium
+      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
     - class: boundary
-      worst_case: A [*] component matching an empty array regresses to invoke the callback once with a stale value, or SetWildcard corrupts the document on the empty-match no-op path; multi-wildcard composition drops one branch of the cartesian product.
+      worst_case: Stopping on a sparse or empty branch can hide later matches. Reinterpreting a string as an array can create a false match.
       severity: high
+      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
     - class: malformed_input
       worst_case: A [*] component addressing a non-array container (object, scalar) is not rejected with MalformedArrayError and instead panics, silently skips, or mutates an unaddressed sibling; nested malformed JSON inside a matched element propagates incorrectly to the caller.
       severity: high
+      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:39.478134Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.722525Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.970994Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:39.223884Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check empty and missing branches, strings shaped like arrays and the initial wrong type. Require consecutive callback indexes and all concrete writes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:39.478134Z"
 verification_state: passing

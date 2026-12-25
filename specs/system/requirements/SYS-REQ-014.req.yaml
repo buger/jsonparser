@@ -56,25 +56,53 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:39.619977Z"
+    last_modified_at: "2026-12-25T10:29:11.568244Z"
     editors:
         - by: human:buger
           at: "2026-07-27T11:43:30Z"
         - by: agent:codex
           from: "2026-12-25T10:07:05.421625Z"
-          at: "2026-12-25T10:19:39.619977Z"
+          at: "2026-12-25T10:29:11.568244Z"
     ai_edited_since_review: true
 obligation_checklist:
     - encoding_safety
     - input_domain
 obligation_hazards:
     - class: encoding_safety
-      worst_case: ParseString on a raw body containing a malformed UTF-8 sequence (e.g. a lone surrogate) returns a Go string with invalid runes; the caller re-serializes it as invalid JSON or panics in encoding-aware downstream like bufio.
+      worst_case: A decoder can combine unrelated surrogate escapes into a spurious Unicode character or replace an unescaped high byte.
       severity: high
+      graded_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
     - class: input_domain
       worst_case: A raw token parser can accept a delimiter byte or a truncated escape and silently return a different scalar.
       severity: high
-      graded_fingerprint: sha256:6f1b0e64ac42f4efc5ec8d1a19d874fca95617525632733ac213032bb3892706
+      graded_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:12.575713Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - input_domain
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:11.811705Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:12.065852Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:12.323591Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare a quoted body with both an independent JSON decoder and ParseString. Preserve literal bytes and replace lone surrogate escapes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:12.575713Z"
 verification_state: passing
 lifecycle:
     change_history:

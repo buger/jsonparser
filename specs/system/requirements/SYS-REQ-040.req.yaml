@@ -44,12 +44,44 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:38.105288Z"
+    last_modified_at: "2026-12-25T10:29:21.671286Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:44.311304Z"
-          at: "2026-12-25T10:19:38.105288Z"
+          at: "2026-12-25T10:29:21.671286Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: An integer helper can interpret a lone minus as zero and change the sign or presence of a quantity.
+      severity: high
+      graded_fingerprint: sha256:d729d5074263f2e994a8a0b1656d7c52764505ada205e152da984c532e4e3c99
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:22.745658Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d729d5074263f2e994a8a0b1656d7c52764505ada205e152da984c532e4e3c99
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:22.012541Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:22.262061Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:22.513007Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare malformed integer forms to MalformedValueError by identity. Use digit-only magnitudes to check overflow separately.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:22.745658Z"
 verification_state: passing
 lifecycle:
     change_history:

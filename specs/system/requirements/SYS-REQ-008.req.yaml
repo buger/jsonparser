@@ -48,13 +48,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:26:00.048061Z"
+    last_modified_at: "2026-12-25T10:29:04.322957Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:19:41.31481Z"
-          at: "2026-12-25T10:26:00.048061Z"
+          at: "2026-12-25T10:29:04.322957Z"
     ai_edited_since_review: true
 obligation_checklist:
     - api_consistency
@@ -63,10 +63,38 @@ obligation_hazards:
     - class: api_consistency
       worst_case: A scan can skip a later field that a direct lookup resolves, giving an incomplete record.
       severity: medium
-      graded_fingerprint: sha256:a82520516e403f0490de7b1013897ec0328e9da834fcdac89ec05af66efd26f1
+      graded_fingerprint: sha256:3bf6670597d82f907583e675f1bbd328c30ff812c168ab654ca24fa34eee8a0c
     - class: edge_case
-      worst_case: EachKeys with one requested path plus one malformed sibling emits a found-callback for the good path but loses or mis-routes the malformed-input error, leaving the caller with an incomplete scan and no error surfaced.
+      worst_case: EachKey can report an earlier success and silently omit the error on a later malformed value. A string shaped like an array can also create a false match.
       severity: low
+      graded_fingerprint: sha256:3bf6670597d82f907583e675f1bbd328c30ff812c168ab654ca24fa34eee8a0c
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:05.301572Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3bf6670597d82f907583e675f1bbd328c30ff812c168ab654ca24fa34eee8a0c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:04.569339Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:04.814092Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:05.060046Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check duplicate requests, sparse arrays, escaped ancestors and a malformed value after a success. Compare complete paths with Get on distinct names.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:05.301572Z"
 verification_state: passing
 lifecycle:
     change_history:

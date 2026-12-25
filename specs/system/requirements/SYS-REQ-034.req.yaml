@@ -60,11 +60,37 @@ obligation_hazards:
     - class: edge_case
       worst_case: An absent bracket-prefixed key is interpreted as an array index and deletion rewrites an unrelated member or drops formatting from the original input.
       severity: high
-      graded_fingerprint: sha256:b0eda7be3e6bf5c6c3d23ff610d56470bf898249d6b4afe3e676a2232648a218
+      graded_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
     - class: missing_path
       worst_case: A missing nested index selects a different member at the same depth, so Delete removes an element from a sibling array and DeleteFound reports a false success.
       severity: high
-      graded_fingerprint: sha256:b0eda7be3e6bf5c6c3d23ff610d56470bf898249d6b4afe3e676a2232648a218
+      graded_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:20.111063Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - missing_path
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.344415Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.597674Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.864898Z"
+        - category: domain
+          disposition: reviewed
+          rationale: On an absent target compare every byte, including spacing. DeleteFound must return false.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:20.111063Z"
 verification_state: passing
 lifecycle:
     change_history:

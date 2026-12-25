@@ -56,6 +56,32 @@ obligation_hazards:
     - class: determinism
       worst_case: ParseBoolean returns different bools across calls on the same true/false token, inverting downstream branching logic.
       severity: medium
+      graded_fingerprint: sha256:f48bbe5b9fb0647b173a9fa48808cc1c1c5c1b2bed72697a1151909a01d430bd
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:09.988189Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f48bbe5b9fb0647b173a9fa48808cc1c1c5c1b2bed72697a1151909a01d430bd
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:09.314522Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:09.542582Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:09.764557Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exact lowercase boolean tokens yield distinct results. Truncated and mixed-case spellings belong to the invalid partition.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:09.988189Z"
 verification_state: passing
 lifecycle:
     change_history:
