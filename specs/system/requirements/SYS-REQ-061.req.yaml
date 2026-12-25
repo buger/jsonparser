@@ -28,9 +28,24 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-27T13:44:15.984053Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:30.094724Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e211f5ec298d76314638131c12188240e4b2049fb0cab1327c7bd98c2f1d50c9
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
+            escape.go:isUTF16EncodedRune: gosym1:2322dc169ef59294296b5e9f412e432d
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:30.094724Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked decodeUnicodeEscape and the surrogate range predicate against README and the Unicode property tests. A lone high surrogate consumes six bytes. A following escape remains eligible for decoding or a malformed escape error.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -58,6 +73,21 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:23:35.202289Z"
           at: "2026-12-25T10:28:11.780928Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.117004Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.117004Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_escape_sequence

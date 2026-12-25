@@ -29,12 +29,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:17.296604Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:34.982589Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:3fb8abd50fc802c7872cff0435feb6306fe7185b2d7c4c59e23c71bebaee9ab5
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             fuzz.go:FuzzDelete: gosym1:667f07d807be2d6e96892e3748de44f7
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: Delete and DeleteFound both dispatch through deleteFoundConfig. Checked the explicit root, absent, null member and unchanged-array cases in domain_partitions_test.go and the repeated decoded-name removal in delete_scope_test.go.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:34.982589Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
           source: proof trace review
 verification:
     assurance_level: E
@@ -140,6 +145,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:17.329691Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.02213Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.02213Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

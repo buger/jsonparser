@@ -30,16 +30,16 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:14.463336Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:26.009878Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             fuzz.go:FuzzGetInt: gosym1:4adfaeb9c1ce91ad1eb1e377b0ea15c3
             parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
-            parser.go:GetUint64: gosym1:5c1765810e82474ee73c13166d840088
+            parser.go:GetUint64: gosym1:1df2d4425cc19956985447d2843d2b45
         satisfies:
             STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
     review_history:
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The signed and unsigned typed getters share path lookup but have distinct numeric ranges. Checked TestGetUint64, TestPropertyNumericRanges and the explicit negative-zero, minimum signed and maximum unsigned witnesses against the getter code.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:26.009878Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
           source: proof trace review
 verification:
     assurance_level: E
@@ -80,6 +85,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:14.507275Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.060236Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.060236Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

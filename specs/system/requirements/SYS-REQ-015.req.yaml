@@ -29,14 +29,14 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:18.913783Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:26.095675Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:f65b1b873abadd37d89b945220959de5c93b025d98d6da29f7f7a2458a622a31
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
-            bytes.go:parseInt: gosym1:c1a5d955a6c688df1a2001f68be9ab86
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
             fuzz.go:FuzzParseInt: gosym1:841ccca675fa4dd342f1fb57e9fcddec
             parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
         satisfies:
@@ -46,6 +46,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The parser and integer conversion code separate syntax and overflow from exact in-range results. TestOracleParseInt and sign-only regression cases complement the minimum magnitude checks and protect against silent zero on invalid input.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:26.095675Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
           source: proof trace review
 verification:
     assurance_level: E
@@ -137,6 +142,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:18.954837Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.13793Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.13793Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

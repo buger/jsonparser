@@ -26,9 +26,23 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.460944Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.878977Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.878977Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README mutation behavior and Set/Delete against parser_hazard_invariants_test.go for repeated replacement, nil documents and Unicode member identity.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -49,6 +63,21 @@ history:
           at: "2026-12-25T10:11:10.369741Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:32.742803Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.90086Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.90086Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - idempotency

@@ -37,12 +37,12 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:27.331054Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:36.85249Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             parser.go:validJSONNumber: gosym1:0f8866bfd2cad120a5e3b8f9af0b7cbd
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
@@ -78,6 +78,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ReaderParser retains the active capture while readMore limits a read and tracks empty reads. Reviewed the README buffer contract, chunk-boundary and growth tests, TestReaderNoProgressLimit, transport errors, raw controls and invalid numeric array elements.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:36.85249Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed README streaming limits and the ReaderParser read and capture paths. TestPropertyStreamingAcrossWindows splits keys, escapes and nested values across small chunks. Reader tests cover empty reads and retained values.
           source: proof trace review
 verification:
     assurance_level: B
@@ -168,6 +173,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:27.3468Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.868411Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.868411Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

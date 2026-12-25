@@ -27,9 +27,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.355894Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:24.556489Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e8d7c6be5f2abbc428175e15ce4dfb508e793f8816deed59ea7cb0c006057cef
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:24.556489Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README decoding rule and GetString against repeated reads, nil, Unicode pairs and literal high bytes. The invariant and partition tests distinguish literal bytes from broken escape syntax.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -50,6 +63,21 @@ history:
           at: "2026-12-25T10:11:08.448841Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:24.330104Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.577472Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.577472Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - encoding_safety

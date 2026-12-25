@@ -28,9 +28,25 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.919895Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:29.48669Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
+            escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:29.48669Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -69,6 +85,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:24.89209Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.513124Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.513124Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

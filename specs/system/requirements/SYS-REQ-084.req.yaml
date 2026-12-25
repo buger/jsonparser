@@ -27,9 +27,24 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.225888Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:32.399682Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:f4aee70e8e9a01af010fdf449cd17a535204b49917dedcf0faef7e80fec0c695
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:32.399682Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -50,6 +65,21 @@ history:
           at: "2026-12-25T10:11:06.329329Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:39.703478Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.423585Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.423585Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure

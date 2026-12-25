@@ -27,14 +27,14 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:25.724682Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:26.477001Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:181d7fd2df6da279a8e1ac14f5cdd9b5ac830f1418240d6460b6f6ccea4c996f
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
-            bytes.go:parseInt: gosym1:c1a5d955a6c688df1a2001f68be9ab86
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
         satisfies:
             STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
     review_history:
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The integer conversion loop enforces the signed range. TestIntegerMagnitudePartitions compares positive and negative boundaries including negative zero and 4096-digit magnitudes with strconv and checks OverflowIntegerError.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:26.477001Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
           source: proof trace review
 verification:
     assurance_level: E
@@ -75,6 +80,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:25.741339Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.494715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.494715Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

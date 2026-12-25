@@ -27,15 +27,16 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:20.138217Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:32.185342Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
             parser.go:validJSONNumber: gosym1:0f8866bfd2cad120a5e3b8f9af0b7cbd
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
@@ -44,6 +45,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ObjectEach and its alias check object delimiters, keys and numeric values. The unterminated-object and trailing-comma cases require an error after prior members. Raw-key controls and TestRejectJoinedArrayPrimitives exercise the other scanner failures.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:32.185342Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
           source: proof trace review
 verification:
     assurance_level: E
@@ -75,6 +81,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:20.16897Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.223841Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.223841Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

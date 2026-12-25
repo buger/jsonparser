@@ -30,9 +30,24 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.596111Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.205033Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+            parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.205033Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -71,6 +86,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:21.161002Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.248958Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.248958Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

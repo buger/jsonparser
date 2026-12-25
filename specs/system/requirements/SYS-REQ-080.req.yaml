@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.175924Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:25.107766Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:0a15bf911b002f8c56996b9758a185ac8c2dee30d277b6ddb8b14a0040652d32
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetUnsafeString: gosym1:ec07bca99f37de346608a47b5f413653
+        satisfies:
+            STK-REQ-006: req1:5b8ed5f52e1a45998b3f30175eb94dd1
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:25.107766Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetUnsafeString against README raw-view ownership and the build-specific byte conversions. Reviewed the unsafe-string tests for unmodified escapes, Unicode bytes and propagation of failed lookups.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -49,6 +62,21 @@ history:
           at: "2026-12-25T10:11:05.235596Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:33.708048Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.135144Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.135144Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input

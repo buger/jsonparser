@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:23.272823Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:35.442811Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
@@ -44,6 +44,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: Mutation lookup rejects an incomplete selected object or enclosing array. The SYS-REQ-056 nested witnesses compare both result and original bytes, and TestDeleteUnterminatedChild checks the explicit false flag.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:35.442811Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
           source: proof trace review
 verification:
     assurance_level: E
@@ -77,6 +82,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:23.295408Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.468849Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.468849Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

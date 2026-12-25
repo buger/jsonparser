@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:21.245234Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:29.402052Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
             parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
@@ -45,6 +45,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ParseString screens raw controls before decodeString calls Unescape. The hexadecimal decoder rejects invalid digits. TestStringControlWordBoundaries and TestPropertyUnicodeEscapes cover control and escape handling separately.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:29.402052Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
           source: proof trace review
 verification:
     assurance_level: E
@@ -76,6 +81,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:21.279173Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.443272Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.443272Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

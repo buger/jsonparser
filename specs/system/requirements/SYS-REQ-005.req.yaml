@@ -26,12 +26,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:15.457108Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:28.126779Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:78c99b2667bc19b9e1676df26c486878cafe21d1622d6f0e56cd5c5328d07730
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             fuzz.go:FuzzGetBoolean: gosym1:ced8b9b78262044d090fbc535415ad3b
             parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: GetBoolean requires Boolean type and delegates literal parsing. TestBooleanMemberViews and typed getter cases check both truth values and distinguish a wrong path from the false result.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:28.126779Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
           source: proof trace review
 verification:
     assurance_level: E
@@ -72,6 +77,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:15.495488Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.165321Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.165321Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

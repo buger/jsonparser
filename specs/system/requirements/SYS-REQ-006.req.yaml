@@ -36,12 +36,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:15.958231Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:31.268877Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:a5258fa11cf512f0f8024b2f22aa8a3895ea56fd8995c70b72055f9caeb6639c
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             aliases.go:EachArrayErr: gosym1:c056b70891a911468fe283ed51553b25
@@ -55,6 +55,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ArrayEach and the error-returning forms deliver bounded views. array_each_err_test.go checks capacities, and TestPropertyCallbackStops verifies the prefix, inclusive count, EOF and non-EOF outcomes. Empty visits belong to SYS-REQ-028.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:31.268877Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
           source: proof trace review
 verification:
     assurance_level: E
@@ -150,6 +155,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:16.00063Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.31384Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.31384Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

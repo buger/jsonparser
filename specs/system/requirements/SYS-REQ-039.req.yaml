@@ -28,9 +28,22 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.645857Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:46:37.503833Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:cf40b3268f556fa8f6ae4dbb443504b6367f376c7a51ecc6a936d29870c4d71e
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:46:37.503833Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README raw conversion semantics against the ParseInt overflow branch. TestParseInt distinguishes syntax and magnitude failures, with separate SYS-039 MC/DC witnesses.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -69,6 +82,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:21.741697Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:46:37.614872Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:46:37.614872Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

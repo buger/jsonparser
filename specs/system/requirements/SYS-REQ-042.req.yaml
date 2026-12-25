@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.682933Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:7480e9f1fa061cf964d3437dadd0e0adb7812057a8f448a844a591f570361c97
+    reviewed_at: "2026-12-25T10:47:22.016064Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:2111335d958497208eb4c05b335ad646654109e5a3a080d28cdacdf63f26cda1
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:22.016064Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -70,6 +83,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:21.95087Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.059977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.059977Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

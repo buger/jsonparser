@@ -27,9 +27,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.769081Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:39ed8e83c7925419ad30ded2bccea50d9fd79218a9e29dd902bb2e44f1c356f2
+    reviewed_at: "2026-12-25T10:47:35.331567Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:b72e7b36db699f876e6dca46083e1019e1d15e26b869bfebe55272c8401ff794
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.331567Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -69,6 +82,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:22.941037Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.35574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.35574Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

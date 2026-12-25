@@ -28,9 +28,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.706881Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:22.547616Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:4daa8ac7f43d65357e89b97df2635a010fc5eee4edd2522738ace8e3a2f602a8
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:tokenEnd: gosym1:36b1c629a981fd1bd9020e6b6f8d784f
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:22.547616Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README scanner rules with tokenEnd, stringEnd and blockEnd. The sentinel tests in deep_spec_test.go exercise end-of-input lengths and missing delimiters.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -69,6 +83,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:22.152599Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.573821Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.573821Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

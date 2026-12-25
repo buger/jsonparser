@@ -27,12 +27,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:24.726741Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:24.635836Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:4358096aa62e9fea3e44c9bcfe92611ef09c4ae725bd129efe04d2f3a32576ec
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
         satisfies:
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The successful body path and Unicode unescape path are distinct. TestUnicodeBoundaryPartitions checks every byte prefix of multibyte bodies, separators, escaped lone surrogates and malformed hexadecimal sequences.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:24.635836Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README decoding rule and GetString against repeated reads, nil, Unicode pairs and literal high bytes. The invariant and partition tests distinguish literal bytes from broken escape syntax.
           source: proof trace review
 verification:
     assurance_level: E
@@ -75,6 +80,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:24.747832Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.660437Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.660437Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

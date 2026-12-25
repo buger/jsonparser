@@ -28,9 +28,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.905902Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.289674Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:52db75aaa6aaba6d6453acea1b7ab232174b8885b423f58c4453e14155ac5fa5
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.289674Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -67,6 +81,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:24.696755Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.326602Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.326602Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

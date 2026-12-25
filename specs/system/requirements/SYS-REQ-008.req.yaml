@@ -33,12 +33,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:16.764587Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:32.88233Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
             bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
@@ -56,6 +56,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The generated EachKey and EachKeyErr loops share the template guard before nested lookup. TestEachKeyDoesNotReparseArrayStrings distinguishes a real child from JSON-looking text. TestEachKeyAgreesWithGetOnDistinctNames checks missing and found paths.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:32.88233Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked EachKey and its generator template against the README path and index convention. Tests exercise missing paths, escaped ancestors, large request sets, scalar EOF and strings containing array text.
           source: proof trace review
 verification:
     assurance_level: E
@@ -89,6 +94,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:16.814635Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.935864Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.935864Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

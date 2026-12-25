@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:18.124093Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:28.204549Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:2e754622f94d4b6651ef5982fa41a8e694d54f4bec8d6e6bf308c9224e385f95
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             fuzz.go:FuzzParseBool: gosym1:fbfa43632799b1f426969ee6eddd0bc6
             parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
@@ -44,6 +44,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ParseBoolean compares the whole token with trueLiteral and falseLiteral. TestOracleParseBoolean and the direct parser cases cover the two accepted spellings and reject near misses.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:28.204549Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
           source: proof trace review
 verification:
     assurance_level: E
@@ -76,6 +81,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:18.158671Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.241013Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.241013Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

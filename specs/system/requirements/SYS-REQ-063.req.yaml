@@ -30,12 +30,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:23.618683Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:29.54893Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:3d7faefe719777c65cdcb3af2edbd830d9db975b68796442804d9e5dbec7979d
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: ParseString and the escape decoder consume complete backslash pairs. Checked the even and odd suffix witnesses in v150_mcdc_witness_test.go alongside TestBackslashAtEnd for the single-byte malformed sentinel.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:29.54893Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
           source: proof trace review
 verification:
     assurance_level: E
@@ -78,6 +83,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:23.633356Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.561531Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.561531Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

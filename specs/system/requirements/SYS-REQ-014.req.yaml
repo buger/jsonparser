@@ -33,9 +33,32 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.255852Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:faad0620808b98f7e6eca800bf2140cb337f7db47be6ab7f1c7f36fe06b71397
+    reviewed_at: "2026-12-25T10:47:29.323598Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Escape: gosym1:f5638d52874e85051dcc24ef64af37dd
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:appendJSONLiteral: gosym1:a668beb8a15f2015cb8b8818c418e9dd
+            escape.go:combineUTF16Surrogates: gosym1:0c1f1ef825b56328fbd2203bd3e9a534
+            escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
+            escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
+            escape.go:isUTF16EncodedRune: gosym1:2322dc169ef59294296b5e9f412e432d
+            escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
+            fuzz.go:FuzzParseString: gosym1:f6dc9debccae5f0eded2a02ce49a5c8c
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+            parser.go:decodeString: gosym1:5b24e3ed780a4a3cae03a6b3bfbf1202
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:29.323598Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -113,6 +136,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:19.830446Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.370767Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.370767Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -26,12 +26,12 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:13.985682Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:47:23.656585Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             fuzz.go:FuzzGetString: gosym1:8754d7fbebe1ac12eaa2b51c5faa8374
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: GetString consumes the quoted body selected by Get. TestStringBodyDomain and TestStringControlWordBoundaries distinguish decoded escapes, byte preservation and raw-control rejection. These refine the decoded getter in STK-REQ-002.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:23.656585Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README GetString against lookup error propagation and decoding. Control-byte, malformed escape, type mismatch and empty-input cases distinguish failed extraction from failed conversion.
           source: proof trace review
 verification:
     assurance_level: E
@@ -75,6 +80,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:14.029273Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.704518Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.704518Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

@@ -22,9 +22,18 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:50.888301Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:c4bcccf80f217d2a3f2a2fa7f3deca7267247483c30354f4e22f3d7f0ec90cb0
+    reviewed_at: "2026-12-25T10:47:19.442958Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:9077960831f74921aa476b5b947ac04315a61c18cda926aa96c1133d33c6acbf
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:19.442958Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README conversion and range rules against the typed and raw public API acceptance tests. TestReadUnsignedCounter checks both bounds and error identity. TestTransportQuotedMessage covers a quoted string body.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
@@ -64,6 +73,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:26.383676Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.452463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.452463Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

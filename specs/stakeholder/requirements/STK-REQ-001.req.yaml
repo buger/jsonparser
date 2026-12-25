@@ -21,9 +21,18 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T14:04:02.385538Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:f91b50cddf6abd1f1a9b6c69ff3f1abbcb75551291e080ede0089779ab273112
+    reviewed_at: "2026-12-25T10:47:18.991408Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:ae565c57f180bd6f13673b228c12981e7a05d58fab7d517fdbf721b14383f09a
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:18.991408Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed README lookup and string decoding examples. TestReadProfileAcrossBuffers compares compiled and direct lookups with a one-byte reader and separates raw bytes from decoded Unicode.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
@@ -63,6 +72,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:25.108932Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.016311Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.016311Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

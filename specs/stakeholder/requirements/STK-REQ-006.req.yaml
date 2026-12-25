@@ -20,9 +20,18 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:50.874303Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:8b0eea717087c429b5da524f7fed5a85e4f85c13a767101a0c41305689006e2d
+    reviewed_at: "2026-12-25T10:47:20.109125Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:9685f977605e3daff52e60b5f74f0cf9599622419c811226f7b9a5eeac6fcb53
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:20.109125Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lifetime warning and build exceptions against TestReadRawMessageBytes and the byte-domain tests. The raw view preserves escape spellings.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
@@ -63,6 +72,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:26.186179Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.116038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.116038Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

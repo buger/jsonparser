@@ -27,9 +27,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.07391Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.813687Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e5719da4a2d96cca8696d4159f34d892988cb075407be91eb2892c1b12a899b5
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.813687Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README GetString against lookup error propagation and decoding. Control-byte, malformed escape, type mismatch and empty-input cases distinguish failed extraction from failed conversion.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -51,6 +64,21 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:22.284004Z"
           at: "2026-12-25T10:28:22.580021Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.84524Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.84524Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_escape_sequence

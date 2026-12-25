@@ -22,9 +22,18 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T14:04:02.612997Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:dd914babb54fbbdc81b072dc9eb17f5e43e488dba12f1658e84eb80b73154dc8
+    reviewed_at: "2026-12-25T10:47:19.788674Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:707137feb5017e590a497463d777bc47a7a8425d2a0130b00c1208dcf686369e
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:19.788674Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README traversal and mutation rules against acceptance tests for key capacity, sparse matches and updates to decoded names. TestExportObjectFields also asserts that callback appends preserve the document.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
@@ -63,6 +72,20 @@ history:
           kind: approve
           by: agent:lookup
           at: "2026-12-25T10:40:25.982423Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.804753Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.804753Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
