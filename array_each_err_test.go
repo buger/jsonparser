@@ -229,3 +229,85 @@ func TestEachKeyErr(t *testing.T) {
 		}
 	})
 }
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: wrong target gives zero callbacks]
+func TestMCDC_SYS_REQ_006_WrongType(t *testing.T) {
+	n, e := ArrayEachErr([]byte("false"), func([]byte, ValueType, int, error) error { t.Fatal("not an array"); return nil })
+	if n != 0 || e != MalformedArrayError {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => FALSE
+func TestMCDC_SYS_REQ_006_SingleEmptyBody(t *testing.T) {
+	calls := 0
+	_, e := ArrayEach([]byte(`[""]`), func(v []byte, k ValueType, _ int, e error) {
+		calls++
+		if len(v) != 0 || cap(v) != 0 || k != String || e != nil {
+			t.Fatal(v, k, e)
+		}
+	})
+	if e != nil || calls != 1 {
+		t.Fatal(e, calls)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
+func TestMCDC_SYS_REQ_006_AllValues(t *testing.T) {
+	var got string
+	n, e := EachArrayErr([]byte(`[2,1,3]`), func(v []byte, k ValueType, _ int, e error) error {
+		if k != Number || len(v) != cap(v) || e != nil {
+			t.Fatal(k, e)
+		}
+		got += string(v)
+		return nil
+	})
+	if got != "213" || e != nil || n != 3 {
+		t.Fatal(got, n, e)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=T => FALSE
+func TestMCDC_SYS_REQ_006_RejectExtraCallbacks(t *testing.T) {
+	stop := errors.New("cancel")
+	calls := 0
+	n, e := ArrayEachErr([]byte(`[1,2,3]`), func(v []byte, _ ValueType, _ int, _ error) error {
+		calls++
+		if string(v) != "1" {
+			t.Fatal(v)
+		}
+		return stop
+	})
+	if e != stop || n != 1 || calls != 1 {
+		t.Fatal(n, e, calls)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=T, array_visitor_requests_stop=T => TRUE
+func TestMCDC_SYS_REQ_006_LastElementEOF(t *testing.T) {
+	calls := 0
+	n, e := EachArrayErr([]byte(`[true,false]`), func(v []byte, _ ValueType, _ int, _ error) error {
+		calls++
+		if string(v) == "false" {
+			return io.EOF
+		}
+		return nil
+	})
+	if e != nil || n != 2 || calls != 2 {
+		t.Fatal(n, e, calls)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: empty array gives zero callbacks]
+func TestMCDC_SYS_REQ_006_NoValues(t *testing.T) {
+	n, e := ArrayEachErr([]byte(" [ ]"), func([]byte, ValueType, int, error) error { t.Fatal("empty array"); return nil })
+	if n != 0 || e != nil {
+		t.Fatal(n, e)
+	}
+}

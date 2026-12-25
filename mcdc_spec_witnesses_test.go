@@ -134,7 +134,6 @@ func TestMCDC_SYS_REQ_005_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-006
-// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_receives_elements_in_order=F => TRUE [no-action: callback counter == 0, ArrayEach returns error, no in-order delivery]
 func TestMCDC_SYS_REQ_006_Row1_TriggerFalse(t *testing.T) {
 	// Malformed array (just opening bracket, not parseable as elements). The
 	// callback must never fire.
@@ -151,7 +150,6 @@ func TestMCDC_SYS_REQ_006_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006
-// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F => TRUE
 func TestMCDC_SYS_REQ_006_Row4_EmptyArray(t *testing.T) {
 	// Empty well-formed array: callback must not fire because there are no
 	// elements to deliver.

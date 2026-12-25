@@ -131,3 +131,25 @@ func TestPropertySparseWildcards(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068 [property]
+// reqproof:proptest parser.lookupValue
+func TestPropertyReadAndWriteLocations(t *testing.T) {
+	for i := 0; i < 1024; i++ {
+		pad := strings.Repeat(" \t\r\n", i%19)
+		key := "k" + strconv.Itoa(i)
+		raw := strconv.Itoa(i) + `\n`
+		prefix := `{"` + key + `":` + pad
+		doc := []byte(prefix + `"` + raw + `"}`)
+		for _, write := range []bool{false, true} {
+			v, k, start, end, err := lookupValue(DefaultConfig, doc, []string{key}, write)
+			if err != nil || k != String || start != len(prefix) || end != start+len(raw)+2 || string(v) != raw || cap(v) != len(v) {
+				t.Fatalf("location %d write=%t: %d..%d, %q %v", i, write, start, end, v, err)
+			}
+			_, k, start, end, err = lookupValue(DefaultConfig, doc[:len(doc)-1], []string{"absent"}, write)
+			if k != NotExist || start != -1 || end != -1 || err == nil || (err == KeyPathNotFoundError) == write {
+				t.Fatalf("unfinished object %d write=%t: %d..%d %v", i, write, start, end, err)
+			}
+		}
+	}
+}

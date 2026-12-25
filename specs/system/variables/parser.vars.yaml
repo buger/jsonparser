@@ -23,7 +23,7 @@ variables:
     - name: returns_existing_path_lookup_result
       type: bool
       direction: output
-      description: True when Get returns the addressed value, value type, end offset, and no error for a well-formed existing path lookup.
+      description: Get returns the bytes, type and end offset of the first complete match without error. The returned value has capacity equal to its length.
       properties:
         merge: last_wins
         commutative: true
@@ -237,7 +237,7 @@ variables:
     - name: array_callback_receives_elements_in_order
       type: bool
       direction: output
-      description: True when ArrayEach invokes the callback for each addressed array element in encounter order.
+      description: ArrayEach and EachArray deliver all elements in order with capacity equal to length. The error-returning variants deliver that sequence up to and including the first stopping callback.
     - name: empty_array_produces_no_callbacks
       type: bool
       direction: output
@@ -253,7 +253,7 @@ variables:
     - name: object_callback_receives_entries
       type: bool
       direction: output
-      description: True when ObjectEach invokes the callback with the correct key, value, and value-type tuple for each addressed object entry.
+      description: ObjectEach and EachObject deliver decoded keys, values and types in document order until cancellation. Key and value capacity equal their respective lengths, so appending cannot modify the source.
     - name: object_callback_error_is_returned
       type: bool
       direction: output
@@ -663,7 +663,7 @@ variables:
     - name: getstring_value_has_truncated_escape
       type: bool
       direction: input
-      description: True when GetString addresses a JSON string value containing a truncated escape sequence.
+      description: A complete quoted token contains a Unicode escape with fewer than four hexadecimal digits.
     - name: returns_getstring_error_for_truncated_escape
       type: bool
       direction: output
@@ -695,7 +695,7 @@ variables:
     - name: getint_value_overflows_int64
       type: bool
       direction: input
-      description: True when GetInt addresses a JSON number token whose magnitude exceeds the int64 range.
+      description: The selected integer has only decimal digits after an optional minus sign and its value lies outside the signed int64 range.
     - name: returns_getint_overflow_error
       type: bool
       direction: output
@@ -771,7 +771,7 @@ variables:
     - name: eachkey_handles_sentinel_safely
       type: bool
       direction: output
-      description: True when EachKey treats the tokenEnd sentinel as an end-of-input condition and returns safely.
+      description: At EOF a complete match can return its normal offset. An unfinished search without a match returns -1 without indexing outside the slice.
     - name: get_called_twice_with_same_input
       type: bool
       direction: input
@@ -1240,6 +1240,14 @@ variables:
       type: bool
       direction: output
       description: True when ArrayEach stops at the failed element and issues no callbacks for subsequent elements.
+    - name: array_visitor_requests_stop
+      type: bool
+      direction: input
+      description: An ArrayEachErr or EachArrayErr callback returns a non-nil error while traversing a valid array.
+    - name: array_stop_count_and_error_correct
+      type: bool
+      direction: output
+      description: The iterator stops, includes the stopping callback in its count, translates io.EOF to success and otherwise returns the exact error.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

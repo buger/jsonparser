@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_value_is_number | !raw_number_token_is_integer_parseable | returns_getint_value
-description: "GetInt shall return the signed value of an integer token in the int64 range. GetUint64 shall return the unsigned value of a nonnegative integer in the uint64 range. Return OverflowIntegerError for excess magnitude and MalformedValueError for invalid integer syntax. GetUint64 rejects a minus sign. Root reads skip JSON whitespace. Reject a byte order mark or Unicode space before a root number."
+description: |-
+    GetInt shall return the signed value of an integer token in the int64 range. GetUint64 shall return the unsigned value of a nonnegative integer in the uint64 range. Return OverflowIntegerError for excess magnitude and MalformedValueError for invalid integer syntax. GetUint64 accepts -0 as zero. It rejects negative values.
+
+    Root reads skip JSON whitespace. Reject a byte order mark or Unicode space before a root number.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,13 +44,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:39.503971Z"
+    last_modified_at: "2026-12-25T10:31:57.543786Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:07:03.594789Z"
-          at: "2026-12-25T10:13:39.503971Z"
+          at: "2026-12-25T10:31:57.543786Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism
@@ -56,16 +59,16 @@ obligation_hazards:
     - class: determinism
       worst_case: GetInt returns a different int64 across calls on identical well-formed input, inverting downstream branching that relies on hash/equality invariants.
       severity: medium
-      graded_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
+      graded_fingerprint: sha256:82ec41e495d462ba9e3f628ce68ccaf26d8e58b3e15bbe3c08648bb4572a963f
     - class: input_domain
       worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
       severity: high
-      graded_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
+      graded_fingerprint: sha256:82ec41e495d462ba9e3f628ce68ccaf26d8e58b3e15bbe3c08648bb4572a963f
 hazard_review:
-    reviewed_at: "2026-12-25T10:28:59.209077Z"
+    reviewed_at: "2026-12-25T10:31:58.382039Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:ecab0105ddf6fae934f95a0a85edce46a77994b54d29b51cd5f0141b3f1cc22c
+    reviewed_fingerprint: sha256:82ec41e495d462ba9e3f628ce68ccaf26d8e58b3e15bbe3c08648bb4572a963f
     categories:
         - category: scenario
           disposition: reviewed
@@ -85,9 +88,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:58.973673Z"
         - category: domain
           disposition: reviewed
-          rationale: Check signed extrema, the unsigned maximum and its successor. Root prefix rejection precedes conversion.
+          rationale: Check negative zero against negative values and both unsigned boundaries. Validate prefixes independently from numeric conversion.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:28:59.209077Z"
+          reviewed_at: "2026-12-25T10:31:58.382039Z"
 verification_state: passing
 lifecycle:
     change_history:
