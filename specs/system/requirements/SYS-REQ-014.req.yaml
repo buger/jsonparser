@@ -291,3 +291,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:19.806992Z comment: TestStringBodyDomain and TestStringControlWordBoundaries separate raw control rejection from escaped data and preserve high bytes. Escape round trips include the empty body.)'
           changed_by: agent:trace-verify
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:06:03.791909Z"
+    session: CRS-261225-E1EX
+    fingerprint_sha: sha256:5ae804d536f3d31b60539325c63ad5577d1befae04b566e980ffd5d0b3432ac1
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

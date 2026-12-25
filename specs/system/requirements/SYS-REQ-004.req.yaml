@@ -143,3 +143,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:05:49.992498Z"
+    session: CRS-261225-JEBE
+    fingerprint_sha: sha256:730111dc901ae0dc71eaf5b80811005dae54c4dbe3b8af6e03df3f8b7d95c0e6
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

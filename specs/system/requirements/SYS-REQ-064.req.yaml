@@ -135,3 +135,11 @@ lifecycle:
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:50.718748Z"
+    session: CRS-261225-0RTN
+    fingerprint_sha: sha256:918b51cb94c39608e1c02a9916b403a1dd90d9e25752d26f6d2149192cd77aca
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

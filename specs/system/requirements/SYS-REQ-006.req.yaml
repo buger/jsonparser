@@ -259,3 +259,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:14Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): root-type guard prevents spurious callback on non-array input.)'
           changed_by: agent:setter
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:05:55.682559Z"
+    session: CRS-261225-F7VD
+    fingerprint_sha: sha256:bbe647ef89813fc02934f68fc303b5c2924bfc2304b075b23ea4821b63f91389
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

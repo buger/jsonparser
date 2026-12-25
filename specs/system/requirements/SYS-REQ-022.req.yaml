@@ -278,3 +278,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:12.872801Z comment: TestGetIndexAndRecoveryBoundary checks malformed selectors in arrays, while object names retain literal bracket semantics.)'
           changed_by: agent:trace-verify
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:11.421269Z"
+    session: CRS-261225-RYWD
+    fingerprint_sha: sha256:51db5f8d3e520644951465d4919339625428e1827df98e10720ba63777c25c72
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

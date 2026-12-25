@@ -169,3 +169,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: negative_array_index
+defect_review:
+    reviewed_at: "2026-12-25T11:06:35.524001Z"
+    session: CRS-261225-CAXB
+    fingerprint_sha: sha256:68938d2463cf867bcca53b075e89ec51c40212079be850b6ec0fa3f25f4d2507
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

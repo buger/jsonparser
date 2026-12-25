@@ -162,3 +162,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:16.462666Z"
+    session: CRS-261225-T8N9
+    fingerprint_sha: sha256:af84f3679f50a9b331545bd741c51d8eba4a7b93c9d4488ad881c84adb843c83
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

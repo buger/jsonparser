@@ -162,3 +162,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=2; known_issue:KI-1=none | tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:22.674158Z"
+    session: CRS-261225-KBGP
+    fingerprint_sha: sha256:f6438be8c828606081f575286ff969b67c9fd3827cff7161b59d806c5b2f3a49
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -1,0 +1,22 @@
+id: CRS-261225-4SKK
+spec_reqids:
+    - SYS-REQ-063
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-063
+      dir: .proof/defect-sessions/CRS-261225-4SKK/cells/SYS-REQ-063
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:6e7c2e827fc5760cb0f963d5e92729accebd1fed26f7b3085d5fbb520d37689e
+input_fingerprint:
+    spec_yaml_sha: sha256:6e78c2bba4bc649e200d62e3ef26a9594d6eb43818673524023b0c73f508f263
+    spec_projection: semantic-v3
+    code_fingerprints:
+        escape.go: sha256:077e0f3a23154387e465816fbbc349a86f1f536f30898e936e214395cf7ecee0
+        parser.go: sha256:c2b6f47d5fee629cef79af4a6d90957cfa224ae45852e7d5aa11b66dc6da7a2a
+    claims_sha: sha256:62055cb43f7369768852cea118638f2c1dd11fbe59ead7516719a1f68d08cd94
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T10:49:06Z"
+updated_at: "2026-12-25T10:54:40Z"

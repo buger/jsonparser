@@ -1,0 +1,22 @@
+id: CRS-261225-8C23
+spec_reqids:
+    - SYS-REQ-085
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-085
+      dir: .proof/defect-sessions/CRS-261225-8C23/cells/SYS-REQ-085
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:c21a1b6e896b9599f41222f04948f7dea42b6c6bfb400371b8d2c3562dfcad7a
+input_fingerprint:
+    spec_yaml_sha: sha256:2f67bf42b01bd246b4886642ce6e739e5c7898e3cf83606c90cf023624328af6
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:59531fbd8db4404ae2882a2900a276ff3b35aefea54c03f6016ad2a4cd56c055
+        internal/eachkey/eachkey.go.tmpl: sha256:7592c6295633993e62d9191afb4390884208656fe2745f01c5d25a7b28d3e16e
+    claims_sha: sha256:d62661cd88deb796086ebcf3d7d27c7c683d1bfc1ed9537272d22c74234f803b
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T10:49:11Z"
+updated_at: "2026-12-25T10:54:35Z"

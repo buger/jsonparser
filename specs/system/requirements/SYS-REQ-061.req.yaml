@@ -242,3 +242,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:trace-verify at=2026-12-25T10:51:33.943182Z comment: The input predicate excludes malformed following escapes. decodeUnicodeEscape substitutes U+FFFD and consumes six bytes for a lone high surrogate. TestSurrogateRecovery checks a following pair, literal suffix, second non-low escape and an invalid suffix.)'
           changed_by: agent:final-high
 obligation_class: truncated_escape_sequence
+defect_review:
+    reviewed_at: "2026-12-25T11:06:43.762588Z"
+    session: CRS-261225-RP9F
+    fingerprint_sha: sha256:7a7e8107ac65a8bb78fdd557c0dd0f6ee1adc7ff7b0ede7df8c1be596c8195e3
+    via: agent-review
+    counts:
+        emitted: 6
+        dismissed: 6

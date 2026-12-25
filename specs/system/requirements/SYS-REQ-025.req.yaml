@@ -202,3 +202,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T12:44:03Z comment: Re-approved under L3 strict posture; content re-reviewed against current formalization)'
           changed_by: agent:lookup
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:06:13.06949Z"
+    session: CRS-261225-9VXK
+    fingerprint_sha: sha256:edd357d4afb10cb9f5f51220ef6b17a62004c785fbe370f0da611ef8778e504e
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

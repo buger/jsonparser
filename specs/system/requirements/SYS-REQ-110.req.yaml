@@ -331,3 +331,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:47:46.049845Z comment: TestSetIndexCreationAndLiteralReplacement checks a literal member beneath a large index. Compared it with the scalar and mixed arrays in TestSetBeyondLengthScalarArrayPreservesElements_SYS110 and confirmed exact and beyond-length append behavior.)'
           changed_by: agent:final-high
+defect_review:
+    reviewed_at: "2026-12-25T11:07:40.143405Z"
+    session: CRS-261225-A4RZ
+    fingerprint_sha: sha256:f5635280dafd88cfb3e8559a30ec0134450ebc4d01acd7938ef0df8e97a26572
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

@@ -230,3 +230,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T09:13:02Z comment: Severity lowered from high to medium on the nominal hazard (consistent with SYS-REQ-112/113 nominal hazards) so high_severity_obligation_without_vector does not require a vector for a non-security-relevant observational-equivalence hazard.)'
           changed_by: agent:setter
+defect_review:
+    reviewed_at: "2026-12-25T11:05:29.917582Z"
+    session: CRS-261225-MKBN
+    fingerprint_sha: sha256:281998e6c50904a74b091847da7825f6bc69ee9d6e6b3f007067e74df89c8fa2
+    via: agent-review
+    counts:
+        emitted: 3
+        dismissed: 3

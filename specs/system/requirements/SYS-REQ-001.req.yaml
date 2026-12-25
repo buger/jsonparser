@@ -273,3 +273,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
           changed_by: agent:setter
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:05:50.723935Z"
+    session: CRS-261225-GDWA
+    fingerprint_sha: sha256:9124cf8681c8b2a105aebb45c611ea352fbeda35bb06f96b67cd20264a9cb708
+    via: agent-review
+    counts:
+        emitted: 34
+        dismissed: 34

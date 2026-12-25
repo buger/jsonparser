@@ -242,3 +242,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T20:26:16Z comment: Re-approved after parser.go Delete whitespace-cleanup fix (DEFECT-260726-3PSJ). malformed_input obligation attached (high); nominal+negative witnesses in TestDeleteMalformedJSONRegression_SYS_REQ_010. FuzzPathMutation 60s + FuzzJSONStructureAware 30s crash-free post-fix.)'
           changed_by: agent:setter
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:05:56.218232Z"
+    session: CRS-261225-KM6A
+    fingerprint_sha: sha256:f750499a334c70b86be72b6e3cd2011b23cb7085c809f12ca33bcb2f9dfbc3f0
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

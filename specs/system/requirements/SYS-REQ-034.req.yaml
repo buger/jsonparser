@@ -173,3 +173,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=2; known_issue:KI-1=none | tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: missing_path
+defect_review:
+    reviewed_at: "2026-12-25T11:06:21.612444Z"
+    session: CRS-261225-8HDY
+    fingerprint_sha: sha256:7a4dd868d90941f83faf4e1810f91b7f88b5e3f7ce2940824a8cf21275fd8705
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

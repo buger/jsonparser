@@ -157,3 +157,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:06:32.848577Z"
+    session: CRS-261225-17F2
+    fingerprint_sha: sha256:f38030860c5ded1ce3a24733f9393bd0de80e65928432337c76e86a9e6ac73cc
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

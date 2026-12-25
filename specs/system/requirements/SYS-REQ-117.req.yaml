@@ -152,3 +152,11 @@ lifecycle:
           to: review
           reason: '[CHG-261213-QATF] Both the existing float contract and opt-in behavior are implemented and tested. The backward compatibility test also passes on master. Ready for review.'
           changed_by: agent:codex
+defect_review:
+    reviewed_at: "2026-12-25T11:07:45.265802Z"
+    session: CRS-261225-VHDT
+    fingerprint_sha: sha256:d5b7df547d96647f6c35f6f92ee04a94455d59bf4e5ed0674b63f5e6b697186d
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

@@ -163,3 +163,11 @@ lifecycle:
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:06:26.598008Z"
+    session: CRS-261225-58BC
+    fingerprint_sha: sha256:caa27c0c89ca7bbe26182c660db77ef0728fd5242282fe9d6c93df7249449880
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

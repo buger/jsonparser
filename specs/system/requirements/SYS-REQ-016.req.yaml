@@ -241,3 +241,11 @@ lifecycle:
           reason: '[CHG-261214-FMC4] The approved examples missed cross-field reads and writes. Revisit the high-severity hazards and the strengthened mutation guarantee.'
           changed_by: agent:codex
 obligation_class: missing_path
+defect_review:
+    reviewed_at: "2026-12-25T11:05:33.210906Z"
+    session: CRS-261225-C35C
+    fingerprint_sha: sha256:2f3e760b97f08eeefe653ded06b4b03b91a366ba7f5e59ec62aaaf018d798973
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

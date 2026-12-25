@@ -244,3 +244,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:49.594547Z comment: TestSurrogateRecovery confirms that decodeUnicodeEscape consumes six bytes for an invalid partner, preserving the next BMP rune or surrogate pair. Verified both sides of the low-surrogate interval.)'
           changed_by: agent:final-high
 obligation_class: truncated_escape_sequence
+defect_review:
+    reviewed_at: "2026-12-25T11:06:45.296068Z"
+    session: CRS-261225-T157
+    fingerprint_sha: sha256:818d868ccc3174f826d4214e24adb53c696e32663fe4b13f04f7454b6279a8f8
+    via: agent-review
+    counts:
+        emitted: 6
+        dismissed: 6

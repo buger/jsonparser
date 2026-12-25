@@ -237,3 +237,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T19:27:52Z comment: Re-approved after attaching malformed_input obligation (DEFECT-260726-3F95 / KI-2 hazard hardening). Tripwire TestParseInt_SignOnlyTripwire_KI2 locks the live failure mode.)'
           changed_by: agent:setter
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:06:03.188001Z"
+    session: CRS-261225-E4P7
+    fingerprint_sha: sha256:14c40519c7b292a4cf9535b525ba3734baff912c2b92d81c33b200456c833ab9
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31

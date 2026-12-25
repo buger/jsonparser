@@ -151,3 +151,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_at_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:07:14.175509Z"
+    session: CRS-261225-YWA0
+    fingerprint_sha: sha256:35795708ed5bef6d82d1fdfe98a40db32f04d773853f440c10dab10a1ce1cb28
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

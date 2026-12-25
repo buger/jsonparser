@@ -138,3 +138,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:07:04.818289Z"
+    session: CRS-261225-FB2D
+    fingerprint_sha: sha256:8329b065141de1743237ce38c8c0cfa49f503f57c16335410fde5c5a90a85467
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

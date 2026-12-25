@@ -220,3 +220,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
           changed_by: agent:lookup
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:06.58938Z"
+    session: CRS-261225-KAY4
+    fingerprint_sha: sha256:3a20cd92448d01097300c9a2ce697f1a7085d0030e299050af8e90b6b6f6d8ef
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

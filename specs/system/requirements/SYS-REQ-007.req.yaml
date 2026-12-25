@@ -154,3 +154,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:05:55.838005Z"
+    session: CRS-261225-RPAC
+    fingerprint_sha: sha256:1a13406bdcf823dff07933b5cf6165549d1822013f35aae4250e88a62064f0ac
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31

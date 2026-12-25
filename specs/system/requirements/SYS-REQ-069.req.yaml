@@ -132,3 +132,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nested_mutation
+defect_review:
+    reviewed_at: "2026-12-25T11:06:57.380586Z"
+    session: CRS-261225-YDST
+    fingerprint_sha: sha256:79e755afc1c802ce58ddf20f7c9257052a8f837d9782f84f7eeb09473ad3ff8d
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

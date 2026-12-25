@@ -289,3 +289,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.071376Z comment: Both count accessors now partition valid containers from errors. Verified zero with KeyPathNotFoundError for a missing or mistyped target, container-specific errors on incomplete exponents, and separate duplicate member counts. Checked the scanner against direct root and nested probes.)'
           changed_by: agent:final-high
+defect_review:
+    reviewed_at: "2026-12-25T11:07:40.838702Z"
+    session: CRS-261225-JVTH
+    fingerprint_sha: sha256:09b69313e7acba67bb80447936c5bc4b5e566b028333e8ac2022ff3a1080f00a
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

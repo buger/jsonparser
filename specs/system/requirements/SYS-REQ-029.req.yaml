@@ -222,3 +222,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:20Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).)'
           changed_by: agent:lookup
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:06:16.940502Z"
+    session: CRS-261225-CTEX
+    fingerprint_sha: sha256:bc038330199b75f673e7f364abd775c0e3270a3f318f2af761507b8a08501cbc
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30
