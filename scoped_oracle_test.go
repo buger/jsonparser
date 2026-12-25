@@ -64,8 +64,12 @@ func TestScopedMutationTreeOracle(t *testing.T) {
 		check(member(array{3, 410, 5}), member(array{3, replacement, 5}), member(array{3, 5}), "a", "[1]")
 		check(member(array{nil, 4}), member(array{replacement, 4}), member(array{4}), "a", "[0]")
 		check(member(array{3, 4}), member(array{3, 4, replacement}), member(array{3, 4}), "a", "[99]")
-		missing := member(object{"keep": keep})
-		check(missing, member(object{"keep": keep, "new": replacement}), missing, "a", "new")
+		// Newly created names sort after the existing member so the
+		// expected tree also checks insertion order at every scope.
+		missing := member(object{"A": keep})
+		for _, key := range []string{"new", `x"y`, "x\ny", `x\y`, "[*]", "[typescript]"} {
+			check(missing, member(object{"A": keep, key: replacement}), missing, "a", key)
+		}
 		check(missing, member(array{replacement}), missing, "a", "[0]")
 	}
 }

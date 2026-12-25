@@ -229,7 +229,11 @@ const lowerHex = "0123456789abcdef"
 // SYS-REQ-014
 func Escape(in string) []byte {
 	var stackbuf [unescapeStackBufSize]byte
-	out := stackbuf[:0]
+	return appendJSONLiteral(stackbuf[:0], in)
+}
+
+// SYS-REQ-009, SYS-REQ-014
+func appendJSONLiteral(out []byte, in string) []byte {
 	out = append(out, '"')
 
 	start := 0
@@ -263,39 +267,26 @@ func Escape(in string) []byte {
 	return append(out, '"')
 }
 
-// keyNeedsEscape reports whether Escape would rewrite any byte of key. The
-// byte classes are exactly the ones Escape handles above: the quotation mark,
-// the backslash, and everything below 0x20.
-// SYS-REQ-014
-func keyNeedsEscape(key string) bool {
+// jsonKeyLen includes quotes and the extra bytes written by appendJSONLiteral.
+// SYS-REQ-009
+func jsonKeyLen(key string) int {
+	n := len(key) + 2
 	for i := 0; i < len(key); i++ {
-		if c := key[i]; c < 0x20 || c == '"' || c == '\\' {
-			return true
+		switch key[i] {
+		case '"', '\\', '\b', '\f', '\n', '\r', '\t':
+			n++
+		default:
+			if key[i] < 0x20 {
+				n += 5 // Six bytes for a Unicode escape in place of one byte.
+			}
 		}
 	}
-	return false
+	return n
 }
 
-// jsonKeyLen returns the number of bytes writeJSONKey emits for key.
-// SYS-REQ-009, SYS-REQ-014
-func jsonKeyLen(key string) int {
-	if !keyNeedsEscape(key) {
-		return len(key) + 2
-	}
-	return len(Escape(key))
-}
-
-// writeJSONKey writes key into buffer as a quoted JSON string literal and
-// returns how many bytes it wrote. A key with nothing to escape is copied
-// between bare quotes, so the common path allocates nothing.
-// SYS-REQ-009, SYS-REQ-014
+// SYS-REQ-009
 func writeJSONKey(buffer []byte, key string) int {
-	if !keyNeedsEscape(key) {
-		n := WriteToBuffer(buffer, "\"")
-		n += WriteToBuffer(buffer[n:], key)
-		return n + WriteToBuffer(buffer[n:], "\"")
-	}
-	return copy(buffer, Escape(key))
+	return len(appendJSONLiteral(buffer[:0], key))
 }
 
 // SetString replaces the value at keys with val encoded as a JSON string.
