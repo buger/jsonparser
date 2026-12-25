@@ -1401,7 +1401,7 @@ func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType 
 // iteration by returning an error. io.EOF stops iteration without returning an
 // error. The returned count includes the element whose callback stopped the
 // iteration.
-// SYS-REQ-004
+// SYS-REQ-006
 func ArrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (count int, err error) {
 	_, count, err = arrayEachErr(data, cb, keys...)
 	return count, err
@@ -1409,7 +1409,7 @@ func ArrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 
 // arrayEachErr also returns ArrayEach's closing-bracket offset for use by
 // EachKeyErr while traversing array-index paths.
-// SYS-REQ-004
+// SYS-REQ-006
 func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (offset, count int, err error) {
 	if len(data) == 0 {
 		return -1, 0, MalformedObjectError

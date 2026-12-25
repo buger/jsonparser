@@ -108,7 +108,7 @@ func TestEachObjectAlias(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-004 (error-returning array iteration alias)
+// Verifies: SYS-REQ-006 (error-returning array iteration alias)
 // reqproof:proptest:skip parity test for a thin compatibility wrapper
 func TestEachArrayErrAlias(t *testing.T) {
 	data := []byte(`{"payload":{"items":[1,"two",true,null]}}`)

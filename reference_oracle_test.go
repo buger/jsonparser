@@ -454,7 +454,7 @@ func setPathSemanticallyValid(v interface{}, path []string) bool {
 // Property 1: Get round-trip — jsonparser.Get matches encoding/json.
 // ---------------------------------------------------------------------------
 
-// reqproof:proptest parser.Get
+// reqproof:proptest parser.Get, parser.internalGetConfig, parser.getTypeConfig, parser.searchKeysConfig, parser.searchKeyLocation, parser.nextTokenConfig, parser.stringEndConfig, parser.stringEndControl, parser.blockEndConfig
 // Verifies: SYS-REQ-001, SYS-REQ-016 [property]
 func TestOracleGetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed)
@@ -518,7 +518,7 @@ func oracleSetValue(r *mathrand.Rand) []byte {
 	return b
 }
 
-// reqproof:proptest parser.Set
+// reqproof:proptest parser.Set, parser.setConfig, parser.isIndexComponent
 // Verifies: SYS-REQ-009 [property]
 func TestOracleSetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 1)
@@ -660,8 +660,8 @@ func oracleDeleteExisting(v interface{}, path []string) interface{} {
 	}
 }
 
-// reqproof:proptest parser.Delete
-// Verifies: SYS-REQ-033 [property]
+// reqproof:proptest parser.Delete, parser.DeleteFound, parser.deleteFoundConfig, parser.findKeyStartConfig, parser.isJSONWhitespace
+// Verifies: SYS-REQ-010, SYS-REQ-033, SYS-REQ-034 [property]
 func TestOracleDeleteCorrectness(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 2)
 	const iterations = 10000
@@ -684,6 +684,15 @@ func TestOracleDeleteCorrectness(t *testing.T) {
 			}()
 			assertInputUnchanged(t, raw, func() {
 				deleted = Delete(raw, path...)
+				if got, found := DeleteFound(raw, path...); !found || !bytes.Equal(got, deleted) {
+					t.Fatalf("DeleteFound(%s, %q) = %s, %v, want %s, true", raw, path, got, found, deleted)
+				}
+				missing := append(path[:len(path):len(path)], "missing-child")
+				if _, exists := oraclePathLookup(v, missing); !exists {
+					if got, found := DeleteFound(raw, missing...); found || !bytes.Equal(got, raw) {
+						t.Fatalf("DeleteFound(%s, %q) = %s, %v, want unchanged, false", raw, missing, got, found)
+					}
+				}
 			})
 		}()
 
@@ -706,7 +715,7 @@ func TestOracleDeleteCorrectness(t *testing.T) {
 // genIntToken generates random decimal integer strings (including boundary
 // values, signed, and zero-padded forms) and feeds them to both parsers.
 //
-// reqproof:proptest ParseInt
+// reqproof:proptest ParseInt, bytes.parseInt
 // Verifies: SYS-REQ-015 [property]
 func TestOracleParseInt(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 3)
