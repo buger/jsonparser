@@ -141,6 +141,9 @@ func TestObjectEachKeyDoesNotAliasInputBackingArray(t *testing.T) {
 		if got, want := cap(key), len(key); got != want {
 			t.Errorf("cap(key) for %q = %d, want %d", key, got, want)
 		}
+		if got, want := cap(value), len(value); got != want {
+			t.Errorf("cap(value) for %q = %d, want %d", key, got, want)
+		}
 
 		line := append(key, '=')
 		line = append(line, value...)

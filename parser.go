@@ -304,13 +304,19 @@ var quoteRelated = [256]bool{'"': true, '\'': true, '\\': true}
 
 // SYS-REQ-115
 func stringEndConfig(config Config, data []byte, quote byte) (int, bool) {
-	end, escaped, _ := stringEndControl(config, data, quote)
+	// Delimiter-only callers use the malformed-string sentinel for any
+	// unusable token. Get and ObjectEach report the specific cause.
+	end, escaped, control := stringEndControl(config, data, quote)
+	if control {
+		return -1, escaped
+	}
 	return end, escaped
 }
 
 // stringEndControl is stringEndConfig plus a report of whether the string
 // content holds a byte below 0x20, which RFC 8259 section 7 requires to be
 // escaped. The check rides along in the existing word-at-a-time scan.
+// SYS-REQ-045, SYS-REQ-115
 func stringEndControl(_ Config, data []byte, quote byte) (int, bool, bool) {
 	// Scan eight bytes at a time until a word contains a quote. Remember
 	// earlier backslashes so the byte loop can check escape parity even
@@ -1463,7 +1469,9 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 }
 
 // SYS-REQ-007, SYS-REQ-030, SYS-REQ-031, SYS-REQ-032, SYS-REQ-054, SYS-REQ-084
-// ObjectEach iterates over the key-value pairs of a JSON object, invoking a given callback for each such entry
+// ObjectEach invokes the callback for each member in document order.
+// Each slice is read-only and capped at its length so appending allocates
+// a separate backing array. Copy the slices before retaining them.
 func ObjectEach(data []byte, callback func(key []byte, value []byte, dataType ValueType, offset int) error, keys ...string) (err error) {
 	return objectEachConfig(DefaultConfig, data, callback, keys...)
 }
@@ -1523,8 +1531,10 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		// Find the end of the key string
 		var keyEscaped bool
 		quote := data[offset-1]
-		if off, esc := stringEndConfig(config, data[offset:], quote); off == -1 {
+		if off, esc, control := stringEndControl(config, data[offset:], quote); off == -1 {
 			return MalformedJsonError
+		} else if control {
+			return UnescapedControlCharacterError
 		} else {
 			key, keyEscaped = data[offset:offset+off-1], esc
 			offset += off
@@ -1622,7 +1632,7 @@ func GetString(data []byte, keys ...string) (val string, err error) {
 		return string(v), nil
 	}
 
-	return ParseString(v)
+	return decodeString(v)
 }
 
 // GetFloat returns the number at keys as a float64.
@@ -1721,6 +1731,18 @@ func ParseBoolean(b []byte) (bool, error) {
 // ParseString parses a String ValueType into a Go string (the main parsing work is unescaping the JSON string)
 // SYS-REQ-014, SYS-REQ-038, SYS-REQ-060, SYS-REQ-063, SYS-REQ-067
 func ParseString(b []byte) (string, error) {
+	// Direct callers can provide raw string bodies without a prior Get.
+	// Check the encoded bytes, since escapes may decode to valid controls.
+	for _, c := range b {
+		if c < 0x20 {
+			return "", MalformedValueError
+		}
+	}
+	return decodeString(b)
+}
+
+// SYS-REQ-014, SYS-REQ-038
+func decodeString(b []byte) (string, error) {
 	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
 	if bU, err := Unescape(b, stackbuf[:]); err != nil {
 		return "", MalformedValueError

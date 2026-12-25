@@ -7,7 +7,7 @@ import (
 	"github.com/buger/jsonparser"
 )
 
-// Verifies: SYS-REQ-031, SYS-REQ-028
+// Verifies: SYS-REQ-031, SYS-REQ-029
 func TestObjectEachReportsUnterminatedObject(t *testing.T) {
 	inputs := []string{
 		`{"a":1`,

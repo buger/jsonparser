@@ -89,6 +89,7 @@ var structureAwareSeeds = []structureAwareSeed{
 	{[]byte(`{"a":"\u0000"}`), []byte("a")},        // escaped null
 	{[]byte(`{"a":"\u001F"}`), []byte("a")},        // escaped unit separator
 	{[]byte("{\"a\":\"x\x00y\"}"), []byte("a")},    // raw null byte (invalid JSON)
+	{[]byte("{\"a\":\"1234567\x1Fabcdefgh\"}"), []byte("a")}, // full word with a raw control
 	{[]byte("{\"a\":\"x\x1Fy\"}"), []byte("a")},    // raw control char (invalid JSON)
 	// --- Raw multibyte UTF-8 (must be raw bytes, not \u escapes) ---
 	{[]byte("{\"a\":\"\xC3\xA9\"}"), []byte("a")},       // 2-byte: é (U+00E9)
@@ -1154,54 +1155,51 @@ func checkSliceAliasingGate(t *testing.T, data []byte, path []string) {
 	}
 }
 
-// checkParseStringGate (Gate 8: PARSESTRING) extracts a String-typed value
-// via Get and calls ParseString on the raw escaped content. Closes the API-
-// coverage blind spot: without this gate, the structure-aware fuzzer NEVER
-// reaches ParseString on grammar-generated escape sequences (\uXXXX, \uD800\uDC00
-// surrogate pairs, \u0000, long escape runs). It also cross-checks the
-// unescaped result against encoding/json on the same token.
+// checkParseStringGate compares the addressed token with the standard
+// decoder. A raw control in the encoded bytes must already fail at Get,
+// even when both string decoders would reject it later.
+//
+// Verifies: SYS-REQ-014, SYS-REQ-038, SYS-REQ-071, SYS-REQ-115
 func checkParseStringGate(t *testing.T, data []byte, path []string) {
 	t.Helper()
+	got, getErr := GetString(data, path...)
 	if len(data) > fuzzGateSizeCap {
 		return
 	}
 	val, dt, _, err := Get(data, path...)
-	if err != nil || dt != String || len(val) == 0 {
+	if err != nil {
+		if getErr != err {
+			t.Errorf("GetString returned %v after Get error %v for path %v", getErr, err, path)
+		}
 		return
+	}
+	if dt != String {
+		return
+	}
+	for _, c := range val {
+		if c < 0x20 {
+			t.Errorf("Get accepted a raw control byte in %q at path %v", val, path)
+			return
+		}
 	}
 	out, perr := ParseString(val)
-	if perr != nil {
-		// ParseString rejects malformed escapes; that is a clean failure.
-		return
-	}
-	// NOTE: jsonparser is documented as lenient on raw invalid UTF-8 bytes
-	// inside strings — it passes them through unchanged (consistent with
-	// Get's no-validate contract on these seeds). We therefore do NOT assert
-	// utf8.ValidString(out); that would assert a contract the parser does
-	// not claim to uphold. The differential check below is the honest gate:
-	// for any token encoding/json accepts, ParseString MUST produce the same
-	// output. Disagreement there is a genuine unescape bug.
-	//
-	// Cross-check against encoding/json's reference unescaper. Wrap val back
-	// into a JSON string literal so json.Unmarshal sees the same token.
-	// Restricted to valid-UTF-8 inputs because the two implementations
-	// DOCUMENTEDLY disagree on invalid-UTF-8 handling (jsonparser passes
-	// raw bytes through; encoding/json substitutes U+FFFD) — that is a
-	// design choice, not an unescape bug.
 	quoted := make([]byte, 0, len(val)+2)
 	quoted = append(quoted, '"')
 	quoted = append(quoted, val...)
 	quoted = append(quoted, '"')
 	var ref string
-	if jerr := json.Unmarshal(quoted, &ref); jerr == nil && utf8.Valid(val) {
-		// Both succeeded — they must agree byte-for-byte.
-		if out != ref {
-			t.Errorf("ParseString disagrees with encoding/json "+
-				"(PARSESTRING differential): ParseString(%q)=%q json.Unmarshal=%q data=%q path=%v",
-				val, out, ref, data, path)
+	if jerr := json.Unmarshal(quoted, &ref); jerr != nil {
+		if perr == nil || getErr == nil {
+			t.Errorf("invalid token %q: ParseString error %v, GetString error %v", val, perr, getErr)
 		}
+		return
 	}
-	// Sanity: result is bounded (catches runaway allocation in Unescape).
+	// encoding/json replaces invalid UTF-8. jsonparser preserves those
+	// bytes, so only compare decoded text for valid UTF-8 input.
+	if perr != nil || getErr != nil || got != out || (utf8.Valid(val) && out != ref) {
+		t.Errorf("token %q: ParseString=%q,%v GetString=%q,%v encoding/json=%q",
+			val, out, perr, got, getErr, ref)
+	}
 	if len(out) > len(val)*4+16 {
 		t.Errorf("ParseString returned suspiciously large output (PARSESTRING sanity): "+
 			"in=%d out=%d data=%q path=%v", len(val), len(out), data, path)
@@ -1264,9 +1262,6 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 			checkNumericOracle(t, val, data, path...)
 		}
 	})
-	runOpNoPanic(t, "GetString", data, path, func() {
-		_, _ = GetString(data, path...)
-	})
 	runOpNoPanic(t, "GetInt", data, path, func() {
 		_, _ = GetInt(data, path...)
 	})
@@ -1296,7 +1291,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	runOpNoPanic(t, "Get/SliceAliasing", data, path, func() {
 		checkSliceAliasingGate(t, data, path)
 	})
-	runOpNoPanic(t, "Get/ParseString", data, path, func() {
+	runOpNoPanic(t, "GetString/ParseString", data, path, func() {
 		checkParseStringGate(t, data, path)
 	})
 	runOpNoPanic(t, "Get/ParseBoolean", data, path, func() {
