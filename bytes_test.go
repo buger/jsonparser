@@ -134,6 +134,12 @@ func BenchmarkParseInt(b *testing.B) {
 // MCDC SYS-REQ-015: N/A
 func BenchmarkParseIntUnsafeSlower(b *testing.B) {
 	bytes := []byte("123")
+	baseline, err := strconv.ParseInt(*(*string)(unsafe.Pointer(&bytes)), 10, 64)
+	got, ok, overflow := parseInt(bytes)
+	if err != nil || !ok || overflow || got != baseline {
+		b.Fatalf("parseInt(%q) = (%d, %t, %t), expected baseline %d", bytes, got, ok, overflow, baseline)
+	}
+	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		strconv.ParseInt(*(*string)(unsafe.Pointer(&bytes)), 10, 64)
 	}
@@ -144,6 +150,12 @@ func BenchmarkParseIntUnsafeSlower(b *testing.B) {
 // MCDC SYS-REQ-015: N/A
 func BenchmarkParseIntOverflows(b *testing.B) {
 	bytes := []byte("123")
+	baseline, parsed := parseIntOverflows(bytes)
+	got, ok, overflow := parseInt(bytes)
+	if !parsed || !ok || overflow || got != baseline {
+		b.Fatalf("parseInt(%q) = (%d, %t, %t), expected baseline %d", bytes, got, ok, overflow, baseline)
+	}
+	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		parseIntOverflows(bytes)
 	}

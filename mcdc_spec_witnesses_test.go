@@ -419,11 +419,9 @@ func TestMCDC_SYS_REQ_017_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-017
 // MCDC SYS-REQ-017: input_is_incomplete_during_lookup=T, returns_parse_error_for_incomplete_lookup=F => FALSE
 func TestMCDC_SYS_REQ_017_Row2_InvariantViolation(t *testing.T) {
-	// Invariant-violation row: incomplete input without a parse error cannot
-	// occur in a correct build. Drive the positive path (Row 3) to prove this
-	// combination is unreachable.
-	if _, _, _, err := Get([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected parse error on incomplete input, got nil")
+	value, _, _, err := Get([]byte(`"unterminated`))
+	if value != nil || !errors.Is(err, MalformedStringError) {
+		t.Fatalf("expected no value and MalformedStringError, got (%q, %v)", value, err)
 	}
 }
 
@@ -455,14 +453,9 @@ func TestMCDC_SYS_REQ_018_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-018
 // MCDC SYS-REQ-018: json_input_is_well_formed=T, key_path_is_provided=F, returns_root_value_without_key_path=F => FALSE
 func TestMCDC_SYS_REQ_018_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: Get on well-formed JSON without a key path MUST
-	// return the root value (Row 3). Witness the positive path.
-	value, dataType, _, err := Get([]byte(`{"a":1}`))
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != Object || string(value) != `{"a":1}` {
-		t.Fatalf("expected root value, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`  [false,null]  `))
+	if err != nil || typ != Array || string(value) != `[false,null]` || end != len(`  [false,null]`) {
+		t.Fatalf("expected Array %q, got (%q, %v, %d, %v)", `[false,null]`, value, typ, end, err)
 	}
 }
 
@@ -523,14 +516,9 @@ func TestMCDC_SYS_REQ_019_Row2_EmptyNoKeyPath(t *testing.T) {
 // Verifies: SYS-REQ-019
 // MCDC SYS-REQ-019: json_input_is_empty=T, key_path_is_provided=T, returns_missing_path_result_for_empty_input=F => FALSE
 func TestMCDC_SYS_REQ_019_Row3_InvariantViolation(t *testing.T) {
-	// Invariant violation: empty input + key path MUST return missing-path
-	// result (Row 4). Drive the positive path.
-	_, dataType, offset, err := Get([]byte(""), "a")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError on empty input, got %v", err)
-	}
-	if dataType != NotExist || offset != -1 {
-		t.Fatalf("expected not-found tuple, got type=%v offset=%d", dataType, offset)
+	value, typ, end, err := Get(nil, "[0]", "a")
+	if value != nil || typ != NotExist || end != -1 || !errors.Is(err, KeyPathNotFoundError) {
+		t.Fatalf("expected missing path, got (%q, %v, %d, %v)", value, typ, end, err)
 	}
 }
 
@@ -577,14 +565,9 @@ func TestMCDC_SYS_REQ_020_Row2_NotEvaluated(t *testing.T) {
 // Verifies: SYS-REQ-020
 // MCDC SYS-REQ-020: path_segment_is_object_key=T, returns_value_from_current_scope_object_key=F, segment_is_evaluated_at_current_scope=T => FALSE
 func TestMCDC_SYS_REQ_020_Row3_InvariantViolation(t *testing.T) {
-	// Invariant violation: an evaluated object-key segment MUST return a value
-	// from the current scope (Row 4). Drive the positive path.
-	value, dataType, _, err := Get([]byte(`{"a":{"b":2}}`), "a", "b")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != Number || string(value) != "2" {
-		t.Fatalf("expected nested object-key lookup, got value=%s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`{"b":0,"a":{"other":{"b":1},"b":2},"b":3}`), "a", "b")
+	if err != nil || typ != Number || string(value) != `2` || end != len(`{"b":0,"a":{"other":{"b":1},"b":2`) {
+		t.Fatalf("expected Number %q, got (%q, %v, %d, %v)", `2`, value, typ, end, err)
 	}
 }
 
@@ -640,14 +623,9 @@ func TestMCDC_SYS_REQ_021_Row3_NotArraySegment(t *testing.T) {
 // Verifies: SYS-REQ-021
 // MCDC SYS-REQ-021: array_index_is_in_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_value_from_in_bounds_array_index=F => FALSE
 func TestMCDC_SYS_REQ_021_Row4_InvariantViolation(t *testing.T) {
-	// Invariant violation: in-bounds valid array index MUST return the element
-	// (Row 5). Drive the positive path.
-	value, dataType, _, err := Get([]byte(`{"a":[1,2,3]}`), "a", "[1]")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != Number || string(value) != "2" {
-		t.Fatalf("expected array element 2, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`[{"n":[1,2]},false]`), "[1]")
+	if err != nil || typ != Boolean || string(value) != `false` || end != len(`[{"n":[1,2]},false`) {
+		t.Fatalf("expected Boolean %q, got (%q, %v, %d, %v)", `false`, value, typ, end, err)
 	}
 }
 
@@ -682,11 +660,9 @@ func TestMCDC_SYS_REQ_022_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-022
 // MCDC SYS-REQ-022: array_index_segment_is_valid=F, path_segment_is_array_index=T, returns_invalid_array_index_not_found=F => FALSE
 func TestMCDC_SYS_REQ_022_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: invalid array index segment MUST return not-found
-	// (Row 3). Drive the positive path.
-	_, _, _, err := Get([]byte(`{"a":[1,2]}`), "a", "[")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError for malformed array index, got %v", err)
+	value, typ, end, err := Get([]byte(`[1,2]`), "[1x]")
+	if value != nil || typ != NotExist || end != -1 || !errors.Is(err, KeyPathNotFoundError) {
+		t.Fatalf("expected missing path, got (%q, %v, %d, %v)", value, typ, end, err)
 	}
 }
 
@@ -754,11 +730,9 @@ func TestMCDC_SYS_REQ_023_Row3_NotArraySegment(t *testing.T) {
 // Verifies: SYS-REQ-023
 // MCDC SYS-REQ-023: array_index_is_out_of_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_oob_array_index_not_found=F => FALSE
 func TestMCDC_SYS_REQ_023_Row4_InvariantViolation(t *testing.T) {
-	// Invariant violation: out-of-bounds valid array index MUST return
-	// not-found (Row 5). Drive the positive path.
-	_, _, _, err := Get([]byte(`{"a":[1,2]}`), "a", "[9]")
-	if !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError for out-of-bounds index, got %v", err)
+	value, typ, end, err := Get([]byte(`{"a":[],"b":[1]}`), "a", "[0]")
+	if value != nil || typ != NotExist || end != -1 || !errors.Is(err, KeyPathNotFoundError) {
+		t.Fatalf("expected missing path, got (%q, %v, %d, %v)", value, typ, end, err)
 	}
 }
 
@@ -801,13 +775,9 @@ func TestMCDC_SYS_REQ_024_Row2_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-024
 // MCDC SYS-REQ-024: decoded_path_segment_matches_escaped_key=T, escaped_json_object_key_is_present=T, returns_value_from_decoded_escaped_key=F => FALSE
 func TestMCDC_SYS_REQ_024_Row3_InvariantViolation(t *testing.T) {
-	// Invariant violation: matching decoded escaped key MUST return value (Row 4).
-	value, dataType, _, err := Get([]byte(`{"a\u00B0b":1}`), "a°b")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != Number || string(value) != "1" {
-		t.Fatalf("expected escaped-key lookup, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`{"\uD83D\uDE00":true}`), "😀")
+	if err != nil || typ != Boolean || string(value) != `true` || end != len(`{"\uD83D\uDE00":true`) {
+		t.Fatalf("expected Boolean %q, got (%q, %v, %d, %v)", `true`, value, typ, end, err)
 	}
 }
 
@@ -845,13 +815,9 @@ func TestMCDC_SYS_REQ_025_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-025
 // MCDC SYS-REQ-025: addressed_value_is_string=T, returns_unquoted_raw_string_contents=F => FALSE
 func TestMCDC_SYS_REQ_025_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: string value MUST return unquoted contents (Row 3).
-	value, dataType, _, err := Get([]byte(`{"a":"hello"}`), "a")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != String || string(value) != "hello" {
-		t.Fatalf("expected unquoted string, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`{"a":"x\"y\u0021"}`), "a")
+	if err != nil || typ != String || string(value) != `x\"y\u0021` || end != len(`{"a":"x\"y\u0021"`) {
+		t.Fatalf("expected String %q, got (%q, %v, %d, %v)", `x\"y\u0021`, value, typ, end, err)
 	}
 }
 
@@ -896,14 +862,9 @@ func TestMCDC_SYS_REQ_026_Row2_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-026
 // MCDC SYS-REQ-026: addressed_token_can_be_isolated=T, malformed_input_outside_addressed_token=T, returns_best_effort_lookup_result=F => FALSE
 func TestMCDC_SYS_REQ_026_Row3_InvariantViolation(t *testing.T) {
-	// Invariant violation: malformed input outside an isolatable addressed
-	// token MUST yield a best-effort result (Row 4). Drive the positive path.
-	value, dataType, _, err := Get([]byte(`{"a":1]`), "a")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if dataType != Number || string(value) != "1" {
-		t.Fatalf("expected best-effort lookup, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get([]byte(`{"a":[1,2],"broken":`), "a")
+	if err != nil || typ != Array || string(value) != `[1,2]` || end != len(`{"a":[1,2]`) {
+		t.Fatalf("expected Array %q, got (%q, %v, %d, %v)", `[1,2]`, value, typ, end, err)
 	}
 }
 
@@ -938,9 +899,9 @@ func TestMCDC_SYS_REQ_027_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-027
 // MCDC SYS-REQ-027: addressed_token_shape_is_invalid=T, returns_value_type_error=F => FALSE
 func TestMCDC_SYS_REQ_027_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: invalid token shape MUST return value-type-error (Row 3).
-	if _, _, _, err := Get([]byte(`{"a":u}`), "a"); !errors.Is(err, UnknownValueTypeError) {
-		t.Fatalf("expected UnknownValueTypeError, got %v", err)
+	value, typ, _, err := Get([]byte(`{"a":truex}`), "a")
+	if value != nil || typ != Unknown || !errors.Is(err, UnknownValueTypeError) {
+		t.Fatalf("unexpected classification of truex: (%q, %v, %v)", value, typ, err)
 	}
 }
 
@@ -1471,8 +1432,9 @@ func TestMCDC_SYS_REQ_041_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-041
 // MCDC SYS-REQ-041: input_is_truncated_at_value_boundary=T, returns_error_for_truncated_value_boundary=F => FALSE
 func TestMCDC_SYS_REQ_041_Row2_InvariantViolation(t *testing.T) {
-	if _, _, _, err := Get([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected parse error on truncated-at-value-boundary input, got nil")
+	value, _, _, err := Get([]byte(`{"outer":{"a":   `), "outer", "a")
+	if value != nil || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%q, %v)", value, err)
 	}
 }
 
@@ -1499,8 +1461,9 @@ func TestMCDC_SYS_REQ_042_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-042
 // MCDC SYS-REQ-042: input_is_truncated_mid_structure=T, returns_error_for_truncated_mid_structure=F => FALSE
 func TestMCDC_SYS_REQ_042_Row2_InvariantViolation(t *testing.T) {
-	if _, _, _, err := Get([]byte(`{"a":[1,2`), "a"); err == nil {
-		t.Fatal("expected parse error on truncated-mid-structure input, got nil")
+	value, _, _, err := Get([]byte(`{"a":{"b":[1,2]`), "a")
+	if value != nil || !errors.Is(err, MalformedObjectError) {
+		t.Fatalf("expected no value and MalformedObjectError, got (%q, %v)", value, err)
 	}
 }
 
@@ -1527,8 +1490,9 @@ func TestMCDC_SYS_REQ_043_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-043
 // MCDC SYS-REQ-043: input_is_truncated_mid_key=T, returns_error_for_truncated_mid_key=F => FALSE
 func TestMCDC_SYS_REQ_043_Row2_InvariantViolation(t *testing.T) {
-	if _, _, _, err := Get([]byte(`{"abc`), "abc"); err == nil {
-		t.Fatal("expected parse error on truncated-mid-key input, got nil")
+	value, typ, end, err := Get([]byte(`{"a":1,"partial\`), "partial")
+	if value != nil || typ != NotExist || end != -1 || !errors.Is(err, KeyPathNotFoundError) {
+		t.Fatalf("expected missing path, got (%q, %v, %d, %v)", value, typ, end, err)
 	}
 }
 
@@ -1556,16 +1520,13 @@ func TestMCDC_SYS_REQ_044_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-044
 // MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=F, tokenEnd_returns_len_data=T => FALSE
 func TestMCDC_SYS_REQ_044_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: when tokenEnd returns len(data) the caller MUST
-	// bounds-check (Row 3). Drive a path where tokenEnd reaches len(data).
-	// Parsing a top-level scalar with no key path lands the root value at the
-	// end of input, so tokenEnd returns len(data) and Get still returns safely.
-	value, dataType, _, err := Get([]byte(`42`))
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
+	data := []byte(`  false`)
+	if end := tokenEnd(data[2:]); end != len(data[2:]) {
+		t.Fatalf("expected end-of-input sentinel, got %d", end)
 	}
-	if dataType != Number || string(value) != "42" {
-		t.Fatalf("expected 42, got %s type=%v", string(value), dataType)
+	value, typ, end, err := Get(data)
+	if err != nil || typ != Boolean || string(value) != "false" || end != len(data) {
+		t.Fatalf("unexpected EOF scalar: (%q, %v, %d, %v)", value, typ, end, err)
 	}
 }
 
@@ -1600,11 +1561,12 @@ func TestMCDC_SYS_REQ_045_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-045
 // MCDC SYS-REQ-045: caller_handles_stringEnd_sentinel=F, stringEnd_returns_negative_one=T => FALSE
 func TestMCDC_SYS_REQ_045_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: when stringEnd returns -1 the caller MUST handle
-	// it (Row 3). Truncated mid-key forces stringEnd to never find a closing
-	// quote on the value; Get still completes without panic.
-	if _, _, _, err := Get([]byte(`{"a":"b`), "a"); err == nil {
-		t.Fatal("expected parse error on truncated string, got nil")
+	data := []byte(`"escaped\"`)
+	if end, _ := stringEnd(data[1:]); end != -1 {
+		t.Fatalf("escaped quote ended string at %d", end)
+	}
+	if value, _, _, err := Get(data); value != nil || !errors.Is(err, MalformedStringError) {
+		t.Fatalf("expected no value and MalformedStringError, got (%q, %v)", value, err)
 	}
 }
 
@@ -1635,10 +1597,12 @@ func TestMCDC_SYS_REQ_046_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-046
 // MCDC SYS-REQ-046: blockEnd_returns_negative_one=T, caller_handles_blockEnd_sentinel=F => FALSE
 func TestMCDC_SYS_REQ_046_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: when blockEnd returns -1 the caller MUST handle
-	// it (Row 3). Truncated-mid-structure forces blockEnd to return -1.
-	if _, _, _, err := Get([]byte(`{"a":[1,2`), "a"); err == nil {
-		t.Fatal("expected parse error on truncated structure, got nil")
+	data := []byte(`{"text":"}","nested":{}`)
+	if end := blockEnd(data, '{', '}'); end != -1 {
+		t.Fatalf("quoted brace or nested object closed outer object at %d", end)
+	}
+	if value, _, _, err := Get(data); value != nil || !errors.Is(err, MalformedObjectError) {
+		t.Fatalf("expected no value and MalformedObjectError, got (%q, %v)", value, err)
 	}
 }
 
@@ -1702,42 +1666,48 @@ func TestMCDC_SYS_REQ_048_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-048
 // MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=F, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=F => FALSE
 func TestMCDC_SYS_REQ_048_Row2_InvariantViolationPanic(t *testing.T) {
-	// Invariant violation: truncated input + Delete MUST NOT panic AND MUST
-	// return original input (Row 5). Drive the positive path.
-	data := []byte(`{"a":`)
+	const original = `{"a":   `
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-048
 // MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=F, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=T => FALSE
 func TestMCDC_SYS_REQ_048_Row3_InvariantViolationOriginal(t *testing.T) {
-	data := []byte(`{"a":`)
-	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	const original = `{"outer":{"a":`
+	data := []byte(original)
+
+	result := Delete(data, "outer", "a")
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-048
 // MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=T, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=F => FALSE
 func TestMCDC_SYS_REQ_048_Row4_InvariantViolationNoPanic(t *testing.T) {
-	data := []byte(`{"a":`)
+	const original = `{"keep":1,"a":`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-048
 // MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=T, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=T => TRUE
 func TestMCDC_SYS_REQ_048_Row5_TruncatedValue(t *testing.T) {
-	data := []byte(`{"a":`)
+	const original = `{"a":`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
@@ -1759,23 +1729,28 @@ func TestMCDC_SYS_REQ_049_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-049
 // MCDC SYS-REQ-049: delete_discards_internalGet_error=T, delete_propagates_internalGet_error=F => FALSE
 func TestMCDC_SYS_REQ_049_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: if Delete would discard the error it MUST still
-	// propagate (Row 3). Drive the positive path: Delete on unusable input
-	// returns the input unchanged rather than discarding the parse error.
-	data := []byte(`{"a":`)
+	const original = `{"a":"cut`
+	data := []byte(original)
+	if _, _, _, _, err := internalGet(data, "a"); !errors.Is(err, MalformedStringError) {
+		t.Fatalf("expected MalformedStringError before deletion, got %v", err)
+	}
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data on unusable input, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-049
 // MCDC SYS-REQ-049: delete_discards_internalGet_error=T, delete_propagates_internalGet_error=T => TRUE
 func TestMCDC_SYS_REQ_049_Row3_PropagatedError(t *testing.T) {
-	data := []byte(`{"a":`)
+	const original = `{"a":`
+	data := []byte(original)
+	if _, _, _, _, err := internalGet(data, "a"); !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected MalformedJsonError before deletion, got %v", err)
+	}
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data on unusable input, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
@@ -1801,40 +1776,48 @@ func TestMCDC_SYS_REQ_050_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-050
 // MCDC SYS-REQ-050: delete_array_input_is_truncated=T, delete_completes_without_panic_on_truncated_array=F, delete_returns_original_input_on_truncated_array=F => FALSE
 func TestMCDC_SYS_REQ_050_Row2_InvariantViolationPanic(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
-	result := Delete(data, "a", "[1]")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	const original = `[1,`
+	data := []byte(original)
+
+	result := Delete(data, "[0]")
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-050
 // MCDC SYS-REQ-050: delete_array_input_is_truncated=T, delete_completes_without_panic_on_truncated_array=F, delete_returns_original_input_on_truncated_array=T => FALSE
 func TestMCDC_SYS_REQ_050_Row3_InvariantViolationOriginal(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
-	result := Delete(data, "a", "[1]")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	const original = `{"a":[{"b":1},`
+	data := []byte(original)
+
+	result := Delete(data, "a", "[0]")
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-050
 // MCDC SYS-REQ-050: delete_array_input_is_truncated=T, delete_completes_without_panic_on_truncated_array=T, delete_returns_original_input_on_truncated_array=F => FALSE
 func TestMCDC_SYS_REQ_050_Row4_InvariantViolationNoPanic(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"a":[1,"cut`
+	data := []byte(original)
+
 	result := Delete(data, "a", "[1]")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-050
 // MCDC SYS-REQ-050: delete_array_input_is_truncated=T, delete_completes_without_panic_on_truncated_array=T, delete_returns_original_input_on_truncated_array=T => TRUE
 func TestMCDC_SYS_REQ_050_Row5_TruncatedArray(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"a":[1,2`
+	data := []byte(original)
+
 	result := Delete(data, "a", "[1]")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
@@ -1853,8 +1836,9 @@ func TestMCDC_SYS_REQ_051_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-051
 // MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=F => FALSE
 func TestMCDC_SYS_REQ_051_Row2_InvariantViolation(t *testing.T) {
-	if _, err := Set([]byte(`{"a":`), []byte(`42`), "a"); err == nil {
-		t.Fatal("expected error on truncated Set input, got nil")
+	value, err := Set([]byte(`{"a":[1,`), []byte(`[]`), "a")
+	if value != nil || !errors.Is(err, MalformedArrayError) {
+		t.Fatalf("expected no value and MalformedArrayError, got (%q, %v)", value, err)
 	}
 }
 
@@ -1905,8 +1889,15 @@ func TestMCDC_SYS_REQ_053_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-053
 // MCDC SYS-REQ-053: array_is_truncated_mid_element=T, returns_error_for_truncated_array_element=F => FALSE
 func TestMCDC_SYS_REQ_053_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ArrayEach([]byte(`[1,2,`), func(value []byte, dataType ValueType, offset int, err error) {}); err == nil {
-		t.Fatal("expected error on truncated array element, got nil")
+	calls := 0
+	_, err := ArrayEach([]byte(`[1,{"x":`), func(value []byte, typ ValueType, offset int, err error) {
+		calls++
+		if string(value) != "1" || typ != Number || offset != 1 || err != nil {
+			t.Fatalf("unexpected element (%q, %v, %d, %v)", value, typ, offset, err)
+		}
+	})
+	if calls != 1 || !errors.Is(err, MalformedObjectError) {
+		t.Fatalf("expected one callback and MalformedObjectError, got %d and %v", calls, err)
 	}
 }
 
@@ -1940,8 +1931,16 @@ func TestMCDC_SYS_REQ_054_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-054
 // MCDC SYS-REQ-054: object_is_truncated_mid_entry=T, returns_error_for_truncated_object_entry=F => FALSE
 func TestMCDC_SYS_REQ_054_Row2_InvariantViolation(t *testing.T) {
-	if err := ObjectEach([]byte(`{"a":1,"b":`), func(key []byte, value []byte, dataType ValueType, offset int) error { return nil }); err == nil {
-		t.Fatal("expected error on truncated object entry, got nil")
+	calls := 0
+	err := ObjectEach([]byte(`{"a":1,"b":"cut`), func(key, value []byte, typ ValueType, offset int) error {
+		calls++
+		if string(key) != "a" || string(value) != "1" || typ != Number || offset != 6 {
+			t.Fatalf("unexpected member (%q, %q, %v, %d)", key, value, typ, offset)
+		}
+		return nil
+	})
+	if calls != 1 || !errors.Is(err, MalformedStringError) {
+		t.Fatalf("expected one callback and MalformedStringError, got %d and %v", calls, err)
 	}
 }
 
@@ -1974,8 +1973,15 @@ func TestMCDC_SYS_REQ_055_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-055
 // MCDC SYS-REQ-055: array_has_malformed_delimiter=T, returns_error_for_malformed_array_delimiter=F => FALSE
 func TestMCDC_SYS_REQ_055_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ArrayEach([]byte(`[1,,2]`), func(value []byte, dataType ValueType, offset int, err error) {}); err == nil {
-		t.Fatal("expected error on malformed array delimiter, got nil")
+	calls := 0
+	_, err := ArrayEach([]byte(`[1 2]`), func(value []byte, typ ValueType, offset int, err error) {
+		calls++
+		if string(value) != "1" || typ != Number || offset != 1 || err != nil {
+			t.Fatalf("unexpected element (%q, %v, %d, %v)", value, typ, offset, err)
+		}
+	})
+	if calls != 1 || !errors.Is(err, MalformedArrayError) {
+		t.Fatalf("expected one callback and MalformedArrayError, got %d and %v", calls, err)
 	}
 }
 
@@ -2004,40 +2010,48 @@ func TestMCDC_SYS_REQ_056_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-056
 // MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=F, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=F => FALSE
 func TestMCDC_SYS_REQ_056_Row2_InvariantViolationPanic(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"a":{"nested":1`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-056
 // MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=F, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => FALSE
 func TestMCDC_SYS_REQ_056_Row3_InvariantViolationOriginal(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"a":[{"b":1}`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-056
 // MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=F => FALSE
 func TestMCDC_SYS_REQ_056_Row4_InvariantViolationNoPanic(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"keep":1,"a":{"b":[]`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
 // Verifies: SYS-REQ-056
 // MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
 func TestMCDC_SYS_REQ_056_Row5_TruncatedStructure(t *testing.T) {
-	data := []byte(`{"a":[1,2`)
+	const original = `{"a":[1,2`
+	data := []byte(original)
+
 	result := Delete(data, "a")
-	if string(result) != string(data) {
-		t.Fatalf("expected unchanged data, got %s", string(result))
+	if string(result) != original || string(data) != original {
+		t.Fatalf("Delete changed truncated input %q: result=%q input=%q", original, result, data)
 	}
 }
 
@@ -2060,8 +2074,9 @@ func TestMCDC_SYS_REQ_057_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-057
 // MCDC SYS-REQ-057: raw_boolean_literal_is_partial=T, returns_error_for_partial_boolean_literal=F => FALSE
 func TestMCDC_SYS_REQ_057_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseBoolean([]byte(`tru`)); err == nil {
-		t.Fatal("expected error on partial boolean literal, got nil")
+	value, err := ParseBoolean([]byte(`fals`))
+	if value != false || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2092,13 +2107,9 @@ func TestMCDC_SYS_REQ_058_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-058
 // MCDC SYS-REQ-058: raw_int_token_is_at_int64_max_boundary=T, returns_correct_value_at_int64_boundary=F => FALSE
 func TestMCDC_SYS_REQ_058_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: int64 max boundary MUST return correct value (Row 3).
-	v, err := ParseInt([]byte(`9223372036854775807`))
-	if err != nil {
-		t.Fatalf("ParseInt returned error: %v", err)
-	}
-	if v != 9223372036854775807 {
-		t.Fatalf("expected int64 max, got %d", v)
+	value, err := ParseInt([]byte(`-9223372036854775808`))
+	if err != nil || value != -9223372036854775808 {
+		t.Fatalf("expected int64 minimum, got (%d, %v)", value, err)
 	}
 }
 
@@ -2133,8 +2144,9 @@ func TestMCDC_SYS_REQ_059_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-059
 // MCDC SYS-REQ-059: raw_int_token_is_at_int64_max_plus_one=T, returns_overflow_at_int64_max_plus_one=F => FALSE
 func TestMCDC_SYS_REQ_059_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseInt([]byte(`9223372036854775808`)); err == nil {
-		t.Fatal("expected overflow error, got nil")
+	value, err := ParseInt([]byte(`-9223372036854775809`))
+	if value != 0 || !errors.Is(err, OverflowIntegerError) {
+		t.Fatalf("expected no value and OverflowIntegerError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2165,8 +2177,9 @@ func TestMCDC_SYS_REQ_060_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-060
 // MCDC SYS-REQ-060: raw_string_has_truncated_escape_sequence=T, returns_error_for_truncated_escape_sequence=F => FALSE
 func TestMCDC_SYS_REQ_060_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseString([]byte(`abc\`)); err == nil {
-		t.Fatal("expected error on truncated escape sequence, got nil")
+	value, err := ParseString([]byte(`ok\u00`))
+	if value != "" || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2197,8 +2210,9 @@ func TestMCDC_SYS_REQ_065_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-065
 // MCDC SYS-REQ-065: parsefloat_input_is_empty=T, returns_parsefloat_malformed_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_065_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseFloat([]byte(``)); err == nil {
-		t.Fatal("expected malformed error on empty input, got nil")
+	value, err := ParseFloat(nil)
+	if value != 0 || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2229,8 +2243,9 @@ func TestMCDC_SYS_REQ_066_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-066
 // MCDC SYS-REQ-066: parseboolean_input_is_empty=T, returns_parseboolean_malformed_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_066_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseBoolean([]byte(``)); err == nil {
-		t.Fatal("expected malformed error on empty input, got nil")
+	value, err := ParseBoolean(nil)
+	if value != false || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2261,12 +2276,8 @@ func TestMCDC_SYS_REQ_067_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-067
 // MCDC SYS-REQ-067: parsestring_input_is_empty=T, returns_parsestring_identity_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_067_Row2_InvariantViolation(t *testing.T) {
-	v, err := ParseString([]byte(``))
-	if err != nil {
-		t.Fatalf("ParseString returned error: %v", err)
-	}
-	if v != "" {
-		t.Fatalf("expected empty identity, got %q", v)
+	if value, err := ParseString(nil); value != "" || err != nil {
+		t.Fatalf("expected empty string from nil slice, got (%q, %v)", value, err)
 	}
 }
 
@@ -2297,9 +2308,9 @@ func TestMCDC_SYS_REQ_068_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-068
 // MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=F => FALSE
 func TestMCDC_SYS_REQ_068_Row2_InvariantViolation(t *testing.T) {
-	// Set on a non-object root (scalar) with a path attempts to set beyond EOF.
-	if _, err := Set([]byte(`42`), []byte(`1`), "a"); err == nil {
-		t.Fatal("expected error on Set path beyond EOF, got nil")
+	value, err := Set([]byte(`{"a":{"b":`), []byte(`true`), "a", "b")
+	if value != nil || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2326,17 +2337,10 @@ func TestMCDC_SYS_REQ_069_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-069
 // MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=F, set_target_is_nested_in_existing_structure=T => FALSE
 func TestMCDC_SYS_REQ_069_Row2_InvariantViolation(t *testing.T) {
-	// Invariant violation: nested target in existing structure MUST be set correctly (Row 3).
-	value, err := Set([]byte(`{"a":{"b":1}}`), []byte(`42`), "a", "b")
-	if err != nil {
-		t.Fatalf("Set returned error: %v", err)
-	}
-	v, _, _, gErr := Get(value, "a", "b")
-	if gErr != nil {
-		t.Fatalf("Get returned error: %v", gErr)
-	}
-	if string(v) != "42" {
-		t.Fatalf("expected 42, got %s", string(v))
+	data := []byte(`{"a":[{"b":1},{"b":2}],"b":3}`)
+	value, err := Set(data, []byte(`"updated"`), "a", "[1]", "b")
+	if err != nil || string(value) != `{"a":[{"b":1},{"b":"updated"}],"b":3}` {
+		t.Fatalf("unexpected nested replacement (%s, %v)", value, err)
 	}
 }
 
@@ -2371,8 +2375,9 @@ func TestMCDC_SYS_REQ_070_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-070
 // MCDC SYS-REQ-070: set_called_without_path=T, set_returns_error_without_path=F => FALSE
 func TestMCDC_SYS_REQ_070_Row2_InvariantViolation(t *testing.T) {
-	if _, err := Set([]byte(`{"a":1}`), []byte(`42`)); !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
+	value, err := Set([]byte(`[1,2]`), []byte(`null`))
+	if value != nil || !errors.Is(err, KeyPathNotFoundError) {
+		t.Fatalf("expected no value and KeyPathNotFoundError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2427,8 +2432,9 @@ func TestMCDC_SYS_REQ_072_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-072
 // MCDC SYS-REQ-072: getstring_value_has_truncated_escape=T, returns_getstring_error_for_truncated_escape=F => FALSE
 func TestMCDC_SYS_REQ_072_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetString([]byte(`{"a":"b\`), "a"); err == nil {
-		t.Fatal("expected error on truncated escape in GetString, got nil")
+	value, err := GetString([]byte(`{"a":"ok\u00"}`), "a")
+	if value != "" || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2455,8 +2461,9 @@ func TestMCDC_SYS_REQ_073_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-073
 // MCDC SYS-REQ-073: getstring_addressed_value_is_not_string=T, returns_getstring_type_mismatch_error=F => FALSE
 func TestMCDC_SYS_REQ_073_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetString([]byte(`{"a":123}`), "a"); err == nil {
-		t.Fatal("expected type-mismatch error, got nil")
+	value, err := GetString([]byte(`[null]`), "[0]")
+	if value != "" || !errors.Is(err, NullValueError) {
+		t.Fatalf("expected no value and NullValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2483,8 +2490,9 @@ func TestMCDC_SYS_REQ_074_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-074
 // MCDC SYS-REQ-074: getstring_input_is_empty=T, returns_getstring_error_for_empty_input=F => FALSE
 func TestMCDC_SYS_REQ_074_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetString([]byte(``), "a"); err == nil {
-		t.Fatal("expected error on empty GetString input, got nil")
+	value, err := GetString(nil)
+	if value != "" || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2511,8 +2519,9 @@ func TestMCDC_SYS_REQ_075_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-075
 // MCDC SYS-REQ-075: getint_input_is_malformed=T, returns_getint_error_for_malformed=F => FALSE
 func TestMCDC_SYS_REQ_075_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetInt([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected error on malformed GetInt input, got nil")
+	value, err := GetInt([]byte(`{"a":tru}`), "a")
+	if value != 0 || !errors.Is(err, UnknownValueTypeError) {
+		t.Fatalf("expected no value and UnknownValueTypeError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2543,8 +2552,9 @@ func TestMCDC_SYS_REQ_076_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-076
 // MCDC SYS-REQ-076: getint_value_overflows_int64=T, returns_getint_overflow_error=F => FALSE
 func TestMCDC_SYS_REQ_076_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetInt([]byte(`{"a":99999999999999999999999}`), "a"); err == nil {
-		t.Fatal("expected overflow error, got nil")
+	value, err := GetInt([]byte(`[-9223372036854775809]`), "[0]")
+	if value != 0 || !errors.Is(err, OverflowIntegerError) {
+		t.Fatalf("expected no value and OverflowIntegerError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2571,8 +2581,9 @@ func TestMCDC_SYS_REQ_077_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-077
 // MCDC SYS-REQ-077: getint_addressed_value_is_not_number=T, returns_getint_type_mismatch_error=F => FALSE
 func TestMCDC_SYS_REQ_077_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetInt([]byte(`{"a":"string"}`), "a"); err == nil {
-		t.Fatal("expected type-mismatch error, got nil")
+	value, err := GetInt([]byte(`{"n":null}`), "n")
+	if value != 0 || !errors.Is(err, NullValueError) {
+		t.Fatalf("expected no value and NullValueError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2599,8 +2610,9 @@ func TestMCDC_SYS_REQ_078_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-078
 // MCDC SYS-REQ-078: getint_input_is_empty=T, returns_getint_error_for_empty_input=F => FALSE
 func TestMCDC_SYS_REQ_078_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetInt([]byte(``), "a"); err == nil {
-		t.Fatal("expected error on empty GetInt input, got nil")
+	value, err := GetInt(nil)
+	if value != 0 || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2631,8 +2643,9 @@ func TestMCDC_SYS_REQ_079_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-079
 // MCDC SYS-REQ-079: getboolean_addressed_value_is_partial_literal=T, returns_getboolean_error_for_partial=F => FALSE
 func TestMCDC_SYS_REQ_079_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetBoolean([]byte(`{"a":tru`), "a"); err == nil {
-		t.Fatal("expected error on partial boolean literal, got nil")
+	value, err := GetBoolean([]byte(`{"ok":fals}`), "ok")
+	if value != false || !errors.Is(err, UnknownValueTypeError) {
+		t.Fatalf("expected no value and UnknownValueTypeError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2659,8 +2672,9 @@ func TestMCDC_SYS_REQ_080_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-080
 // MCDC SYS-REQ-080: getunsafestring_input_is_malformed=T, returns_getunsafestring_error_for_malformed=F => FALSE
 func TestMCDC_SYS_REQ_080_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetUnsafeString([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected error on malformed GetUnsafeString input, got nil")
+	value, err := GetUnsafeString([]byte(`{"a":"cut`), "a")
+	if value != "" || !errors.Is(err, MalformedStringError) {
+		t.Fatalf("expected no value and MalformedStringError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2687,8 +2701,9 @@ func TestMCDC_SYS_REQ_081_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-081
 // MCDC SYS-REQ-081: getunsafestring_input_is_empty=T, returns_getunsafestring_error_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_081_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetUnsafeString([]byte(``), "a"); err == nil {
-		t.Fatal("expected error on empty GetUnsafeString input, got nil")
+	value, err := GetUnsafeString(nil)
+	if value != "" || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2715,8 +2730,9 @@ func TestMCDC_SYS_REQ_082_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-082
 // MCDC SYS-REQ-082: getunsafestring_input_is_truncated_at_value_boundary=T, returns_getunsafestring_error_for_truncated_value=F => FALSE
 func TestMCDC_SYS_REQ_082_Row2_InvariantViolation(t *testing.T) {
-	if _, err := GetUnsafeString([]byte(`{"a":`), "a"); err == nil {
-		t.Fatal("expected error on truncated GetUnsafeString input, got nil")
+	value, err := GetUnsafeString([]byte(`{"nested":{"a":   `), "nested", "a")
+	if value != "" || !errors.Is(err, MalformedJsonError) {
+		t.Fatalf("expected no value and MalformedJsonError, got (%v, %v)", value, err)
 	}
 }
 
@@ -2749,8 +2765,15 @@ func TestMCDC_SYS_REQ_083_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-083
 // MCDC SYS-REQ-083: arrayeach_input_is_truncated_at_value_boundary=T, returns_error_for_arrayeach_truncated_value=F => FALSE
 func TestMCDC_SYS_REQ_083_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ArrayEach([]byte(`[1,`), func(value []byte, dataType ValueType, offset int, err error) {}); err == nil {
-		t.Fatal("expected error on truncated ArrayEach input, got nil")
+	calls := 0
+	_, err := ArrayEach([]byte(`[1`), func(value []byte, typ ValueType, offset int, err error) {
+		calls++
+		if string(value) != "1" || typ != Number || offset != 1 || err != nil {
+			t.Fatalf("unexpected element (%q, %v, %d, %v)", value, typ, offset, err)
+		}
+	})
+	if calls != 1 || !errors.Is(err, MalformedArrayError) {
+		t.Fatalf("expected one callback and MalformedArrayError, got %d and %v", calls, err)
 	}
 }
 
@@ -2784,8 +2807,16 @@ func TestMCDC_SYS_REQ_084_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-084
 // MCDC SYS-REQ-084: objecteach_input_is_truncated_mid_structure=T, returns_error_for_objecteach_truncated_structure=F => FALSE
 func TestMCDC_SYS_REQ_084_Row2_InvariantViolation(t *testing.T) {
-	if err := ObjectEach([]byte(`{"a":{"b":1`), func(key []byte, value []byte, dataType ValueType, offset int) error { return nil }); err == nil {
-		t.Fatal("expected error on truncated ObjectEach input, got nil")
+	calls := 0
+	err := ObjectEach([]byte(`{"a":1,"b":[false`), func(key, value []byte, typ ValueType, offset int) error {
+		calls++
+		if string(key) != "a" || string(value) != "1" || typ != Number || offset != 6 {
+			t.Fatalf("unexpected member (%q, %q, %v, %d)", key, value, typ, offset)
+		}
+		return nil
+	})
+	if calls != 1 || !errors.Is(err, MalformedArrayError) {
+		t.Fatalf("expected one callback and MalformedArrayError, got %d and %v", calls, err)
 	}
 }
 
@@ -2816,15 +2847,31 @@ func TestMCDC_SYS_REQ_085_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-085
 // MCDC SYS-REQ-085: eachkey_handles_sentinel_safely=F, eachkey_tokenEnd_sentinel_reached=T => FALSE
 func TestMCDC_SYS_REQ_085_Row2_InvariantViolation(t *testing.T) {
-	// EachKey on empty/malformed input must not crash even when tokenEnd
-	// reaches its sentinel; the call returns without panic.
-	EachKey([]byte(``), func(i int, value []byte, vt ValueType, err error) {}, []string{"a"})
+	calls := 0
+	end := EachKey([]byte(`{"a":tru`), func(i int, value []byte, typ ValueType, err error) {
+		calls++
+		if i != 0 || value != nil || typ != Unknown || !errors.Is(err, UnknownValueTypeError) {
+			t.Fatalf("unexpected partial token (%d, %q, %v, %v)", i, value, typ, err)
+		}
+	}, []string{"a"}, []string{"missing"})
+	if calls != 1 || end != -1 {
+		t.Fatalf("expected one error callback and end=-1, got calls=%d end=%d", calls, end)
+	}
 }
 
 // Verifies: SYS-REQ-085
 // MCDC SYS-REQ-085: eachkey_handles_sentinel_safely=T, eachkey_tokenEnd_sentinel_reached=T => TRUE
 func TestMCDC_SYS_REQ_085_Row3_SentinelHandled(t *testing.T) {
-	EachKey([]byte(``), func(i int, value []byte, vt ValueType, err error) {}, []string{"a"})
+	calls := 0
+	end := EachKey([]byte(`{"a":42`), func(i int, value []byte, typ ValueType, err error) {
+		calls++
+		if i != 0 || string(value) != "42" || typ != Number || err != nil {
+			t.Fatalf("unexpected EOF token (%d, %q, %v, %v)", i, value, typ, err)
+		}
+	}, []string{"a"}, []string{"missing"})
+	if calls != 1 || end != -1 {
+		t.Fatalf("expected one complete value and end=-1, got calls=%d end=%d", calls, end)
+	}
 }
 
 // -----------------------------------------------------------------------------
@@ -2937,8 +2984,9 @@ func TestMCDC_SYS_REQ_064_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-064
 // MCDC SYS-REQ-064: parseint_input_is_empty=T, returns_parseint_malformed_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_064_Row2_InvariantViolation(t *testing.T) {
-	if _, err := ParseInt([]byte(``)); err == nil {
-		t.Fatal("expected malformed error on empty input, got nil")
+	value, err := ParseInt(nil)
+	if value != 0 || !errors.Is(err, MalformedValueError) {
+		t.Fatalf("expected no value and MalformedValueError, got (%v, %v)", value, err)
 	}
 }
 
