@@ -1,6 +1,6 @@
 id: KI-2
 title: ParseInt("-") returns (0, nil) — silent false-success on sign-only input
-description: parseInt (bytes.go:9) strips a leading sign byte and then iterates over the remainder. When the input is exactly the sign byte (`-`), the remainder is empty, the loop runs zero iterations, n stays 0, and the function returns (0, true, false). The public ParseInt therefore reports a successful parse of value 0 for an input that is structurally a malformed JSON number (sign with no digits).
+description: Before the fix, parseInt stripped the minus sign and accepted an empty digit sequence. ParseInt and GetInt could report a successful zero for a lone minus sign.
 affected_requirements:
     - SYS-REQ-015
     - SYS-REQ-039
@@ -10,6 +10,8 @@ commands:
     - go test -run TestParseInt ./...
 evidence_manifests:
     - proof/evidence/ki2-parseint-sign-only.yaml
+    - proof/evidence/ki-2-pre.yaml
+    - proof/evidence/ki-2-fix.yaml
 severity: low
 severity_basis: risk
 risk: correctness
@@ -17,38 +19,15 @@ cve_surface: none
 affected_api: ParseInt, GetInt
 attacker_input: caller-supplied Number ValueType byte slice (already tokenized out of the JSON stream)
 sanitizer: audit:hazard-sweep
-reproducer_command: |-
-    go run -trimpath -e - <<EOF
-    package main
-    import (
-      "fmt"
-      "github.com/buger/jsonparser"
-    )
-    func main() {
-      v, err := jsonparser.ParseInt([]byte("-"))
-      fmt.Printf("v=%d err=%v\n", v, err)
-    }
-    EOF
+reproducer_command: go test -v -count=1 -run ^TestKI2SignOnly$ proof/evidence/testdata/ki_regression_test.go
 introduced_in: inception
 disclosure: public
 minimization_status: minimized
-mitigation: 'No mitigation required for live input: parseInt is only reachable via a JSON Number ValueType already validated by the tokenizer, and the JSON grammar never emits a standalone `-` token. The bug is reachable only via direct caller misuse of the exported ParseInt.'
-remediation: 'One-line guard in parseInt (bytes.go): after stripping the sign byte, return (0, false, false) when len(bytes) == 0 so the caller surfaces MalformedValueError. Add a TestParseInt row covering ParseInt("-").'
+mitigation: Reject a sign with no digits. Callers on older versions can validate the entire token before calling ParseInt or GetInt.
+remediation: After consuming a minus sign, parseInt now rejects an empty remainder. ParseInt returns zero and MalformedValueError. TestParseIntSignOnly_KI2 checks this result.
 owner: human:buger
 release_disposition: fixed
 status: fixed
-fix: 'bytes.go:parseInt sign-only guard — after stripping the leading sign byte, return (0, false, false) when len(bytes) == 0 so ParseInt surfaces MalformedValueError. Regression test parser_test.go:TestParseIntSignOnly_KI2 asserts ParseInt("-") now errors.'
-fixed_behavior: |
-    parseInt (bytes.go) now guards the sign-only case. After the leading
-    '-' (or '+', if present) is consumed, an empty remainder returns
-    (0, false, false) instead of falling through the digit loop with zero
-    iterations. The public ParseInt therefore surfaces a malformed-value
-    error for input "-" rather than reporting a successful parse of 0.
-    The guard is one line: `if i == l { return 0, false, false }`
-    (bytes.go:21-23), inserted immediately after the sign strip. Inputs
-    with at least one digit are unaffected. Witnessed by
-    parser_test.go:TestParseIntSignOnly_KI2 (was failing pre-fix, passes
-    post-fix).
 history:
     - at: "2026-07-26T19:08:21Z"
       by: human:buger
@@ -65,3 +44,28 @@ history:
       by: human:buger
       action: fix
       detail: status=fixed; sign-only guard in bytes.go:parseInt (bytes.go:21-23); ParseInt("-") now returns error; regression test parser_test.go:TestParseIntSignOnly_KI2
+    - at: "2026-12-25T10:13:40Z"
+      by: agent:codex
+      action: edit
+      detail: set-description,set-reproducer-command,set-mitigation,set-remediation
+      signs: true
+    - at: "2026-12-25T10:13:41Z"
+      by: agent:codex
+      action: capture-evidence
+      detail: proof/evidence/ki-2-pre.yaml
+    - at: "2026-12-25T10:13:43Z"
+      by: agent:codex
+      action: capture-evidence
+      detail: proof/evidence/ki-2-fix.yaml
+fix: bytes.go:parseInt sign-only guard — after stripping the leading sign byte, return (0, false, false) when len(bytes) == 0 so ParseInt surfaces MalformedValueError. Regression test parser_test.go:TestParseIntSignOnly_KI2 asserts ParseInt("-") now errors.
+fixed_behavior: |
+    parseInt (bytes.go) now guards the sign-only case. After the leading
+    '-' (or '+', if present) is consumed, an empty remainder returns
+    (0, false, false) instead of falling through the digit loop with zero
+    iterations. The public ParseInt therefore surfaces a malformed-value
+    error for input "-" rather than reporting a successful parse of 0.
+    The guard is one line: `if i == l { return 0, false, false }`
+    (bytes.go:21-23), inserted immediately after the sign strip. Inputs
+    with at least one digit are unaffected. Witnessed by
+    parser_test.go:TestParseIntSignOnly_KI2 (was failing pre-fix, passes
+    post-fix).

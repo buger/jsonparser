@@ -1,0 +1,54 @@
+schema_version: proof.evidence_profile.v1
+results:
+    - profile: known_issue_reproducer
+      requirements:
+        - SYS-REQ-016
+        - SYS-REQ-008
+        - SYS-REQ-009
+        - SYS-REQ-034
+        - SYS-REQ-035
+      command: go test -v -count=1 -run ^TestKI1EmptyComponent$ proof/evidence/testdata/ki_regression_test.go
+      status: fail
+      observed_result: known_issue_reproduced
+      generator_version: 0.1.0-dev+g62ab2aa5cfc2
+      executed_at: "2026-12-25T10:13:39Z"
+      revision: 7169e68bf79b3f069ac7092689346cc71a1fca15
+      freshness_basis: revision
+      overlay_inputs:
+        - proof/evidence/testdata/ki_regression_test.go
+      input_set:
+        - 'Captured by `proof evidence capture KI-1` from the KnownIssue''s reproducer command: go test -v -count=1 -run ^TestKI1EmptyComponent$ proof/evidence/testdata/ki_regression_test.go. Judged under proof.reproducer_verdict.v1: observed_result known_issue_reproduced (status fail), decided by assertion — the bound test failed an assertion (go test): a red reproducer asserts the correct behaviour, so the defect is present. Polarity: stated by the caller via --red-reproducer. Polarity basis: stated by the caller via --red-reproducer.'
+        - 'Tripwire mutation — the declared product-code edit that flips this reproducer''s outcome: Revert any of the seven len(...) > 0 guards added at parser.go:410,616,722,744,755,773,796 — the empty_key_path_test.go reproducer flips from GREEN back to PANIC (runtime error: index out of range [0] with length 0).'
+        - proof/evidence/testdata/ki_regression_test.go
+        - 'Ran on a checkout of 7169e68bf79b3f069ac7092689346cc71a1fca15 with the working-tree file(s) proof/evidence/testdata/ki_regression_test.go copied in (overlay_inputs): the reproducer tests are newer than that commit. Every other input is the commit''s own.'
+      freshness_hashes:
+        proof/evidence/testdata/ki_regression_test.go: sha256:7060a473a5fcad858c61a8b40ae6ecbc79b99ab33b8bb38c47c46e30905443fa
+        proof/known-issues/KI-1.yaml: ki-content-v2:sha256:8594049f581e75bd2ea044975e00b8f974cd552ecb2dbc06131d03fca77686fc
+      known_issues:
+        - KI-1
+      config:
+        - os:darwin
+        - arch:arm64
+        - arch:aarch64
+        - privilege:non-root
+      reproducer_run:
+        contract: proof.reproducer_verdict.v1
+        verdict: known_issue_reproduced
+        mechanism: assertion
+        basis: 'the bound test failed an assertion (go test): a red reproducer asserts the correct behaviour, so the defect is present. Polarity: stated by the caller via --red-reproducer'
+        signals:
+            - '--- FAIL: TestKI1EmptyComponent (0.00s)'
+        exit_code: 1
+        duration_ms: 725
+        stdout:
+            bytes: 230
+            sha256: sha256:1dea71be80e7f395080e983bd55eaf2179132c91c7863dfd7887b4ba6b9da9d4
+            excerpt: |
+                === RUN   TestKI1EmptyComponent
+                    ki_regression_test.go:14: empty path component panicked: runtime error: index out of range [0] with length 0
+                --- FAIL: TestKI1EmptyComponent (0.00s)
+                FAIL
+                FAIL	command-line-arguments	0.313s
+                FAIL
+        portability:
+            - 'proof/evidence/testdata/ki_regression_test.go: not committed: commit it so a clone can re-run the reproducer'
