@@ -1,0 +1,44 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-P6TH
+title: Set can insert a missing path into a truncated object
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:37:29Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: Insertion used the same missing-path result for normal exhaustion and incomplete input. It guessed an insertion offset before the end of an unfinished object.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-009
+  - SYS-REQ-051
+  - SYS-REQ-068
+  affected_code:
+  - parser.go
+evidence:
+  reproduction: At 0415bcb the opening brace alone accepted a new field and produced invalid bytes. Commit 654b80c returns the scan failure before allocating insertion output.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+  - set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
+  - set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
+  sibling_sweep:
+    scope:
+    - parser.go
+    - set_truncated_path_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked incomplete parent paths, existing complete values before an invalid suffix, and replacement of a complete scalar. Scans for reads still allow local recovery.

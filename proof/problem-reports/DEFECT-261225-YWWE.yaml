@@ -1,0 +1,45 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-YWWE
+title: Adjacent numeric values can reach a callback as one number
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: domain_partitions_test.go:TestRejectJoinedArrayPrimitives
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:37:30Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: The scanner used the first byte to classify a number. Without whitespace a semicolon stayed in the token and the delimiter check never saw it.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-031
+  - SYS-REQ-055
+  - SYS-REQ-112
+  - SYS-REQ-116
+  affected_code:
+  - parser.go
+  - reader_parser.go
+evidence:
+  reproduction: At 6e51cda the input [1;2] yielded one number without error. The same failure affected object and reader callbacks.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - domain_partitions_test.go:TestRejectJoinedArrayPrimitives
+  sibling_sweep:
+    scope:
+    - parser.go
+    - reader_parser.go
+    - domain_partitions_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked both array variants, object iteration, array counts and streaming for seven joined or incomplete forms. All reject them before reporting a successful value.

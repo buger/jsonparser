@@ -1,0 +1,42 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-HN8Y
+title: Whitespace changes the location returned for an invalid array string
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:37:29Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: A failed array callback supplied an error position. The lookup reconstructed a quoted token around it even though no value existed.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-001
+  - SYS-REQ-016
+  - SYS-REQ-071
+  affected_code:
+  - parser.go
+evidence:
+  reproduction: Before ff28e4c, one space after a comma gave UnknownValueTypeError and two gave a control or quote error. Both lacked a usable token.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+  sibling_sweep:
+    scope:
+    - parser.go
+    - domain_partitions_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Exercised no whitespace, one and two spaces and multiline separation. Earlier complete elements remain available. The failed candidate now consistently has no location.
