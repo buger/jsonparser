@@ -1543,7 +1543,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 
 		// Step 4: skip over the next comma to the following token, or stop if we hit the ending brace
 		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedArrayError
+			return MalformedObjectError
 		} else {
 			offset += off
 			switch data[offset] {
@@ -1558,7 +1558,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 
 		// Skip to the next token after the comma
 		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedArrayError
+			return MalformedObjectError
 		} else {
 			offset += off
 		}
