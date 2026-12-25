@@ -12,7 +12,7 @@ func EachObject(data []byte, cb func(key []byte, value []byte, dataType ValueTyp
 	return ObjectEach(data, cb, keys...)
 }
 
-// SYS-REQ-004
+// SYS-REQ-006
 // EachArrayErr is the canonical name; ArrayEachErr is kept for backward compatibility.
 func EachArrayErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (int, error) {
 	return ArrayEachErr(data, cb, keys...)

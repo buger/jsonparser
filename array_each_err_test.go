@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Verifies: SYS-REQ-004 (ArrayEach)
+// Verifies: SYS-REQ-006 (ArrayEach)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
 func TestArrayEachErr(t *testing.T) {
 	t.Run("normal iteration", func(t *testing.T) {

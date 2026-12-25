@@ -20,7 +20,7 @@
 // must preserve validity, including empty keys and changes of container type.
 //
 // Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
-// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
 package jsonparser
 
 import (
@@ -157,7 +157,7 @@ func checkSetReadback(t *testing.T, out []byte, path []string, want []byte, typ 
 // FuzzPathMutation mutates both the JSON bytes and the key-path bytes.
 //
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
-// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
 func FuzzPathMutation(f *testing.F) {
 	// Seed corpus: a mix of valid JSON + non-empty paths, AND adversarial
 	// path shapes (empty, trailing-slash, array-index-then-empty). The

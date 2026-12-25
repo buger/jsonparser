@@ -19,6 +19,7 @@ const basicMultilingualPlaneOffset = 0xFFFF
 // in the translator (Phase T.* gap, beyond #1/#2/#5). Even though Fix #6
 // resolves the package-const references in this body, the shift remains
 // untranslated, so no lemma is attached here.
+// SYS-REQ-014
 func combineUTF16Surrogates(high, low rune) rune {
 	return supplementalPlanesOffset + (high-highSurrogateOffset)<<10 + (low - lowSurrogateOffset)
 }
@@ -62,6 +63,8 @@ const badHex = -1
 //	  }
 //	  return true
 //	}
+//
+// SYS-REQ-014, SYS-REQ-038
 func h2I(c byte) int {
 	if c >= 48 && c <= 57 { // '0'..'9'
 		return int(c - 48)
@@ -79,6 +82,7 @@ func h2I(c byte) int {
 // is not checked.
 // In JSON, these escapes can either come alone or as part of "UTF16 surrogate pairs" that must be handled together.
 // This function only handles one; decodeUnicodeEscape handles this more complex case.
+// SYS-REQ-014, SYS-REQ-060
 func decodeSingleUnicodeEscape(in []byte) (rune, bool) {
 	// We need at least 6 characters total
 	if len(in) < 6 {
@@ -115,6 +119,8 @@ func decodeSingleUnicodeEscape(in []byte) (rune, bool) {
 //	  // Above the BMP-reserved offset means outside the UTF-16 surrogate range.
 //	  return !(r > basicMultilingualPlaneReservedOffset) || !isUTF16EncodedRune(r)
 //	}
+//
+// SYS-REQ-014, SYS-REQ-061, SYS-REQ-062
 func isUTF16EncodedRune(r rune) bool {
 	return 0xD800 <= r && r <= 0xDFFF
 }
@@ -177,6 +183,7 @@ var backslashCharEscapeTable = [...]byte{
 // unescapeToUTF8 unescapes the single escape sequence starting at 'in' into 'out' and returns
 // how many characters were consumed from 'in' and emitted into 'out'.
 // If a valid escape sequence does not appear as a prefix of 'in', (-1, -1) to signal the error.
+// SYS-REQ-014, SYS-REQ-060, SYS-REQ-063, SYS-REQ-108
 func unescapeToUTF8(in, out []byte) (inLen int, outLen int) {
 	return unescapeToUTF8Config(DefaultConfig, in, out)
 }
@@ -307,6 +314,8 @@ func SetString(data []byte, val string, keys ...string) ([]byte, error) {
 // Else:
 //
 //	A new slice is allocated and returned.
+//
+// SYS-REQ-014, SYS-REQ-060, SYS-REQ-061, SYS-REQ-062, SYS-REQ-063, SYS-REQ-108
 func Unescape(in, out []byte) ([]byte, error) {
 	return unescapeConfig(DefaultConfig, in, out)
 }

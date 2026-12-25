@@ -11,7 +11,7 @@ import (
 // Verifies: STK-REQ-005, SYS-REQ-009 [boundary]
 // STK-REQ-005:input_domain:negative
 // SYS-REQ-009:input_domain:negative
-// reqproof:proptest parser.Set, parser.SetString
+// reqproof:proptest parser.Set, escape.SetString
 func TestSetLiteralKeyCreation(t *testing.T) {
 	// Read ordered tokens. A map would hide a second "b" created by
 	// misinterpreting the literal backslash in the key \u0062.
