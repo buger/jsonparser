@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy (addressed_container_is_array_or_object & returns_container_element_count & !container_count_reports_error) | (!addressed_container_is_array_or_object & !returns_container_element_count & container_count_reports_error)
-description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Return zero and KeyPathNotFoundError for a missing path or the wrong target type. Reject malformed primitive tokens, including incomplete exponents, with the corresponding container error.
+description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Return zero and KeyPathNotFoundError for a missing path or the wrong target type. Reject malformed primitive tokens directly in the selected container, including incomplete exponents, with the corresponding container error. Count a nested container as one value and check its delimiters without validating its internal primitive grammar.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -85,14 +85,16 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
-    last_modified_by: agent:trace-verify
-    last_modified_at: "2026-12-25T10:46:00.671841Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:58:50.580056Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:48.726586Z"
           at: "2026-12-25T10:35:30.53809Z"
         - by: agent:trace-verify
           at: "2026-12-25T10:46:00.671841Z"
+        - by: agent:codex
+          at: "2026-12-25T10:58:50.580056Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:setter
@@ -172,20 +174,20 @@ obligation_hazards:
     - class: nominal
       worst_case: GetArrayLen/GetObjectLen return a count that does not match the actual number of elements/pairs in the addressed container, silently corrupting downstream length-based branching.
       severity: medium
-      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
     - class: boundary
       worst_case: An empty addressed array ([]) or object ({}) drives a regression in scanContainerLen that double-counts the closing delimiter or panics on the empty body, inverting the zero-vs-nonzero branch downstream.
       severity: medium
-      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
     - class: malformed_input
       worst_case: A missing or wrong-kind target can give a silent zero and appear empty. A malformed number can also increase the count of an invalid container.
       severity: high
-      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
 hazard_review:
-    reviewed_at: "2026-12-25T10:35:30.527558Z"
+    reviewed_at: "2026-12-25T10:58:50.829979Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
+    reviewed_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
     categories:
         - category: scenario
           disposition: reviewed
@@ -205,9 +207,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:38.01202Z"
         - category: domain
           disposition: reviewed
-          rationale: Check missing and wrong-type targets separately from malformed container contents. Count duplicate names separately.
+          rationale: Separate direct primitive validation from structural skipping of nested containers. Check an unclosed nested array, mismatched closer, empty container, duplicate name and truncated direct exponent.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:35:30.527558Z"
+          reviewed_at: "2026-12-25T10:58:50.829979Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_segment_is_array_index | array_index_segment_is_valid | returns_invalid_array_index_not_found
-description: If a path segment uses malformed index syntax in an array, Get shall return the missing-path result.
+description: On arrays, Get shall treat only a bracketed sequence of one or more ASCII decimal digits as an index. A sign, including the minus in [-0], gives the missing-path result. Object names remain literal.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -76,13 +76,15 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:12.879809Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:58:49.269271Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:55.438032Z"
         - by: agent:setter
           at: "2026-12-25T10:26:37.500283Z"
+        - by: agent:codex
+          at: "2026-12-25T10:58:49.269271Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:lookup
@@ -146,12 +148,12 @@ obligation_hazards:
     - class: malformed_input
       worst_case: Treating a nonnumeric path as index zero could silently disclose or overwrite the first entry when a caller expected a miss.
       severity: high
-      graded_fingerprint: sha256:ab3c345fc5a0784e038fc82deea67b035d214890a7d882951db7b7af52e09abc
+      graded_fingerprint: sha256:f3b86bba6bfca377c6bef73c18689f90571c373ec0fc0ddf28a600cc4fcfb0cc
 hazard_review:
-    reviewed_at: "2026-12-25T10:26:37.495327Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:58:49.550695Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:ab3c345fc5a0784e038fc82deea67b035d214890a7d882951db7b7af52e09abc
+    reviewed_fingerprint: sha256:f3b86bba6bfca377c6bef73c18689f90571c373ec0fc0ddf28a600cc4fcfb0cc
     categories:
         - category: scenario
           disposition: reviewed
@@ -164,9 +166,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_recovers_or_errors_loudly
-          rationale: Invalid array syntax must produce a missing result. A bracket-prefixed member of an object is instead a literal name.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:26:37.721174Z"
+          rationale: Use TestSignedSelectors for signed zero and nonzero indexes. Compare direct lookup, both multi-key variants, streaming and deletion. Check literal object names separately.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:49.550695Z"
         - category: property
           disposition: reviewed
           applied:

@@ -98,3 +98,34 @@ func TestMissingArrayElementHasNoCallback(t *testing.T) {
 		}
 	}
 }
+
+// SYS-REQ-112
+func TestContainerCountValidationScope(t *testing.T) {
+	for _, tc := range []struct {
+		raw string
+		n   int
+		err error
+	}{
+		{"[1e]", 0, MalformedArrayError},
+		{"[[1e]]", 1, nil},
+		{"[[1e}]", 0, MalformedArrayError},
+		{"[[1e]", 0, MalformedArrayError},
+	} {
+		if n, err := GetArrayLen([]byte(tc.raw)); n != tc.n || err != tc.err {
+			t.Errorf("GetArrayLen(%s) = %d, %v", tc.raw, n, err)
+		}
+	}
+	for _, tc := range []struct {
+		raw string
+		n   int
+		err error
+	}{
+		{`{"a":1e}`, 0, MalformedObjectError},
+		{`{"a":[1e],"a":2}`, 2, nil},
+		{`{"a":[1e}}`, 0, MalformedObjectError},
+	} {
+		if n, err := GetObjectLen([]byte(tc.raw)); n != tc.n || err != tc.err {
+			t.Errorf("GetObjectLen(%s) = %d, %v", tc.raw, n, err)
+		}
+	}
+}

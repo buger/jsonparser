@@ -1,0 +1,48 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-H1BJ
+title: Indexed errors disappear when a malformed element starts at byte zero
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: selector_callback_test.go:TestIndexedErrorDelivery
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:59:21Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: The iterator used relative offset zero as an early exit. The multi-key scanner depends on an error callback for a requested malformed token.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-006
+  - SYS-REQ-008
+  - SYS-REQ-052
+  - SYS-REQ-053
+  affected_code:
+  - parser.go
+  - eachkey.go
+  - internal/eachkey/eachkey.go.tmpl
+evidence:
+  reproduction: At c3372e2 [1,tru] skipped error delivery while [1, tru] delivered the error. A failure on the first element was always skipped.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - selector_callback_test.go:TestIndexedErrorDelivery
+  - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+  sibling_sweep:
+    scope:
+    - parser.go
+    - eachkey.go
+    - internal/eachkey/eachkey.go.tmpl
+    - selector_callback_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Exercised both array variants and both multi-key variants with spaces, CRLF, tabs and no padding. Checked the distinction between an invalid token and a missing element.

@@ -75,7 +75,7 @@ variables:
     - name: array_index_segment_is_valid
       type: bool
       direction: input
-      description: True when the current array-index path segment has valid index syntax.
+      description: A bracketed nonempty sequence of ASCII digits without a sign. The bounds check is a separate decision.
     - name: array_index_is_in_bounds
       type: bool
       direction: input
@@ -1071,7 +1071,7 @@ variables:
     - name: wildcard_path_resolves_to_every_matched_element
       type: bool
       direction: output
-      description: Report every complete match in order or perform the exact concrete updates. Missing inner branches do not stop expansion. An explicit callback error stops iteration at that match.
+      description: Report complete matches in order or perform the concrete updates inside the selected arrays. Preserve later duplicate parents and skip absent inner branches. Stop on callback error.
       properties:
         merge: last_wins
         commutative: true
@@ -1175,7 +1175,7 @@ variables:
     - name: quoted_bytes_round_trip
       type: bool
       direction: output
-      description: ParseString on the body produced by Escape recovers the original bytes, including high bytes and controls.
+      description: ParseString and Unescape recover the original bytes from an Escape body, including with shifted or shared output storage for Unescape.
     - name: trailing_run_is_even
       type: bool
       direction: input
@@ -1227,7 +1227,7 @@ variables:
     - name: array_element_error_returned
       type: bool
       direction: output
-      description: True when ArrayEach returns the same error that the failed element lookup produced.
+      description: ArrayEach returns the lookup error. A malformed token reaches the callback once at its starting offset. A missing token has no callback.
     - name: array_iteration_stopped_at_error
       type: bool
       direction: output

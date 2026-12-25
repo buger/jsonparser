@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !array_element_lookup_failed | (array_element_error_returned & array_iteration_stopped_at_error)
-description: If Get fails while reading an element during array traversal, ArrayEach shall stop iteration and return that error to the caller.
+description: On an element lookup failure, ArrayEach shall stop and return the lookup error. For a malformed token, deliver the error once to the callback at the token start, regardless of preceding whitespace. A missing element after a comma has no token and no callback. ArrayEachErr follows the same delivery rule and counts the error callback.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -68,8 +68,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:23.548758Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:58:50.334071Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:19Z"
@@ -78,6 +78,9 @@ history:
         - by: agent:setter
           from: "2026-12-25T10:26:58.860847Z"
           at: "2026-12-25T10:27:09.457057Z"
+        - by: agent:codex
+          from: "2026-12-25T10:58:50.044349Z"
+          at: "2026-12-25T10:58:50.334071Z"
     decisions:
         - field: status
           value: approved
@@ -104,14 +107,14 @@ obligation_checklist:
     - callback_error_propagation
 obligation_hazards:
     - class: callback_error_propagation
-      worst_case: Continuing after an element error could deliver later callbacks after a caller abandoned an import. Suppressing the original error would also make partial results look complete.
+      worst_case: Omitting an error callback for an unindented malformed element can make an indexed request look missing and let a caller publish an incomplete import.
       severity: high
-      graded_fingerprint: sha256:9810a821bc2b0b85df91f910289cc7ce2af1b1af2cc6ec0ea4fa18ac73d5862f
+      graded_fingerprint: sha256:2605c342f2c427952bd64ea6b38de770c02f102c6b728204b92c498543ef5ec1
 hazard_review:
-    reviewed_at: "2026-12-25T10:27:09.452794Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:58:50.330002Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:9810a821bc2b0b85df91f910289cc7ce2af1b1af2cc6ec0ea4fa18ac73d5862f
+    reviewed_fingerprint: sha256:2605c342f2c427952bd64ea6b38de770c02f102c6b728204b92c498543ef5ec1
     categories:
         - category: scenario
           disposition: reviewed
@@ -124,9 +127,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_recovers_or_errors_loudly
-          rationale: A failed element cannot be silently skipped while later elements are interpreted as an uninterrupted sequence.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:27:09.673796Z"
+          rationale: Compare malformed tokens at byte zero of the element slice and after indentation. Check count, offset and error identity. A missing element and a joined numeric token must not count as a callback.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:50.330002Z"
         - category: property
           disposition: reviewed
           applied:

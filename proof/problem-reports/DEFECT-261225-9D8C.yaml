@@ -1,0 +1,42 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-9D8C
+title: Wildcard updates leave the selected duplicate parent
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: wildcard_test.go:TestSetWildcardKeepsSelectedArray
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:59:21Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: Expansion searched again from the root for each concrete suffix. Another namesake could match the longer path and receive an unintended edit.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-113
+  affected_code:
+  - wildcard.go
+evidence:
+  reproduction: At c3372e2 a second a array received writes for the inner wildcard path that the selected first a array lacked.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - wildcard_test.go:TestSetWildcardKeepsSelectedArray
+  - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
+  - wildcard_test.go:TestSetWildcardExpansionErrors
+  sibling_sweep:
+    scope:
+    - wildcard.go
+    - wildcard_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked missing fields, multiple wildcards, escaped duplicate names, an unfinished enclosing array and a scalar element. Compared complete output, including untouched duplicate members.

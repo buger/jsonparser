@@ -1,0 +1,40 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-TZTF
+title: Unescape can overwrite its own unread source
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: escape_test.go:TestUnescapeOverlappingBuffers
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:59:21Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: The literal prefix was written into overlapping output before reading subsequent escape bytes.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-014
+  affected_code:
+  - escape.go
+evidence:
+  reproduction: At c3372e2 with the destination shifted one byte forward, a two-byte literal prefix overwrote the first backslash.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - escape_test.go:TestUnescapeOverlappingBuffers
+  sibling_sweep:
+    scope:
+    - escape.go
+    - escape_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: Replayed positive and negative shifts, disjoint and same-storage output, invalid escapes and surrogate pair contraction.

@@ -6,7 +6,7 @@ category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy (wildcard_expansion_is_resolvable & wildcard_path_resolves_to_every_matched_element & !wildcard_reports_target_error) | (!wildcard_expansion_is_resolvable & !wildcard_path_resolves_to_every_matched_element & wildcard_reports_target_error)
 description: |-
-    EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array.
+    EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array. Once a wildcard selects an array, confine every subsequent read and write to its elements. A later duplicate parent must remain untouched.
 
     An empty array contributes no matches or writes. A missing initial array gives KeyPathNotFoundError. A non-array at [*] gives MalformedArrayError, even for a string containing array text. ArrayEachWildcard accepts a terminal [*] and observes callback cancellation.
 formalization_strategy: fretish
@@ -91,14 +91,17 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
-    last_modified_by: agent:trace-verify
-    last_modified_at: "2026-12-25T10:46:01.01211Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:58:51.422302Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.072014Z"
           at: "2026-12-25T10:29:38.479034Z"
         - by: agent:trace-verify
           at: "2026-12-25T10:46:01.01211Z"
+        - by: agent:codex
+          from: "2026-12-25T10:58:51.133054Z"
+          at: "2026-12-25T10:58:51.422302Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:setter
@@ -178,20 +181,20 @@ obligation_hazards:
     - class: nominal
       worst_case: EachKeyWildcard/SetWildcard emit callbacks or apply mutations in non-document order, or skip matched elements / emit extra callbacks, breaking deterministic fan-out that downstream callers rely on.
       severity: medium
-      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
     - class: boundary
-      worst_case: Stopping on a sparse or empty branch can hide later matches. Reinterpreting a string as an array can create a false match.
+      worst_case: Resolving a wildcard suffix from the root after expansion can write into a later duplicate record that the read path skipped.
       severity: high
-      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
     - class: malformed_input
       worst_case: A [*] component addressing a non-array container (object, scalar) is not rejected with MalformedArrayError and instead panics, silently skips, or mutates an unaddressed sibling; nested malformed JSON inside a matched element propagates incorrectly to the caller.
       severity: high
-      graded_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
 hazard_review:
-    reviewed_at: "2026-12-25T10:29:39.478134Z"
+    reviewed_at: "2026-12-25T10:58:51.418248Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:88810f5fb12b9a4c72068a12b3e127f769f4fa2ec4fa9ae1b50d369a15a28251
+    reviewed_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
     categories:
         - category: scenario
           disposition: reviewed
@@ -211,9 +214,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:39.223884Z"
         - category: domain
           disposition: reviewed
-          rationale: Check empty and missing branches, strings shaped like arrays and the initial wrong type. Require consecutive callback indexes and all concrete writes.
+          rationale: Cross a missing suffix with duplicate array names. Check a scalar, missing final field, escaped name, nested wildcard, empty inner array and an unclosed indexed ancestor.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:39.478134Z"
+          reviewed_at: "2026-12-25T10:58:51.418248Z"
 verification_state: passing
 lifecycle:
     change_history:

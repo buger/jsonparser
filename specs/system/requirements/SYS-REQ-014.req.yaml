@@ -8,7 +8,7 @@ fretish: the parser shall always satisfy (!raw_string_literal_is_well_formed | r
 description: |-
     ParseString shall decode a valid string body without surrounding quotes. Accept an empty body. Preserve high bytes including invalid UTF-8. Decode escaped controls. Reject raw controls.
 
-    Escape shall quote the input and escape quotes, backslashes and controls. Preserve other bytes. Decoding the resulting body shall recover the input.
+    Escape shall quote the input and escape quotes, backslashes and controls. Preserve other bytes. Decoding the resulting body shall recover the input. Unescape shall decode the original body even when input and output buffers overlap.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -87,14 +87,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:19.816288Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:58:48.948024Z"
     editors:
         - by: human:buger
           at: "2026-07-27T11:43:30Z"
         - by: agent:codex
           from: "2026-12-25T10:07:05.421625Z"
-          at: "2026-12-25T10:29:11.568244Z"
+          at: "2026-12-25T10:58:48.948024Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:lookup
@@ -157,18 +157,18 @@ obligation_checklist:
     - input_domain
 obligation_hazards:
     - class: encoding_safety
-      worst_case: A decoder can combine unrelated surrogate escapes into a spurious Unicode character or replace an unescaped high byte.
+      worst_case: Overwriting unread escape bytes during an overlapping decode can alter a field name or convert valid data into a parse error.
       severity: high
-      graded_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
+      graded_fingerprint: sha256:bc9905a90700606321e9ac27e169a0b564497453c7bcbea4ad704c95b9e3795f
     - class: input_domain
       worst_case: A raw token parser can accept a delimiter byte or a truncated escape and silently return a different scalar.
       severity: high
-      graded_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
+      graded_fingerprint: sha256:bc9905a90700606321e9ac27e169a0b564497453c7bcbea4ad704c95b9e3795f
 hazard_review:
-    reviewed_at: "2026-12-25T10:29:12.575713Z"
+    reviewed_at: "2026-12-25T10:58:48.943957Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:b6f1f56540aa7fbbd7c4087af69256da316537f202a0260fe2b3dfeae782c5b8
+    reviewed_fingerprint: sha256:bc9905a90700606321e9ac27e169a0b564497453c7bcbea4ad704c95b9e3795f
     categories:
         - category: scenario
           disposition: reviewed
@@ -188,9 +188,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:12.323591Z"
         - category: domain
           disposition: reviewed
-          rationale: Compare a quoted body with both an independent JSON decoder and ParseString. Preserve literal bytes and replace lone surrogate escapes.
+          rationale: Test a shifted destination in both directions, exact aliasing, separate storage and contraction of Unicode pairs. Compare the result with decoding the original bytes.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:12.575713Z"
+          reviewed_at: "2026-12-25T10:58:48.943957Z"
 verification_state: passing
 lifecycle:
     change_history:
