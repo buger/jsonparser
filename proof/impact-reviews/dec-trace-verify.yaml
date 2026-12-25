@@ -1,0 +1,27 @@
+schema_version: 1
+branch: dec-trace-verify
+generated_at: "2026-12-25T10:48:40Z"
+reviews:
+    - requirement: SYS-REQ-009
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-31S8
+      reviewer: agent:trace-verify
+      reason: Checked jsonKeyLen and writeJSONKey against appendJSONLiteral for quote, backslash, short escapes and six-byte control escapes. TestSetLiteralKeyCreation and TestSetEscapesNestedObjectKeys verify decoded names and sibling preservation. These implement the existing literal-name requirement.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:d7b2335349f61dbc613192c17c33ef60f352d605dc8d40a96da031036989e7e2
+      artifact_fingerprint: behavior1:9edcba0a692e1d9b1947b6c6565c141160bf39d02930e3bf215ca8e1918c5eb2
+      reviewed_at: "2026-12-25T10:48:39.66613Z"
+    - requirement: SYS-REQ-014
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:trace-verify
+      reason: Compared Escape with the base revision. Its quoting loop moved unchanged into appendJSONLiteral so the key writer can reuse it. TestTransportQuotedMessage and TestPropertyQuotedKeysAndValues verify the raw-string round trip, including escaped controls and Unicode.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:05a907416241a36b2b783a8c7e3f8b7038f099912e84541e50375b2b39c97b4e
+      artifact_fingerprint: behavior1:9edcba0a692e1d9b1947b6c6565c141160bf39d02930e3bf215ca8e1918c5eb2
+      reviewed_at: "2026-12-25T10:48:40.959187Z"
