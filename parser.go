@@ -411,7 +411,7 @@ func searchKeys(data []byte, keys ...string) int {
 
 // SYS-REQ-115
 func searchKeysConfig(config Config, data []byte, keys ...string) int {
-	offset, _ := searchKeyLocation(config, data, keys)
+	offset, _ := searchKeyLocation(config, data, keys, false)
 	return offset
 }
 
@@ -420,8 +420,8 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 // (-1). Carry the chosen location back through indexed arrays so deletion
 // never resolves a shorter path against an earlier duplicate member.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-115
-func searchKeyLocation(config Config, data []byte, keys []string) (int, int) {
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-115
+func searchKeyLocation(config Config, data []byte, keys []string, requireCompleteArrays bool) (int, int) {
 	objectStart := -1
 	keyLevel := 0
 	level := 0
@@ -574,7 +574,14 @@ func searchKeyLocation(config Config, data []byte, keys []string) (int, int) {
 						})
 
 						if valueFound != nil {
-							if subIndex, parent := searchKeyLocation(config, valueFound, keys[level+1:]); subIndex >= 0 {
+							// Reads can use a complete element of an unfinished array.
+							// Deletion needs every enclosing array to close. Only
+							// rescan on iteration errors, since even a closed array
+							// can fail iteration (for example, a trailing comma).
+							if arrayErr != nil && requireCompleteArrays && blockEndConfig(config, data[i:], '[', ']') < 0 {
+								return -1, -1
+							}
+							if subIndex, parent := searchKeyLocation(config, valueFound, keys[level+1:], requireCompleteArrays); subIndex >= 0 {
 								if parent >= 0 {
 									parent += i + valueOffset
 								}
@@ -816,7 +823,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	offset, parentStart := searchKeyLocation(config, data, keys)
+	offset, parentStart := searchKeyLocation(config, data, keys, true)
 	if offset < 0 {
 		return data, false
 	}

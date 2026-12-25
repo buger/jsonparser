@@ -209,18 +209,13 @@ func TestDeleteTruncatedAtValueBoundary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// On error, Delete returns original input unchanged
-				if string(result) != tc.data {
-					t.Logf("Delete(%q, %v) = %q (modified, may be valid)", tc.data, tc.keys, string(result))
-				}
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
@@ -239,18 +234,13 @@ func TestDeleteErrorPropagation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// Original input should be returned unchanged when error
-				if string(result) != tc.data {
-					t.Logf("Delete(%q, %v) = %q", tc.data, tc.keys, string(result))
-				}
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
@@ -265,22 +255,49 @@ func TestDeleteTruncatedArrayInput(t *testing.T) {
 		keys []string
 	}{
 		{name: "truncated array", data: `{"a":[1,2`, keys: []string{"a", "[1]"}},
-		{name: "unclosed inner array", data: `[1,2`, keys: []string{"[0]"}},
+		{name: "unclosed array with complete target", data: `[1,2`, keys: []string{"[0]"}},
+		{name: "nested array after comma", data: `{"a":[1,`, keys: []string{"a", "[0]"}},
+		{name: "truncated ancestor", data: `[{"b":1},`, keys: []string{"[0]", "b"}},
+		// An unmatched } used to allow Delete to produce [} without
+		// ever seeing a closing array bracket.
+		{name: "wrong closing delimiter", data: `[1}`, keys: []string{"[0]"}},
+		{name: "quoted bracket", data: `["]",`, keys: []string{"[0]"}},
 		{name: "single element no close", data: `[1`, keys: []string{"[0]"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// On error, should return original
-				_ = result
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
+	}
+}
+
+// Verifies: SYS-REQ-026, SYS-REQ-050 [malformed]
+func TestGetAndDeleteTruncatedArray(t *testing.T) {
+	const doc = `{"items":[{"id":7},`
+	data := []byte(doc)
+	path := []string{"items", "[0]", "id"}
+	value, typ, _, err := Get(data, path...)
+	if err != nil || typ != Number || string(value) != "7" {
+		t.Fatalf("expected readable id, got (%q, %v, %v)", value, typ, err)
+	}
+	if got := DefaultConfig.Delete(data, path...); string(got) != doc {
+		t.Fatalf("Delete modified truncated ancestor: %s", got)
+	}
+}
+
+// Verifies: SYS-REQ-010, SYS-REQ-050 [boundary]
+func TestDeleteClosedArrayWithTrailingComma(t *testing.T) {
+	// Iteration fails on the trailing comma, but the array is complete.
+	// Keep the existing cleanup of the trailing comma alongside its element.
+	got, found := DeleteFound([]byte(`[1,2,]`), "[1]")
+	if !found || string(got) != `[1]` {
+		t.Fatalf("expected [1], got (%q, %v)", got, found)
 	}
 }
 
@@ -297,15 +314,13 @@ func TestDeleteTruncatedMidStructure(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				_ = result
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
