@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed-token rejection is an externally visible ParseInt outcome and should be specified independently from valid integer parsing and overflow detection.
+rationale: Callers compare the public malformed-value sentinel by identity and handle overflow separately.
 tags:
     - decomposition
     - parse
@@ -44,10 +44,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:44.311304Z"
+    last_modified_at: "2026-12-25T10:19:38.105288Z"
     editors:
         - by: agent:codex
-          at: "2026-12-25T10:13:44.311304Z"
+          from: "2026-12-25T10:13:44.311304Z"
+          at: "2026-12-25T10:19:38.105288Z"
     ai_edited_since_review: true
 verification_state: passing
 lifecycle:

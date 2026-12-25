@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Empty string input to ParseString (representing the body of '""') is a valid edge case that should produce an empty Go string, not an error.
+rationale: An empty string has a valid empty body. An error would conflate the empty value with an invalid token.
 tags:
     - parse
     - string
@@ -43,11 +43,28 @@ history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:47.192233Z"
+    last_modified_at: "2026-12-25T10:19:44.154509Z"
     editors:
         - by: agent:codex
-          at: "2026-12-25T10:13:47.192233Z"
+          from: "2026-12-25T10:13:47.192233Z"
+          at: "2026-12-25T10:19:44.154509Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - empty_input
+obligation_hazards:
+    - class: empty_input
+      worst_case: A decoder can confuse an empty string with a missing value and discard a valid field.
+      severity: medium
+      graded_fingerprint: sha256:35ce02b2639274a59effebc1e69d6740f287c1ed9d15a2a994cc878af0ea8f0c
+hazard_review:
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: A zero-length byte slice represents a valid string body. Check both nil and non-nil empty slices separately from missing paths.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:19:44.502643Z"
 verification_state: passing
 lifecycle:
     change_history:

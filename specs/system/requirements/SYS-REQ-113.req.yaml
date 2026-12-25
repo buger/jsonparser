@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy (wildcard_expansion_is_resolvable & wildcard_path_resolves_to_every_matched_element & !wildcard_reports_target_error) | (!wildcard_expansion_is_resolvable & !wildcard_path_resolves_to_every_matched_element & wildcard_reports_target_error)
-description: EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array. An empty array contributes no matches or writes. A missing initial array gives KeyPathNotFoundError. A non-array at [*] gives MalformedArrayError, even for a string containing array text. ArrayEachWildcard accepts a terminal [*] and observes callback cancellation.
+description: |-
+    EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array.
+
+    An empty array contributes no matches or writes. A missing initial array gives KeyPathNotFoundError. A non-array at [*] gives MalformedArrayError, even for a string containing array text. ArrayEachWildcard accepts a terminal [*] and observes callback cancellation.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -57,11 +60,11 @@ history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:15:01.707183Z"
+    last_modified_at: "2026-12-25T10:19:39.93351Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.072014Z"
-          at: "2026-12-25T10:15:01.707183Z"
+          at: "2026-12-25T10:19:39.93351Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nominal

@@ -2241,6 +2241,7 @@ func TestMCDC_SYS_REQ_067_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-067
+// SYS-REQ-067:empty_input:negative
 // MCDC SYS-REQ-067: parsestring_input_is_empty=T, returns_parsestring_identity_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_067_Row2_InvariantViolation(t *testing.T) {
 	if value, err := ParseString(nil); value != "" || err != nil {
@@ -2249,6 +2250,7 @@ func TestMCDC_SYS_REQ_067_Row2_InvariantViolation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-067
+// SYS-REQ-067:empty_input:nominal
 // MCDC SYS-REQ-067: parsestring_input_is_empty=T, returns_parsestring_identity_for_empty=T => TRUE
 func TestMCDC_SYS_REQ_067_Row3_EmptyIdentity(t *testing.T) {
 	v, err := ParseString([]byte(``))

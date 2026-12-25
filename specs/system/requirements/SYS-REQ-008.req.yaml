@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !multipath_requests_are_provided | eachkey_callback_receives_found_values | missing_multipath_request_does_not_emit_callback | eachkey_malformed_input_returns_error | eachkey_completes_requested_scan
-description: When EachKey is called with one or more requested key paths, the parser shall emit callback results for found paths, omit found-value callbacks for missing paths, surface malformed-input errors, and complete the requested multi-path scan. EachKeyErr is the io.EOF-aware EachKey variant where the callback may stop iteration by returning an error; io.EOF stops iteration gracefully while any other non-nil error stops iteration and is propagated to the caller.
+description: EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. Report malformed values through the callback when the scan reaches them. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -43,11 +43,23 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:13Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:43.139953Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:13Z"
+        - by: agent:codex
+          from: "2026-12-25T10:19:41.31481Z"
+          at: "2026-12-25T10:19:43.139953Z"
+    ai_edited_since_review: true
 obligation_checklist:
+    - api_consistency
     - edge_case
 obligation_hazards:
+    - class: api_consistency
+      worst_case: A scan can skip a later field that a direct lookup resolves, giving an incomplete record.
+      severity: medium
+      graded_fingerprint: sha256:a82520516e403f0490de7b1013897ec0328e9da834fcdac89ec05af66efd26f1
     - class: edge_case
       worst_case: EachKeys with one requested path plus one malformed sibling emits a found-callback for the good path but loses or mis-routes the malformed-input error, leaving the caller with an incomplete scan and no error surfaced.
       severity: low

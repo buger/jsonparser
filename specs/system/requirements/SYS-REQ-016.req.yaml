@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: The Get contract is not complete unless the missing-path outcome is specified independently from successful lookup and incomplete-input failure.
+rationale: A caller must distinguish a missing field from a value in another branch.
 tags:
     - decomposition
     - get
@@ -67,13 +67,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:41.77292Z"
+    last_modified_at: "2026-12-25T10:19:36.894318Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:58:57Z"
         - by: agent:codex
           from: "2026-12-14T03:50:37.147803Z"
-          at: "2026-12-25T10:13:41.77292Z"
+          at: "2026-12-25T10:19:36.894318Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path

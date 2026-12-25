@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_value_is_number | !raw_number_token_is_float_parseable | returns_getfloat_value
-description: When GetFloat addresses a JSON number token that is parseable as a float64 value, the parser shall return the corresponding float64 result. ArrayEachErr is the io.EOF-aware ArrayEach variant where the callback may stop iteration by returning an error; the returned count includes the element whose callback stopped iteration.
+description: GetFloat shall return the corresponding float64 value when the selected JSON number fits in a float64. See SYS-REQ-117 for overflow.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,12 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-04-13T17:14:56Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:40.744393Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:19:40.744393Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

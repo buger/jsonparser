@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !parseint_input_has_edge_case_number | parseint_handles_edge_numbers_safely
-description: ParseInt shall return zero for negative zero. Return the exact int64 value in range and OverflowIntegerError for excess magnitude. Long runs of digits must never wrap or panic.
+description: ParseInt shall return zero for negative zero. Return the exact int64 value in range and OverflowIntegerError for excess magnitude. Handle long digit sequences without wraparound or panic.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -42,13 +42,13 @@ history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:14:42.316005Z"
+    last_modified_at: "2026-12-25T10:19:42.451938Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:51Z"
         - by: agent:codex
           from: "2026-12-25T10:13:48.311456Z"
-          at: "2026-12-25T10:14:42.316005Z"
+          at: "2026-12-25T10:19:42.451938Z"
     ai_edited_since_review: true
 obligation_checklist:
     - totality

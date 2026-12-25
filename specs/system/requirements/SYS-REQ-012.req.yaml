@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: ParseBoolean success on valid tokens should be specified independently from the invalid-token error path.
+rationale: Callers need the boolean value for both valid tokens. Invalid inputs have a separate error contract.
 tags:
     - decomposition
     - parse
@@ -42,8 +42,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:14Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:35.801459Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:14Z"
+        - by: agent:codex
+          at: "2026-12-25T10:19:35.801459Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - determinism
 obligation_hazards:

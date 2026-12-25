@@ -588,7 +588,9 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 						var valueOffset int
 						curI := i
 						arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
-							if curIdx == aIdx {
+							// A failed scan reports the error position, not a token
+							// start. Never reconstruct a quoted span from that offset.
+							if curIdx == aIdx && err == nil {
 								valueFound = value
 								valueOffset = offset
 								if dataType == String {
@@ -1172,7 +1174,7 @@ func getType(data []byte, offset int) ([]byte, ValueType, int, error) {
 	return getTypeConfig(DefaultConfig, data, offset)
 }
 
-// SYS-REQ-115
+// SYS-REQ-001, SYS-REQ-027, SYS-REQ-115
 func getTypeConfig(config Config, data []byte, offset int) ([]byte, ValueType, int, error) {
 	var dataType ValueType
 	endOffset := offset
@@ -1291,7 +1293,7 @@ func internalGetConfig(config Config, data []byte, keys ...string) (value []byte
 	return value[:len(value):len(value)], dataType, offset, endOffset, nil
 }
 
-// SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083
+// SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-099
 // ArrayEach is used when iterating arrays, accepts a callback function with the same return arguments as `Get`.
 func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	return arrayEachConfig(DefaultConfig, data, cb, keys...)
@@ -1497,7 +1499,7 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 	return offset, count, nil
 }
 
-// SYS-REQ-007, SYS-REQ-030, SYS-REQ-031, SYS-REQ-032, SYS-REQ-054, SYS-REQ-084
+// SYS-REQ-007, SYS-REQ-030, SYS-REQ-031, SYS-REQ-032, SYS-REQ-054, SYS-REQ-084, SYS-REQ-099
 // ObjectEach invokes the callback for each member in document order.
 // Each slice is read-only and capped at its length so appending allocates
 // a separate backing array. Copy the slices before retaining them.
@@ -1639,7 +1641,7 @@ func GetUnsafeString(data []byte, keys ...string) (val string, err error) {
 	return bytesToString(&v), nil
 }
 
-// SYS-REQ-002, SYS-REQ-071, SYS-REQ-072, SYS-REQ-073, SYS-REQ-074
+// SYS-REQ-002, SYS-REQ-071, SYS-REQ-072, SYS-REQ-073, SYS-REQ-074, SYS-REQ-093
 // GetString returns the value retrieved by `Get`, cast to a string if possible, trying to properly handle escape and utf8 symbols
 // If key data type do not match, it will return an error.
 func GetString(data []byte, keys ...string) (val string, err error) {

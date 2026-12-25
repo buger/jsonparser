@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: GetString delegates to Get for path resolution. Malformed input errors from Get must be propagated rather than masked.
+rationale: Callers use the original lookup error to distinguish a missing key from invalid data.
 tags:
     - getstring
     - malformed
@@ -42,12 +42,13 @@ history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:47.561723Z"
+    last_modified_at: "2026-12-25T10:19:38.893954Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
         - by: agent:codex
-          at: "2026-12-25T10:13:47.561723Z"
+          from: "2026-12-25T10:13:47.561723Z"
+          at: "2026-12-25T10:19:38.893954Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input

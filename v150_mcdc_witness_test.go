@@ -11,7 +11,7 @@ import (
 // the API on that input partition and reject the faulty observation.
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=F, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => TRUE
+// MCDC SYS-REQ-011: addressed_value_is_string=F, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => TRUE [no-action: missing path returns no raw bytes and KeyPathNotFoundError]
 func TestMCDC_SYS_REQ_011_MissingRawBody(t *testing.T) {
 	if v, e := GetUnsafeString([]byte(`{}`), "absent"); v != "" || e != KeyPathNotFoundError {
 		t.Fatal(v, e)
@@ -113,7 +113,7 @@ func TestMCDC_SYS_REQ_014_RoundTripHighBytes(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-063
-// MCDC SYS-REQ-063: raw_string_has_backslash_at_end=F, returns_error_for_backslash_at_end=F, returns_paired_backslashes=F, trailing_run_is_even=F => TRUE
+// MCDC SYS-REQ-063: raw_string_has_backslash_at_end=F, returns_error_for_backslash_at_end=F, returns_paired_backslashes=F, trailing_run_is_even=F => TRUE [no-action: the string ends in text and decoding returns no trailing escape error]
 func TestMCDC_SYS_REQ_063_NoRun(t *testing.T) {
 	if s, e := ParseString([]byte(`\nend`)); s != "\nend" || e != nil {
 		t.Fatal(s, e)
