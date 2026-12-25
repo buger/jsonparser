@@ -463,8 +463,118 @@ adopted:
             version: 1
             sha256: 53e571fbb09670b9b46d109676f861c337583969a4e4407c5eaf480dabf97f61
 checklist: onboard_v1
-updated_at: "2026-12-25T10:39:17Z"
+updated_at: "2026-12-25T10:54:26Z"
 steps:
+    ac-sweep:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: c58ecb9488c275da0312c6df4895e62609b009c8faeace1667c57b81c34eb913
+        status: confirmed
+        confirmed_at: "2026-12-25T10:54:18Z"
+        confirmed_by: agent:independent
+        note: proof/ac-sweep/checklist.yaml lists STK-REQ-001 through STK-REQ-007 with 2, 2, 4, 5, 3, 2 and 5 criteria respectively. Replayed all 12 public API tests in parser_acceptance_test.go, float_acceptance_test.go and stakeholder_acceptance_test.go. All 23 criteria have direct acceptance witnesses independent of lower-level tags.
+        scope_key: parser
+        check_results:
+            - id: acceptance_criteria_witnessed
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+            - id: acceptance_witness_quality
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+    hazard:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 7086e7c77964afda2a0837790555505b81aa59fc367380849f3481d6f1bb643f
+        status: confirmed
+        confirmed_at: "2026-12-25T10:54:19Z"
+        confirmed_by: agent:independent
+        note: Verified current hazard reviews on 124 requirements with 244 consequence grades. proof audit found 251 decomposed obligations and usable evidence for 218 evidence requirements. Existing human-reviewed nominal exemptions remain for SYS-REQ-009 boundary and nested mutation and SYS-REQ-029 non-array root callbacks. No new exemptions. Reviewed the parser.byte_domain ladder, including ordered duplicate names, exact errors, callback order and reader progress. See docs/verification.md for regression commands.
+        scope_key: parser
+        check_results:
+            - id: spec_lint_hazard_consequence
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+    spec-review-1:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 4d7da652d56cb9130fa57b9617a42e31eaea8819111d398c1863858298a6da98
+        status: confirmed
+        confirmed_at: "2026-12-25T10:53:30Z"
+        confirmed_by: agent:independent
+        note: Reviewed all 124 requirements across the two spec levels. The formalization and modeling checks passed on all 117 system requirements.
+        check_results:
+            - id: spec_lint_decomposition_adds_refinement
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+            - id: spec_lint_formalization_quality
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+            - id: solver_modeling_opportunity
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+            - id: under_modeled_requirements_clean
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+        answers:
+            - id: opened
+              text: The team opened 124/124 requirements, STK-REQ-001 through STK-REQ-007 and SYS-REQ-001 through SYS-REQ-117. No splits or level changes. Compared with c3ae34c, 109 descriptions changed. All seven STK descriptions changed. The 102 SYS descriptions were 001–004, 006–011, 014, 016–024, 026–027, 029, 031, 033–035, 037–038, 040–058, 060–063 and 067–116. Formula changes covered 23 SYS requirements, 003, 006, 008–011, 014, 016–017, 029, 033–034, 042, 049, 052, 063, 099 and 111–116. These counts include refinements to scope and failure behavior. For example, SYS-REQ-111 separates empty object names from missing array selectors and SYS-REQ-072 distinguishes an incomplete token from a short escape in a closed token. Both guarantee checks for input-only and constraint-implied guarantees passed.
+            - id: lifecycle-state
+              text: 'Not applicable: jsonparser is a Go library. No screens, windows, prompts, fields or interactive output live across lifecycle events. The caller controls reader lifetime and restart. SYS-REQ-116 governs short reads, reader errors and progress. SYS-REQ-115 covers configuration per operation.'
+            - id: first-frame
+              text: 'Not applicable: no frame or loading display exists. parser.go:Get returns a value, type, offset and error, and the caller decides how to display them. SYS-REQ-001, SYS-REQ-016 and SYS-REQ-017 cover a match, a missing path and incomplete input.'
+            - id: secret-input
+              text: 'Not applicable: no password, PIN or secret-entry field exists. parser.go:Get and parser.go:GetUnsafeString accept caller-owned JSON bytes. The caller controls retention and display. SYS-REQ-087 and STK-REQ-006 cover input preservation and view lifetime. These APIs offer no masking or memory erasure guarantee.'
+            - id: declarative-behavior
+              text: config.go:12–13 and config.go:20–26 define the two independently selectable syntax options, zero defaults and Lenient preset under SYS-REQ-115. config.go:14 and reader_parser.go:10–11,638–641 define the read window under SYS-REQ-116. The limit applies to one read and a captured value can be larger. bytes_safe.go:1 and bytes_unsafe.go:1 select copying or borrowed views under STK-REQ-006 and SYS-REQ-011. No user interface bindings or markup exist.
+    spec-review-2:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 3abfad5696af010bb7b7767bfff3d6558e0e326ec23fcae0d13c64c9e3b325e7
+        status: confirmed
+        confirmed_at: "2026-12-25T10:54:06Z"
+        confirmed_by: agent:independent
+        note: Cross-checked the complete trace matrix and issue dispositions, including literal member names, borrowed slice capacity, read recovery and range errors.
+        check_results:
+            - id: spec_lint_spec_conformance_review_grounded
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+            - id: software_formalization_complete
+              status: pass
+              at: "2026-12-25T10:54:25Z"
+        answers:
+            - id: traced-not-specified
+              text: trace_bypasses_decomposition and orphan_code_clean checked 153/153 traced functions. Zero bypass findings. The 124-row proof trace matrix has one file-only implementation target, internal/eachkey/eachkey.go.tmpl. Its generated eachkey.go:EachKey links SYS-REQ-008 for matching, SYS-REQ-085 for EOF, SYS-REQ-097 for repetition, SYS-REQ-098 for nil and SYS-REQ-111 for empty names. eachkey.go:EachKeyErr links SYS-REQ-008 for callback cancellation and errors. No Go file depends solely on a broad file-level annotation. Checked parser.go:tokenEnd against SYS-REQ-044, parser.go:searchKeyLocation against SYS-REQ-016, SYS-REQ-022 and SYS-REQ-111, and escape.go:decodeUnicodeEscape against SYS-REQ-061 and SYS-REQ-062.
+            - id: issue-tracker
+              text: 'The team ran gh api ''repos/buger/jsonparser/issues?state=all&per_page=100'' --paginate and excluded pull requests. Cross-checked the 141 unique issue numbers against the complete disposition table in docs/issue-review-2026-12.md. The 25 December snapshot has 1 open and 140 closed, 108 in scope, 107 mapped to requirements, 1 fixed known issue (#247 to KI-1), 33 outside scope and 0 queued spec gaps. The table names the requirement or scope decision for every issue. #311 maps to SYS-REQ-009 and SYS-REQ-114. Gaps addressed include #42 in STK-REQ-006, #237 in SYS-REQ-009, #94, #100, #127, #143, #163, #178 and #210 in SYS-REQ-017, #199 in SYS-REQ-001 and SYS-REQ-006, #66 in SYS-REQ-006 and SYS-REQ-007, and #177 in SYS-REQ-008. #251 and #253 request additional APIs outside this review. The table distinguishes executed reproductions from behavior-class comparisons for reports without usable inputs.'
+            - id: expectation-conflict
+              text: '#311 asks “Should Set treat a missing nonnumeric bracketed name as a literal object key here?” Amend SYS-REQ-009 to “Create missing nonnumeric bracket names as object keys.” SYS-REQ-114 requires compiled and direct updates to agree. #247 expects “an error to be returned” on an array. The old SYS-REQ-111 incorrectly called the empty string “neither a valid object key nor the [ array-index marker.” The correction says “An empty component names a literal object member and never selects an array index.” #199 asks to “truncate capacity on return value”. SYS-REQ-001 now says “Limit the returned slice capacity to its length.” SYS-REQ-006 extends that guarantee to callback values. #296 reports a number “outside the float64 range as a malformed value”. Keep legacy error identity for compatibility. SYS-REQ-117 adds “ParseFloatWithRangeError and GetFloatWithRangeError shall return infinity with the sign of the number and OverflowFloatError.” SYS-REQ-072 previously cited a call to ParseString. The corrected rationale distinguishes lookup failure from escape decoding, as TestTruncatedStringLayers demonstrates.'
+            - id: parent-child-conflict
+              text: |-
+                Checked 124 satisfies pairs across 117 system requirements against the seven stakeholder descriptions. Each group lists the numeric suffixes of its SYS-REQ children.
+                STK-REQ-001 (27) 001, 016–027, 041–047, 086–089, 114–116.
+                STK-REQ-002 (11) 002, 071–074, 090–093, 115–116.
+                STK-REQ-003 (12) 003–005, 075–079, 094–096, 117.
+                STK-REQ-004 (22) 006–008, 028–032, 052–055, 083–085, 097–099, 112–113, 115–116.
+                STK-REQ-005 (20) 009–010, 033–035, 044, 048–051, 056, 068–070, 100–102, 110–111, 115.
+                STK-REQ-006 (7) 011, 080–082, 103–105.
+                STK-REQ-007 (25) 012–015, 036–040, 057–067, 106–109, 117.
+                No remaining contradiction identified. STK-REQ-006 permits copies on App Engine and TinyGo while SYS-REQ-011 allows sharing in the default build. STK-REQ-001 permits local lookup recovery under SYS-REQ-026. The SYS-REQ-116 empty-name restriction applies to ReaderParser.Get, distinct from the byte-slice mutation rules of SYS-REQ-111 under STK-REQ-005. STK-REQ-003 and STK-REQ-007 share the two explicit overflow contracts of SYS-REQ-117.
+            - id: destructive-actions
+              text: Set and SetString replace a selected subtree, including the root on a container mismatch, under SYS-REQ-009. SYS-REQ-110 covers append beyond length and SYS-REQ-111 covers empty names. SYS-REQ-113 expands SetWildcard targets. Delete and DeleteFound remove the first complete match or the entire root with no path under SYS-REQ-010 and SYS-REQ-033. SYS-REQ-034, SYS-REQ-048 through SYS-REQ-050 and SYS-REQ-056 preserve input on a miss or incomplete deletion. The caller supplies the path and chooses whether to adopt the returned document. There is no selection menu, persistence, confirmation dialog or undo command.
+    surface-matrix:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: d2f0a1b6fe0c0cf47c4327b725f7c456eb79d516b27e064d0243abe8b5e6d94b
+        status: confirmed
+        confirmed_at: "2026-12-25T10:54:18Z"
+        confirmed_by: agent:independent
+        note: Ran proof surfaces matrix and proof surfaces check --fail-on-gap across the full repository. The declared parser.byte_domain surface in proof/surfaces/threat-surface.yaml is reviewed under CHG-261225-5SN3. The matrix counts one reviewed row, zero gaps and zero debt. The extractor groups this row under threat-surface. A parser-only package filter selects zero rows. Replayed TestLookupRecoveryIsLocal, TestStringControlWordBoundaries and TestSetLiteralKeyCreation.
+        scope_key: parser
     traces-light:
         provenance:
             version: 1
@@ -477,10 +587,10 @@ steps:
         check_results:
             - id: annotation_validity
               status: pass
-              at: "2026-12-25T10:39:17Z"
+              at: "2026-12-25T10:54:25Z"
             - id: orphan_code_clean
               status: pass
-              at: "2026-12-25T10:39:17Z"
+              at: "2026-12-25T10:54:25Z"
     variables:
         provenance:
             version: 1
@@ -493,10 +603,10 @@ steps:
         check_results:
             - id: variable_orphans_clean
               status: pass
-              at: "2026-12-25T10:39:17Z"
+              at: "2026-12-25T10:54:25Z"
             - id: variables_declared
               status: pass
-              at: "2026-12-25T10:39:17Z"
+              at: "2026-12-25T10:54:25Z"
             - id: variable_drift
               status: pass
-              at: "2026-12-25T10:39:17Z"
+              at: "2026-12-25T10:54:25Z"
