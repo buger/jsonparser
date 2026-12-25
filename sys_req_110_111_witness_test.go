@@ -16,10 +16,8 @@ import (
 //     append at end (PR #286). The FRETish implication is
 //     `!set_targets_array_index_beyond_length | set_appends_value_at_array_end`.
 //
-//   * SYS-REQ-111 — Empty-string key component shall return KeyPathNotFound
-//     (Get family / Delete) or a defined error (Set) and never panic. The 7
-//     guarded dereference sites (parser.go:428, 634, 740, 762, 773, 791, 814)
-//     all surface a typed not-found outcome.
+//   * SYS-REQ-111 — An empty component selects the literal empty name.
+//     Missing names and invalid array selectors must be handled safely.
 //
 // Each MCDC witness line below is placed directly above the test line that
 // drives the exact truth-table row, and each test body asserts the observable
@@ -112,17 +110,17 @@ func TestMCDC_SYS_REQ_110_Row3_BeyondLengthAppendsAtEnd(t *testing.T) {
 }
 
 // =============================================================================
-// SYS-REQ-111 — Empty-string key component → KeyPathNotFoundError, no panic.
+// SYS-REQ-111 — Empty object name and missing-selector behavior.
 // =============================================================================
 
 // Verifies: SYS-REQ-111 [missing_path]
 // SYS-REQ-111:missing_path:nominal
-// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=F, returns_not_found_for_empty_key_component=F => TRUE [no-action: Get returns the resolved value (1, Number, offset >= 0, err == nil) and NOT KeyPathNotFoundError; the empty-key not-found action is observed zero times on a non-empty key path.]
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=F, handles_empty_member_in_context=F => TRUE [no-action: Get returns the resolved value (1, Number, offset >= 0, err == nil) and NOT KeyPathNotFoundError; the empty-key not-found action is observed zero times on a non-empty key path.]
 // Expected: TRUE (antecedent false — no empty key in path)
 func TestMCDC_SYS_REQ_111_Row1_NonEmptyKeyNoAction(t *testing.T) {
 	// Witness row 1: the path component "a" is non-empty
 	// (path_component_is_empty_string=F), so the empty-key handling action
-	// (returns_not_found_for_empty_key_component) is never triggered. We
+	// (handles_empty_member_in_context) is never triggered. We
 	// assert the observable absence of the not-found action: the call
 	// returns the resolved value, NOT KeyPathNotFoundError and NOT a nil
 	// value. This is the caller-level proof that zero not-found-events
@@ -146,13 +144,10 @@ func TestMCDC_SYS_REQ_111_Row1_NonEmptyKeyNoAction(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-111 [missing_path]
-// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=T, returns_not_found_for_empty_key_component=F => FALSE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=T, handles_empty_member_in_context=F => FALSE
 // Expected: FALSE (invariant-violation row; drives the positive path)
 func TestMCDC_SYS_REQ_111_Row2_InvariantViolation(t *testing.T) {
-	// Row 2 invariant violation: empty key but neither not-found nor no-panic
-	// held. Drive the positive path (Row 5): empty key MUST surface
-	// KeyPathNotFoundError and MUST complete without panic. Exercises the
-	// guarded searchKeys dereference site at parser.go:428.
+	// A missing empty name must give the typed lookup error without panic.
 	var (
 		val []byte
 		err error
@@ -169,13 +164,11 @@ func TestMCDC_SYS_REQ_111_Row2_InvariantViolation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-111 [missing_path]
-// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=T, returns_not_found_for_empty_key_component=T => FALSE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=F, path_component_is_empty_string=T, handles_empty_member_in_context=T => FALSE
 // Expected: FALSE (invariant-violation row; drives the positive path)
 func TestMCDC_SYS_REQ_111_Row3_InvariantViolation(t *testing.T) {
 	// Row 3 invariant violation: empty key returned not-found but panicked.
-	// Drive the positive path (Row 5) via a typed accessor (GetString) which
-	// also routes through the guarded searchKeys site at parser.go:428 and
-	// the EachKey p[level][0] guard at parser.go:634.
+	// GetString propagates the missing name error.
 	var err error
 	runNoPanic(t, "GetString empty key", func() {
 		_, err = GetString([]byte(`{"a":"x"}`), "")
@@ -186,14 +179,20 @@ func TestMCDC_SYS_REQ_111_Row3_InvariantViolation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-111 [missing_path]
-// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, path_component_is_empty_string=T, returns_not_found_for_empty_key_component=F => FALSE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, path_component_is_empty_string=T, handles_empty_member_in_context=F => FALSE
 // Expected: FALSE (invariant-violation row; drives the positive path)
 func TestMCDC_SYS_REQ_111_Row4_InvariantViolation(t *testing.T) {
-	// Row 4 invariant violation: empty key completed without panic but did
-	// NOT return not-found (i.e. resolved to a real callback). Drive the
-	// positive path via EachKey: an empty path component must never resolve
-	// to a callback slot. Exercises the guarded p[level][0] dereference at
-	// parser.go:634.
+	// Do not report the absent empty name when another path matches.
+	var hits int
+	EachKey([]byte(`{"":7,"a":1}`), func(idx int, val []byte, dt ValueType, err error) {
+		if idx != 0 || err != nil || dt != Number || string(val) != "7" {
+			t.Fatalf("empty member = (%d, %s, %v, %v)", idx, val, dt, err)
+		}
+		hits++
+	}, []string{""})
+	if hits != 1 {
+		t.Fatalf("empty name matched %d times, want 1", hits)
+	}
 	emptyCalled := false
 	runNoPanic(t, "EachKey empty path mixed with valid path", func() {
 		EachKey([]byte(`{"a":1,"b":2}`), func(idx int, val []byte, dt ValueType, err error) {
@@ -218,7 +217,7 @@ func TestMCDC_SYS_REQ_111_Row4_InvariantViolation(t *testing.T) {
 //   the searchKeys empty-key guard (parser.go:428) and must complete without
 //   panic, surfacing the typed KeyPathNotFoundError — exactly SYS-REQ-016's
 //   nil_safety positive contract on the missing-path lookup surface.
-// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, path_component_is_empty_string=T, returns_not_found_for_empty_key_component=T => TRUE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, path_component_is_empty_string=T, handles_empty_member_in_context=T => TRUE
 // Expected: TRUE (positive witness — empty key returns not-found AND completes without panic)
 func TestMCDC_SYS_REQ_111_Row5_EmptyKeyReturnsNotFoundNoPanic(t *testing.T) {
 	// Witness row 5: an empty-string key component flows through Get; the
@@ -369,12 +368,7 @@ func TestObligation_SYS_REQ_111_NilSafety_Negative(t *testing.T) {
 //   defined KeyPathNotFoundError triplet rather than panic — SYS-REQ-016's
 //   no_path_provided positive contract.
 func TestObligation_SYS_REQ_111_NoPathProvided_Nominal(t *testing.T) {
-	// An empty-string key component is structurally a no-effective-path
-	// case (it cannot address an object key or array index). The positive
-	// contract is the same as the missing-path contract: Set returns a
-	// defined KeyPathNotFoundError rather than panicking on the empty keys
-	// slice dereference. Compare with Set() invoked with zero variadic keys,
-	// which is the literal no-path-provided case and is also defined.
+	// An array has no named members. Compare that case with zero arguments.
 	t.Run("Set_zero_keys", func(t *testing.T) {
 		val, err := Set([]byte(`{"a":1}`), []byte(`42`))
 		if !errors.Is(err, KeyPathNotFoundError) {
@@ -441,7 +435,7 @@ func TestObligation_STK_REQ_005_NestedMutation_Nominal_ForBeyondLengthAppend(t *
 // STK-REQ-005:missing_path:nominal
 func TestObligation_STK_REQ_005_MissingPath_Nominal_ForEmptyKeyContract(t *testing.T) {
 	// Missing-path positive witness for STK-REQ-005: an empty-string key
-	// component resolves to no path; Get must surface the typed not-found
+	// component is missing here, so Get must surface the typed not-found
 	// triplet (nil value, NotExist type, -1 offset, KeyPathNotFoundError).
 	var (
 		val []byte

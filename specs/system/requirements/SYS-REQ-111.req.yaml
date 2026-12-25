@@ -4,7 +4,7 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !path_component_is_empty_string | (returns_not_found_for_empty_key_component & completes_without_panic_on_empty_key_component)
+fretish: the parser shall always satisfy !path_component_is_empty_string | (handles_empty_member_in_context & completes_without_panic_on_empty_key_component)
 description: An empty component names a literal object member and never selects an array index. Missing reads return KeyPathNotFoundError. EachKey skips missing names and Delete preserves the document. Set accepts empty names on objects and rejects them on non-object roots. Nested paths retain the usual container replacement rules.
 formalization_strategy: fretish
 informal_verification:
@@ -20,7 +20,7 @@ tags:
     - nil_safety
 variables:
     - path_component_is_empty_string
-    - returns_not_found_for_empty_key_component
+    - handles_empty_member_in_context
     - completes_without_panic_on_empty_key_component
 references:
     - type: known_issue
@@ -59,8 +59,8 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:46.477619Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:44:40.88199Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:11:33Z"
@@ -70,6 +70,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:30:45.638051Z"
           at: "2026-12-25T10:30:46.477619Z"
+        - by: agent:codex
+          at: "2026-12-25T10:44:40.88199Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path

@@ -1048,14 +1048,6 @@ variables:
             - name: path_component_length
               type: int
               constraint: '>= 0'
-    - name: returns_not_found_for_empty_key_component
-      type: bool
-      direction: output
-      description: An unresolved empty member gives KeyPathNotFoundError for Get. Delete keeps the input and EachKey omits the callback. Object lookup can match an existing empty name and Set can create one.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: completes_without_panic_on_empty_key_component
       type: bool
       direction: output
@@ -1268,6 +1260,14 @@ variables:
       type: bool
       direction: output
       description: Both deletion helpers leave the source bytes and backing storage outside the input length unchanged.
+    - name: handles_empty_member_in_context
+      type: bool
+      direction: output
+      description: Get resolves an existing empty object name and returns KeyPathNotFoundError for an absent one. Delete keeps the input on a miss and EachKey omits a missing match. Set can create an empty member on an object and rejects an empty key on an array root.
+      properties:
+        merge: last_wins
+        commutative: true
+        idempotent: true
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.
