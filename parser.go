@@ -437,7 +437,7 @@ func searchKeys(data []byte, keys ...string) int {
 
 // SYS-REQ-115
 func searchKeysConfig(config Config, data []byte, keys ...string) int {
-	offset, _ := searchKeyLocation(config, data, keys, false)
+	offset, _, _ := searchKeyLocation(config, data, keys, false)
 	return offset
 }
 
@@ -445,9 +445,12 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 // immediate object parent. An indexed array element has no object parent
 // (-1). Carry the chosen location back through indexed arrays so deletion
 // never resolves a shorter path against an earlier duplicate member.
+// A negative offset with a nil error means an absent path. If scanning
+// stopped at an incomplete token or container, Set needs the error to
+// avoid guessing where a new member belongs. Get still treats it as a miss.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-115
-func searchKeyLocation(config Config, data []byte, keys []string, requireCompleteArrays bool) (int, int) {
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115
+func searchKeyLocation(config Config, data []byte, keys []string, forMutation bool) (int, int, error) {
 	objectStart := -1
 	keyLevel := 0
 	level := 0
@@ -457,7 +460,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 	lastMatched := true
 
 	if lk == 0 {
-		return 0, -1
+		return 0, -1, nil
 	}
 
 	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
@@ -496,14 +499,18 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 
 			strEnd, keyEscaped := stringEndConfig(config, data[i:], quote)
 			if strEnd == -1 {
-				return -1, -1
+				return -1, -1, MalformedStringError
 			}
 			i += strEnd
 			keyEnd := i - 1
 
 			valueOffset := nextTokenConfig(config, data[i:])
 			if valueOffset == -1 {
-				return -1, -1
+				if level == 0 {
+					// A complete string root has no children.
+					return -1, -1, nil
+				}
+				return -1, -1, MalformedJsonError
 			}
 
 			i += valueOffset
@@ -511,7 +518,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 			// if string is a key
 			if data[i] == ':' {
 				if level < 1 {
-					return -1, -1
+					return -1, -1, MalformedJsonError
 				}
 
 				key := data[keyBegin:keyEnd]
@@ -522,7 +529,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 				if !keyEscaped {
 					keyUnesc = key
 				} else if ku, err := unescapeConfig(config, key, stackbuf[:]); err != nil {
-					return -1, -1
+					return -1, -1, MalformedStringEscapeError
 				} else {
 					keyUnesc = ku
 				}
@@ -536,14 +543,14 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 							keyLevel++
 							// If we found all keys in path
 							if keyLevel == lk {
-								return i + 1, objectStart
+								return i + 1, objectStart, nil
 							}
 						}
 					} else {
 						lastMatched = false
 					}
 				} else {
-					return -1, -1
+					return -1, -1, MalformedJsonError
 				}
 			} else {
 				i--
@@ -555,7 +562,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 			if !lastMatched {
 				end := blockEndConfig(config, data[i:], '{', '}')
 				if end == -1 {
-					return -1, -1
+					return -1, -1, MalformedObjectError
 				}
 				i += end - 1
 			} else {
@@ -603,17 +610,21 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 
 						if valueFound != nil {
 							// Reads can use a complete element of an unfinished array.
-							// Deletion needs every enclosing array to close. Only
+							// Mutation needs every enclosing array to close. Only
 							// rescan on iteration errors, since even a closed array
 							// can fail iteration (for example, a trailing comma).
-							if arrayErr != nil && requireCompleteArrays && blockEndConfig(config, data[i:], '[', ']') < 0 {
-								return -1, -1
+							if arrayErr != nil && forMutation && blockEndConfig(config, data[i:], '[', ']') < 0 {
+								return -1, -1, MalformedArrayError
 							}
-							if subIndex, parent := searchKeyLocation(config, valueFound, keys[level+1:], requireCompleteArrays); subIndex >= 0 {
+							subIndex, parent, err := searchKeyLocation(config, valueFound, keys[level+1:], forMutation)
+							if err != nil && forMutation {
+								return -1, -1, err
+							}
+							if subIndex >= 0 {
 								if parent >= 0 {
 									parent += i + valueOffset
 								}
-								return i + valueOffset + subIndex, parent
+								return i + valueOffset + subIndex, parent, nil
 							}
 						}
 						if arrayErr == nil {
@@ -636,17 +647,20 @@ func searchKeyLocation(config Config, data []byte, keys []string, requireComplet
 				arraySkip = blockEndConfig(config, data[i:], '[', ']')
 			}
 			if arraySkip == -1 {
-				return -1, -1
+				return -1, -1, MalformedArrayError
 			}
 			i += arraySkip - 1
 		case ':': // If encountered, JSON data is malformed
-			return -1, -1
+			return -1, -1, MalformedJsonError
 		}
 
 		i++
 	}
 
-	return -1, -1
+	if level > 0 {
+		return -1, -1, MalformedObjectError
+	}
+	return -1, -1, nil
 }
 
 // SYS-REQ-008
@@ -863,7 +877,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	offset, parentStart := searchKeyLocation(config, data, keys, true)
+	offset, parentStart, _ := searchKeyLocation(config, data, keys, true)
 	if offset < 0 {
 		return data, false
 	}
@@ -1000,24 +1014,26 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		return nil, KeyPathNotFoundError
 	}
 
-	_, _, startOffset, endOffset, err := internalGetConfig(config, data, keys...)
+	_, _, startOffset, endOffset, err := lookupValue(config, data, keys, true)
 	if err != nil {
 		if err != KeyPathNotFoundError {
 			// problem parsing the data
 			return nil, err
 		}
-		// full path doesnt exist
-		// does any subpath exist?
+		// The full path already missed. Resolve only proper prefixes,
+		// and stop insertion if a selected prefix failed to parse.
 		var depth int
-		for i := range keys {
-			_, _, start, end, sErr := internalGetConfig(config, data, keys[:i+1]...)
-			if sErr != nil {
+		for i := range keys[:len(keys)-1] {
+			_, _, start, end, sErr := lookupValue(config, data, keys[:i+1], true)
+			if sErr == KeyPathNotFoundError {
 				break
-			} else {
-				endOffset = end
-				startOffset = start
-				depth++
 			}
+			if sErr != nil {
+				return nil, sErr
+			}
+			endOffset = end
+			startOffset = start
+			depth++
 		}
 		comma := true
 		object := false
@@ -1039,10 +1055,8 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 				return nil, KeyPathNotFoundError
 			}
 			pathIsIndex := isIndexComponent(keys[0])
-			// An empty trailing key component is the degenerate "no path
-			// provided" case (SYS-REQ-111), not a real object key — it must
-			// keep returning KeyPathNotFoundError on a non-object root, so it
-			// is excluded from auto-coerce.
+			// The empty name is valid on an object. Preserve the missing-path
+			// error on non-object roots by excluding it from coercion.
 			pathIsObjectKey := len(keys[0]) > 0 && !pathIsIndex
 			dataIsObject := data[firstToken] == '{'
 			dataIsArray := data[firstToken] == '['
@@ -1267,8 +1281,17 @@ func internalGet(data []byte, keys ...string) (value []byte, dataType ValueType,
 
 // SYS-REQ-115
 func internalGetConfig(config Config, data []byte, keys ...string) (value []byte, dataType ValueType, offset, endOffset int, err error) {
+	return lookupValue(config, data, keys, false)
+}
+
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115
+func lookupValue(config Config, data []byte, keys []string, forSet bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
 	if len(keys) > 0 {
-		if offset = searchKeysConfig(config, data, keys...); offset == -1 {
+		offset, _, err = searchKeyLocation(config, data, keys, forSet)
+		if forSet && err != nil {
+			return nil, NotExist, -1, -1, err
+		}
+		if offset == -1 {
 			return nil, NotExist, -1, -1, KeyPathNotFoundError
 		}
 	}
