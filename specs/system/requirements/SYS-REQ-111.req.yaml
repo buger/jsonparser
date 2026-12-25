@@ -33,7 +33,6 @@ traces:
     verified_by_extra:
         - empty_key_path_test.go
         - parser_test.go
-        - fuzz_native_test.go
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
@@ -73,6 +72,8 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:44:40.88199Z"
           at: "2026-12-25T10:46:36.029951Z"
+        - by: agent:trace-verify
+          at: "2026-12-25T10:46:36.422542Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path
