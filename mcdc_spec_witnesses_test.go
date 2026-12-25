@@ -2321,8 +2321,9 @@ func TestMCDC_SYS_REQ_068_Row2_InvariantViolation(t *testing.T) {
 // Verifies: SYS-REQ-068
 // MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
 func TestMCDC_SYS_REQ_068_Row3_BeyondEofError(t *testing.T) {
-	if _, err := Set([]byte(`42`), []byte(`1`), "a"); err == nil {
-		t.Fatal("expected error on Set path beyond EOF, got nil")
+	value, err := Set([]byte(`{"a":`), []byte(`1`), "a", "b")
+	if value != nil || !errors.Is(err, MalformedObjectError) {
+		t.Fatalf("expected missing parent close, got %s, %v", value, err)
 	}
 }
 
@@ -2341,26 +2342,19 @@ func TestMCDC_SYS_REQ_069_Row1_TriggerFalse(t *testing.T) {
 // Verifies: SYS-REQ-069
 // MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=F, set_target_is_nested_in_existing_structure=T => FALSE
 func TestMCDC_SYS_REQ_069_Row2_InvariantViolation(t *testing.T) {
-	data := []byte(`{"a":[{"b":1},{"b":2}],"b":3}`)
-	value, err := Set(data, []byte(`"updated"`), "a", "[1]", "b")
-	if err != nil || string(value) != `{"a":[{"b":1},{"b":"updated"}],"b":3}` {
-		t.Fatalf("unexpected nested replacement (%s, %v)", value, err)
+	data := []byte(`{"a":[{"b":1},{"c":2}],"b":3}`)
+	value, err := Set(data, []byte(`"added"`), "a", "[1]", "b")
+	if err != nil || string(value) != `{"a":[{"b":1},{"c":2,"b":"added"}],"b":3}` {
+		t.Fatalf("unexpected nested insertion (%s, %v)", value, err)
 	}
 }
 
 // Verifies: SYS-REQ-069
 // MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=T, set_target_is_nested_in_existing_structure=T => TRUE
 func TestMCDC_SYS_REQ_069_Row3_NestedMutation(t *testing.T) {
-	value, err := Set([]byte(`{"a":{"b":1}}`), []byte(`42`), "a", "b")
-	if err != nil {
-		t.Fatalf("Set returned error: %v", err)
-	}
-	v, _, _, gErr := Get(value, "a", "b")
-	if gErr != nil {
-		t.Fatalf("Get returned error: %v", gErr)
-	}
-	if string(v) != "42" {
-		t.Fatalf("expected 42, got %s", string(v))
+	value, err := Set([]byte(`{"a":{},"b":1}`), []byte("42"), "a", "b")
+	if err != nil || string(value) != `{"a":{"b":42},"b":1}` {
+		t.Fatalf("expected new nested leaf and original sibling, got %q, %v", value, err)
 	}
 }
 
@@ -2445,8 +2439,8 @@ func TestMCDC_SYS_REQ_072_Row2_InvariantViolation(t *testing.T) {
 // Verifies: SYS-REQ-072
 // MCDC SYS-REQ-072: getstring_value_has_truncated_escape=T, returns_getstring_error_for_truncated_escape=T => TRUE
 func TestMCDC_SYS_REQ_072_Row3_TruncatedEscapeError(t *testing.T) {
-	if _, err := GetString([]byte(`{"a":"b\`), "a"); err == nil {
-		t.Fatal("expected error on truncated escape in GetString, got nil")
+	if v, err := GetString([]byte(`{"a":"\u123"}`), "a"); v != "" || err != MalformedValueError {
+		t.Fatalf("expected empty string and MalformedValueError, got %q, %v", v, err)
 	}
 }
 
