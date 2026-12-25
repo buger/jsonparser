@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_component_is_empty_string | (returns_not_found_for_empty_key_component & completes_without_panic_on_empty_key_component)
-description: When any key path component is the empty string, the parser shall treat the path as unresolvable and return KeyPathNotFoundError (Get family / Delete) or a defined error (Set), and shall never panic. An empty-string component is neither a valid object key nor the [ array-index marker.
+description: For an empty path component, the parser shall avoid panics and treat the component as a literal object name, never an array index. For a missing empty name, the Get family shall return KeyPathNotFoundError, EachKey shall omit the callback and Delete shall preserve the input. For an object, Set shall accept an empty member name. For an incompatible container, Set shall return an error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Empty-string key components previously reached unguarded keys[i][0] / p[level][0] dereferences and panicked (OSS-Fuzz 4649128545288192 / hazard-sweep class, DEFECT-260726-QS2V, KI-1). The contract that an empty-string component is an invalid path returning KeyPathNotFoundError must be explicit so no future code reintroduces a panic site.
+rationale: An empty segment once triggered unchecked keys[i][0] and p[level][0] reads. OSS-Fuzz 4649128545288192, DEFECT-260726-QS2V and KI-1 document this panic class. Callers can supply an empty object name. Checking length before access preserves that name and permits a safe missing-path result.
 tags:
     - path
     - empty_key
@@ -59,8 +59,15 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T18:11:33Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:12:04.386535Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T18:11:33Z"
+        - by: agent:codex
+          from: "2026-12-25T10:11:57.252751Z"
+          at: "2026-12-25T10:12:04.386535Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - missing_path
     - nil_safety
@@ -75,12 +82,15 @@ obligation_hazards:
     - class: missing_path
       worst_case: 'An empty-string key component reaches an unguarded keys[i][0] / p[level][0] dereference and panics with runtime error: index out of range [0] with length 0 (the OSS-Fuzz 4649128545288192 / hazard-sweep class, DEFECT-260726-QS2V, KI-1), crashing the goroutine on caller-controlled input.'
       severity: high
+      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
     - class: nil_safety
       worst_case: An empty-string key component flowing into searchKeys/EachKey/createInsertComponent on nil-or-zero-length internal slices triggers an unguarded index dereference, crashing the goroutine (the OSS-Fuzz 4649128545288192 panic class).
       severity: high
+      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
     - class: no_path_provided
       worst_case: An empty-string key component is structurally a no-effective-path case; if the early guard regresses the keys[i][0] dereference panics with index-out-of-range on the empty component slice.
       severity: high
+      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
 verification_state: passing
 lifecycle:
     change_history:
