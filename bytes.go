@@ -6,7 +6,7 @@ const maxInt64 = 1<<63 - 1
 const maxUint64 = 1<<64 - 1
 
 // About 2x faster then strconv.ParseInt because it only supports base 10, which is enough for JSON
-// SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064, SYS-REQ-109
+// SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064, SYS-REQ-109, SYS-REQ-040, SYS-REQ-076
 func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 	l := len(bytes)
 	if l == 0 {
@@ -47,15 +47,17 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 		if c < '0' || c > '9' {
 			return 0, false, false
 		}
-		if n > maxUint64/10 {
-			return 0, false, true
+		// Keep checking syntax after overflow. A fraction or exponent
+		// following a long digit prefix is not an integer.
+		digit := uint64(c - '0')
+		if n > maxUint64/10 || (n == maxUint64/10 && digit > maxUint64%10) {
+			overflow = true
+			continue
 		}
-		n *= 10
-		n1 := n + uint64(c-'0')
-		if n1 < n {
-			return 0, false, true
-		}
-		n = n1
+		n = n*10 + digit
+	}
+	if overflow {
+		return 0, false, true
 	}
 
 	if n > maxInt64 {
