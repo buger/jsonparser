@@ -520,7 +520,7 @@ variables:
     - name: returns_error_for_malformed_array_delimiter
       type: bool
       direction: output
-      description: True when ArrayEach returns MalformedArrayError for a malformed delimiter between array elements.
+      description: The iterator rejects the missing delimiter. Joined numeric tokens give MalformedArrayError before a successful callback. A malformed keyword or extra comma can produce UnknownValueTypeError.
     - name: delete_input_is_truncated_mid_structure
       type: bool
       direction: input

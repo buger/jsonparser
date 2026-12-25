@@ -1384,6 +1384,11 @@ func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType 
 	for {
 		v, t, o, e := config.Get(data[offset:])
 
+		// Get classifies by the leading byte. A missing comma can join
+		// multiple values into a single numeric-looking token.
+		if t == Number && !validJSONNumber(v) {
+			return offset, MalformedArrayError
+		}
 		if o == 0 {
 			// When Get returns endOffset==0, it always means a parse error
 			// (no valid value found at the current position). The former
@@ -1484,6 +1489,9 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 	for {
 		v, t, o, parseErr := Get(data[offset:])
 
+		if t == Number && !validJSONNumber(v) {
+			return offset, count, MalformedArrayError
+		}
 		if o == 0 {
 			return offset, count, parseErr
 		}
@@ -1622,6 +1630,8 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		// Step 3: find the associated value, then invoke the callback
 		if value, valueType, off, err := config.Get(data[offset:]); err != nil {
 			return err
+		} else if valueType == Number && !validJSONNumber(value) {
+			return MalformedObjectError
 		} else if err := callback(key, value, valueType, offset+off); err != nil { // Invoke the callback here!
 			return err
 		} else {
@@ -2157,7 +2167,7 @@ func validContainerPrimitive(value []byte) bool {
 	return validJSONNumber(value)
 }
 
-// SYS-REQ-112
+// SYS-REQ-031, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
 func validJSONNumber(value []byte) bool {
 	i := 0
 	if value[i] == '-' {

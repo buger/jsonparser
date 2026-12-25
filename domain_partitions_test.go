@@ -284,3 +284,43 @@ func TestMCDC_SYS_REQ_112_MixedArray(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+
+// Verifies: SYS-REQ-055, SYS-REQ-031, SYS-REQ-112, SYS-REQ-116
+// SYS-REQ-055:malformed_input:negative
+func TestRejectJoinedArrayPrimitives(t *testing.T) {
+	for _, pair := range []string{"1;2", "1; 2", "0:1", "-4.2|0", "1e+2;3", "1true", "1e"} {
+		doc := []byte("[" + pair + "]")
+		_, err := ArrayEach(doc, func(v []byte, _ ValueType, _ int, e error) {
+			if e == nil {
+				t.Errorf("ArrayEach accepted %q", v)
+			}
+		})
+		if err != MalformedArrayError {
+			t.Errorf("ArrayEach(%s): %v", doc, err)
+		}
+		n, err := ArrayEachErr(doc, func(v []byte, _ ValueType, _ int, e error) error {
+			if e == nil {
+				t.Errorf("ArrayEachErr accepted %q", v)
+			}
+			return nil
+		})
+		if n != 0 || err != MalformedArrayError {
+			t.Errorf("ArrayEachErr(%s): %d, %v", doc, n, err)
+		}
+		err = NewReaderParser(strings.NewReader(string(doc))).ArrayEach(func(v []byte, _ ValueType, e error) {
+			if e == nil {
+				t.Errorf("reader accepted %q", v)
+			}
+		})
+		if err != MalformedArrayError {
+			t.Errorf("reader(%s): %v", doc, err)
+		}
+		if _, e := GetArrayLen(doc); e != MalformedArrayError {
+			t.Error(pair, e)
+		}
+		obj := []byte(`{"k":` + pair + `}`)
+		if e := ObjectEach(obj, func(_, v []byte, _ ValueType, _ int) error { t.Errorf("ObjectEach accepted %q", v); return nil }); e != MalformedObjectError {
+			t.Error(pair, e)
+		}
+	}
+}

@@ -29,6 +29,8 @@ requirements:
     - SYS-REQ-068
     - SYS-REQ-006
     - SYS-REQ-099
+    - SYS-REQ-055
+    - SYS-REQ-010
 readiness_policy:
     require_requirements_reviewed: true
     require_tests: false
@@ -44,6 +46,10 @@ history:
       action: edit
       detail: add-requirement
     - at: "2026-12-25T10:30:44Z"
+      by: agent:codex
+      action: edit
+      detail: add-requirement
+    - at: "2026-12-25T10:36:57Z"
       by: agent:codex
       action: edit
       detail: add-requirement

@@ -153,6 +153,10 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 		}
 
 		value, vt, _, valueErr := rp.config.Get(raw)
+		if vt == Number && !validJSONNumber(value) {
+			cb(nil, Unknown, MalformedArrayError)
+			return MalformedArrayError
+		}
 		cb(value, vt, valueErr)
 		if valueErr != nil {
 			return valueErr
