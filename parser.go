@@ -855,7 +855,7 @@ Returns:
 `data` - return modified data
 
 */
-// SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-035, SYS-REQ-048, SYS-REQ-049, SYS-REQ-050, SYS-REQ-056
+// SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-035, SYS-REQ-048, SYS-REQ-049, SYS-REQ-050, SYS-REQ-056, SYS-REQ-101, SYS-REQ-102
 func Delete(data []byte, keys ...string) []byte {
 	result, _ := deleteFoundConfig(DefaultConfig, data, keys...)
 	return result
@@ -1002,12 +1002,12 @@ Returns:
 `err` - On any parsing error
 
 */
-// SYS-REQ-009, SYS-REQ-051, SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-110
+// SYS-REQ-009, SYS-REQ-051, SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110
 func Set(data []byte, setValue []byte, keys ...string) (value []byte, err error) {
 	return setConfig(DefaultConfig, data, setValue, keys...)
 }
 
-// SYS-REQ-115
+// SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110, SYS-REQ-111, SYS-REQ-115
 func setConfig(config Config, data []byte, setValue []byte, keys ...string) (value []byte, err error) {
 	// ensure keys are set
 	if len(keys) == 0 {
@@ -1268,7 +1268,7 @@ Returns:
 Accept multiple keys to specify path to JSON value (in case of quering nested structures).
 If no keys provided it will try to extract closest JSON value (simple ones or object/array), useful for reading streams or arrays, see `ArrayEach` implementation.
 */
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-018, SYS-REQ-019, SYS-REQ-025, SYS-REQ-026, SYS-REQ-041, SYS-REQ-042, SYS-REQ-043
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-018, SYS-REQ-019, SYS-REQ-025, SYS-REQ-026, SYS-REQ-041, SYS-REQ-042, SYS-REQ-043, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-089
 func Get(data []byte, keys ...string) (value []byte, dataType ValueType, offset int, err error) {
 	a, b, _, d, e := internalGet(data, keys...)
 	return a, b, d, e
@@ -1284,7 +1284,7 @@ func internalGetConfig(config Config, data []byte, keys ...string) (value []byte
 	return lookupValue(config, data, keys, false)
 }
 
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-115
 func lookupValue(config Config, data []byte, keys []string, forSet bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
 	if len(keys) > 0 {
 		offset, _, err = searchKeyLocation(config, data, keys, forSet)
@@ -1316,13 +1316,13 @@ func lookupValue(config Config, data []byte, keys []string, forSet bool) (value 
 	return value[:len(value):len(value)], dataType, offset, endOffset, nil
 }
 
-// SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-099
+// SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-099
 // ArrayEach is used when iterating arrays, accepts a callback function with the same return arguments as `Get`.
 func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	return arrayEachConfig(DefaultConfig, data, cb, keys...)
 }
 
-// SYS-REQ-115
+// SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115
 func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	if len(data) == 0 {
 		return -1, MalformedObjectError
@@ -1522,7 +1522,7 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 	return offset, count, nil
 }
 
-// SYS-REQ-007, SYS-REQ-030, SYS-REQ-031, SYS-REQ-032, SYS-REQ-054, SYS-REQ-084, SYS-REQ-099
+// SYS-REQ-007, SYS-REQ-030, SYS-REQ-031, SYS-REQ-032, SYS-REQ-054, SYS-REQ-084, SYS-REQ-097, SYS-REQ-098, SYS-REQ-099
 // ObjectEach invokes the callback for each member in document order.
 // Each slice is read-only and capped at its length so appending allocates
 // a separate backing array. Copy the slices before retaining them.
@@ -1530,7 +1530,7 @@ func ObjectEach(data []byte, callback func(key []byte, value []byte, dataType Va
 	return objectEachConfig(DefaultConfig, data, callback, keys...)
 }
 
-// SYS-REQ-115
+// SYS-REQ-084, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115
 func objectEachConfig(config Config, data []byte, callback func(key []byte, value []byte, dataType ValueType, offset int) error, keys ...string) (err error) {
 	offset := 0
 
@@ -1652,7 +1652,7 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 	}
 }
 
-// SYS-REQ-011, SYS-REQ-080, SYS-REQ-081, SYS-REQ-082
+// SYS-REQ-011, SYS-REQ-080, SYS-REQ-081, SYS-REQ-082, SYS-REQ-103, SYS-REQ-104, SYS-REQ-105
 // GetUnsafeString returns the value retrieved by `Get`, use creates string without memory allocation by mapping string to slice memory. It does not handle escape symbols.
 func GetUnsafeString(data []byte, keys ...string) (val string, err error) {
 	v, _, _, e := Get(data, keys...)
@@ -1664,7 +1664,7 @@ func GetUnsafeString(data []byte, keys ...string) (val string, err error) {
 	return bytesToString(&v), nil
 }
 
-// SYS-REQ-002, SYS-REQ-071, SYS-REQ-072, SYS-REQ-073, SYS-REQ-074, SYS-REQ-093
+// SYS-REQ-002, SYS-REQ-071, SYS-REQ-072, SYS-REQ-073, SYS-REQ-074, SYS-REQ-090, SYS-REQ-091, SYS-REQ-092, SYS-REQ-093
 // GetString returns the value retrieved by `Get`, cast to a string if possible, trying to properly handle escape and utf8 symbols
 // If key data type do not match, it will return an error.
 func GetString(data []byte, keys ...string) (val string, err error) {
@@ -1692,7 +1692,7 @@ func GetString(data []byte, keys ...string) (val string, err error) {
 // GetFloat returns the number at keys as a float64.
 // Overflow returns zero and MalformedValueError. Use GetFloatWithRangeError
 // to distinguish overflow from malformed input.
-// SYS-REQ-004, SYS-REQ-117
+// SYS-REQ-004, SYS-REQ-094, SYS-REQ-095, SYS-REQ-117
 func GetFloat(data []byte, keys ...string) (val float64, err error) {
 	v, err := getFloatToken(data, keys...)
 	if err != nil {
@@ -1730,7 +1730,7 @@ func getFloatToken(data []byte, keys ...string) ([]byte, error) {
 
 // GetInt returns the value retrieved by `Get`, cast to a int64 if possible.
 // If key data type do not match, it will return an error.
-// SYS-REQ-003, SYS-REQ-075, SYS-REQ-076, SYS-REQ-077, SYS-REQ-078
+// SYS-REQ-003, SYS-REQ-075, SYS-REQ-076, SYS-REQ-077, SYS-REQ-078, SYS-REQ-094, SYS-REQ-095, SYS-REQ-096
 func GetInt(data []byte, keys ...string) (val int64, err error) {
 	v, t, _, e := Get(data, keys...)
 
@@ -1751,7 +1751,7 @@ func GetInt(data []byte, keys ...string) (val int64, err error) {
 // GetBoolean returns the value retrieved by `Get`, cast to a bool if possible.
 // The offset is the same as in `Get`.
 // If key data type do not match, it will return error.
-// SYS-REQ-005, SYS-REQ-079
+// SYS-REQ-005, SYS-REQ-079, SYS-REQ-094, SYS-REQ-095
 func GetBoolean(data []byte, keys ...string) (val bool, err error) {
 	v, t, _, e := Get(data, keys...)
 
@@ -1770,7 +1770,7 @@ func GetBoolean(data []byte, keys ...string) (val bool, err error) {
 }
 
 // ParseBoolean parses a Boolean ValueType into a Go bool (not particularly useful, but here for completeness)
-// SYS-REQ-012, SYS-REQ-036, SYS-REQ-057, SYS-REQ-066
+// SYS-REQ-012, SYS-REQ-036, SYS-REQ-057, SYS-REQ-066, SYS-REQ-106, SYS-REQ-107
 func ParseBoolean(b []byte) (bool, error) {
 	switch {
 	case bytes.Equal(b, trueLiteral):
@@ -1783,7 +1783,7 @@ func ParseBoolean(b []byte) (bool, error) {
 }
 
 // ParseString parses a String ValueType into a Go string (the main parsing work is unescaping the JSON string)
-// SYS-REQ-014, SYS-REQ-038, SYS-REQ-060, SYS-REQ-063, SYS-REQ-067
+// SYS-REQ-014, SYS-REQ-038, SYS-REQ-060, SYS-REQ-063, SYS-REQ-067, SYS-REQ-106, SYS-REQ-107
 func ParseString(b []byte) (string, error) {
 	// Direct callers can provide raw string bodies without a prior Get.
 	// Check the encoded bytes, since escapes may decode to valid controls.
@@ -1808,7 +1808,7 @@ func decodeString(b []byte) (string, error) {
 // ParseFloat converts a Number token to a float64.
 // Malformed tokens and overflow both return zero and MalformedValueError.
 // Use ParseFloatWithRangeError to distinguish overflow from malformed input.
-// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-117
+// SYS-REQ-013, SYS-REQ-037, SYS-REQ-065, SYS-REQ-106, SYS-REQ-107, SYS-REQ-117
 func ParseFloat(b []byte) (float64, error) {
 	v, err := parseFloat(&b)
 	if err != nil {
@@ -1832,7 +1832,7 @@ func ParseFloatWithRangeError(b []byte) (float64, error) {
 }
 
 // ParseInt parses a Number ValueType into a Go int64
-// SYS-REQ-015, SYS-REQ-039, SYS-REQ-040, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064
+// SYS-REQ-015, SYS-REQ-039, SYS-REQ-040, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064, SYS-REQ-106, SYS-REQ-107
 func ParseInt(b []byte) (int64, error) {
 	if v, ok, overflow := parseInt(b); !ok {
 		if overflow {

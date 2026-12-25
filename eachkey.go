@@ -12,7 +12,7 @@ import (
 
 // EachKey calls cb for each requested path it finds in data.
 // Leave paths and their components unchanged until EachKey returns.
-// SYS-REQ-008, SYS-REQ-085, SYS-REQ-111
+// SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
 func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]string) int {
 	var level, pathsMatched, i int
 	ln := len(data)
