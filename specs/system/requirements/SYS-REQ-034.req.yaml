@@ -30,9 +30,24 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.583974Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:d23acb4c95dca4a4045a4e0c09776d049c18153bb356b088253db825b028a6c9
+    reviewed_at: "2026-12-25T10:40:20.858124Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:c7a8f596411eef9d26dd557b75930827
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
+            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:20.858124Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: An absent deletion uses the original bytes. The scoped sibling and literal backslash regressions check false removal and no change when a path cannot resolve, complementing the ordered duplicate-path oracle.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -52,6 +67,21 @@ history:
         - by: agent:codex
           from: "2026-12-14T03:50:38.075344Z"
           at: "2026-12-25T10:13:43.536207Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.898079Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.898079Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case

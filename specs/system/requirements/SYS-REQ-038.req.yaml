@@ -28,9 +28,24 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.63385Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:21.245234Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+            parser.go:decodeString: gosym1:5b24e3ed780a4a3cae03a6b3bfbf1202
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:21.245234Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ParseString screens raw controls before decodeString calls Unescape. The hexadecimal decoder rejects invalid digits. TestStringControlWordBoundaries and TestPropertyUnicodeEscapes cover control and escape handling separately.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -48,6 +63,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:13:43.904663Z"
           at: "2026-12-25T10:29:20.368182Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:21.279173Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:21.279173Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input

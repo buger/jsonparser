@@ -37,35 +37,119 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T08:49:16.607341Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:be77d56d8eb7059b17e4147519d1c24656b3051d67e51936292424183de5004b
+    reviewed_at: "2026-12-25T10:40:26.360568Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
+            wildcard.go:ArrayEachWildcard: gosym1:e6970ef736165361811dfa1292d71c3c
+            wildcard.go:EachKeyWildcard: gosym1:be9c1f25dacc8d0e12f6dc9204b102df
+            wildcard.go:SetWildcard: gosym1:579eded6e429f12419c9c9ee1080fb7a
+            wildcard.go:eachKeyWildcard: gosym1:65e475122b9897c76e82e00d5808616b
+            wildcard.go:expandWildcardPaths: gosym1:10d6f7f5d6a0962c65a16d2ef5850185
+            wildcard.go:wildcardIndex: gosym1:9b5ced622ff0912ea22e9cdc9287ed79
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:26.360568Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The wildcard visitor skips missing inner branches and checks the real element type. The writer expands concrete paths. Sparse traversal and nested-array tests cover later matches, string payloads and consecutive indexes. TestPropertyCallbackStops exercises terminal wildcard cancellation.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T08:49:36Z"
-        comment: 'v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.'
-        fingerprint: sha256:2d08a80ac370b6871ff7feb7886a3abdea925406da9966695bbc523e29e6f89b
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.364428Z"
+        comment: 'Verified sparse expansion, actual container type, match order and missing initial targets against wildcard.go and the nested and sparse wildcard tests. TestPropertyCallbackStops checks terminal wildcard cancellation. Concrete Set paths preserve later writes after a sparse branch.'
+        fingerprint: sha256:b5bd4b15bb387ad8b6f9944b266ee84d8d5a03d9e6504c30f3399f27d6fe0aa2
+        declarations_fingerprint: sha256:0ada73abddfc4ea5028ae25667677276e5ed76f56dec2caffce4a6c7e9b99625
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-RKTS
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-RKTS
+              superseded_at: "2026-12-25T10:40:12.364428Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:29:38.479034Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:12.37341Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.072014Z"
           at: "2026-12-25T10:29:38.479034Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.364428Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:b5bd4b15bb387ad8b6f9944b266ee84d8d5a03d9e6504c30f3399f27d6fe0aa2
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.37341Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.376696Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.376696Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -111,3 +195,15 @@ hazard_review:
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:39.478134Z"
 verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-07-28T08:49:36Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:12.364428Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T08:49:36Z comment: v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.)'
+          changed_by: agent:setter

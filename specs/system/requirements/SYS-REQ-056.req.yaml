@@ -28,9 +28,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.865883Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:23.272823Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:23.272823Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Mutation lookup rejects an incomplete selected object or enclosing array. The SYS-REQ-056 nested witnesses compare both result and original bytes, and TestDeleteUnterminatedChild checks the explicit false flag.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -50,6 +64,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:13:46.356496Z"
           at: "2026-12-25T10:29:27.80397Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:23.295408Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:23.295408Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure

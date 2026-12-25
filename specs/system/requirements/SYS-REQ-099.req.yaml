@@ -30,9 +30,23 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.449027Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:d904e15394ace739c7acd909c5d78a90f98f45d84a03f5729b2509f2b806a3e6
+    reviewed_at: "2026-12-25T10:40:25.051311Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:eb697500b1c1701f7150942209980783424b91645319f19b23f73ea4bde9f5b3
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:25.051311Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ArrayEach and ObjectEach return complete outer values even when the selected member is deeply nested. TestTraversalDeepNesting compares exact bytes, kind and counts on both sides of the 64-level boundary and at 1024 levels.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -52,6 +66,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:11:10.094672Z"
           at: "2026-12-25T10:29:33.657003Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.073053Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.073053Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - boundary

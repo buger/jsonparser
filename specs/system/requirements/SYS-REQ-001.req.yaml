@@ -30,26 +30,59 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:50.902283Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:13.379233Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:10374dc9d96ddbba5f1b805bb1ef42e3
+        implemented_by:
+            bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
+            bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
+            fuzz.go:FuzzTokenStart: gosym1:55e60c9ae22ff61d696c65dc62f8b3d8
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+            parser.go:ValueType.String: gosym1:2b59fb97ce3d17fc9a25dc5b1b8a304d
+            parser.go:findKeyStart: gosym1:bef15d004927e5ed0e9a5b3231e09737
+            parser.go:findTokenStart: gosym1:5eb7340f6e924e8d7c9890d18de4fb8d
+            parser.go:getType: gosym1:7afcc68b196cd01ced757181ef0680b0
+            parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
+            parser.go:internalGet: gosym1:c37895998f9b5c120a5b5359c06f7e15
+            parser.go:lastToken: gosym1:b1fcf1b747ac945f03b5d5a7dc911be4
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:nextToken: gosym1:506a510a2abaa93022b2ac45625cabc7
+            parser.go:searchKeyLocation: gosym1:917cdfd582e84f2e9f76bee4f2201076
+            parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
+            parser.go:tokenStart: gosym1:496b7c400ce1b8945961325c4323dc0d
+            path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:13.379233Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Get, lookupValue and searchKeyLocation bind the README value, type and offset tuple to the selected complete match. Checked duplicate parent selection and raw-string length and capacity probes in scope_test.go and navigation_property_test.go.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T15:21:06Z"
-        comment: 'Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)'
-        fingerprint: sha256:af8de3c65df6be6169449cc55c1e7a0c6f00e44973c8f8f2097f1bb7aee4fb46
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:10.382239Z"
+        comment: 'Checked first-complete lookup across duplicate parents, exact bytes, type, end offset and capacity. The scoped array regressions distinguish a later eligible element from a sibling array. The README agrees with the public borrowed-slice API.'
+        fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+        declarations_fingerprint: sha256:b0a686aa8aefe3534a8079de9363c7c95afb75f34d9fedccc5bd616d22472e41
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -59,16 +92,76 @@ verification:
               rationale: 'L3 strict sweep: obligation decomposition + verification-state alignment completed; requirement content and obligation intent unchanged'
               superseded_at: "2026-07-26T15:21:06Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+              superseded_at: "2026-12-25T10:40:10.382239Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:28:55.934556Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:10.389224Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:07:02.456869Z"
           at: "2026-12-25T10:28:55.934556Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:10.382239Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:10.389224Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.404534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:13.436654Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:13.436654Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - determinism
     - input_domain
@@ -136,4 +229,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T14:36:40Z comment="Re-approved after obligation/verification-state alignment under L3 strict posture")'
           changed_by: human:buger
+        - date: "2026-12-25T10:40:10.382239Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
+          changed_by: agent:setter
 obligation_class: nominal

@@ -27,9 +27,24 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.85204Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:22.917727Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:validJSONNumber: gosym1:0f8866bfd2cad120a5e3b8f9af0b7cbd
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:22.917727Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The array loops validate number grammar before delivery and check separators after complete values. TestRejectJoinedArrayPrimitives covers joined numeric forms in both loops. The missing-space-delimiter witness verifies the first valid callback and exact error.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -47,6 +62,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:13:46.014247Z"
           at: "2026-12-25T10:36:56.824094Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.939382Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.939382Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input

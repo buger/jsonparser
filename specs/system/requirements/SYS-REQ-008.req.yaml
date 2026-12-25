@@ -33,9 +33,30 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.145909Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:8adf7c728588f2843516c9aacb92dd5349cc391f9d2ab1c4dda4f05ef7a0e86f
+    reviewed_at: "2026-12-25T10:40:16.764587Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
+            bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
+            eachkey.go:EachKey: gosym1:941971067c9d81168c14b060027dfe01
+            eachkey.go:EachKeyErr: gosym1:fc56cee69f279f347804aa97acb717a9
+            fuzz.go:FuzzEachKey: gosym1:19f763d6a91ecf8ac1a3c75a0feb4fbd
+            internal/eachkey/eachkey.go.tmpl: file1:a3622258ec43d9bd05de96e7be31aa22
+            internal/eachkey/main.go:main: gosym1:7904a60196d4a022e1b2509e1cec3b23
+            parser.go:hasArrayPath: gosym1:7828a53aea599ef05aeb0d03221945a1
+            parser.go:sameTree: gosym1:250234eaa8696ef5abc0949d82b6fb56
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:16.764587Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The generated EachKey and EachKeyErr loops share the template guard before nested lookup. TestEachKeyDoesNotReparseArrayStrings distinguishes a real child from JSON-looking text. TestEachKeyAgreesWithGetOnDistinctNames checks missing and found paths.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -55,6 +76,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:19:41.31481Z"
           at: "2026-12-25T10:29:04.322957Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.814635Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.814635Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - api_consistency

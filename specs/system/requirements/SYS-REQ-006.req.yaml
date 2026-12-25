@@ -36,41 +36,122 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.075848Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:1eaf7dbae3f4dcbaa849611c02e538f4d65b87ae034debf4256015eeba0370d5
+    reviewed_at: "2026-12-25T10:40:15.958231Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:a5258fa11cf512f0f8024b2f22aa8a3895ea56fd8995c70b72055f9caeb6639c
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            aliases.go:EachArrayErr: gosym1:c056b70891a911468fe283ed51553b25
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:ArrayEachErr: gosym1:9d1fd904b1d4bba87ec05323b956132e
+            parser.go:arrayEachErr: gosym1:2eb6383463b8ee7efb5fe5f8b75be39e
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:15.958231Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ArrayEach and the error-returning forms deliver bounded views. array_each_err_test.go checks capacities, and TestPropertyCallbackStops verifies the prefix, inclusive count, EOF and non-EOF outcomes. Empty visits belong to SYS-REQ-028.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-27T06:53:14Z"
-        comment: 'Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): root-type guard prevents spurious callback on non-array input.'
-        fingerprint: sha256:45d23e6eb3587670d876d1b2b1ac2b683c7e27b1b71f3d1081d0ce882aedafdb
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:11.349292Z"
+        comment: 'Reviewed the nonempty-array ordering and early-stop clauses with ArrayEachErr, EachArrayErr and TestPropertyCallbackStops. The count includes the stopping visit. EOF stops successfully and an arbitrary callback error retains identity. SYS-REQ-028 covers zero visits on empty input.'
+        fingerprint: sha256:b439655d8de92420a008d1a00c07c7ffb77106032966227b9605ea31131368e3
+        declarations_fingerprint: sha256:2390b7f4b82f335482defe60f9a63acfca475e71ab1da91ad747a5dc5d46273d
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: defect
-            ref: DEFECT-260727-ARR1
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: defect
               ref: DEFECT-260727-ARR1
               rationale: ArrayEach on a non-array root emitted a spurious callback before erroring (DEFECT-260727-ARR1); the ordered-iteration contract on SYS-REQ-006 is affected because the spurious callback violated encounter-order semantics on non-array input. Fixed in parser.go:ArrayEach root-type guard.
               superseded_at: "2026-07-27T06:53:14Z"
               superseded_by: human:buger
+            - kind: defect
+              ref: DEFECT-260727-ARR1
+              superseded_at: "2026-12-25T10:40:11.349292Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:31:58.198802Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:11.356646Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:07:03.968009Z"
           at: "2026-12-25T10:31:58.198802Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:11.349292Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:b439655d8de92420a008d1a00c07c7ffb77106032966227b9605ea31131368e3
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:11.356646Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.3715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.00063Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.00063Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - determinism
     - input_domain
@@ -128,4 +209,14 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-07-27T06:53:14Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:11.349292Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:14Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): root-type guard prevents spurious callback on non-array input.)'
+          changed_by: agent:setter
 obligation_class: nominal

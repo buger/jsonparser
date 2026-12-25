@@ -32,9 +32,24 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.111821Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:16.35763Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            fuzz.go:FuzzObjectEach: gosym1:36054c010017eb90857dc58730b96965
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:16.35763Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ObjectEach and EachObject expose member order, decoded names and raw values. TestObjectEachKeyDoesNotAliasInputBackingArray checks both capacities and appends to the key. TestBooleanMemberViews verifies successive key and value views.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -52,6 +67,21 @@ history:
         - by: agent:codex
           from: "2026-12-25T10:13:40.125833Z"
           at: "2026-12-25T10:29:03.042788Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.400719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.400719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - boundary

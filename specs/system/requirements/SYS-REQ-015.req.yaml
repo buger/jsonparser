@@ -29,36 +29,116 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.292857Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:40:18.913783Z"
+    reviewed_by: agent:setter
     reviewed_fingerprint: sha256:f65b1b873abadd37d89b945220959de5c93b025d98d6da29f7f7a2458a622a31
+    reviewed_targets:
+        documented_by:
+            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+        implemented_by:
+            bytes.go:parseInt: gosym1:c1a5d955a6c688df1a2001f68be9ab86
+            fuzz.go:FuzzParseInt: gosym1:841ccca675fa4dd342f1fb57e9fcddec
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:18.913783Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The parser and integer conversion code separate syntax and overflow from exact in-range results. TestOracleParseInt and sign-only regression cases complement the minimum magnitude checks and protect against silent zero on invalid input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-26T19:27:52Z"
-        comment: Re-approved after attaching malformed_input obligation (DEFECT-260726-3F95 / KI-2 hazard hardening). Tripwire TestParseInt_SignOnlyTripwire_KI2 locks the live failure mode.
-        fingerprint: sha256:8d0a8e11578d3a959412c7c1c5498aa9c6e3125c266c4eebbe5daaf832c29c65
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:11.576626Z"
+        comment: The ParseInt success guard excludes malformed and overflow tokens. Checked the exact lower and upper signed bounds against strconv and inspected the separate sign-only and overflow witnesses.
+        fingerprint: sha256:3c28d333f00964b96ad782ace74995a96e25bad5ae08860a9ae336a7a0e524aa
+        declarations_fingerprint: sha256:71102a184ad3f522d99c51bcaf2b4a43d49a82f4ffcfa9367c826cbc5778a9f8
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: defect
-            ref: DEFECT-260726-3F95
-            rationale: malformed_input obligation added to SYS-REQ-015 to enforce the ParseInt("-") failure mode henceforth (DEFECT-260726-3F95); nominal+negative witnesses in TestParseInt cover all malformed partitions except the sign-only case tracked by KI-2.
+            kind: unchanged
+            rationale: Only the rationale and hazard review changed for the existing in-range ParseInt contract. The signed numeric domain and required result remain the same.
+        motivation_history:
+            - kind: defect
+              ref: DEFECT-260726-3F95
+              rationale: malformed_input obligation added to SYS-REQ-015 to enforce the ParseInt("-") failure mode henceforth (DEFECT-260726-3F95); nominal+negative witnesses in TestParseInt cover all malformed partitions except the sign-only case tracked by KI-2.
+              superseded_at: "2026-12-25T10:40:11.576626Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:29:12.835632Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:11.583937Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:19:36.495676Z"
           at: "2026-12-25T10:29:12.835632Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:11.576626Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:3c28d333f00964b96ad782ace74995a96e25bad5ae08860a9ae336a7a0e524aa
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:11.583937Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.585679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:18.954837Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:18.954837Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - edge_case
     - malformed_input
@@ -127,4 +207,14 @@ lifecycle:
           to: verification=failing
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
+        - date: "2026-07-26T19:27:52Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:11.576626Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T19:27:52Z comment: Re-approved after attaching malformed_input obligation (DEFECT-260726-3F95 / KI-2 hazard hardening). Tripwire TestParseInt_SignOnlyTripwire_KI2 locks the live failure mode.)'
+          changed_by: agent:setter
 obligation_class: nominal
