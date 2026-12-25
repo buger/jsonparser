@@ -1,6 +1,6 @@
 id: V-panic-malformed-sentinel
 title: Malformed JSON and unchecked sentinel-value panic sweep
-description: Hunt for panics caused by adversarial malformed JSON (e.g. {"a":,}) driving unchecked dereferences, and for callers of tokenEnd/stringEnd/blockEnd/nextToken that use the -1 or len(data) sentinel as an array index without bounds re-checking. The OSS-Fuzz Delete panic class is the canonical example. Covered by FuzzDeleteNative, FuzzGetNative in fuzz_native_test.go and sentinel regression tests in deep_spec_test.go.
+description: Exercise malformed JSON with missing values. Check the failure sentinels from tokenEnd, stringEnd, blockEnd and nextToken before using any result as an offset. Include the original OSS-Fuzz Delete panic.
 priority: P0
 status: closed-null
 related_obligation_classes:

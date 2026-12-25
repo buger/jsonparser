@@ -1,0 +1,22 @@
+id: CRS-261225-TQJP
+spec_reqids:
+    - SYS-REQ-006
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-006
+      dir: .proof/defect-sessions/CRS-261225-TQJP/cells/SYS-REQ-006
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:28b78e1f4c403dc74882f55c2b04da54b91149cf0cececee0098cad23bd2fb59
+input_fingerprint:
+    spec_yaml_sha: sha256:7c8822026e0be986a37d6036e0badd6cafde97179fcc392e9aa54ef7df0e16e3
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:f73e2addca295fd63074fd4d3ef925fe652664bfd040ed717e1ea1bd6c1b029b
+        parser.go: sha256:763e66cb1f147b7509c3a97d78585ecd180b9f4839e668398e66afcc5058014b
+    claims_sha: sha256:621ba2df9f01f3dcd5cbd33d480a0ec2144b352a67f85e2e6b7ccc03885cbe93
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T11:31:51Z"
+updated_at: "2026-12-25T11:32:43Z"

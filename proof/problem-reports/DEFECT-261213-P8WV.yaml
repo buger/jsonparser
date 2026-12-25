@@ -10,15 +10,33 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:codex
     next_action: Review shared lookup behavior in Get, Set, DeleteFound and compiled paths.
     review_due: "2026-12-13"
+    requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-020
+        - SYS-REQ-021
+        - SYS-REQ-034
+        - SYS-REQ-114
+    evidence:
+        verified_by:
+            - scope_test.go:TestScopedArrayLookupPreservesSiblings
+            - scope_test.go:TestScopedArrayLookupPreservesObjectKeys
+    regression_evidence: present
+    rationale: At 36a686d a scalar match let Get, Set and DeleteFound select an unrelated sibling array. The regression suite now preserves both that array and literal bracket keys in compiled paths.
+    reviewer: agent:lookup
+    reviewed_at: "2026-12-25T10:15:03Z"
 history:
     - at: "2026-12-13T12:43:28Z"
       by: agent:codex
       action: created
-
+    - at: "2026-12-25T10:15:03Z"
+      by: agent:lookup
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-001,SYS-REQ-016,SYS-REQ-020,SYS-REQ-021,SYS-REQ-034,SYS-REQ-114; verified_by=scope_test.go:TestScopedArrayLookupPreservesSiblings,scope_test.go:TestScopedArrayLookupPreservesObjectKeys; regression_evidence=present'
 root_cause:
     missing_requirement: false
     missing_test_partition: true
@@ -29,6 +47,15 @@ impact_analysis:
 evidence:
     reproduction: "At 36a686d, Get on {\"a\":1,\"b\":[7]} with a and [0] returns 7. PR 2267032 stops that lookup but its Set replaces objects holding literal bracket keys. The integrated tests exercise both outcomes."
 hardening:
+    sibling_sweep:
+        scope:
+        - parser.go
+        - path_compiler.go
+        - scope_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked sibling arrays after scalar matches across Get, Set and DeleteFound. Verified literal bracket keys through compiled Get and Set.
     regression_tests:
         - scope_test.go:TestScopedArrayLookupPreservesSiblings
         - scope_test.go:TestScopedArrayLookupPreservesObjectKeys

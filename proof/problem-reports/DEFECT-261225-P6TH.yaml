@@ -1,0 +1,70 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-P6TH
+title: Set can insert a missing path into a truncated object
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-009
+        - SYS-REQ-051
+        - SYS-REQ-068
+    evidence:
+        verified_by:
+            - set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+            - set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
+            - set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
+    regression_evidence: present
+    rationale: Reproduced successful corrupt insertion into a lone opening brace and unfinished nested object at 0415bcb. Reviewed the separate incomplete-scan error path added in 654b80c and replayed all three regressions. They distinguish a failed insertion from a valid complete scalar replacement and preserve the source.
+    reviewer: agent:setter
+    reviewed_at: "2026-12-25T10:38:32Z"
+affects:
+    - SYS-REQ-051
+history:
+    - at: "2026-12-25T10:37:29Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-25T10:38:32Z"
+      by: agent:setter
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009,SYS-REQ-051,SYS-REQ-068; verified_by=set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent,set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix,set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath; regression_evidence=present'
+    - at: "2026-12-25T10:40:23.324801Z"
+      by: agent:lookup
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-051'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: Insertion used the same missing-path result for normal exhaustion and incomplete input. It guessed an insertion offset before the end of an unfinished object.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-051
+        - SYS-REQ-068
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 0415bcb the opening brace alone accepted a new field and produced invalid bytes. Commit 654b80c returns the scan failure before allocating insertion output.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-051
+        - SYS-REQ-068
+    regression_tests:
+        - set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+        - set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
+        - set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
+    sibling_sweep:
+        scope:
+            - parser.go
+            - set_truncated_path_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked incomplete parent paths, existing complete values before an invalid suffix, and replacement of a complete scalar. Scans for reads still allow local recovery.

@@ -1,0 +1,366 @@
+package jsonparser
+
+import (
+	"encoding/json"
+	"math"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Verifies: SYS-REQ-047
+// SYS-REQ-047:totality:nominal
+// SYS-REQ-047:totality:negative
+func TestNegativeSelectorPartitions(t *testing.T) {
+	for _, part := range []string{"[-1]", "[-2]", "[-9223372036854775808]", "[-" + strings.Repeat("9", 256) + "]"} {
+		for _, doc := range []string{"[]", "[1]", "[1,2]"} {
+			v, k, o, e := Get([]byte(doc), part)
+			if v != nil || k != NotExist || o != -1 || e != KeyPathNotFoundError {
+				t.Fatalf("Get(%q,%q) = %q, %v, %d, %v", doc, part, v, k, o, e)
+			}
+		}
+		if v, e := GetInt([]byte(`{"`+part+`":7}`), part); v != 7 || e != nil {
+			t.Fatal(part, v, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-093
+// SYS-REQ-093:totality:nominal
+// SYS-REQ-093:totality:negative
+func TestUnicodeBoundaryPartitions(t *testing.T) {
+	for _, body := range []string{"", "\ufeff", "\u200d", "雪", "🚀", "\xff"} {
+		for n := 0; n <= len(body); n++ {
+			v, e := GetString([]byte(`"` + body[:n] + `"`))
+			if v != body[:n] || e != nil {
+				t.Fatalf("prefix %x yielded %x, %v", body[:n], v, e)
+			}
+		}
+	}
+	for _, s := range []string{`"\ud800"`, `"\udfff"`} {
+		if v, e := GetString([]byte(s)); v != "\ufffd" || e != nil {
+			t.Fatal(s, v, e)
+		}
+	}
+	for _, s := range []string{`"\u"`, `"\u123"`, `"\uZZZZ"`} {
+		if v, e := GetString([]byte(s)); v != "" || e != MalformedValueError {
+			t.Fatal(s, v, e)
+		}
+	}
+}
+
+// SYS-REQ-040:malformed_input:nominal
+// SYS-REQ-040:malformed_input:negative
+// Verifies: SYS-REQ-109, SYS-REQ-040
+// SYS-REQ-109:totality:nominal
+// SYS-REQ-109:totality:negative
+func TestIntegerMagnitudePartitions(t *testing.T) {
+	for _, sign := range []string{"", "-"} {
+		for _, d := range []string{"0", "1", "9223372036854775807", "9223372036854775808", "9223372036854775809", strings.Repeat("9", 4096)} {
+			token := sign + d
+			want, err := strconv.ParseInt(token, 10, 64)
+			got, e := ParseInt([]byte(token))
+			if err == nil && (got != want || e != nil) || err != nil && e != OverflowIntegerError {
+				t.Fatalf("magnitude %q gave %d, %v", token, got, e)
+			}
+		}
+	}
+	for _, s := range []string{"", "-", "+", "-1.0", "1e3"} {
+		if _, e := ParseInt([]byte(s)); e != MalformedValueError {
+			t.Fatal(s, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-071
+func TestFailedArrayCandidateHasNoOffset(t *testing.T) {
+	for _, ws := range []string{"", " ", "  ", "\r\n\t"} {
+		for _, bad := range []string{"\"a\nb\"]", `"unterminated`, `{"k":"unfinished`} {
+			data := []byte("[1," + ws + bad)
+			v, k, o, e := Get(data, "[1]")
+			if v != nil || k != NotExist || o != -1 || e != KeyPathNotFoundError {
+				t.Errorf("Get(%q) produced a location %q %v %d, %v", data, v, k, o, e)
+			}
+			if n, e := GetInt(data, "[0]"); n != 1 || e != nil {
+				t.Fatalf("lost earlier scalar in %q: %d %v", data, n, e)
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-004, SYS-REQ-013
+// SYS-REQ-004:nominal:nominal
+// SYS-REQ-013:nominal:nominal
+func TestFiniteFloatAgreement(t *testing.T) {
+	for _, token := range []string{"-0", "3.125", "1.25e-10", "5e-324", "1.7976931348623157e308"} {
+		want, err := strconv.ParseFloat(token, 64)
+		a, ea := ParseFloat([]byte(token))
+		b, eb := GetFloat([]byte(`{"v":`+token+`}`), "v")
+		if err != nil || ea != nil || eb != nil || math.Float64bits(a) != math.Float64bits(want) || math.Float64bits(b) != math.Float64bits(want) {
+			t.Fatalf("%s got %v %v, %v %v", token, a, ea, b, eb)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-005, SYS-REQ-007
+// SYS-REQ-005:nominal:nominal
+// SYS-REQ-007:boundary:nominal
+func TestBooleanMemberViews(t *testing.T) {
+	doc := []byte(`{"a":false,"b":true}`)
+	count := 0
+	err := ObjectEach(doc, func(k, v []byte, typ ValueType, _ int) error {
+		got, e := GetBoolean(doc, string(k))
+		if e != nil || got != (count == 1) || typ != Boolean || string(v) != strconv.FormatBool(got) || len(k) != cap(k) || len(v) != cap(v) {
+			t.Fatal(k, v, got, e)
+		}
+		count++
+		return nil
+	})
+	if err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+}
+
+// Verifies: SYS-REQ-108
+// SYS-REQ-108:encoding_safety:nominal
+// SYS-REQ-108:encoding_safety:negative
+func TestStandardEscapePartitions(t *testing.T) {
+	v, e := ParseString([]byte(`\t\r\n\f\b\\\"\/\u96ea`))
+	if e != nil || v != "\t\r\n\f\b\\\"/雪" {
+		t.Fatal(v, e)
+	}
+	for _, s := range []string{`\u00`, `\u0g00`, `\uD800\u123`} {
+		if v, e := ParseString([]byte(s)); e != MalformedValueError || v != "" {
+			t.Fatal(s, v, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=F, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE [no-action: a missing number returns zero and KeyPathNotFoundError]
+func TestMCDC_SYS_REQ_003_Missing(t *testing.T) {
+	if n, e := GetInt([]byte(`{}`), "n"); n != 0 || e != KeyPathNotFoundError {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=F, returns_getint_value=F => FALSE
+func TestMCDC_SYS_REQ_003_Fraction(t *testing.T) {
+	if v, e := GetInt([]byte("3.5")); v != 0 || e != MalformedValueError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
+func TestMCDC_SYS_REQ_003_UnsignedMaximum(t *testing.T) {
+	if v, e := GetUint64([]byte("18446744073709551615")); v != ^uint64(0) || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE
+func TestMCDC_SYS_REQ_003_SignedRange(t *testing.T) {
+	if v, e := GetInt([]byte("9223372036854775808")); v != 0 || e != OverflowIntegerError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=F, returns_getint_value=T => FALSE
+func TestMCDC_SYS_REQ_003_UnsignedNegative(t *testing.T) {
+	if v, e := GetUint64([]byte("-1")); v != 0 || e != MalformedValueError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=T, returns_getint_value=F => FALSE
+func TestMCDC_SYS_REQ_003_NegativeZero(t *testing.T) {
+	if v, e := GetUint64([]byte("-0")); v != 0 || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=T, returns_getint_value=T => FALSE
+func TestMCDC_SYS_REQ_003_MinimumSigned(t *testing.T) {
+	if v, e := GetInt([]byte("-9223372036854775808")); v != math.MinInt64 || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=F, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => FALSE
+func TestMCDC_SYS_REQ_010_NoFalseHit(t *testing.T) {
+	doc := []byte(`{"a":1}`)
+	if v, ok := DeleteFound(doc, "b"); ok || string(v) != `{"a":1}` {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=F, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => FALSE
+func TestMCDC_SYS_REQ_010_NoWriteThrough(t *testing.T) {
+	doc := []byte(`[1,2]`)
+	v, ok := DeleteFound(doc, "[0]")
+	if !ok || string(v) != "[2]" || string(doc) != "[1,2]" {
+		t.Fatal(v, ok, doc)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=F, delete_returns_empty_document_without_path=F => FALSE
+func TestMCDC_SYS_REQ_010_ClearRoot(t *testing.T) {
+	if v := Delete([]byte(`{"a":0}`)); len(v) != 0 || cap(v) != 0 {
+		t.Fatal(v)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
+func TestMCDC_SYS_REQ_010_RootFound(t *testing.T) {
+	doc := []byte(`[1]`)
+	v, ok := DeleteFound(doc)
+	if !ok || len(v) != 0 || string(doc) != "[1]" {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+func TestMCDC_SYS_REQ_010_MemberFound(t *testing.T) {
+	v, ok := DeleteFound([]byte(`{"k":null}`), "k")
+	if !ok || string(v) != "{}" {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => TRUE
+func TestMCDC_SYS_REQ_010_NoOpEmptyDocument(t *testing.T) {
+	if v, ok := DeleteFound([]byte{}, "missing"); ok || len(v) != 0 {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, container_count_reports_error=F, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_WrongKind(t *testing.T) {
+	if n, e := GetObjectLen([]byte("[]")); n != 0 || e != KeyPathNotFoundError {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, container_count_reports_error=T, returns_container_element_count=F => TRUE
+func TestMCDC_SYS_REQ_112_RejectExponent(t *testing.T) {
+	if n, e := GetArrayLen([]byte("[1e]")); e != MalformedArrayError || n != 0 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_EmptyObject(t *testing.T) {
+	if n, e := GetObjectLen([]byte("{}")); e != nil || n != 0 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
+func TestMCDC_SYS_REQ_112_DuplicateNames(t *testing.T) {
+	if n, e := GetObjectLen([]byte(`{"a":1,"a":null}`)); e != nil || n != 2 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=T, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_MixedArray(t *testing.T) {
+	if n, e := GetArrayLen([]byte(`[1e3,null,false,[]]`)); e != nil || n != 4 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-055, SYS-REQ-031, SYS-REQ-112, SYS-REQ-116
+// SYS-REQ-055:malformed_input:negative
+func TestRejectJoinedArrayPrimitives(t *testing.T) {
+	for _, pair := range []string{"1;2", "1; 2", "0:1", "-4.2|0", "1e+2;3", "1true", "1e"} {
+		doc := []byte("[" + pair + "]")
+		_, err := ArrayEach(doc, func(v []byte, _ ValueType, _ int, e error) {
+			if e == nil {
+				t.Errorf("ArrayEach accepted %q", v)
+			}
+		})
+		if err != MalformedArrayError {
+			t.Errorf("ArrayEach(%s): %v", doc, err)
+		}
+		n, err := ArrayEachErr(doc, func(v []byte, _ ValueType, _ int, e error) error {
+			if e == nil {
+				t.Errorf("ArrayEachErr accepted %q", v)
+			}
+			return nil
+		})
+		if n != 0 || err != MalformedArrayError {
+			t.Errorf("ArrayEachErr(%s): %d, %v", doc, n, err)
+		}
+		err = NewReaderParser(strings.NewReader(string(doc))).ArrayEach(func(v []byte, _ ValueType, e error) {
+			if e == nil {
+				t.Errorf("reader accepted %q", v)
+			}
+		})
+		if err != MalformedArrayError {
+			t.Errorf("reader(%s): %v", doc, err)
+		}
+		if _, e := GetArrayLen(doc); e != MalformedArrayError {
+			t.Error(pair, e)
+		}
+		obj := []byte(`{"k":` + pair + `}`)
+		if e := ObjectEach(obj, func(_, v []byte, _ ValueType, _ int) error { t.Errorf("ObjectEach accepted %q", v); return nil }); e != MalformedObjectError {
+			t.Error(pair, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-048
+// SYS-REQ-048:truncated_at_value_boundary:negative
+func TestDeleteRequiresDelimiterAfterWhitespace(t *testing.T) {
+	for _, v := range []string{"1", "false", "null", `"a"`, "[]", "{}"} {
+		for _, ws := range []string{"", " ", "\r\n\t", "   "} {
+			input := `{"keep":1,"a":` + v + ws
+			doc := []byte(input)
+			if got, found := DeleteFound(doc, "a"); found || string(got) != input || string(doc) != input {
+				t.Errorf("DeleteFound(%q) = %q, %v", input, got, found)
+			}
+			if got := Delete(doc, "a"); string(got) != input {
+				t.Errorf("Delete(%q) = %q", input, got)
+			}
+			if got, found := DeleteFound([]byte(input+"}"), "a"); !found || !json.Valid(got) {
+				t.Fatalf("valid object: %q %v", got, found)
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-037, SYS-REQ-013
+func TestFloatTokenAndDocumentGrammars(t *testing.T) {
+	for _, s := range []string{"NaN", "+1", "0x1p0", "Inf"} {
+		v, e := ParseFloat([]byte(s))
+		ref, err := strconv.ParseFloat(s, 64)
+		if e != nil || err != nil || v != ref && !(math.IsNaN(v) && math.IsNaN(ref)) {
+			t.Fatal(s, v, e)
+		}
+		if _, e := GetArrayLen([]byte("[" + s + "]")); e != MalformedArrayError {
+			t.Fatal(s, e)
+		}
+	}
+	for _, s := range []string{"+", "NaNx", "3.2e"} {
+		if v, e := ParseFloat([]byte(s)); v != 0 || e != MalformedValueError {
+			t.Fatal(s, v, e)
+		}
+	}
+}

@@ -1,18 +1,18 @@
 id: SYS-REQ-060
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_string_has_truncated_escape_sequence | returns_error_for_truncated_escape_sequence
-description: When ParseString receives a string literal containing a truncated escape sequence (e.g., a backslash at end of string, or a unicode escape like '\u00' with insufficient hex digits), the parser shall return MalformedValueError.
+description: For a truncated escape, such as a trailing backslash or an incomplete Unicode escape like \u00, ParseString shall return MalformedValueError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Truncated escape sequences exercise the unescapeToUTF8 and decodeUnicodeEscape boundary conditions where insufficient input length is checked.
+rationale: Truncated escapes test whether unescapeToUTF8 and decodeUnicodeEscape check the remaining length before reading each sequence.
 tags:
     - parse
     - string
@@ -28,28 +28,139 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.919895Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:23:51.735107Z"
+    reviewed_by: agent:library-review
     reviewed_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
+            escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:29.48669Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:23:51.735107Z"
+          reviewed_by: agent:library-review
+          method: inspection
+          rationale: Followed ParseString through decodeString, Unescape and unescapeConfig into unescapeToUTF8Config. The decoder consumes complete escape pairs, checks Unicode length and rejects a final lone backslash. TestBackslashAtEnd and TestTruncatedStringLayers check the failures. TestStandardEscapePartitions checks the decoded controls and Unicode, and TestUnescapeOverlappingBuffers checks shared storage.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.883513Z"
+        comment: TestTruncatedEscapeSequences covers an incomplete Unicode escape and trailing backslash. The error is distinct from success with a literal escaped backslash.
+        fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+        declarations_fingerprint: sha256:ab0a216fc46a6f9de1aad84b172e2a1abc3c5384d5524abf55e69c242dee9bf1
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The input predicate already names trailing backslashes and incomplete Unicode escapes. The outcome is still MalformedValueError for a truncated escape in the raw string body.
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.890252Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:03.833381Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:05.982978Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.89209Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.513124Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.513124Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.759146Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.759146Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
     - class: truncated_escape_sequence
-      worst_case: ParseString on a token like \u00 (truncated unicode escape) reads 4 hex digits past EOF in the hex-decode loop, panicking with index-out-of-range or producing a corrupt rune.
-      severity: critical
+      worst_case: A short Unicode escape could consume nonexistent digits or produce an unintended rune. The caller could store a different string while believing the incomplete source was valid.
+      severity: high
+      graded_fingerprint: sha256:1e31b11d1a67ad5aaebb1fcf654d440a588d45028a7da812198e6f061b19ce08
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:05.975879Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:1e31b11d1a67ad5aaebb1fcf654d440a588d45028a7da812198e6f061b19ce08
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          rationale: TestTruncatedEscapeSequences checks a trailing backslash and incomplete Unicode digits. TestPropertyUnicodeEscapes includes a truncated low escape.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:05.975879Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - encoding_aware
+          rationale: The escape decoder needs four hex digits for each Unicode escape. An incomplete escape differs from a complete unpaired surrogate.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.195633Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same truncated sequence must be rejected whether it follows ASCII or a complete escape.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.451548Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: decodeSingleUnicodeEscape must check the available bytes before reading four digits. A partial escape must never become replacement text.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.705168Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,9 +169,22 @@ lifecycle:
           to: review
           reason: Added explicit truncated-escape-sequence rejection requirement for ParseString.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:31Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_escape_sequence
+defect_review:
+    reviewed_at: "2026-12-25T11:34:42.366894Z"
+    session: CRS-261225-1GXW
+    fingerprint_sha: sha256:80d6e7d93f9c0a4e12ef4575b00543b656c674d05677b954cbdb107cf31ad09b
+    via: agent-review
+    counts:
+        emitted: 35
+        dismissed: 35

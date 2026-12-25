@@ -1,0 +1,261 @@
+id: CHG-261225-5SN3
+type: fix
+title: Resolve JSON member names, iteration and strict token hazards
+intent: Preserve literal member names, match complete paths, and reject malformed tokens at the consuming API.
+problem: The old witnesses did not distinguish a missing escaped key from an existing one or a skipped array member from a missing path.
+requirements:
+- SYS-REQ-001
+- SYS-REQ-009
+- SYS-REQ-016
+- SYS-REQ-023
+- SYS-REQ-031
+- SYS-REQ-033
+- SYS-REQ-038
+- SYS-REQ-040
+- SYS-REQ-071
+- SYS-REQ-112
+- SYS-REQ-113
+- SYS-REQ-114
+- SYS-REQ-115
+- SYS-REQ-116
+- SYS-REQ-007
+- SYS-REQ-050
+- SYS-REQ-014
+- SYS-REQ-011
+- SYS-REQ-002
+- SYS-REQ-056
+- SYS-REQ-008
+- SYS-REQ-051
+- SYS-REQ-068
+- SYS-REQ-006
+- SYS-REQ-099
+- SYS-REQ-055
+- SYS-REQ-010
+- SYS-REQ-048
+affects:
+- SYS-REQ-018
+- SYS-REQ-020
+- SYS-REQ-021
+- SYS-REQ-022
+- SYS-REQ-024
+- SYS-REQ-025
+- SYS-REQ-026
+- SYS-REQ-009
+- SYS-REQ-014
+- SYS-REQ-017
+- SYS-REQ-029
+- SYS-REQ-030
+- SYS-REQ-032
+- SYS-REQ-037
+- SYS-REQ-042
+- SYS-REQ-045
+- SYS-REQ-046
+- SYS-REQ-048
+- SYS-REQ-049
+- SYS-REQ-052
+- SYS-REQ-054
+- SYS-REQ-058
+- SYS-REQ-059
+- STK-REQ-001
+- STK-REQ-002
+- STK-REQ-003
+- STK-REQ-004
+- STK-REQ-005
+- STK-REQ-006
+- STK-REQ-007
+- SYS-REQ-001
+- SYS-REQ-010
+- SYS-REQ-016
+- SYS-REQ-115
+- SYS-REQ-006
+- SYS-REQ-023
+- SYS-REQ-112
+- SYS-REQ-113
+- SYS-REQ-114
+- SYS-REQ-116
+readiness_policy:
+  require_requirements_reviewed: true
+  require_tests: false
+  require_docs: false
+  require_no_suspect_links: true
+status: draft
+history:
+- at: '2026-12-25T10:04:22Z'
+  by: agent:codex
+  action: created
+- at: '2026-12-25T10:19:53Z'
+  by: agent:codex
+  action: edit
+  detail: add-requirement
+- at: '2026-12-25T10:30:44Z'
+  by: agent:codex
+  action: edit
+  detail: add-requirement
+- at: '2026-12-25T10:36:57Z'
+  by: agent:codex
+  action: edit
+  detail: add-requirement
+- at: '2026-12-25T10:38:44Z'
+  by: agent:codex
+  action: edit
+  detail: add-requirement
+- at: '2026-12-25T10:40:10.382239Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-001'
+- at: '2026-12-25T10:40:10.623869Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-010'
+- at: '2026-12-25T10:40:10.898861Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-016'
+- at: '2026-12-25T10:40:11.126016Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-115'
+- at: '2026-12-25T10:40:11.349292Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-006'
+- at: '2026-12-25T10:40:11.749961Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-018'
+- at: '2026-12-25T10:40:11.78716Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-023'
+- at: '2026-12-25T10:40:12.071376Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-112'
+- at: '2026-12-25T10:40:12.295556Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-020'
+- at: '2026-12-25T10:40:12.364428Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-113'
+- at: '2026-12-25T10:40:12.596605Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-021'
+- at: '2026-12-25T10:40:12.702091Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-114'
+- at: '2026-12-25T10:40:12.872801Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-022'
+- at: '2026-12-25T10:40:12.942406Z'
+  by: agent:setter
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-116'
+- at: '2026-12-25T10:40:13.153371Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-024'
+- at: '2026-12-25T10:40:13.455932Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-025'
+- at: '2026-12-25T10:40:13.713299Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-026'
+- at: '2026-12-25T10:40:19.578182Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-009'
+- at: '2026-12-25T10:40:19.806992Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-014'
+- at: '2026-12-25T10:40:20.028698Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-017'
+- at: '2026-12-25T10:40:20.452088Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-029'
+- at: '2026-12-25T10:40:20.677686Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-030'
+- at: '2026-12-25T10:40:20.890637Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-032'
+- at: '2026-12-25T10:40:21.531756Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-037'
+- at: '2026-12-25T10:40:21.929217Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-042'
+- at: '2026-12-25T10:40:22.332213Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-045'
+- at: '2026-12-25T10:40:22.527643Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-046'
+- at: '2026-12-25T10:40:22.720823Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-048'
+- at: '2026-12-25T10:40:22.920315Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-049'
+- at: '2026-12-25T10:40:23.54136Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-052'
+- at: '2026-12-25T10:40:24.021457Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-054'
+- at: '2026-12-25T10:40:24.473141Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-058'
+- at: '2026-12-25T10:40:24.675009Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): SYS-REQ-059'
+- at: '2026-12-25T10:40:25.0798Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-001'
+- at: '2026-12-25T10:40:25.315692Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-002'
+- at: '2026-12-25T10:40:25.531004Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-003'
+- at: '2026-12-25T10:40:25.738078Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-004'
+- at: '2026-12-25T10:40:25.961683Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-005'
+- at: '2026-12-25T10:40:26.166485Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-006'
+- at: '2026-12-25T10:40:26.364023Z'
+  by: agent:lookup
+  action: edit
+  detail: 'add-affects (proof approve): STK-REQ-007'

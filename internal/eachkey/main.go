@@ -20,6 +20,7 @@ type callbackVariant struct {
 
 // Generate both implementations of the multi-path callback contract.
 // SYS-REQ-008
+// reqproof:proptest:skip Reads the template from disk and writes eachkey.go, exiting on I/O failure. The generated callbacks are tested against decoded paths.
 func main() {
 	source, err := ioutil.ReadFile("internal/eachkey/eachkey.go.tmpl")
 	if err != nil {

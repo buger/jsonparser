@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getstring_input_has_unicode_edge_cases | getstring_handles_unicode_edges_safely
-description: When GetString is called on JSON containing Unicode edge cases such as BOM characters, zero-width joiners, or multi-byte sequences at string boundaries, the parser shall decode correctly or return a well-defined error without panicking.
+description: GetString shall preserve a byte order mark, a zero-width joiner and complete multibyte characters in a string body. Preserve literal high bytes even in incomplete UTF-8. Return an error for malformed hexadecimal escapes. Decode a lone surrogate as U+FFFD.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,27 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.367918Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:24.635836Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:4358096aa62e9fea3e44c9bcfe92611ef09c4ae725bd129efe04d2f3a32576ec
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:24.726741Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The successful body path and Unicode unescape path are distinct. TestUnicodeBoundaryPartitions checks every byte prefix of multibyte bodies, separators, escaped lone surrogates and malformed hexadecimal sequences.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:24.635836Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README decoding rule and GetString against repeated reads, nil, Unicode pairs and literal high bytes. The invariant and partition tests distinguish literal bytes from broken escape syntax.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +59,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:41.853076Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          from: "2026-12-25T10:13:47.943645Z"
+          at: "2026-12-25T10:19:41.853076Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:24.747832Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:24.747832Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.660437Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.660437Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - totality
+obligation_hazards:
+    - class: totality
+      worst_case: An incomplete Unicode sequence can truncate an identifier or stop decoding at the wrong byte.
+      severity: high
+      graded_fingerprint: sha256:8edfeb71e729fad854801f2a31572b31ea969261a7e7afa0d90eacc7b0ed8b21
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:33.41346Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:8edfeb71e729fad854801f2a31572b31ea969261a7e7afa0d90eacc7b0ed8b21
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.714143Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:32.951635Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:33.177111Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check every byte prefix of a multibyte value and compare lone surrogates with malformed hex sequences.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:33.41346Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +143,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:35:55.825842Z"
+    session: CRS-261225-8YPS
+    fingerprint_sha: sha256:7c9dd4db7a22864aafc96ec9fc7b77e94cceef3169f406bca9381d9366f2189a
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

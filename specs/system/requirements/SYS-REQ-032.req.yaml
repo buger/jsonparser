@@ -1,6 +1,6 @@
 id: SYS-REQ-032
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Callback error propagation is a distinct externally visible contract and should not be buried inside generic object-iteration success behavior.
+rationale: Callers need to distinguish a callback failure from successful iteration or an error in the object itself.
 tags:
     - decomposition
     - objecteach
@@ -28,22 +28,112 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.559072Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:32.267472Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:bc41c7446b28c1787f449bceeefe5baee0c30f236642a3cc19ee2e0d4a7e48ce
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:32.267472Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:20.890637Z"
+        comment: TestNominalPathValuesAndCallbackStops checks callback identity and exact call counts when the first, second or third member stops traversal.
+        fingerprint: sha256:7653a8f3d493454ae47274aceed6629e82c0c00dc7bb8790e9d07e3875204570
+        declarations_fingerprint: sha256:3c8616335621e788a23c09f1eccf1efa30514a8ff2098f288f1a188e5212bcdb
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.897528Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:57.604548Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:45.90549Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.911352Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.301527Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.301527Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: A swallowed callback error could let the caller report a successful import after one record failed, or deliver later records after cancellation.
+      severity: high
+      graded_fingerprint: sha256:150c4fec91ff6b5c46c59a8d18cb62b22d8c8bd3c55df077660c29fcf6745d00
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:45.901103Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:150c4fec91ff6b5c46c59a8d18cb62b22d8c8bd3c55df077660c29fcf6745d00
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestObjectEachNestedPathAndCallbackError observes the caller's error on nested traversal. TestObjectEachCallbackErrorPropagation checks immediate termination.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:45.901103Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: The walker calls a supplied function in process. The guarantee is error identity, without a sandbox or external retry protocol.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:46.128873Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - callback_error_propagation
+          rationale: A callback error must reach the caller unchanged and prevent any later callback from running.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:46.392065Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The callback exists and returns an error. A nil function or an absent object is outside this callback-result contract.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:46.645436Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -52,9 +142,22 @@ lifecycle:
           to: review
           reason: Added explicit callback-error propagation behavior for ObjectEach.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:28Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:33:44.649573Z"
+    session: CRS-261225-44FA
+    fingerprint_sha: sha256:c0b2814b1118847272cb291346ee4a7f8547bbe469d323d6c7fffd5682666177
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

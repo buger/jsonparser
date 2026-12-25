@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !parse_helper_input_is_nil | parse_helper_returns_safe_result_for_nil
-description: When ParseBoolean, ParseInt, ParseFloat, or ParseString is called with a nil byte slice, the parser shall return a zero value and an error (or empty string for ParseString) without panicking.
+description: For a nil byte slice, ParseBoolean, ParseInt and ParseFloat shall each return the corresponding zero value and an error without panicking. For nil input, ParseString shall return an empty string without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -29,9 +29,25 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.547853Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:30.828324Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:aa4c7098cdbcc02d2ef701ee995470ba04bbadb2a19151d0533799c026524114
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
+            parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:30.828324Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the raw parser entry points against the README conversion rules. Repeated-result and nil tests distinguish an empty string body from absent numeric and boolean tokens.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -43,8 +59,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:01:00.928617Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:12.29815Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:42.242878Z"
+        - by: agent:independent
+          at: "2026-12-25T11:01:00.928617Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.853634Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.853634Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: In parser.go, ParseBoolean, ParseString, ParseFloat and ParseInt handle nil tokens according to the requested type. Applying a common nil fallback could silently accept missing numbers or reject valid empty string content.
+      severity: medium
+      graded_fingerprint: sha256:2b3de6390187cabb549dacaf48c5099fdcc3ad4c6dd491dc2be96d8a9207d38e
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:43.391874Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2b3de6390187cabb549dacaf48c5099fdcc3ad4c6dd491dc2be96d8a9207d38e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilPrimitiveResults checks nil tokens for all four direct conversion helpers.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:42.520201Z"
+        - category: property
+          disposition: reviewed
+          rationale: Preserve the empty string identity while rejecting absent numbers and booleans.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:42.792484Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, ParseBoolean, ParseString, ParseFloat and ParseInt handle nil tokens according to the requested type. Check input length before probing digits or decoding escape bytes.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:01:00.922662Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An optional empty string differs from an omitted numeric measurement.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:43.391874Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -59,3 +135,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nil_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:36:37.139954Z"
+    session: CRS-261225-A2W5
+    fingerprint_sha: sha256:633c1d2b982b4db37aed8cdc402c01777e5e8dca5dcaf9fc46adfab0e839d433
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

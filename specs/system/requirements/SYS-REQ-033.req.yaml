@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !delete_path_is_provided | !delete_target_exists | delete_returns_document_without_target
-description: When Delete is called with a provided path and the addressed target exists in usable input, the parser shall return the JSON document with that target removed.
+fretish: the parser shall always satisfy !delete_path_is_provided | !delete_target_exists | (delete_returns_document_without_target & delete_preserves_unrelated_values)
+description: Delete shall remove only the first complete match of a path in valid input. Preserve every other member and element, its value and its relative order. Shift later array elements left once. The parent determines whether a bracketed component names a member or selects an index. Match escaped names by decoded value.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -21,6 +21,7 @@ variables:
     - delete_path_is_provided
     - delete_target_exists
     - delete_returns_document_without_target
+    - delete_preserves_unrelated_values
 traces:
     satisfies:
         - STK-REQ-005
@@ -28,9 +29,34 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.571912Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:b3935319c0477856c1c9d46d8cb9b9266eacc34ed0672e14831a52eb7d0f0f1a
+    reviewed_at: "2026-12-25T11:03:09.369969Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:2ff793b4c256c09b38b421ffd818ad57
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:20.518182Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The delete location carries the selected parent through array hops. TestDeleteArrayInDuplicateMember and TestFirstCompletePathAcrossDuplicateParents demand exact sibling and duplicate preservation. TestDeleteFoundLiteralBackslash exercises decoded names.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:35.065188Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:09.369969Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: The array selector guard runs before mutation lookup, leaving the selected parent and closure checks intact. TestSignedSelectors checks no deletion of signed indexes. Scoped duplicate updates and truncated-input regressions verify the resulting bytes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -43,7 +69,87 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:13:43.151948Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-14T03:50:37.451154Z"
+          at: "2026-12-25T10:13:43.151948Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.54924Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.54924Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.099269Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.099269Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.401784Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.401784Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nested_mutation
+obligation_hazards:
+    - class: nested_mutation
+      worst_case: Deleting an escaped or bracket-prefixed key can erase unrelated members or leave invalid JSON even when the target disappears. Nested deletion can also remove an element in a different array.
+      severity: high
+      graded_fingerprint: sha256:f6f7c1bc44d57b493a78f9710343aea3c035a71c36253547a5ee0b0f42743a5e
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:18.907015Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f6f7c1bc44d57b493a78f9710343aea3c035a71c36253547a5ee0b0f42743a5e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nested_mutation
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.14412Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.403861Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.661765Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Remove exactly the selected occurrence and compare untouched members and shifted elements with an ordered tree.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:18.907015Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +164,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:33:44.797055Z"
+    session: CRS-261225-S4SP
+    fingerprint_sha: sha256:03793ff971c4a7709ce3f19ecb14ab07488ea01a7611b0c4b2f3ba87a25aaabc
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

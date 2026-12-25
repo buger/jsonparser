@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getstring_addressed_value_is_not_string | returns_getstring_type_mismatch_error
-description: When GetString addresses a value that is not a JSON string (e.g., a number, boolean, object, array, or null), the parser shall return a type-mismatch error.
+description: When the target is a number, boolean, object, array or null, GetString shall return a type mismatch error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.085934Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.881151Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:7ff7abaf78a16d9fc1fd6dbd25006edbbe2d210fa41480c55a16c2445b195b80
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.881151Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README GetString against lookup error propagation and decoding. Control-byte, malformed escape, type mismatch and empty-input cases distinguish failed extraction from failed conversion.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +53,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:21Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:13.562399Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:21Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:03.253213Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:23.850672Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:13.562399Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.905303Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.905303Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: GetString on a numeric value like 42 returns an empty string and silently masks the type error, corrupting the caller's string-typed schema with phantom data.
+      worst_case: In parser.go, GetString checks the type returned by Get before converting the value. Returning raw numeric text would silently conflate a numeric identifier with a string identifier.
       severity: medium
+      graded_fingerprint: sha256:377e3699c7d2bf12506e11d3491296faef8d51d4e68d7fdb184aebce9bb6e38e
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:24.840214Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:377e3699c7d2bf12506e11d3491296faef8d51d4e68d7fdb184aebce9bb6e38e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - type_mismatch
+          rationale: TestTypedMismatchPartitions checks all non-string types including null.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:24.087112Z"
+        - category: property
+          disposition: reviewed
+          rationale: Preserve NullValueError for null and return no bytes on other mismatches.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:24.336905Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, GetString checks the type returned by Get before converting the value. Check the token type before taking the escape-free shortcut.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:13.552657Z"
+        - category: domain
+          disposition: reviewed
+          rationale: String identifiers must not accept numeric or boolean alternatives.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:24.840214Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +129,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: type_mismatch
+defect_review:
+    reviewed_at: "2026-12-25T11:35:09.865619Z"
+    session: CRS-261225-53GY
+    fingerprint_sha: sha256:ef483e61f531e03235ed41cc7398084ac382f049322e91f7c045c6bf963e8db9
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

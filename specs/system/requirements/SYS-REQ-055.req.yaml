@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !array_has_malformed_delimiter | returns_error_for_malformed_array_delimiter
-description: When ArrayEach encounters a malformed delimiter between array elements (e.g., '[1; 2]' or '[1 2]' where a comma is expected but a different character or no delimiter is found), the parser shall return a MalformedArrayError.
+description: ArrayEach and ArrayEachErr shall reject missing commas and invalid separators between values. Report MalformedArrayError for joined numeric tokens before delivering them. A malformed keyword or an unexpected comma in place of a value can instead give UnknownValueTypeError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,36 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.85204Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:03:10.034285Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachErr: gosym1:a04414489d031a614c3fb1134834d15c
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:22.917727Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The array loops validate number grammar before delivery and check separators after complete values. TestRejectJoinedArrayPrimitives covers joined numeric forms in both loops. The missing-space-delimiter witness verifies the first valid callback and exact error.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:31.603107Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:10.034285Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared both iteration loops with TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and the partial object witness. Matched Get errors reach the callback once even at relative offset zero. Missing tokens and rejected numeric grammar stop before that callback.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +68,88 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:36:56.824094Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:46.014247Z"
+          at: "2026-12-25T10:36:56.824094Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.939382Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.939382Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.625111Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.625111Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.05713Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.05713Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: A missing separator can merge two fields or deliver an extra element to a callback.
+      severity: high
+      graded_fingerprint: sha256:b2057cb3e16cc828137d0cf4a6960d5cd6883500e4c8dd24ca3cce3defbf0be9
+hazard_review:
+    reviewed_at: "2026-12-25T10:36:57.417634Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b2057cb3e16cc828137d0cf4a6960d5cd6883500e4c8dd24ca3cce3defbf0be9
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:26.826832Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:27.074239Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:27.319084Z"
+        - category: domain
+          disposition: reviewed
+          rationale: The first byte alone cannot distinguish a number from two joined values. Probe adjacent tokens with and without whitespace and count delivered values.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:36:57.417634Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +164,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:34:30.748155Z"
+    session: CRS-261225-Z9VJ
+    fingerprint_sha: sha256:4d9f61ded3502fe24d590e7e236fd272ab551566cf16f8b0f8a2287d8b236d45
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

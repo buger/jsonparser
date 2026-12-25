@@ -1,18 +1,18 @@
 id: SYS-REQ-058
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_int_token_is_at_int64_max_boundary | returns_correct_value_at_int64_boundary
-description: When ParseInt receives integer tokens at the exact int64 boundary values (9223372036854775807 for max, -9223372036854775808 for min), the parser shall return the correct int64 value without overflow error.
+description: For 9223372036854775807 and -9223372036854775808, ParseInt shall return the exact int64 value without an overflow error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: The int64 boundary is a critical boundary value where off-by-one errors in overflow detection would produce incorrect results. Both max positive and min negative must be tested.
+rationale: An incorrect range comparison can reject a legal endpoint. Tests must cover both the minimum and maximum int64 values.
 tags:
     - parse
     - int
@@ -27,23 +27,115 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.89291Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.234926Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ed9600010ce16123c7c5d51375af68cb4dfd75a9c2bca7dd0c4b71165d37feac
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.234926Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.473141Z"
+        comment: TestParseIntBoundaryValues and TestIntegerMagnitudePartitions preserve the exact signed extrema, including the larger magnitude of MinInt64.
+        fingerprint: sha256:d237a6006d2d24ae1cae3942a3ba3630c5cbf7798c725213383e34bc088bd2a2
+        declarations_fingerprint: sha256:7b4ef86bdac7387a2ea09e9ba324319d032adee62f55ca1b2d658bc5cbebb62f
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
-verification_state: failing
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.480668Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:03.232155Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:03.794693Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.493895Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.255273Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.255273Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - boundary
+obligation_hazards:
+    - class: boundary
+      worst_case: Rejecting MinInt64 as overflow or wrapping MaxInt64 would lose a valid signed endpoint and could reverse the sign of an imported quantity.
+      severity: high
+      graded_fingerprint: sha256:7af70f5525fffc5b1955377f2995a6e542d34be93966be41c602e672a23bd6cb
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:03.787465Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7af70f5525fffc5b1955377f2995a6e542d34be93966be41c602e672a23bd6cb
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          rationale: TestParseIntBoundaryValues compares the exact decimal spellings with both int64 endpoints, including the extra negative magnitude.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.787465Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: The parser receives a complete decimal token. No storage adapter or external numeric policy supplies a different range.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.047447Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Both endpoint spellings must yield their exact value under repeated conversion, independent of previous overflow errors.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.323802Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: The positive endpoint is 2^63 minus one. Exactly 2^63 is legal only for the negative endpoint.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.588239Z"
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-04-14T18:00:00Z"
@@ -51,6 +143,11 @@ lifecycle:
           to: review
           reason: Added explicit int64-boundary value correctness requirement for ParseInt.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing
@@ -61,4 +158,17 @@ lifecycle:
           to: verification=failing
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
+        - date: "2026-12-25T11:11:57.707247Z"
+          from: verification=failing
+          to: verification=passing
+          reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
+          changed_by: agent:codex
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:36.892943Z"
+    session: CRS-261225-85X8
+    fingerprint_sha: sha256:a25eaa3ba220815e0f4393b1b4e6890b9f10dcd2c619b4611f4110b412d53625
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

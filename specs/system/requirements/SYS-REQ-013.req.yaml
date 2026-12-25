@@ -28,9 +28,26 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.242889Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:bd23a6a5eec2a7327f96c142c888c155251d0c07df2b9f59f8560e07f7468a7e
+    reviewed_at: "2026-12-25T10:40:18.493555Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:ec6ed90e4e8f6890b9ded4852ada7ef7773f3461384e19525875745f0e2f3f8d
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:0fb44ef9385901c72260ec437abddedd
+        implemented_by:
+            bytes_safe.go:parseFloat: gosym1:15dd4ff85144b54f14cb1c579e2ab0d2
+            bytes_unsafe.go:parseFloat: gosym1:624678c7fa0e2636a19fb62ddc4e74bd
+            fuzz.go:FuzzParseFloat: gosym1:b3fa05b4e3a6755e18302ef5e7c34f5e
+            parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
+            parser.go:ParseFloatWithRangeError: gosym1:68db5ec8035f50189b729633f7be7cbe
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:18.493555Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ParseFloat matches the README rounded float64 contract for finite results. TestFiniteFloatAgreement compares exact float bits with strconv, including a subnormal, the largest finite value and signed zero.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -43,11 +60,59 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-13T14:10:20.241989Z"
+    last_modified_at: "2026-12-25T10:29:10.216131Z"
     editors:
         - by: agent:codex
-          at: "2026-12-13T14:10:20.241989Z"
+          from: "2026-12-13T14:10:20.241989Z"
+          at: "2026-12-25T10:29:10.216131Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:18.525567Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:18.525567Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: A conversion can lose the sign of zero or round a representable subnormal down to zero.
+      severity: medium
+      graded_fingerprint: sha256:3bc70ff40625c915a033ca7928215e6076448bd75d1c0abd981cc4f0bf99e840
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:11.320276Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3bc70ff40625c915a033ca7928215e6076448bd75d1c0abd981cc4f0bf99e840
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:10.560716Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:10.813791Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:11.069734Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare finite conversions with Go rounding. Preserve negative zero and distinguish overflow from underflow.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:11.320276Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -67,3 +132,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:33:06.210471Z"
+    session: CRS-261225-D57Y
+    fingerprint_sha: sha256:c23f815d433f59447fd21f513ac0ea80cfe75c7399afbd3d189e628ced7093f2
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31

@@ -1,0 +1,84 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-H1BJ
+title: Indexed errors disappear when a malformed element starts at byte zero
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: selector_callback_test.go:TestIndexedErrorDelivery
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    evidence:
+        verified_by:
+            - selector_callback_test.go:TestIndexedErrorDelivery
+            - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+    regression_evidence: present
+    rationale: Replayed TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback at c3372e2. Both failed. Both pass at 81332f5 across the first element and positions following a comma. The scanner now distinguishes a failed Get at relative offset zero from a missing token. The tests check the callback count, token position and exact classification error.
+    reviewer: agent:trace-verify
+    reviewed_at: "2026-12-25T11:08:45Z"
+affects:
+    - SYS-REQ-008
+    - SYS-REQ-052
+history:
+    - at: "2026-12-25T10:59:21Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-25T11:01:03Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-006,SYS-REQ-008,SYS-REQ-052,SYS-REQ-053; verified_by=selector_callback_test.go:TestIndexedErrorDelivery,selector_callback_test.go:TestMissingArrayElementHasNoCallback; regression_evidence=present'
+    - at: "2026-12-25T11:02:09.410925Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-008'
+    - at: "2026-12-25T11:02:10.24308Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-052'
+    - at: "2026-12-25T11:08:45Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The iterator used relative offset zero as an early exit. The multi-key scanner depends on an error callback for a requested malformed token.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    affected_code:
+        - parser.go
+        - eachkey.go
+        - internal/eachkey/eachkey.go.tmpl
+evidence:
+    reproduction: At c3372e2 [1,tru] skipped error delivery while [1, tru] delivered the error. A failure on the first element was always skipped.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    regression_tests:
+        - selector_callback_test.go:TestIndexedErrorDelivery
+        - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+    sibling_sweep:
+        scope:
+            - parser.go
+            - eachkey.go
+            - internal/eachkey/eachkey.go.tmpl
+            - selector_callback_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Exercised both array variants and both multi-key variants with spaces, CRLF, tabs and no padding. Checked the distinction between an invalid token and a missing element.

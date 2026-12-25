@@ -1,0 +1,23 @@
+id: CRS-261225-JFPX
+spec_reqids:
+    - SYS-REQ-097
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-097
+      dir: .proof/defect-sessions/CRS-261225-JFPX/cells/SYS-REQ-097
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:23269486eae934e8081d2a10242aa6ef0a45e816a2c4079d5a16abe28b25e94d
+input_fingerprint:
+    spec_yaml_sha: sha256:d07ce44416be3e29fc989359ee04dee1d443552ea0498ad94bf6d5babd002497
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:35c1949fa2df109c1d9cfa72deba2c1e50efbc25ff327277bf014d11eee45206
+        internal/eachkey/eachkey.go.tmpl: sha256:f75753c9925d9ee69436903eb2f70660b64d14f4d2a31ede34c4bd1e7d1fb83a
+        parser.go: sha256:5f7e2207abed43ce59fb6a5a508bd431bea172af196449b30a1da9f73cea5c4a
+    claims_sha: sha256:0010f825c918af2b944db2afa893a4366e61ed4ad65d7f2f56022ab456f2daa6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T11:02:29Z"
+updated_at: "2026-12-25T11:07:22Z"

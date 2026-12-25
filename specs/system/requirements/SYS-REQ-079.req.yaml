@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getboolean_addressed_value_is_partial_literal | returns_getboolean_error_for_partial
-description: When GetBoolean addresses a value that appears to be a partial boolean literal (e.g., the addressed token is "tru" or "fals" due to truncation), the parser shall return an error from the type-classification or ParseBoolean step.
+description: For a partial boolean token such as "tru" or "fals", GetBoolean shall return an error from type classification or ParseBoolean.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Partial boolean literals can occur when input is truncated at a token boundary. The getType function uses tokenEnd to find the token end, and if the token is partial, it may be classified as Unknown rather than Boolean.
+rationale: Truncation can leave part of a boolean at the end of input. When tokenEnd reaches that boundary, getType can classify the token as Unknown.
 tags:
     - getboolean
     - partial-literal
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.16302Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.461629Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:6e47513c4dc817384c10cef0fdab422dba73d0a09c9e36be1a91f81c505e31cd
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:28.461629Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +53,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:22Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:16.867547Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:22Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:04.959648Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:32.457776Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:16.867547Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.48556Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.48556Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
-      worst_case: GetBoolean on an addressed token like tru (3 bytes) over-reads 4 bytes past the literal check in ParseBoolean, panicking with index-out-of-range or returning a wrong bool to the caller.
-      severity: critical
+      worst_case: In parser.go, GetBoolean checks the token type before ParseBoolean compares the literal. Interpreting a partial false token as a valid flag may enable work the caller meant to disable.
+      severity: medium
+      graded_fingerprint: sha256:53fdb53c121d1a18482422ea4bc56f058b545ec36ec1ac2cf8617a3fcd4f3bd6
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:33.457131Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:53fdb53c121d1a18482422ea4bc56f058b545ec36ec1ac2cf8617a3fcd4f3bd6
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - partial_literal
+          rationale: TestPartialBooleans checks every nonempty proper prefix of true and false.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:32.703473Z"
+        - category: property
+          disposition: reviewed
+          rationale: Only the complete token can produce a successful boolean.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:32.949176Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, GetBoolean checks the token type before ParseBoolean compares the literal. Propagate failed classification before ParseBoolean can convert a prefix.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:16.862123Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A truncated disabled flag must not silently take the value false.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:33.457131Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +129,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: partial_literal
+defect_review:
+    reviewed_at: "2026-12-25T11:35:24.93684Z"
+    session: CRS-261225-3YKN
+    fingerprint_sha: sha256:cb1e44eda5324eb1c1172c48c2e2901e8d9a32bddb8016f8d741ed430e2e4f20
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

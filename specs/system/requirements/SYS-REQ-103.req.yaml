@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_called_twice_with_same_input | getunsafestring_returns_identical_results
-description: When GetUnsafeString is called twice with identical JSON input and identical key paths, the parser shall return identical raw string values and identical error values on both calls.
+description: For two calls with identical JSON and path, GetUnsafeString shall return identical raw strings and errors.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.497924Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:25.33708Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:68ff0ed6040dd7f8164d6c15c172b0b4ad7fecf40931096c95c7199b59c05e85
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetUnsafeString: gosym1:ec07bca99f37de346608a47b5f413653
+        satisfies:
+            STK-REQ-006: req1:5b8ed5f52e1a45998b3f30175eb94dd1
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:25.33708Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetUnsafeString against README raw-view ownership and the build-specific byte conversions. Reviewed the unsafe-string tests for unmodified escapes, Unicode bytes and propagation of failed lookups.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +53,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:51Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:59.544817Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:51Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:11.190474Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:36.954657Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:59.544817Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.35853Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.35853Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - determinism
+obligation_hazards:
+    - class: determinism
+      worst_case: GetUnsafeString in parser.go uses bytesToString in bytes_unsafe.go or bytes_safe.go, depending on the build. An intervening lookup changing a raw view would make repeated comparisons unreliable.
+      severity: medium
+      graded_fingerprint: sha256:24d510a97696bd7ab1c74cae4132fb0b756adc4b1b1628d34f926525c2dfdd62
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:37.990645Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:24d510a97696bd7ab1c74cae4132fb0b756adc4b1b1628d34f926525c2dfdd62
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestRepeatedStringViews checks raw escape text separated by a missing lookup.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.220966Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeated raw string views must return identical bytes while the source stays unchanged.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.472342Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetUnsafeString in parser.go uses bytesToString in bytes_unsafe.go or bytes_safe.go, depending on the build. The raw view can alias the caller buffer. Keep that buffer immutable throughout the comparison.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:59.539959Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Consumers comparing raw field spellings must see the same bytes on every read.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.990645Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +129,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: determinism
+defect_review:
+    reviewed_at: "2026-12-25T11:36:28.576181Z"
+    session: CRS-261225-G31P
+    fingerprint_sha: sha256:7b6fd5e9d43a2c34fc90d7d3a830fa4a12405ed48bc88c4100c01ae547b32cb5
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

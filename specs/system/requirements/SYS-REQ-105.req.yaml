@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_has_unicode_edge_cases | getunsafestring_handles_unicode_edges_safely
-description: When GetUnsafeString is called on JSON containing values with Unicode edge cases (BOM, ZWJ, multi-byte sequences), the parser shall return the raw bytes as a Go string without corruption or panic, even though unescaping is skipped.
+description: For Unicode values, GetUnsafeString shall return the original bytes as a Go string without unescaping, corruption or panic. This includes byte order marks, zero-width joiners and multibyte sequences.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.524059Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:25.488811Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:99a0f845be2fb0d117b422e884ae4c5e054a9d686207dce7b3e7729d116c1460
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetUnsafeString: gosym1:ec07bca99f37de346608a47b5f413653
+        satisfies:
+            STK-REQ-006: req1:5b8ed5f52e1a45998b3f30175eb94dd1
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:25.488811Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetUnsafeString against README raw-view ownership and the build-specific byte conversions. Reviewed the unsafe-string tests for unmodified escapes, Unicode bytes and propagation of failed lookups.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:01:00.233983Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:11.729545Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:39.557696Z"
+        - by: agent:independent
+          at: "2026-12-25T11:01:00.233983Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.512119Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.512119Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - edge_case
+obligation_hazards:
+    - class: edge_case
+      worst_case: In parser.go, lookupValue removes string delimiters before GetUnsafeString converts the raw bytes. Removing a joiner or decoding a literal escape could change a raw identifier comparison.
+      severity: medium
+      graded_fingerprint: sha256:aeeae550c7218bec3f5a8748bd19a4a9dcc7dc3dbdf4880a4f42851d083a2798
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:40.633122Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:aeeae550c7218bec3f5a8748bd19a4a9dcc7dc3dbdf4880a4f42851d083a2798
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          rationale: TestUnicodeViews checks a byte order mark, a zero-width joiner and escaped Unicode in a raw value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:39.827413Z"
+        - category: property
+          disposition: reviewed
+          rationale: Compare bytes before decoding to catch normalization or escape loss.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:40.098645Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, lookupValue removes string delimiters before GetUnsafeString converts the raw bytes. Only the surrounding quotes may disappear when the selected token is a string.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:01:00.22812Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Raw Unicode fields may contain significant invisible separators.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:40.633122Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:36:29.061288Z"
+    session: CRS-261225-26FX
+    fingerprint_sha: sha256:bc85f30371123ec7784ee1be19bb4df5ef3bc805bcf1349cb57cc90d44c55fb1
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

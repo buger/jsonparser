@@ -1,0 +1,712 @@
+schema_version: 1
+branch: fix-dec-parser-assurance
+generated_at: "2026-12-25T11:32:14Z"
+reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.348898Z"
+    - requirement: SYS-REQ-002
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
+      approval_fingerprint: sha256:76ae54c67ae9126754212b060760e6dd2fea6a502a88a56071caaf7dc22c2054
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109447Z"
+    - requirement: SYS-REQ-003
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-C3RM
+      reviewer: agent:library-review
+      reason: GetInt and GetUint64 first require a numeric token. The signed and unsigned syntax-after-overflow tests require invalid suffixes to take precedence over excess magnitude. No change to either public error is needed. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
+      approval_fingerprint: sha256:c11a897fe11e70bf6bb1d914eb10daa49ff8841053d9ef65fd7f80b9b45335a4
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:54.126402Z"
+    - requirement: SYS-REQ-006
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:library-review
+      reason: The array loops deliver the error for a present malformed element before stopping, omit a callback for an absent token, and require a delimiter after success. TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and TestIteratorPrefixesAtEOF check offsets, counts and partial visits. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:a5258fa11cf512f0f8024b2f22aa8a3895ea56fd8995c70b72055f9caeb6639c
+      approval_fingerprint: sha256:b439655d8de92420a008d1a00c07c7ffb77106032966227b9605ea31131368e3
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:55.053204Z"
+    - requirement: SYS-REQ-007
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-7KAA
+      reviewer: agent:library-review
+      reason: objectEachConfig limits key capacity after decoding and internalGet limits the returned value. TestExportObjectFields appends to the slices and checks the following member and source bytes. The callback ownership rule still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+      approval_fingerprint: sha256:99943cc5ecc77c04ea93ed9cd2d04fda0e3d7e0c3822da7505aa8032f3006087
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:56.028049Z"
+    - requirement: SYS-REQ-009
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-31S8
+      reviewer: agent:library-review
+      reason: The decoder annotation leaves jsonKeyLen and writeJSONKey unchanged. TestSetEscapesNestedObjectKeys checks that a synthesized member decodes to its requested name while other members survive. The unescapeToUTF8 wrapper now lives in default_config_test.go. The decoder still calls unescapeToUTF8Config directly.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:d7b2335349f61dbc613192c17c33ef60f352d605dc8d40a96da031036989e7e2
+      artifact_fingerprint: behavior1:a9f8e2dc92b148e74d432d496c132ca3dcc721ca63c1c79462be65faa7ca4991
+      reviewed_at: "2026-12-25T11:31:56.912021Z"
+    - requirement: SYS-REQ-009
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-K8QA
+      reviewer: agent:library-review
+      reason: setConfig checks path length before selection. A complete hit replaces the same bytes on a repeat call. Creation distinguishes bracketed names from digits and appends a missing index to a complete array. TestSetPathRequired, TestIdempotentReplacement and the SYS-110 cases preserve those separate outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:d7b2335349f61dbc613192c17c33ef60f352d605dc8d40a96da031036989e7e2
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:57.814168Z"
+    - requirement: SYS-REQ-014
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-TZTF
+      reviewer: agent:library-review
+      reason: Unescape enters unescapeConfig, which copies the full body before contraction and calls unescapeToUTF8Config. TestUnescapeOverlappingBuffers covers shifted output. TestPropertyConfigAndTraversal checks that accepting unknown escapes and single quotes remains configurable. The unescapeToUTF8 wrapper now lives in default_config_test.go. The decoder still calls unescapeToUTF8Config directly.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:42e185b0bc20a8b2b0b92974d90b497dd991c5fead2a821aca4f3b4b547e4103
+      artifact_fingerprint: behavior1:a9f8e2dc92b148e74d432d496c132ca3dcc721ca63c1c79462be65faa7ca4991
+      reviewed_at: "2026-12-25T11:31:58.765781Z"
+    - requirement: SYS-REQ-014
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:42e185b0bc20a8b2b0b92974d90b497dd991c5fead2a821aca4f3b4b547e4103
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109448Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.348899Z"
+    - requirement: SYS-REQ-020
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: searchKeyLocation decodes the current member before comparing its name, even for an empty or bracketed name. Delete alone uses findKeyStartConfig under the selected parent. TestDeleteBracketKeysByParent and TestEmptyComponentContexts keep that distinction and check the bytes on a miss. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:33.230782Z"
+    - requirement: SYS-REQ-021
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.3489Z"
+    - requirement: SYS-REQ-022
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.3489Z"
+    - requirement: SYS-REQ-023
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.3489Z"
+    - requirement: SYS-REQ-024
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: searchKeyLocation decodes the current member before comparing its name, even for an empty or bracketed name. Delete alone uses findKeyStartConfig under the selected parent. TestDeleteBracketKeysByParent and TestEmptyComponentContexts keep that distinction and check the bytes on a miss. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:33.230783Z"
+    - requirement: SYS-REQ-027
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:6b19cfb58bedfde5e4fbfa79b54b19cac9e38ba7a821a4ad2e93149ffe19c023
+      approval_fingerprint: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109448Z"
+    - requirement: SYS-REQ-031
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:library-review
+      reason: validJSONNumber rejects empty and joined tokens before counting a direct member or visiting a numeric element. TestRejectJoinedArrayPrimitives exercises array, object and reader paths. TestContainerCountValidationScope keeps nested boundary matching separate from direct grammar. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:e5d834b2e170465d78ced292380034a2bf7f97489a46bd3145a82830de2037c4
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:59.562335Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: searchKeyLocation decodes the current member before comparing its name, even for an empty or bracketed name. Delete alone uses findKeyStartConfig under the selected parent. TestDeleteBracketKeysByParent and TestEmptyComponentContexts keep that distinction and check the bytes on a miss. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:33.230783Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: searchKeyLocation decodes the current member before comparing its name, even for an empty or bracketed name. Delete alone uses findKeyStartConfig under the selected parent. TestDeleteBracketKeysByParent and TestEmptyComponentContexts keep that distinction and check the bytes on a miss. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:33.230783Z"
+    - requirement: SYS-REQ-038
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:ba9c29a5ef3d4b70364b05a43a455a352e8b88d00fe050eb4def0b6e87b9c8fc
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109448Z"
+    - requirement: SYS-REQ-045
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+      approval_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109448Z"
+    - requirement: SYS-REQ-047
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Get enters searchKeyLocation and getTypeConfig through lookupValue. A bracket selector requires digits and a matched prefix. TestSignedSelectors and TestFirstCompletePathAcrossDuplicateParents check both a miss and recovery at a later member. The original result tuple still applies. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:32.3489Z"
+    - requirement: SYS-REQ-050
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-3T1P
+      reviewer: agent:library-review
+      reason: A partial array can yield a readable element before the closing delimiter fails. The mutation branch checks for closure before removing it. TestDeleteTruncatedArrayInput compares the complete original bytes on that path. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:00.387674Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-P6TH
+      reviewer: agent:library-review
+      reason: An incomplete selected parent cannot provide an insertion point. TestSetMissingPathNeedsCompleteParent checks failure without output. TestNilMutation separately checks a nil document, a named deletion miss and deletion of the root. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:ec2fca2000746cc5cf64b6c6f8af5a3f46de02636ef1b4498f50ba6254747242
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:01.173798Z"
+    - requirement: SYS-REQ-052
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:library-review
+      reason: The array loops deliver the error for a present malformed element before stopping, omit a callback for an absent token, and require a delimiter after success. TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and TestIteratorPrefixesAtEOF check offsets, counts and partial visits. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:97af90f15f37f07535a60e005804def997259844ad8e7fbf0783572c7fe84f12
+      approval_fingerprint: sha256:369cee6b3815b496f42fc621316ba103728c1ed12ad8a6e57f0de7bf226a76c2
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:55.053205Z"
+    - requirement: SYS-REQ-053
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:library-review
+      reason: The array loops deliver the error for a present malformed element before stopping, omit a callback for an absent token, and require a delimiter after success. TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and TestIteratorPrefixesAtEOF check offsets, counts and partial visits. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:aec0bb24dccd362ec97407a28b0891656a7df2c1beadb9899fff379d40ec6cce
+      approval_fingerprint: sha256:bf9cb832a467ad4ec6bc3a85d5ef4df2ba4bb445b91a5e16ec0cdac68ecd5747
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:55.053205Z"
+    - requirement: SYS-REQ-055
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:library-review
+      reason: validJSONNumber rejects empty and joined tokens before counting a direct member or visiting a numeric element. TestRejectJoinedArrayPrimitives exercises array, object and reader paths. TestContainerCountValidationScope keeps nested boundary matching separate from direct grammar. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+      approval_fingerprint: sha256:ba8978fcd6f62dec17dedc34423695c7f7eb399b98b52615f780c52535089ba8
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:59.562336Z"
+    - requirement: SYS-REQ-060
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: getTypeConfig owns the token classification and the two separate raw control and unclosed quote errors. ParseString checks the encoded bytes before decodeString maps a short escape to MalformedValueError. TestStringControlWordBoundaries and TestTruncatedStringLayers cover both levels without relying on the internal getType wrapper. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+      approval_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:34.109448Z"
+    - requirement: SYS-REQ-063
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: The empty ParseString body bypasses the control scan and has no escape to decode. A final lone backslash fails the two-byte requirement in unescapeToUTF8Config. TestParseStringEmpty and TestBackslashAtEnd check the two boundaries. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:3d7faefe719777c65cdcb3af2edbd830d9db975b68796442804d9e5dbec7979d
+      approval_fingerprint: sha256:764f214c6d5c43503d7445e2cad66ca528de669ac3c5d150c430b8331ffe9057
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:02.105954Z"
+    - requirement: SYS-REQ-067
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: The empty ParseString body bypasses the control scan and has no escape to decode. A final lone backslash fails the two-byte requirement in unescapeToUTF8Config. TestParseStringEmpty and TestBackslashAtEnd check the two boundaries. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
+      approval_fingerprint: sha256:81589deabeee03503761daf04124502d54de38326cef911bb4a5b81976b78b0c
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:02.105955Z"
+    - requirement: SYS-REQ-068
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-P6TH
+      reviewer: agent:library-review
+      reason: An incomplete selected parent cannot provide an insertion point. TestSetMissingPathNeedsCompleteParent checks failure without output. TestNilMutation separately checks a nil document, a named deletion miss and deletion of the root. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:2a4502f81e24fcee03a5cd938caa84315df77290dfcbfecf38401fb9bfd4ab3c
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:01.173799Z"
+    - requirement: SYS-REQ-069
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-31S8
+      reviewer: agent:library-review
+      reason: Set inserts under the selected parent and encodes the literal name. TestNestedLeafInsertion checks both siblings. TestUnicodeMutationIdentity distinguishes decoded equality from normalization and preserves a missed deletion. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
+      approval_fingerprint: sha256:1bc5cbf6a398cfb1cc8f69a4542d0334163744340162cf5cfcd27e529b4ababb
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:03.52118Z"
+    - requirement: SYS-REQ-070
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-K8QA
+      reviewer: agent:library-review
+      reason: setConfig checks path length before selection. A complete hit replaces the same bytes on a repeat call. Creation distinguishes bracketed names from digits and appends a missing index to a complete array. TestSetPathRequired, TestIdempotentReplacement and the SYS-110 cases preserve those separate outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
+      approval_fingerprint: sha256:3203d2d52078f36679e46b19aee9656e74e467f49e31400d9bb745fe3b52551b
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:57.814169Z"
+    - requirement: SYS-REQ-071
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-HN8Y
+      reviewer: agent:library-review
+      reason: An indexed element must have a successful callback before searchKeyLocation reconstructs its string span. TestFailedArrayCandidateHasNoOffset checks failures with and without whitespace. GetString propagates that lookup outcome before decoding. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
+      approval_fingerprint: sha256:ffa1de9d288ee6d204179ba5690a1ee31129a26ccefc9b14d857dd052560bdc4
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:04.997627Z"
+    - requirement: SYS-REQ-072
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString returns lookup errors before testing the type and invokes the decoder only on string content. TestTypedMismatchPartitions, TestNilLookups, TestTruncatedStringLayers and TestRepeatedStringViews distinguish missing, wrong-type, decode and repeat outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:e5719da4a2d96cca8696d4159f34d892988cb075407be91eb2892c1b12a899b5
+      approval_fingerprint: sha256:34033c9c7aafbdc76a2fff623c66bb3c17b24f8579d1d9ebbb66a7a3026fdbdb
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:06.257907Z"
+    - requirement: SYS-REQ-073
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString returns lookup errors before testing the type and invokes the decoder only on string content. TestTypedMismatchPartitions, TestNilLookups, TestTruncatedStringLayers and TestRepeatedStringViews distinguish missing, wrong-type, decode and repeat outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:7ff7abaf78a16d9fc1fd6dbd25006edbbe2d210fa41480c55a16c2445b195b80
+      approval_fingerprint: sha256:4f064bcf519e9389d1815610e592fd0ac3cd9e5520dadcb0c15682ef5babf69c
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:06.257908Z"
+    - requirement: SYS-REQ-074
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString returns lookup errors before testing the type and invokes the decoder only on string content. TestTypedMismatchPartitions, TestNilLookups, TestTruncatedStringLayers and TestRepeatedStringViews distinguish missing, wrong-type, decode and repeat outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:270aacd67d5393980bf30b20458b116f4a4e52bfbe24edd2a9ce4be7c7fa4afc
+      approval_fingerprint: sha256:657a088ae5196620045e69d44198bc4ab1f587f0787401a537e5f436b2f315e7
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:06.257909Z"
+    - requirement: SYS-REQ-083
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:library-review
+      reason: The array loops deliver the error for a present malformed element before stopping, omit a callback for an absent token, and require a delimiter after success. TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and TestIteratorPrefixesAtEOF check offsets, counts and partial visits. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:9b0c5cf012eafe838a3b1f683cf34b2223791dec527cdc9d4a09410eb9e9d220
+      approval_fingerprint: sha256:c665e6a64d15da4f3dbdc28163b9db05e8032fa346c0630a12e93ee189fa83a9
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:55.053205Z"
+    - requirement: SYS-REQ-084
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-4TXT
+      reviewer: agent:library-review
+      reason: objectEachConfig requires a complete value before the callback and a delimiter afterwards. TestIteratorPrefixesAtEOF preserves callbacks for completed members and stops on a truncated nested container. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:f4aee70e8e9a01af010fdf449cd17a535204b49917dedcf0faef7e80fec0c695
+      approval_fingerprint: sha256:fd793cd70159fecae428c0770c305a3c99a39f9bd8dbd5272083adb40371123d
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:07.803578Z"
+    - requirement: SYS-REQ-086
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:library-review
+      reason: lookupValue reads the input and limits the returned slice on success. TestRepeatedLookupTuple and TestLookupInputOwnership check deterministic output and unchanged source bytes. TestNilLookups covers both nil root and named lookup. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:1802dc1ab1cf040c23065d762a6625bd758713ca2feca430a6bfb8cbb362b537
+      approval_fingerprint: sha256:b113ca5010c1265a890e260c741ad8536016b79595f73e60cc54cc1ee2c3503a
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:09.331788Z"
+    - requirement: SYS-REQ-087
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:library-review
+      reason: lookupValue reads the input and limits the returned slice on success. TestRepeatedLookupTuple and TestLookupInputOwnership check deterministic output and unchanged source bytes. TestNilLookups covers both nil root and named lookup. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
+      approval_fingerprint: sha256:3d7063a54a5be1f8771afc2d2e2d54f88a0ad0964d0c8b2482d462a8dcae8028
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:09.331789Z"
+    - requirement: SYS-REQ-088
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:library-review
+      reason: lookupValue reads the input and limits the returned slice on success. TestRepeatedLookupTuple and TestLookupInputOwnership check deterministic output and unchanged source bytes. TestNilLookups covers both nil root and named lookup. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
+      approval_fingerprint: sha256:a4c7afad31586fbca83cb2135af1344ffa0eaf03b39e5be7a8f1eaf9af83676f
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:09.331789Z"
+    - requirement: SYS-REQ-090
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString returns lookup errors before testing the type and invokes the decoder only on string content. TestTypedMismatchPartitions, TestNilLookups, TestTruncatedStringLayers and TestRepeatedStringViews distinguish missing, wrong-type, decode and repeat outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:9843b330f6559f30a530ffb84678a899f0a605acacffca8928b7e2ec822c2874
+      approval_fingerprint: sha256:f4547db2dc4537dce7a98c2d0305d99a1e718372791be74e2a4cbdbf2dde8125
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:06.257909Z"
+    - requirement: SYS-REQ-091
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString returns lookup errors before testing the type and invokes the decoder only on string content. TestTypedMismatchPartitions, TestNilLookups, TestTruncatedStringLayers and TestRepeatedStringViews distinguish missing, wrong-type, decode and repeat outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:97611f91d07501080553085b4bdb606448b59e5664a22685aa67f1c6e2641638
+      approval_fingerprint: sha256:a52c8413d98683538b450f88fd7683d15de8a16c9894d23cf336dd7f5ff3b48b
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:06.257909Z"
+    - requirement: SYS-REQ-092
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString preserves raw bytes on its fast path. Escaped content goes through the configurable decoder in strict mode. TestUnicodeViews and TestUnicodeBoundaryPartitions check paired escapes, invalid hex and incomplete multibyte prefixes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:e8d7c6be5f2abbc428175e15ce4dfb508e793f8816deed59ea7cb0c006057cef
+      approval_fingerprint: sha256:148b063e35a6b4f1aee4b31a8f8814e10c0b7f79e0770724299629efd7b35359
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:10.985793Z"
+    - requirement: SYS-REQ-093
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: GetString preserves raw bytes on its fast path. Escaped content goes through the configurable decoder in strict mode. TestUnicodeViews and TestUnicodeBoundaryPartitions check paired escapes, invalid hex and incomplete multibyte prefixes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:4358096aa62e9fea3e44c9bcfe92611ef09c4ae725bd129efe04d2f3a32576ec
+      approval_fingerprint: sha256:78dc4cae4de4d9209e49dcdfdc442a1127f68e640e82ea3b92134596dd2f0dcf
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:10.985794Z"
+    - requirement: SYS-REQ-097
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: The common lookup and iteration paths still consume entries in order. TestRepeatedTraversalTrace compares every callback and terminal offset on duplicate members and array requests across repeated executions. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:11.93468Z"
+    - requirement: SYS-REQ-098
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-H1BJ
+      reviewer: agent:library-review
+      reason: The nil-input guards run before element dispatch. TestNilTraversal requires no callbacks and separately checks the array and object errors and the EachKey return value. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:12.851208Z"
+    - requirement: SYS-REQ-100
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-K8QA
+      reviewer: agent:library-review
+      reason: setConfig checks path length before selection. A complete hit replaces the same bytes on a repeat call. Creation distinguishes bracketed names from digits and appends a missing index to a complete array. TestSetPathRequired, TestIdempotentReplacement and the SYS-110 cases preserve those separate outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
+      approval_fingerprint: sha256:9987d66ff117501c653e49a80f4056905381f09cb7b6db606990f178469f3dea
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:57.81417Z"
+    - requirement: SYS-REQ-101
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-P6TH
+      reviewer: agent:library-review
+      reason: An incomplete selected parent cannot provide an insertion point. TestSetMissingPathNeedsCompleteParent checks failure without output. TestNilMutation separately checks a nil document, a named deletion miss and deletion of the root. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
+      approval_fingerprint: sha256:8571cce733e4951690e98313a9d908fc7abaf9ab7ada7c4123cfd929bb86f58c
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:01.173799Z"
+    - requirement: SYS-REQ-102
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-31S8
+      reviewer: agent:library-review
+      reason: Set inserts under the selected parent and encodes the literal name. TestNestedLeafInsertion checks both siblings. TestUnicodeMutationIdentity distinguishes decoded equality from normalization and preserves a missed deletion. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
+      approval_fingerprint: sha256:52e71c4d48b65ec5fa664ab85524958b5f3c4084a901b68c9c36faf30d95582b
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:03.521181Z"
+    - requirement: SYS-REQ-106
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: ParseString keeps empty input valid. Numeric and boolean parsing preserve their nil-token errors. TestNilPrimitiveResults and TestRepeatedPrimitiveResults check the typed outputs and error identity across calls. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:b2170bb200b4d7e416810ffef198d77edcaeebbb3ed82499710c66fa4d004f02
+      approval_fingerprint: sha256:57f389b1ad04a56d1f20cf27b1e476ad63376a9472bbfc89be66de32ac6a17b8
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:13.75043Z"
+    - requirement: SYS-REQ-107
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:library-review
+      reason: ParseString keeps empty input valid. Numeric and boolean parsing preserve their nil-token errors. TestNilPrimitiveResults and TestRepeatedPrimitiveResults check the typed outputs and error identity across calls. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:aa4c7098cdbcc02d2ef701ee995470ba04bbadb2a19151d0533799c026524114
+      approval_fingerprint: sha256:d65da0106630bfe5e941360494ed4f34e4ef4b3d808e67d3cb08a7814b7ab1f0
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:13.750432Z"
+    - requirement: SYS-REQ-110
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-K8QA
+      reviewer: agent:library-review
+      reason: setConfig checks path length before selection. A complete hit replaces the same bytes on a repeat call. Creation distinguishes bracketed names from digits and appends a missing index to a complete array. TestSetPathRequired, TestIdempotentReplacement and the SYS-110 cases preserve those separate outcomes. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
+      approval_fingerprint: sha256:db683636ff5b43e6f934a340e8963915f41273f9959356782ac9d10b509ad9b8
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:57.81417Z"
+    - requirement: SYS-REQ-111
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: searchKeyLocation decodes the current member before comparing its name, even for an empty or bracketed name. Delete alone uses findKeyStartConfig under the selected parent. TestDeleteBracketKeysByParent and TestEmptyComponentContexts keep that distinction and check the bytes on a miss. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:33.230783Z"
+    - requirement: SYS-REQ-112
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:library-review
+      reason: validJSONNumber rejects empty and joined tokens before counting a direct member or visiting a numeric element. TestRejectJoinedArrayPrimitives exercises array, object and reader paths. TestContainerCountValidationScope keeps nested boundary matching separate from direct grammar. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
+      approval_fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:59.562337Z"
+    - requirement: SYS-REQ-115
+      artifact: escape.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-TZTF
+      reviewer: agent:library-review
+      reason: Unescape enters unescapeConfig, which copies the full body before contraction and calls unescapeToUTF8Config. TestUnescapeOverlappingBuffers covers shifted output. TestPropertyConfigAndTraversal checks that accepting unknown escapes and single quotes remains configurable. The unescapeToUTF8 wrapper now lives in default_config_test.go. The decoder still calls unescapeToUTF8Config directly.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:a9f8e2dc92b148e74d432d496c132ca3dcc721ca63c1c79462be65faa7ca4991
+      reviewed_at: "2026-12-25T11:31:58.765782Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QTXK
+      reviewer: agent:library-review
+      reason: Configuration reaches searchKeyLocation and getTypeConfig directly. The digit-only selector check is independent of single-quote handling and escape decoding. TestLenientDeleteBracketKey and TestPropertyConfigAndTraversal check their interaction. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:32:14.57817Z"
+    - requirement: SYS-REQ-116
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:library-review
+      reason: validJSONNumber rejects empty and joined tokens before counting a direct member or visiting a numeric element. TestRejectJoinedArrayPrimitives exercises array, object and reader paths. TestContainerCountValidationScope keeps nested boundary matching separate from direct grammar. Moving findKeyStart and getType into default_config_test.go preserves all product call sites and their Config arguments.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+      artifact_fingerprint: behavior1:548be2bc19eeb7856b639ede70fa50d0ca8d22dfe3b1cdde1eb3bcfc7b1af898
+      reviewed_at: "2026-12-25T11:31:59.562337Z"

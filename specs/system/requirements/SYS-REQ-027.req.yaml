@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_token_shape_is_invalid | returns_value_type_error
-description: When the addressed token cannot be classified as string, object, array, number, boolean, or null, Get shall return a value-type error instead of a successful classification.
+description: If the target token matches no JSON type, Get shall return a value-type error. The JSON types are string, object, array, number, boolean and null.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Unknown token classification is an externally visible error path in Get and should not be hidden inside a generic parse-failure bucket.
+rationale: A distinct value-type error prevents callers from interpreting an unknown token as a valid value.
 tags:
     - decomposition
     - get
@@ -28,26 +28,44 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.499144Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:21.88821Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:6b19cfb58bedfde5e4fbfa79b54b19cac9e38ba7a821a4ad2e93149ffe19c023
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:getType: gosym1:7afcc68b196cd01ced757181ef0680b0
+            parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:21.88821Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T15:21:06Z"
-        comment: 'Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)'
-        fingerprint: sha256:bc981396e40abedd99455b6623b2e50f06e9fbd4563243ffe2b72c56278ee288
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:13.962268Z"
+        comment: 'The unclassifiable-token witnesses distinguish UnknownValueTypeError from an ordinary missing key. This is a shape check, separate from numeric conversion.'
+        fingerprint: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+        declarations_fingerprint: sha256:013e4eebfe86c28faeb46ab3bbb5f4a64374d72de15785cf4219d9cf872a2965
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: unchanged
-            rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+            rationale: 'Listing the six token categories after the result leaves the guard unchanged. It still covers a token with no recognized shape and requires a value-type error.'
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -57,17 +75,116 @@ verification:
               rationale: 'L3 strict sweep: obligation decomposition + verification-state alignment completed; requirement content and obligation intent unchanged'
               superseded_at: "2026-07-26T15:21:06Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+              superseded_at: "2026-12-25T10:40:13.962268Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T15:21:07Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:13.969647Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:56.506807Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:41.649834Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:13.962268Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:13.969647Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.975094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.921526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.921526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: Get on a leading-byte token that matches no classifier (e.g. ; at value position) returns a Number or String classification anyway, mis-routing the caller into the wrong typed accessor and producing wrong downstream values.
+      worst_case: Accepting an unknown leading token as a number could make a caller dispatch malformed bytes to a numeric handler as valid input.
       severity: medium
+      graded_fingerprint: sha256:1c859b4a9d7fb06009921606804bf5173b1c4f45b9dfc809092c9a0b391143ea
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:41.645594Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:1c859b4a9d7fb06009921606804bf5173b1c4f45b9dfc809092c9a0b391143ea
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - type_mismatch
+          rationale: TestGetUnknownValueType rejects INVALID at a selected key. TestGetRequirementSlices checks the classification failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.645594Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An unrecognized token prefix must yield an explicit type error and cannot be treated as the JSON null literal.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.85735Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Classification of an invalid value must not change when the same token is addressed through a different path.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.11817Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An unclassifiable token has at least one byte. Conversion, overflow and nil handling are separate cases.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.383105Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -96,4 +213,17 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T14:36:40Z comment="Re-approved after obligation/verification-state alignment under L3 strict posture")'
           changed_by: human:buger
+        - date: "2026-12-25T10:40:13.962268Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
+          changed_by: agent:lookup
 obligation_class: type_mismatch
+defect_review:
+    reviewed_at: "2026-12-25T11:33:31.929091Z"
+    session: CRS-261225-87D2
+    fingerprint_sha: sha256:bee5b7673054ea210dd6e3064f881e0038274932ca4509e9fb0f81f459d98bf1
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

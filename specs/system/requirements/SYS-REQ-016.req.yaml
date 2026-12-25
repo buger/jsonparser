@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | addressed_path_exists | returns_missing_path_result_for_well_formed_lookup
-description: When the JSON input is well formed, a key path is provided, and the addressed path does not exist, the parser shall return the defined not-found result with `NotExist`, offset `-1`, and `KeyPathNotFoundError`.
+fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | addressed_path_exists | (returns_missing_path_result_for_well_formed_lookup & missing_lookup_returns_nil_value)
+description: If no complete path exists in valid JSON, Get shall return nil, NotExist, offset -1 and KeyPathNotFoundError. Apply each selector within its prefix. A sibling array cannot supply a missing element. Check later duplicate names before reporting a miss. An array element that fails token scanning has no usable location. Return a miss regardless of preceding whitespace.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: The Get contract is not complete unless the missing-path outcome is specified independently from successful lookup and incomplete-input failure.
+rationale: A caller must distinguish a missing field from a value in another branch.
 tags:
     - decomposition
     - get
@@ -21,6 +21,7 @@ variables:
     - key_path_is_provided
     - addressed_path_exists
     - returns_missing_path_result_for_well_formed_lookup
+    - missing_lookup_returns_nil_value
 traces:
     satisfies:
         - STK-REQ-001
@@ -29,26 +30,55 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.337996Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:315ee16df8a0c8e9131c443fff9cf2417df299f910b61ab053105a899e567a92
+    reviewed_at: "2026-12-25T11:03:08.384875Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:19.331409Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The README miss tuple is returned through Get and lookupValue. TestScopedArrayLookupPreservesSiblings prevents unrelated arrays from satisfying a path. TestFailedArrayCandidateHasNoOffset rejects phantom positions with different whitespace.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:20.555471Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.384875Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T18:45:53Z"
-        comment: 'Re-approved after SYS-REQ-111 obligation delegation'
-        fingerprint: sha256:3e38073cb4b97e65e4e90d2d38a4631fe3abd4afcf1fbf11650d26b6ce1a45d2
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:10.898861Z"
+        comment: 'Verified exact nil, NotExist, -1 and KeyPathNotFoundError on a scoped miss. Reproduced false offsets before ff28e4c and verified invalid indexed elements cannot supply a location even with whitespace. Duplicate-path tests still require later complete matches.'
+        fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+        declarations_fingerprint: sha256:3650358121cf7af10150ca01d0d1cb62cb7fc5dbee34de80bca84cd9c09b439d
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict: obligation classes added to share nil_safety/no_path_provided coverage with SYS-REQ-111; requirement intent unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -62,25 +92,116 @@ verification:
               rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
               superseded_at: "2026-07-26T18:45:53Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict: obligation classes added to share nil_safety/no_path_provided coverage with SYS-REQ-111; requirement intent unchanged'
+              superseded_at: "2026-12-25T10:40:10.898861Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T18:58:57Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:10.906152Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T18:58:57Z"
+        - by: agent:codex
+          from: "2026-12-14T03:50:37.147803Z"
+          at: "2026-12-25T10:29:14.182674Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:10.920495Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:19.378387Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:19.378387Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.598267Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.598267Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.42719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.42719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - missing_path
     - nil_safety
     - no_path_provided
 obligation_hazards:
     - class: missing_path
-      worst_case: Get returns a stale value slice from a previously cached offset instead of KeyPathNotFoundError when the path is missing, leaking a sibling field's bytes to the caller (silent data corruption).
-      severity: low
+      worst_case: After matching a scalar, an array selector reads a later sibling array at the same depth, silently returning unrelated data instead of a missing path.
+      severity: high
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
     - class: nil_safety
       worst_case: An empty-string key component flowing into searchKeys on nil-or-zero-length internal slices triggers an unguarded keys[i][0] / p[level][0] dereference, crashing the goroutine (OSS-Fuzz 4649128545288192 panic class, SYS-REQ-111 hazard).
       severity: high
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
     - class: no_path_provided
-      worst_case: An empty-string key component is structurally a no-effective-path case; if the early guard regresses the keys[i][0] dereference panics with index-out-of-range on the empty component slice (SYS-REQ-111 hazard class).
+      worst_case: Treating a requested empty name as no path can return the whole document instead of reporting a missing member.
       severity: high
+      graded_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:15.231761Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7acaaefda63d0bc55928efc4640c22923f22a266951647a14066b39c7050cb99
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - missing_path
+            - no_path_provided
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.46622Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.719692Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:14.976004Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A later complete match defeats a local miss. Never report an offset for an invalid array candidate or a value in a different sibling.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:15.231761Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -114,4 +235,17 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T15:21:06Z comment="Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)")'
           changed_by: human:buger
+        - date: "2026-12-14T03:50:12.269335Z"
+          from: approved
+          to: review
+          reason: '[CHG-261214-FMC4] The approved examples missed cross-field reads and writes. Revisit the high-severity hazards and the strengthened mutation guarantee.'
+          changed_by: agent:codex
 obligation_class: missing_path
+defect_review:
+    reviewed_at: "2026-12-25T11:33:11.652234Z"
+    session: CRS-261225-0SA6
+    fingerprint_sha: sha256:b0eabd53e4403714289beae4acd0d4063550c9a103f0a9fb8a9d85a1cae9995c
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -1,18 +1,18 @@
 id: SYS-REQ-037
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy raw_float_token_is_well_formed | returns_parsefloat_error
-description: When ParseFloat receives a malformed numeric token, the parser shall return the documented malformed-value error.
+description: ParseFloat shall return zero and MalformedValueError on syntax that strconv.ParseFloat rejects. As a raw conversion helper it accepts a leading plus, NaN and Inf. JSON container counting uses a narrower number grammar.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed-token failure is externally visible and should be specified independently from valid ParseFloat success behavior.
+rationale: Callers need an explicit error to distinguish malformed numeric input from a valid floating-point zero.
 tags:
     - decomposition
     - parse
@@ -28,22 +28,118 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.620925Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:27.637672Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:c459ed21e9de228ac073149be2648d495b975381bbdeaff5b19c3afe777d10fe
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
+            parser.go:ParseFloatWithRangeError: gosym1:68db5ec8035f50189b729633f7be7cbe
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:27.637672Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README floating-point grammar against GetFloat and ParseFloat conversion. The domain and deep-spec tests distinguish finite numbers, non-JSON raw forms and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:21.531756Z"
+        comment: TestParseFloatIncompleteExponent checks zero and the exact malformed error. Verified leading plus, NaN and Inf under the raw conversion grammar independently of JSON container validation.
+        fingerprint: sha256:06e723d96f2ec4011ddb5304660296c07af9ddd5c03494a822297ab14a9b3a00
+        declarations_fingerprint: sha256:ee8ef58250394c2f460851b1c4fc72f8da550b77d818d16e5e4f5f73784227dd
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:21.53835Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.408513Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:49.025358Z"
+        - by: agent:codex
+          at: "2026-12-25T10:38:43.071357Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:21.551952Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.666178Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.666178Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Treating an incomplete exponent as zero could replace an invalid numeric setting with a legitimate looking zero.
+      severity: high
+      graded_fingerprint: sha256:f167329c5e6278295ea472c14ec91826463471f634416f052043058792fefa4c
+hazard_review:
+    reviewed_at: "2026-12-25T10:38:43.283863Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f167329c5e6278295ea472c14ec91826463471f634416f052043058792fefa4c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestParseFloat checks invalid spellings. TestFloatConversionWithoutOverflow distinguishes a syntax error from range handling.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.020598Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: A malformed exponent must fail conversion. Conversion success alone cannot establish JSON grammar.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:38:43.283863Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: For malformed syntax, both range-aware and legacy conversion must agree on failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.574853Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: No bytes are a malformed floating token. TestParseHelperNilSafety checks the nil input before conversion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.834519Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -52,9 +148,22 @@ lifecycle:
           to: review
           reason: Added explicit malformed-token behavior for ParseFloat.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:53.198887Z"
+    session: CRS-261225-X63S
+    fingerprint_sha: sha256:1959a67ff8f3d396b82bcc206c413ab291ce51a53c5a428696dc5362aacefdb5
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

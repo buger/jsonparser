@@ -4,15 +4,18 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy wildcard_path_resolves_to_every_matched_element
-description: EachKeyWildcard, ArrayEachWildcard, and SetWildcard accept [*] as a wildcard array-index component that fans out over every element of the addressed array. EachKeyWildcard invokes the callback once per matched combination in document order; ArrayEachWildcard iterates an array addressed by a path that may end in [*]; SetWildcard applies Set to every concrete path produced by expanding all [*] components. Multiple wildcards compose by cartesian fan-out. If a wildcard addresses a non-array container the parser returns MalformedArrayError; an empty matched array is a no-op (SetWildcard returns data unchanged, EachKeyWildcard invokes no callback).
+fretish: the parser shall always satisfy (wildcard_expansion_is_resolvable & wildcard_path_resolves_to_every_matched_element & !wildcard_reports_target_error) | (!wildcard_expansion_is_resolvable & !wildcard_path_resolves_to_every_matched_element & wildcard_reports_target_error)
+description: |-
+    EachKeyWildcard shall visit complete matches in document order with consecutive indexes. Skip a missing suffix inside an expansion and continue with later elements. SetWildcard shall expand each [*] and call Set for each concrete path, including a missing final field. Skip branches without the next array. Once a wildcard selects an array, confine every subsequent read and write to its elements. A later duplicate parent must remain untouched.
+
+    An empty array contributes no matches or writes. A missing initial array gives KeyPathNotFoundError. A non-array at [*] gives MalformedArrayError, even for a string containing array text. ArrayEachWildcard accepts a terminal [*] and observes callback cancellation.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: v1.4.0 introduces [*] wildcard path components so library users can fan out over array elements without pre-walking the JSON; the contract must be explicit so future refactors preserve document order, multi-wildcard composition, and the no-panic-on-non-array guarantee.
+rationale: Stopping at a sparse member can hide later matches or leave related records with inconsistent updates.
 tags:
     - wildcard
     - path
@@ -23,39 +26,214 @@ tags:
     - boundary
     - malformed_input
 variables:
+    - wildcard_expansion_is_resolvable
     - wildcard_path_resolves_to_every_matched_element
+    - wildcard_reports_target_error
 traces:
     satisfies:
         - STK-REQ-004
     verified_by_extra:
         - wildcard_test.go
-        - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T08:49:16.607341Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:be77d56d8eb7059b17e4147519d1c24656b3051d67e51936292424183de5004b
+    reviewed_at: "2026-12-25T11:02:26.16045Z"
+    reviewed_by: agent:final-high
+    reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
+            wildcard.go:ArrayEachWildcard: gosym1:e6970ef736165361811dfa1292d71c3c
+            wildcard.go:EachKeyWildcard: gosym1:be9c1f25dacc8d0e12f6dc9204b102df
+            wildcard.go:SetWildcard: gosym1:74abba078894fffcdb96c68d746ab554
+            wildcard.go:eachKeyWildcard: gosym1:65e475122b9897c76e82e00d5808616b
+            wildcard.go:expandWildcardPaths: gosym1:10a629d2f6b8be4ea1670ebcd53c6ae5
+            wildcard.go:wildcardIndex: gosym1:9b5ced622ff0912ea22e9cdc9287ed79
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:26.360568Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The wildcard visitor skips missing inner branches and checks the real element type. The writer expands concrete paths. Sparse traversal and nested-array tests cover later matches, string payloads and consecutive indexes. TestPropertyCallbackStops exercises terminal wildcard cancellation.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:38.692129Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: README describes complete matches across sparse arrays. wildcard.go and aliases.go implement traversal. TestSparseWildcardPreservesTypesAndIndices checks nested arrays, gaps and output order.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:26.16045Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: SetWildcard and expandWildcardPaths preserve selected disjoint array spans. The wildcard tests assert both exact writes and callback order, plus empty arrays, missing inner matches and invalid ancestor handling. The public aliases forward to the same traversal.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:final-high
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T08:49:36Z"
-        comment: 'v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.'
-        fingerprint: sha256:2d08a80ac370b6871ff7feb7886a3abdea925406da9966695bbc523e29e6f89b
-        ai_generated: false
+        reviewed_at: "2026-12-25T11:02:23.178615Z"
+        comment: 'TestSetWildcardKeepsSelectedArray checks the complete output with later duplicate parents, sparse expansions and escaped keys. Reviewed failure propagation from the indexed ancestor and the skipped empty array case.'
+        fingerprint: sha256:4e9fcf59192188b07c0da4e5d809d256d781e0cf940b8ad9576153f7c1b19348
+        declarations_fingerprint: sha256:0ada73abddfc4ea5028ae25667677276e5ed76f56dec2caffce4a6c7e9b99625
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-RKTS
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-RKTS
+              superseded_at: "2026-12-25T10:40:12.364428Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:10Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T08:49:36Z"
+    last_modified_by: agent:final-high
+    last_modified_at: "2026-12-25T11:02:23.190531Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.072014Z"
+          at: "2026-12-25T10:29:38.479034Z"
+        - by: agent:trace-verify
+          at: "2026-12-25T10:46:01.01211Z"
+        - by: agent:codex
+          from: "2026-12-25T10:58:51.133054Z"
+          at: "2026-12-25T10:58:51.422302Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.364428Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:b5bd4b15bb387ad8b6f9944b266ee84d8d5a03d9e6504c30f3399f27d6fe0aa2
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.37341Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.397227Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.376696Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.376696Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:38.709574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:38.709574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:23.178615Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:4e9fcf59192188b07c0da4e5d809d256d781e0cf940b8ad9576153f7c1b19348
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:23.190531Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.194Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:26.169987Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:26.169987Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -64,10 +242,65 @@ obligation_hazards:
     - class: nominal
       worst_case: EachKeyWildcard/SetWildcard emit callbacks or apply mutations in non-document order, or skip matched elements / emit extra callbacks, breaking deterministic fan-out that downstream callers rely on.
       severity: medium
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
     - class: boundary
-      worst_case: A [*] component matching an empty array regresses to invoke the callback once with a stale value, or SetWildcard corrupts the document on the empty-match no-op path; multi-wildcard composition drops one branch of the cartesian product.
+      worst_case: Resolving a wildcard suffix from the root after expansion can write into a later duplicate record that the read path skipped.
       severity: high
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
     - class: malformed_input
       worst_case: A [*] component addressing a non-array container (object, scalar) is not rejected with MalformedArrayError and instead panics, silently skips, or mutates an unaddressed sibling; nested malformed JSON inside a matched element propagates incorrectly to the caller.
       severity: high
+      graded_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
+hazard_review:
+    reviewed_at: "2026-12-25T10:58:51.418248Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:80a0e939c9397a2916bb4ea227ac1d98b618f0807180eede32c80cb351b94b1c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.722525Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.970994Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:39.223884Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Cross a missing suffix with duplicate array names. Check a scalar, missing final field, escaped name, nested wildcard, empty inner array and an unclosed indexed ancestor.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:51.418248Z"
 verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-07-28T08:49:36Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:12.364428Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T08:49:36Z comment: v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.)'
+          changed_by: agent:setter
+        - date: "2026-12-25T11:02:23.178615Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.364428Z comment: Verified sparse expansion, actual container type, match order and missing initial targets against wildcard.go and the nested and sparse wildcard tests. TestPropertyCallbackStops checks terminal wildcard cancellation. Concrete Set paths preserve later writes after a sparse branch.)'
+          changed_by: agent:final-high
+defect_review:
+    reviewed_at: "2026-12-25T11:07:37.480431Z"
+    session: CRS-261225-0TNY
+    fingerprint_sha: sha256:f13ed75a0e93d3b4967154ff60df4f37a09523ce6ad252cd9c4eb909c1d2a08d
+    via: agent-review
+    counts:
+        emitted: 5
+        dismissed: 5

@@ -28,9 +28,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.969973Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.36855Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:505a75469324192f3b7592d94dafc4b837006fcc7eda7c83a69633023e7cb1ea
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.36855Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,15 +56,67 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:10.625628Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:14.487711Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:10.625628Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.393008Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.393008Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
 obligation_hazards:
     - class: empty_input
-      worst_case: ParseInt on a zero-length token returns 0 (silent success) instead of MalformedValueError, masking missing data as a valid zero and corrupting downstream accumulator invariants.
-      severity: low
-verification_state: failing
+      worst_case: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Accepting an empty integer token as zero could silently disable retries.
+      severity: medium
+      graded_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:15.461673Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+    categories:
+        - category: property
+          disposition: reviewed
+          rationale: Only an explicit zero may return zero with a nil error.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.968844Z"
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyPrimitiveTokens checks empty input versus the digit zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.726252Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Check length before reading a sign or iterating over digits.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:10.613407Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An empty numeric field must not reset a configured retry count.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:15.461673Z"
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-04-14T18:00:00Z"
@@ -68,4 +134,17 @@ lifecycle:
           to: verification=failing
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
+        - date: "2026-12-25T11:11:58.230881Z"
+          from: verification=failing
+          to: verification=passing
+          reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
+          changed_by: agent:codex
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:34:46.111484Z"
+    session: CRS-261225-24QG
+    fingerprint_sha: sha256:76cb4fe535f90127caba342fd4bb8e99971afd25c9225547250a0184273075fa
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

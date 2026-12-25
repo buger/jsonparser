@@ -1,18 +1,18 @@
 id: STK-REQ-006
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall retrieve addressed JSON values as zero-allocation raw strings without JSON unescaping when they intentionally choose the unsafe helper.
+description: GetUnsafeString shall return the unquoted bytes without decoding escapes. Preserve empty bodies, high bytes and escape spellings. Reject raw controls and incomplete strings. Keep the source unchanged while using the result. The default build can share memory. App Engine and TinyGo builds copy the bytes.
 formalization_strategy: informal
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: GetUnsafeString is a distinct public contract from GetString because it trades escaping semantics for speed and zero-allocation string mapping.
+rationale: Raw access preserves the wire spelling of a string. The conversion cost depends on the build tags.
 tags:
     - parser
     - accepts_user_data
@@ -20,26 +20,79 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:50.874303Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:8b0eea717087c429b5da524f7fed5a85e4f85c13a767101a0c41305689006e2d
+    reviewed_at: "2026-12-25T10:47:20.109125Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:9685f977605e3daff52e60b5f74f0cf9599622419c811226f7b9a5eeac6fcb53
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:20.109125Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lifetime warning and build exceptions against TestReadRawMessageBytes and the byte-domain tests. The raw view preserves escape spellings.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:26.166485Z"
+        comment: TestReadRawMessageBytes checks the original spelling of raw strings. The default byte view and copying fallback permit different storage strategies for the same bytes.
+        fingerprint: sha256:15e7a0899e13e79e61e0c20592ef68945a8f8c9207fa55fba731365bf06c7460
+        acceptance_fingerprint: sha256:008c7d16b1f03dbdba92a3d64c3e1ad0df5a870391fea2a29745473d14c993e7
+        obligation_decisions_fingerprint: sha256:ec546f24fc5a0dcf9d9ae6934e06fe5de7c0ed99bd78cb2d150bf15eb6d20e0c
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:54:16Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:26.174228Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:54:16Z"
+        - by: agent:codex
+          at: "2026-12-25T10:06:13.043002Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:31.634593Z"
+          at: "2026-12-25T10:19:27.711257Z"
+        - by: agent:codex
+          at: "2026-12-25T10:23:34.060154Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:26.186179Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.116038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.116038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - determinism
     - edge_case
     - empty_input
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -85,29 +138,84 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.1.3,V5.5.3
 obligation_hazards:
     - class: determinism
-      worst_case: Two GetUnsafeString calls on identical input must return byte-identical Go strings via bytesToString; a regression in slice aliasing produces non-deterministic content if the input buffer is concurrently mutated.
+      worst_case: If raw string conversion retains a stale token length, two reads from the same unchanged buffer could return different byte sequences.
       severity: medium
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: edge_case
-      worst_case: GetUnsafeString on a payload with value empty-string must return the empty Go string; a regression in the String-strip path returns the surrounding quotes as part of the value.
+      worst_case: If GetUnsafeString includes the quotes around an empty string, a caller could treat an empty identifier as a nonempty value.
       severity: medium
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: empty_input
       worst_case: GetUnsafeString on a zero-length []byte flows through Get to internalGet to nextToken=-1; the follow-on data[offset] dereference in getType panics on the empty slice.
       severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+    - class: input_domain
+      worst_case: If the raw view decodes a backslash escape or replaces a high byte, a bytewise identifier comparison could match a different key.
+      severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: malformed_input
-      worst_case: GetUnsafeString on adversarial JSON like {"k":} drives Get to searchKeys returning a stale offset; the follow-on data[offset] dereference panics (the OSS-Fuzz bug class on the unsafe path).
+      worst_case: If GetUnsafeString accepts an actual newline in a quoted token, a caller could emit more than one record while forwarding a single raw value.
       severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: nil_safety
-      worst_case: GetUnsafeString(nil,...) flows through Get to searchKeys nil-slice loop; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
+      worst_case: If GetUnsafeString maps a nil slice before checking the lookup error, an absent document could trigger a panic or a false empty result.
       severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: truncated_at_value_boundary
-      worst_case: Payload like {"k":"abc with no closing quote drives stringEnd to -1; if the guard regresses getType data[offset] dereference panics past the buffer end on the unsafe string path.
+      worst_case: If a string ends before its closing quote, returning its partial bytes as a successful raw view could publish an incomplete identifier.
       severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:49.371579Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - truncated_at_value_boundary
+          rationale: Quoted empty strings are valid. The raw token may contain high bytes and escaped controls. Its boundaries still require checking.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:48.646959Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeatability assumes unchanged source storage. The caller must not reuse the backing bytes during the lifetime of the raw view.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:48.887437Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Nil and empty slices must report lookup failure before constructing an unsafe string. The borrower owns no copy.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:49.124871Z"
+        - category: domain
+          disposition: reviewed
+          rationale: No export or durable retention. Raw string mapping is not Unicode validation or decoding. Do not infer allocated storage ownership.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:49.371579Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:48.404353Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+    notes: Checked escaped spelling, literal high bytes, incomplete tokens and control errors. Sharing depends on build tags and requires stable storage.
+verification_state: passing
 stakeholder:
     persona: Go developers reading JSON tokens with minimal allocations
-    story: As a Go developer reading JSON byte payloads, I want an unsafe helper that exposes addressed values as raw strings without unescaping so that I can avoid extra allocations when I explicitly accept the tradeoff.
+    story: As a Go developer, I want a raw string view so I can avoid decoding and copying when I control the input buffer.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can retrieve an addressed JSON value through GetUnsafeString and receive the raw bytes as a Go string without JSON unescaping, including the documented lookup-miss behavior from the underlying path lookup.
+          text: GetUnsafeString returns the unquoted string body with JSON escapes intact. A missing path gives KeyPathNotFoundError. The caller keeps the source bytes unchanged while using the string.
           verification_method: test
           derived_reqs:
             - SYS-REQ-011
@@ -117,6 +225,14 @@ stakeholder:
             - SYS-REQ-103
             - SYS-REQ-104
             - SYS-REQ-105
+        - id: AC-002
+          text: GetUnsafeString preserves literal high bytes, including invalid UTF-8. It reports UnescapedControlCharacterError for a raw newline in the selected token and MalformedStringError for an unfinished string.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-011
+            - SYS-REQ-080
+            - SYS-REQ-082
+            - SYS-REQ-105
 lifecycle:
     change_history:
         - date: "2026-04-13T17:27:00Z"
@@ -124,3 +240,13 @@ lifecycle:
           to: review
           reason: ""
           changed_by: human:cli
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:55.662914Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=3; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-002=passing
+          changed_by: agent:codex

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_string_has_invalid_low_surrogate | substitutes_replacement_for_invalid_low_surrogate
-description: When ParseString encounters a UTF-16 high surrogate escape followed by a second unicode escape whose value is below the low surrogate range (e.g., '\uD800\u0041'), the parser shall substitute U+FFFD (replacement character) for the malformed surrogate sequence and continue parsing, matching encoding/json behavior, rather than producing corrupted output or returning an error.
+description: If a valid Unicode escape outside the low surrogate range follows a high surrogate, ParseString shall emit U+FFFD for the first escape. Resume decoding at the second escape. A second high surrogate can start a valid pair.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -28,30 +28,193 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-27T13:58:06.817511Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:30.147244Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:6c2d1403507335e3453978bd937fceb330d54405e17b44d6db3f11bb63adce55
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
+            escape.go:isUTF16EncodedRune: gosym1:2322dc169ef59294296b5e9f412e432d
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:30.147244Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked decodeUnicodeEscape and the surrogate range predicate against README and the Unicode property tests. A lone high surrogate consumes six bytes. A following escape remains eligible for decoding or a malformed escape error.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:final-high
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-27T11:43:30Z"
-        comment: 'Surrogate-bug hardening: motivation linked to DEFECT-260727-SNGT'
-        fingerprint: sha256:e62fa3e5d21e924726b12e7655e6554834834a7e44bff623ec6d4271618c7522
-        ai_generated: false
+        reviewed_at: "2026-12-25T11:02:22.311976Z"
+        comment: 'A following U+0041 or U+E000 stays separate. A second high surrogate may pair with the next low one, as checked by TestSurrogateRecovery against decodeUnicodeEscape.'
+        fingerprint: sha256:faf84d103095bfc055bc5294932ee0c2e95278ecd688af5142a298d7062b8eb2
+        declarations_fingerprint: sha256:c9093cbaca393053570853933a9d7ff5a66ec90123910503fc9316af47880ccf
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: defect
             ref: DEFECT-260727-SNGT
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-27T11:43:30Z"
+    last_modified_by: agent:final-high
+    last_modified_at: "2026-12-25T11:02:22.324115Z"
+    editors:
+        - by: human:buger
+          at: "2026-07-27T11:43:30Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:04.546019Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:12.955364Z"
+          at: "2026-12-25T10:28:13.243253Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:10.222008Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.17061Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:30.17061Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:independent
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:48:49.594547Z"
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:4d0f60588e1e6dde2e8486b65b15ad872f8c233607a94e043242753c9b54a867
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:independent
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:48:49.62372Z"
+          kind: approve
+          by: agent:independent
+          at: "2026-12-25T10:48:49.632463Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:22.311976Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:faf84d103095bfc055bc5294932ee0c2e95278ecd688af5142a298d7062b8eb2
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:22.324115Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - truncated_escape_sequence
+obligation_hazards:
+    - class: truncated_escape_sequence
+      worst_case: For ParseString in parser.go, decodeUnicodeEscape in escape.go checks the second code unit before pairing. Discarding the second escape silently truncates a label or splits the next valid surrogate pair.
+      severity: medium
+      graded_fingerprint: sha256:d45e0104939dd370d2f514e93f8048c12d1e4eb23c37a8d8f03e3610c875f6da
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:14.244967Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d45e0104939dd370d2f514e93f8048c12d1e4eb23c37a8d8f03e3610c875f6da
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          rationale: TestSurrogateRecovery checks a high surrogate before a BMP escape and before another valid pair.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:13.494185Z"
+        - category: property
+          disposition: reviewed
+          rationale: A rejected partner remains the next independent code unit.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:13.749767Z"
+        - category: structural
+          disposition: reviewed
+          rationale: For ParseString in parser.go, decodeUnicodeEscape in escape.go checks the second code unit before pairing. Validate both the second escape syntax and the low-surrogate interval.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:10.214723Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A supplementary character following an invalid prefix still belongs to the decoded identifier.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:14.244967Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -65,4 +228,27 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-07-27T11:43:30Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:48:49.594547Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T11:43:30Z comment: Surrogate-bug hardening: motivation linked to DEFECT-260727-SNGT)'
+          changed_by: agent:independent
+        - date: "2026-12-25T11:02:22.311976Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:49.594547Z comment: TestSurrogateRecovery confirms that decodeUnicodeEscape consumes six bytes for an invalid partner, preserving the next BMP rune or surrogate pair. Verified both sides of the low-surrogate interval.)'
+          changed_by: agent:final-high
 obligation_class: truncated_escape_sequence
+defect_review:
+    reviewed_at: "2026-12-25T11:34:39.869107Z"
+    session: CRS-261225-KFSD
+    fingerprint_sha: sha256:b55aa04dd03b44cbe9fa011f7dae9c73d38e244e053a585aa04fce9ee162a135
+    via: agent-review
+    counts:
+        emitted: 6
+        dismissed: 6

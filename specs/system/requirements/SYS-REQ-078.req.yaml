@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_input_is_empty | returns_getint_error_for_empty_input
-description: When GetInt is called on empty input, the parser shall return the same not-found or error behavior as Get on empty input.
+description: For empty input, GetInt shall report the same missing-path result or error as Get.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.15095Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:27.136982Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:4364a89c7309a285a648c839618078e42e8425ca7f3bfe162879a6d504fbfcba
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:27.136982Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetInt lookup and type guards against README typed conversions. Tests cover malformed input, type mismatch, empty input and long magnitudes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,18 +53,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:22Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:16.406489Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:22Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:04.690367Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:30.957054Z"
+          at: "2026-12-25T10:28:31.201654Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:16.406489Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.1699Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.1699Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetInt on an empty []byte returns 0 (silent success) instead of KeyPathNotFoundError, masking missing data as a valid zero and corrupting accumulator invariants.
-      severity: low
+      worst_case: In parser.go, GetInt relies on the token search in lookupValue through Get. Silent zero on empty input can replace a retained total.
+      severity: medium
+      graded_fingerprint: sha256:7cc5ec218081cd74e23ce38498e428fad79f2df45ae3f64bc05f259b530a7ac7
     - class: nil_safety
-      worst_case: GetInt on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
-      severity: high
+      worst_case: In parser.go, GetInt relies on the token search in lookupValue through Get. A nil dereference could abort processing of all records in a batch.
+      severity: medium
+      graded_fingerprint: sha256:7cc5ec218081cd74e23ce38498e428fad79f2df45ae3f64bc05f259b530a7ac7
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:32.201294Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7cc5ec218081cd74e23ce38498e428fad79f2df45ae3f64bc05f259b530a7ac7
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyTypedLookups checks empty and nil payloads beside a genuine zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:31.448893Z"
+        - category: property
+          disposition: reviewed
+          rationale: Successful zero and unavailable input must have different errors.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:31.698981Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, GetInt relies on the token search in lookupValue through Get. Stop before parsing a numeric slice when Get reports no token.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:16.369718Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent counter must not reset an accumulated value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:32.201294Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -66,3 +137,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:35:24.03517Z"
+    session: CRS-261225-7KZB
+    fingerprint_sha: sha256:69b74902e2c0d8b1b4f3bf723eea5673630eaca4e40414efe1567109e582973d
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

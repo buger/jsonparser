@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy addressed_object_is_well_formed | malformed_object_input_returns_error
-description: When ObjectEach receives malformed or otherwise unusable addressed object input, the parser shall return an error.
+description: ObjectEach shall reject a malformed target object. Return MalformedObjectError for a trailing comma or missing closing brace. Keep earlier callbacks and never emit a phantom member. A raw control in a key gives UnescapedControlCharacterError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed-object failure is a distinct observable behavior class and should not be hidden inside entry-reporting or callback-propagation semantics.
+rationale: A trailing comma can make incomplete input appear to contain a valid object.
 tags:
     - decomposition
     - objecteach
@@ -27,9 +27,35 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.546985Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:03:11.462163Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:20.138217Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ObjectEach and its alias check object delimiters, keys and numeric values. The unterminated-object and trailing-comma cases require an error after prior members. Raw-key controls and TestRejectJoinedArrayPrimitives exercise the other scanner failures.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:32.185342Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:11.462163Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed validJSONNumber for empty input and verified the shared selector guard in parseReaderArrayIndex. The joined-number tests cover object and streaming errors. TestSignedSelectors rejects signed reader indexes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,7 +68,87 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:29:16.627645Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:42.789207Z"
+          at: "2026-12-25T10:29:16.627645Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.16897Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.16897Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.223841Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.223841Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.493221Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.493221Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: An iterator can report success after a trailing comma and publish a partial object as complete.
+      severity: high
+      graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:17.681924Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:16.949137Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.183964Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.43226Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Reject a trailing comma or an absent closing brace. Count earlier deliveries and verify the final object error.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:17.681924Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +163,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:41.446277Z"
+    session: CRS-261225-TNZG
+    fingerprint_sha: sha256:54b56b7701658a0b46368ad4f983e5be18aea07ad66a00233e7f434aa85e559a
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

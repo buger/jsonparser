@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !typed_getter_input_is_nil | typed_getter_returns_safe_result_for_nil
-description: When GetInt, GetFloat, or GetBoolean is called with a nil byte slice as input, the parser shall return a zero value and an error or not-found result without panicking.
+description: For nil input, GetInt, GetFloat and GetBoolean shall each return zero or false and report a missing path or error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Nil input must be handled safely throughout all typed accessor paths without nil-pointer panics.
+rationale: A typed accessor can receive a nil byte slice from its caller. No accessor may dereference a nil pointer.
 tags:
     - getint
     - getfloat
@@ -28,9 +28,24 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.394907Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.93301Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:90309dab7d35a04c019b6ed06b25ba2107a3fd9a7d44038747d8098a5411e273
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
+            parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:28.93301Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the typed conversion wrappers against repeated and nil calls in parser_hazard_invariants_test.go. The README lists all three API signatures.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,8 +57,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:39Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:57.13078Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:39Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:08.9703Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:27.447987Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:57.13078Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.954495Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.954495Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: In parser.go, GetInt, GetFloat and GetBoolean propagate lookup errors before conversion. A nil access before error propagation could interrupt typed extraction of an entire message batch.
+      severity: medium
+      graded_fingerprint: sha256:a39d486afd80841bfcee29b9dba046554afa708ae004502163a31db16c51d11f
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:28.509928Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a39d486afd80841bfcee29b9dba046554afa708ae004502163a31db16c51d11f
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilLookups checks nil numeric and boolean roots with and without keys.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:27.722051Z"
+        - category: property
+          disposition: reviewed
+          rationale: Zero or false is meaningful only alongside the matching lookup error.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:27.986102Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, GetInt, GetFloat and GetBoolean propagate lookup errors before conversion. Each typed getter must stop before conversion when the input has no token.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:57.124832Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Absent input must not imply an observed count, measurement or flag.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:28.509928Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +133,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nil_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:36:00.9789Z"
+    session: CRS-261225-S7PF
+    fingerprint_sha: sha256:ad78cfd1a474cb253447e2b956838a7ca86c40b9b822444fff3020751d7b8ed6
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

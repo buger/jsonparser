@@ -1,0 +1,50 @@
+version: 1
+updated_at: '2026-12-25T10:27:50Z'
+updated_by: agent:codex
+items:
+- id: STK-REQ-001
+  status: done
+  acceptance_review: true
+  ac_count: 2
+  notes: Checked missing and unfinished target errors, escaped bodies and offsets.
+    Compiled and one-byte reader fixtures agree on complete paths. Reader position
+    and empty-name behavior remain separate.
+- id: STK-REQ-002
+  status: done
+  acceptance_review: true
+  ac_count: 2
+  notes: Checked the newline and Unicode escape against the expected text. Direct
+    and streamed access reject a raw newline. Lookup can fail before value decoding
+    in a malformed parent.
+- id: STK-REQ-003
+  status: done
+  acceptance_review: true
+  ac_count: 4
+  notes: Compared signed, unsigned and floating limits, both overflow APIs and nonnumeric
+    or missing fields. Tests require the exact error and overflow sign.
+- id: STK-REQ-004
+  status: done
+  acceptance_review: true
+  ac_count: 5
+  notes: Compared complete callback sequences, duplicate requests, empty containers,
+    cancellation and spare capacity. Sparse matches stay ordered. The Get comparison
+    uses unique names.
+- id: STK-REQ-005
+  status: done
+  acceptance_review: true
+  ac_count: 3
+  notes: Checked embedded quotes and line breaks against an independent decoder. The
+    adjacent record stays intact. DeleteFound distinguishes a successful removal from
+    a missing path.
+- id: STK-REQ-006
+  status: done
+  acceptance_review: true
+  ac_count: 2
+  notes: Checked escaped spelling, literal high bytes, incomplete tokens and control
+    errors. Sharing depends on build tags and requires stable storage.
+- id: STK-REQ-007
+  status: done
+  acceptance_review: true
+  ac_count: 5
+  notes: Checked token syntax, exact integer range and both float overflow policies.
+    Escape output goes to a separate JSON decoder as well as ParseString.

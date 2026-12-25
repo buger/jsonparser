@@ -282,7 +282,7 @@ func TestObjectEachSupplementalErrors(t *testing.T) {
 		{name: "invalid escaped key", data: `{"\uD800\u":1}`, wantErr: MalformedStringEscapeError},
 		{name: "missing value after key", data: `{"a"`, wantErr: MalformedJsonError},
 		{name: "malformed value token", data: `{"a":u}`, wantErr: UnknownValueTypeError},
-		{name: "missing closing brace after value", data: `{"a":1 `, wantErr: MalformedArrayError},
+		{name: "missing closing brace after value", data: `{"a":1 `, wantErr: MalformedObjectError},
 	}
 
 	for _, tc := range cases {
@@ -303,8 +303,8 @@ func TestObjectEachSupplementalErrors(t *testing.T) {
 
 	t.Run("trailing comma without closing brace", func(t *testing.T) {
 		err := ObjectEach([]byte(`{"a":1, `), noop)
-		if !errors.Is(err, MalformedArrayError) {
-			t.Fatalf("ObjectEach trailing comma error = %v, want %v", err, MalformedArrayError)
+		if !errors.Is(err, MalformedObjectError) {
+			t.Fatalf("ObjectEach trailing comma error = %v, want %v", err, MalformedObjectError)
 		}
 	})
 }
@@ -872,8 +872,9 @@ func TestCodeMCDC_SearchKeysArrayKeyNotBracket(t *testing.T) {
 // Code MC/DC gap: parser.go:801 Delete data[endOffset+tokEnd] == ']' && data[tokStart] == ','
 // Full MC/DC for the array-branch elif at line 801.
 // Need (T,T) => T and (F,?) => F:
-//   (T,T): delete last element from [1,2] — delimiter is ']' and preceding comma exists.
-//   (F):   delete from malformed [1} — delimiter is '}' not ']'.
+//
+//	(T,T): delete last element from [1,2] — delimiter is ']' and preceding comma exists.
+//	(F):   delete from [1 ] — the next byte is whitespace, not ']'.
 func TestCodeMCDC_DeleteArrayElifMCDC(t *testing.T) {
 	t.Run("TT: delete last array element", func(t *testing.T) {
 		// Delete [1] from [1,2]: delimiter after "2" is ']', comma before "2" exists.
@@ -883,12 +884,12 @@ func TestCodeMCDC_DeleteArrayElifMCDC(t *testing.T) {
 		}
 	})
 
-	t.Run("F: malformed array delimiter", func(t *testing.T) {
-		// Delete [0] from malformed [1}: delimiter after "1" is '}' not ']'.
-		// data[endOffset+tokEnd] == ']' is FALSE.
-		got := string(Delete([]byte(`[1}`), "[0]"))
-		if got != `[}` {
-			t.Fatalf("Delete [0] from [1} = %q, want %q", got, `[}`)
+	t.Run("F: whitespace before array close", func(t *testing.T) {
+		// The delimiter at the token end is whitespace. The later scan
+		// finds no comma and the direct ']' comparison is false.
+		got := string(Delete([]byte(`[1 ]`), "[0]"))
+		if got != `[ ]` {
+			t.Fatalf("Delete [0] from [1 ] = %q, want %q", got, `[ ]`)
 		}
 	})
 

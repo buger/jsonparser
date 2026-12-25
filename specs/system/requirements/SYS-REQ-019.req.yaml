@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !json_input_is_empty | !key_path_is_provided | returns_missing_path_result_for_empty_input
-description: When the input is empty and a key path is provided, the parser shall return the defined not-found result with `NotExist`, offset `-1`, and `KeyPathNotFoundError`.
+description: For empty input with a key path, Get shall return NotExist, offset -1 and KeyPathNotFoundError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: The current Get contract treats empty input as an addressed lookup miss rather than as a parsing error, so that edge case should be modeled explicitly.
+rationale: Callers use the missing-path result to detect empty input without treating it as a syntax error.
 tags:
     - decomposition
     - get
@@ -29,26 +29,43 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.398913Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:21.703076Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:dfdf4b296527e62289fcc8cf590e4fb59991cd4d237e7fbedf3c71f58a2759e3
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:21.703076Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T15:21:06Z"
-        comment: 'Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)'
-        fingerprint: sha256:9aa95f8b49fb740ac3cc646737ad836c3796a96170e6bd58f9dbcd12e9b8bc2c
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.021746Z"
+        comment: 'Verified the empty-input witnesses check the missing-path tuple, including the exact sentinel and -1 offset. The no-path case remains distinct.'
+        fingerprint: sha256:06739a0c2135ddcccd788f3841cdd3f1991eff998470f9662c2179b2cd1e2e62
+        declarations_fingerprint: sha256:51d353b4f520e24e47ca343b174667e9ae9765e612a847fa33ec7a1e5d0c9ee3
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: unchanged
-            rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+            rationale: 'The empty payload and provided path guards still select the same missing tuple. The return predicate includes NotExist, offset -1 and KeyPathNotFoundError.'
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -58,21 +75,123 @@ verification:
               rationale: 'L3 strict sweep: obligation decomposition + verification-state alignment completed; requirement content and obligation intent unchanged'
               superseded_at: "2026-07-26T15:21:06Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+              superseded_at: "2026-12-25T10:40:12.021746Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T15:21:07Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:12.032306Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:54.667372Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:34.393621Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.021746Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:06739a0c2135ddcccd788f3841cdd3f1991eff998470f9662c2179b2cd1e2e62
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.032306Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.034074Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.738032Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.738032Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: Get on a zero-length input with a path returns a stale value slice instead of KeyPathNotFoundError, mis-classifying empty input as a found path and leaking stale bytes.
-      severity: low
+      worst_case: Reporting a successful match for an empty document could cause a caller to treat a missing setting as an explicitly empty value.
+      severity: medium
+      graded_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
     - class: nil_safety
-      worst_case: Get on nil data panics in nextToken at data[0] instead of returning NotExist with KeyPathNotFoundError, crashing the caller on a nil trust-boundary input.
+      worst_case: Reading a token from a nil slice could panic a caller that expected the missing-path result before inspecting its input.
       severity: high
+      graded_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:34.389279Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestGetRequirementSlices checks NotExist, offset -1 and KeyPathNotFoundError rather than accepting any error.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.389279Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - optional_state_absence_distinguished
+          rationale: An empty slice has no selected field. Its missing result must be distinguishable from a successful empty string or null token.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.59939Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Both a nil slice and a zero-length slice with a nonempty backing array require the same path-miss tuple.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.854567Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: TestGetNilSafety exercises a nil slice before any token can be indexed.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.127403Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -101,4 +220,17 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T14:36:40Z comment="Re-approved after obligation/verification-state alignment under L3 strict posture")'
           changed_by: human:buger
+        - date: "2026-12-25T10:40:12.021746Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
+          changed_by: agent:lookup
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:16.742696Z"
+    session: CRS-261225-3V11
+    fingerprint_sha: sha256:7bc0006b38f3df842398f48af784656bfd3e2eba429df12203289e4ad867dfd3
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

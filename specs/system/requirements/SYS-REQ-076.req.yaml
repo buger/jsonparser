@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_value_overflows_int64 | returns_getint_overflow_error
-description: When GetInt addresses a JSON number token whose magnitude exceeds the int64 range, the parser shall return the documented overflow error.
+description: GetInt shall return zero and OverflowIntegerError for a decimal integer outside the int64 range. This rule covers digits with an optional leading minus sign. Fraction and exponent syntax follow the malformed integer rule.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: GetInt delegates to ParseInt for conversion. Overflow at int64 boundary must be propagated through GetInt.
+rationale: GetInt relies on ParseInt for conversion. Callers need its overflow error when an integer exceeds the int64 range.
 tags:
     - getint
     - boundary
@@ -27,9 +27,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.124883Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.419832Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:f3fa20ee9e828571856a127b3c1fe25e6ae1aba9759d6808be1a1d576bca9292
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.419832Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,18 +55,75 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:51Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:15.376672Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:51Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:04.112959Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:27.872374Z"
+          at: "2026-12-25T10:28:28.42003Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:15.376672Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.444639Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.444639Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - boundary
     - edge_case
 obligation_hazards:
     - class: boundary
-      worst_case: GetInt on 99999999999999999999 silently wraps via strconv to a negative int64 (ignoring ErrRange), producing a wrong-sign value at the caller.
+      worst_case: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Accepting an integer beyond the signed range could invert an adjustment or corrupt an aggregate.
       severity: high
+      graded_fingerprint: sha256:0e47f59d3e2efdc9eac57813037c19da4de577c0cdb1123bc3f913e0bb32c5fa
     - class: edge_case
-      worst_case: GetInt on a boundary value like -9223372036854775808 (INT64_MIN) negates it during parse and returns 0 or a wrong positive value; or on a canonical-form +0/-0 token returns wrong sign, corrupting accumulator invariants.
+      worst_case: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Confusing exponent syntax with integer overflow can send rejected records to the wrong recovery path.
       severity: medium
+      graded_fingerprint: sha256:0e47f59d3e2efdc9eac57813037c19da4de577c0cdb1123bc3f913e0bb32c5fa
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:29.427182Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0e47f59d3e2efdc9eac57813037c19da4de577c0cdb1123bc3f913e0bb32c5fa
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+          rationale: TestIntegerSyntaxAndRange checks both overflow signs, exact limits, fractions and exponents.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:28.667503Z"
+        - category: property
+          disposition: reviewed
+          rationale: Distinguish arithmetic overflow from a non-integer token.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:28.923419Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Validate the unsigned accumulator before applying the signed limit.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:15.35998Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A counter beyond int64 must not wrap into a valid negative delta.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:29.427182Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -67,3 +138,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:35:16.16921Z"
+    session: CRS-261225-181G
+    fingerprint_sha: sha256:381d699bb87194dd5e5f77d64887416c98bda308ca00584106c478b3af135362
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

@@ -10,14 +10,21 @@ requirements:
     - SYS-REQ-064
 artifact: parser_test.go
 command: go test -v -run TestParseIntSignOnly_KI2 -count=1 ./...
+command_source: manifest
 status: pass
 observed_result: fix_confirmed
-executed_at: "2026-07-29T06:35:10Z"
+generator_version: 0.1.0-dev+gf66bffaae8d3
+executed_at: "2026-12-25T11:02:22Z"
 input_set:
     - parser_test.go
     - bytes.go
 freshness_hashes:
-    bytes.go: sha256:97a39ba69859d723d84451fef46da23a72e65712d0ae0b69d53b49a3c5ea8769
-    parser_test.go: sha256:e1c83124a8990f0da9ec426f5b4ef8f74843d8fc70856ce1519c355dae730f6d
+    bytes.go: sha256:824ee3447a96ca5a52d1d05b8a5de8b74ed3e76723b3d2852bb66f253a75f385
+    parser_test.go: sha256:5cd22610151888c4609d38d4b35f40b33d608d5a621950cc336f2c1f32b25bca
 known_issues:
     - KI-2
+config:
+    - os:darwin
+    - arch:arm64
+    - arch:aarch64
+    - privilege:non-root

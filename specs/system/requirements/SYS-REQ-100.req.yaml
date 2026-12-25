@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_applied_twice_with_same_args | set_second_call_produces_same_result
-description: When Set is called twice on the same input with the same value and key path, the second call shall produce the same output as applying Set once -- the operation is idempotent for existing keys.
+description: For an existing key, applying Set twice with the same path and value shall produce the same output as applying it once.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,23 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.460944Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.878977Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.878977Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README mutation behavior and Set/Delete against parser_hazard_invariants_test.go for repeated replacement, nil documents and Unicode member identity.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:58.524397Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:10.369741Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:32.742803Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:58.524397Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.90086Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.90086Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - idempotency
+obligation_hazards:
+    - class: idempotency
+      worst_case: In parser.go, setConfig copies the replacement between the selected value boundaries when Set finds a match. An unintended insertion on retry could leave conflicting values in the same object.
+      severity: medium
+      graded_fingerprint: sha256:d474a6ebbaa9d62a05a963789fce7b7a41910d57851fe55bdca9ae89e409ce99
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:33.803412Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d474a6ebbaa9d62a05a963789fce7b7a41910d57851fe55bdca9ae89e409ce99
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestIdempotentReplacement checks repeated replacement of an existing nested member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.022752Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - idempotency
+          rationale: Applying the same replacement to the previous result must be byte-idempotent.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.281688Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, setConfig copies the replacement between the selected value boundaries when Set finds a match. A successful exact lookup bypasses the missing-member insertion path.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:58.517789Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Retrying a profile edit must not add a duplicate member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.803412Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: idempotency
+defect_review:
+    reviewed_at: "2026-12-25T11:36:20.709924Z"
+    session: CRS-261225-ZVX7
+    fingerprint_sha: sha256:8bc56952488659e771b5a96bd555d148b69c8d57069a4f6cb867571d98c66738
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

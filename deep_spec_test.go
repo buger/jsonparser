@@ -11,33 +11,26 @@ import (
 // =============================================================================
 
 // Verifies: SYS-REQ-041 [malformed]
-// When JSON input is truncated at a value boundary (e.g. '{"a":1' no closing
-// brace), Get shall return an error or not-found and shall not panic.
+// A complete value at EOF can be read even when its parent is unfinished.
 func TestTruncatedAtValueBoundary(t *testing.T) {
-	cases := []struct {
-		name string
-		data string
-		keys []string
+	for _, tc := range []struct {
+		data, key, want string
+		kind            ValueType
 	}{
-		{name: "object no closing brace", data: `{"test":1`, keys: []string{"test"}},
-		{name: "value after colon missing", data: `{"test":`, keys: []string{"test"}},
-		{name: "nested object no close", data: `{"a":{"b":1}`, keys: []string{"a"}},
-		{name: "number at EOF", data: `{"x":12345`, keys: []string{"x"}},
+		{`{"test":1`, "test", "1", Number},
+		{`{"a":{"b":1}`, "a", `{"b":1}`, Object},
+		{`{"x":12345`, "x", "12345", Number},
+	} {
+		got, kind, end, err := Get([]byte(tc.data), tc.key)
+		if err != nil || string(got) != tc.want || kind != tc.kind || end != len(tc.data) {
+			t.Errorf("Get(%q, %q) = %q, %v, %d, %v", tc.data, tc.key, got, kind, end, err)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Get(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				_, _, _, err := Get([]byte(tc.data), tc.keys...)
-				// We accept any result as long as there's no panic.
-				// An error is expected for most, but a "best-effort" match is allowed per SYS-REQ-026.
-				_ = err
-			}()
-		})
+	for _, doc := range []string{`{"test":`, "{\"test\": \r\n\t"} {
+		got, kind, end, err := Get([]byte(doc), "test")
+		if got != nil || kind != NotExist || end != -1 || err != MalformedJsonError {
+			t.Errorf("Get(%q) = %q, %v, %d, %v, want missing value at EOF", doc, got, kind, end, err)
+		}
 	}
 }
 
@@ -65,7 +58,7 @@ func TestTruncatedMidStructure(t *testing.T) {
 				}()
 				_, _, _, err := Get([]byte(tc.data), tc.keys...)
 				if err == nil {
-					t.Logf("Get(%q, %v) returned no error (best-effort parse)", tc.data, tc.keys)
+					t.Fatalf("Get(%q, %v) returned no error", tc.data, tc.keys)
 				}
 			}()
 		})
@@ -209,18 +202,13 @@ func TestDeleteTruncatedAtValueBoundary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// On error, Delete returns original input unchanged
-				if string(result) != tc.data {
-					t.Logf("Delete(%q, %v) = %q (modified, may be valid)", tc.data, tc.keys, string(result))
-				}
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
@@ -239,18 +227,13 @@ func TestDeleteErrorPropagation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// Original input should be returned unchanged when error
-				if string(result) != tc.data {
-					t.Logf("Delete(%q, %v) = %q", tc.data, tc.keys, string(result))
-				}
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
@@ -265,22 +248,49 @@ func TestDeleteTruncatedArrayInput(t *testing.T) {
 		keys []string
 	}{
 		{name: "truncated array", data: `{"a":[1,2`, keys: []string{"a", "[1]"}},
-		{name: "unclosed inner array", data: `[1,2`, keys: []string{"[0]"}},
+		{name: "unclosed array with complete target", data: `[1,2`, keys: []string{"[0]"}},
+		{name: "nested array after comma", data: `{"a":[1,`, keys: []string{"a", "[0]"}},
+		{name: "truncated ancestor", data: `[{"b":1},`, keys: []string{"[0]", "b"}},
+		// An unmatched } used to allow Delete to produce [} without
+		// ever seeing a closing array bracket.
+		{name: "wrong closing delimiter", data: `[1}`, keys: []string{"[0]"}},
+		{name: "quoted bracket", data: `["]",`, keys: []string{"[0]"}},
 		{name: "single element no close", data: `[1`, keys: []string{"[0]"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				// On error, should return original
-				_ = result
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
+	}
+}
+
+// Verifies: SYS-REQ-026, SYS-REQ-050 [malformed]
+func TestGetAndDeleteTruncatedArray(t *testing.T) {
+	const doc = `{"items":[{"id":7},`
+	data := []byte(doc)
+	path := []string{"items", "[0]", "id"}
+	value, typ, _, err := Get(data, path...)
+	if err != nil || typ != Number || string(value) != "7" {
+		t.Fatalf("expected readable id, got (%q, %v, %v)", value, typ, err)
+	}
+	if got := DefaultConfig.Delete(data, path...); string(got) != doc {
+		t.Fatalf("Delete modified truncated ancestor: %s", got)
+	}
+}
+
+// Verifies: SYS-REQ-010, SYS-REQ-050 [boundary]
+func TestDeleteClosedArrayWithTrailingComma(t *testing.T) {
+	// Iteration fails on the trailing comma, but the array is complete.
+	// Keep the existing cleanup of the trailing comma alongside its element.
+	got, found := DeleteFound([]byte(`[1,2,]`), "[1]")
+	if !found || string(got) != `[1]` {
+		t.Fatalf("expected [1], got (%q, %v)", got, found)
 	}
 }
 
@@ -297,15 +307,13 @@ func TestDeleteTruncatedMidStructure(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Delete(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				result := Delete([]byte(tc.data), tc.keys...)
-				_ = result
-			}()
+			data := []byte(tc.data)
+			if got := Delete(data, tc.keys...); string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("Delete(%q, %v) returned %q and left input %q", tc.data, tc.keys, got, data)
+			}
+			if got, found := DeleteFound(data, tc.keys...); found || string(got) != tc.data || string(data) != tc.data {
+				t.Fatalf("DeleteFound(%q, %v) returned (%q, %v) and left input %q", tc.data, tc.keys, got, found, data)
+			}
 		})
 	}
 }
@@ -328,34 +336,23 @@ func TestSetTruncatedInput(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Set(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				_, err := Set([]byte(tc.data), []byte(`"new"`), tc.keys...)
-				if err == nil {
-					t.Logf("Set(%q, %v) succeeded (may be valid path creation)", tc.data, tc.keys)
-				}
-			}()
+			if got, err := Set([]byte(tc.data), []byte(`"new"`), tc.keys...); err == nil || got != nil {
+				t.Fatalf("Set(%q, %v) yielded %q, %v", tc.data, tc.keys, got, err)
+			}
 		})
 	}
 }
 
 // Verifies: SYS-REQ-068 [boundary]
-// Set with path pointing beyond EOF shall return error, not panic.
+// A complete scalar does not provide a safe insertion point in an unfinished parent.
 func TestSetPathBeyondEOF(t *testing.T) {
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("Set with path beyond EOF panicked: %v", r)
-			}
-		}()
-		_, err := Set([]byte(`{"a":1`), []byte(`"v"`), "a", "deep", "path")
-		// We accept error or non-panic behavior
-		_ = err
-	}()
+	for _, doc := range []string{`{"a":1`, `{"a":`, `{"a":{"deep":`} {
+		data := []byte(doc)
+		got, err := Set(data, []byte(`"v"`), "a", "deep", "path")
+		if err == nil || got != nil || string(data) != doc {
+			t.Errorf("Set(%q) = %q, %v, input after call %q", doc, got, err, data)
+		}
+	}
 }
 
 // Verifies: SYS-REQ-069 [boundary]
@@ -420,7 +417,7 @@ func TestArrayEachTruncatedMidElement(t *testing.T) {
 				}()
 				_, err := ArrayEach([]byte(tc.data), func(value []byte, dataType ValueType, offset int, err error) {})
 				if err == nil {
-					t.Logf("ArrayEach(%q) returned no error (may have partial success)", tc.data)
+					t.Fatalf("ArrayEach(%q) returned no error", tc.data)
 				}
 			}()
 		})
@@ -475,7 +472,7 @@ func TestObjectEachTruncatedMidEntry(t *testing.T) {
 					return nil
 				})
 				if err == nil {
-					t.Logf("ObjectEach(%q) returned no error (partial parse may succeed)", tc.data)
+					t.Fatalf("ObjectEach(%q) returned no error (partial parse may succeed)", tc.data)
 				}
 			}()
 		})
@@ -506,6 +503,8 @@ func TestParseBooleanPartialLiterals(t *testing.T) {
 
 // Verifies: SYS-REQ-058 [boundary]
 // ParseInt at exact int64 boundary values shall return correct values.
+// SYS-REQ-058:boundary:nominal
+// SYS-REQ-059:boundary:nominal
 func TestParseIntBoundaryValues(t *testing.T) {
 	// int64 max: 9223372036854775807
 	maxVal, err := ParseInt([]byte("9223372036854775807"))
@@ -528,6 +527,7 @@ func TestParseIntBoundaryValues(t *testing.T) {
 
 // Verifies: SYS-REQ-059 [boundary]
 // ParseInt one beyond int64 range shall return OverflowIntegerError.
+// SYS-REQ-059:boundary:negative
 func TestParseIntOverflowBoundary(t *testing.T) {
 	// max + 1: 9223372036854775808
 	_, err := ParseInt([]byte("9223372036854775808"))
@@ -677,13 +677,18 @@ func TestGetStringMalformedInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-072 [malformed]
-// GetString with truncated escape in value shall return error.
+// A short Unicode escape is malformed even when the token is complete.
 func TestGetStringTruncatedEscape(t *testing.T) {
-	// Value has a truncated unicode escape
-	_, err := GetString([]byte(`{"a":"hello\\uD800"}`), "a")
-	// The raw value from Get will contain the escape. ParseString should handle it.
-	// If the escape is invalid, we expect an error.
-	_ = err // Accept either error or success depending on how the parser handles this
+	for _, suffix := range []string{`\u`, `\uD`, `\uD8`, `\uD80`} {
+		doc := []byte(`{"a":"hello` + suffix + `"}`)
+		if got, err := GetString(doc, "a"); got != "" || err != MalformedValueError {
+			t.Errorf("GetString(%q) = %q, %v, want empty string and MalformedValueError", doc, got, err)
+		}
+	}
+	// An escaped backslash leaves the same text literal.
+	if got, err := GetString([]byte(`{"a":"hello\\uD800"}`), "a"); got != `hello\uD800` || err != nil {
+		t.Errorf("literal escape = %q, %v", got, err)
+	}
 }
 
 // Verifies: SYS-REQ-073 [boundary]
@@ -817,18 +822,22 @@ func TestGetUnsafeStringEmptyInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-082 [malformed]
-// GetUnsafeString on truncated-at-value-boundary input shall return error.
+// A complete selected token remains usable when only the parent is incomplete.
 func TestGetUnsafeStringTruncatedValue(t *testing.T) {
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("GetUnsafeString on truncated input panicked: %v", r)
-			}
-		}()
-		_, err := GetUnsafeString([]byte(`{"a":1`), "a")
-		// Accept error or best-effort result, as long as no panic
-		_ = err
-	}()
+	for _, tc := range []struct {
+		doc, want string
+		err       error
+	}{
+		{`{"a":`, "", MalformedJsonError},
+		{`{"a":"end\`, "", MalformedStringError},
+		{`{"a":1`, "1", nil},
+		{`{"a":"line\n"`, `line\n`, nil},
+	} {
+		got, err := GetUnsafeString([]byte(tc.doc), "a")
+		if err != tc.err || got != tc.want {
+			t.Errorf("GetUnsafeString(%q) = %q, %v, want %q, %v", tc.doc, got, err, tc.want, tc.err)
+		}
+	}
 }
 
 // =============================================================================
@@ -993,6 +1002,7 @@ func TestGetTruncatedReturnsError(t *testing.T) {
 
 // Verifies: SYS-REQ-018 [boundary]
 // No key path returns root value.
+// SYS-REQ-018:nominal:nominal
 func TestGetNoKeyPathReturnsRoot(t *testing.T) {
 	data := []byte(`{"a":1}`)
 	val, dt, _, err := Get(data)
@@ -1020,6 +1030,7 @@ func TestGetEmptyInputWithPath(t *testing.T) {
 
 // Verifies: SYS-REQ-020 [boundary]
 // Object key resolved at correct scope.
+// SYS-REQ-020:nominal:nominal
 func TestGetObjectKeyScope(t *testing.T) {
 	data := []byte(`{"a":{"b":1},"b":2}`)
 	val, _, _, err := Get(data, "a", "b")
@@ -1033,6 +1044,7 @@ func TestGetObjectKeyScope(t *testing.T) {
 
 // Verifies: SYS-REQ-021 [boundary]
 // Valid in-bounds array index returns correct element.
+// SYS-REQ-021:nominal:nominal
 func TestGetArrayIndexInBounds(t *testing.T) {
 	data := []byte(`{"arr":[10,20,30]}`)
 	val, _, _, err := Get(data, "arr", "[1]")
@@ -1066,6 +1078,7 @@ func TestGetArrayIndexOutOfBounds(t *testing.T) {
 
 // Verifies: SYS-REQ-024 [boundary]
 // Escaped key in payload matches decoded path segment.
+// SYS-REQ-024:nominal:nominal
 func TestGetEscapedKey(t *testing.T) {
 	data := []byte(`{"a\nb":42}`)
 	val, _, _, err := Get(data, "a\nb")
@@ -1079,6 +1092,7 @@ func TestGetEscapedKey(t *testing.T) {
 
 // Verifies: SYS-REQ-025 [boundary]
 // String value returned without surrounding quotes and without unescaping.
+// SYS-REQ-025:nominal:nominal
 func TestGetStringValueRaw(t *testing.T) {
 	data := []byte(`{"a":"hello world"}`)
 	val, dt, _, err := Get(data, "a")
@@ -1132,7 +1146,7 @@ func TestDeleteNoPath(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-052 [malformed]
-// MCDC SYS-REQ-052: array_callback_returns_error=T, array_callback_error_is_propagated=T => TRUE
+// MCDC SYS-REQ-052: array_element_error_returned=T, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => TRUE
 func TestArrayEachCallbackReceivesElementError(t *testing.T) {
 	// Array where the second element is malformed — callback should receive the
 	// error for the malformed element instead of ArrayEach silently stopping.
@@ -1147,38 +1161,29 @@ func TestArrayEachCallbackReceivesElementError(t *testing.T) {
 	}
 	// The callback should have been called for element "1" (success) and then
 	// for the malformed "nope" element (with error).
-	if len(callbackErrors) < 2 {
-		t.Fatalf("expected callback to be called at least 2 times (including error element), got %d", len(callbackErrors))
+	if len(callbackErrors) != 2 {
+		t.Fatalf("expected callback to be called exactly 2 times (including error element), got %d", len(callbackErrors))
 	}
 	// First element should have no error
 	if callbackErrors[0] != nil {
 		t.Fatalf("first callback should have nil error, got %v", callbackErrors[0])
 	}
 	// Second element should have a non-nil error
-	if callbackErrors[1] == nil {
-		t.Fatal("second callback should have received the parse error for malformed element")
+	if callbackErrors[1] != err {
+		t.Fatalf("second callback error = %v, want returned error %v", callbackErrors[1], err)
 	}
 }
 
 // Verifies: SYS-REQ-052 [boundary]
-// MCDC SYS-REQ-052: array_callback_returns_error=T, array_callback_error_is_propagated=F => FALSE
+// MCDC SYS-REQ-052: array_element_error_returned=F, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => FALSE
 func TestArrayEachCallbackErrorNotSwallowed(t *testing.T) {
-	// When ArrayEach encounters a Get error on an element, the error must
-	// propagate — it cannot be swallowed. This test witnesses the FALSE row:
-	// if callback receives an error but it's somehow not propagated, the
-	// formula evaluates to FALSE (violation).
-	// In practice, the current implementation always propagates, so this
-	// witnesses the row by confirming propagation happens.
-	var sawError bool
-	_, err := ArrayEach([]byte(`[1, nope]`), func(value []byte, dataType ValueType, offset int, err error) {
-		if err != nil {
-			sawError = true
-		}
+	var received error
+	calls := 0
+	_, err := ArrayEach([]byte(`[1, nope, 2]`), func(_ []byte, _ ValueType, _ int, err error) {
+		calls++
+		received = err
 	})
-	if err == nil {
-		t.Fatal("expected ArrayEach to return error for malformed element")
-	}
-	if !sawError {
-		t.Fatal("callback should have received the error before ArrayEach returned it")
+	if calls != 2 || received == nil || err != received {
+		t.Fatalf("callbacks = %d, last error = %v, returned error = %v", calls, received, err)
 	}
 }

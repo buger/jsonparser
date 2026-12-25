@@ -1,0 +1,22 @@
+id: CRS-261225-MVBE
+spec_reqids:
+    - SYS-REQ-004
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-004
+      dir: .proof/defect-sessions/CRS-261225-MVBE/cells/SYS-REQ-004
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:822919f0889feea7a2fa65e74d4ae253f58a415aad7999b0a81ea85a7e15e237
+input_fingerprint:
+    spec_yaml_sha: sha256:4ec84d3c07163c88f5f3312c84010dc6a5aa877bebbcad078355112f415d99c0
+    spec_projection: semantic-v3
+    code_fingerprints:
+        fuzz.go: sha256:bfdbab1d7663889971646e13864a84b2fdfe03e24e36438ebcadeb271fbebe5d
+        parser.go: sha256:c2b6f47d5fee629cef79af4a6d90957cfa224ae45852e7d5aa11b66dc6da7a2a
+    claims_sha: sha256:5feee14b96cc21e894f4a641bbabdc4fd21d503286772052914353224e34df94
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T10:48:49Z"
+updated_at: "2026-12-25T10:55:03Z"

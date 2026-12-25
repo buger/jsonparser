@@ -1,0 +1,75 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-QTXK
+title: Signed selectors resolved as real array indexes
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: selector_callback_test.go:TestSignedSelectors
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-008
+        - SYS-REQ-022
+        - SYS-REQ-047
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - selector_callback_test.go:TestSignedSelectors
+    regression_evidence: present
+    rationale: TestSignedSelectors failed at c3372e2 and passes at 81332f5. The shared digit predicate excludes signed spellings before conversion in direct, reader and both generated scans. The test checks literal object names separately and verifies that deletion cannot select an array element with a signed index.
+    reviewer: agent:trace-verify
+    reviewed_at: "2026-12-25T11:01:03Z"
+affects:
+    - SYS-REQ-022
+history:
+    - at: "2026-12-25T10:59:21Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-25T11:01:03Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-008,SYS-REQ-022,SYS-REQ-047,SYS-REQ-116; verified_by=selector_callback_test.go:TestSignedSelectors; regression_evidence=present'
+    - at: "2026-12-25T11:02:10.023352Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-022'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: Conversion by Atoi accepted signed selectors while creation and compiled paths required digits. Multi-key link storage also narrowed request indexes to 32 bits.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-008
+        - SYS-REQ-022
+        - SYS-REQ-047
+        - SYS-REQ-116
+    affected_code:
+        - parser.go
+        - reader_parser.go
+        - eachkey.go
+        - internal/eachkey/eachkey.go.tmpl
+evidence:
+    reproduction: At c3372e2 the selectors [+0], [-0] and [+1] read and delete elements. A literal object name must remain selectable.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-008
+        - SYS-REQ-022
+        - SYS-REQ-047
+        - SYS-REQ-116
+    regression_tests:
+        - selector_callback_test.go:TestSignedSelectors
+    sibling_sweep:
+        scope:
+            - parser.go
+            - reader_parser.go
+            - eachkey.go
+            - internal/eachkey/eachkey.go.tmpl
+            - selector_callback_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Tested direct, multi-key, reader and deletion variants. Both generated loops now use native integer path links without narrowing. Regenerated from the shared template.

@@ -135,11 +135,11 @@ var deleteTests = []DeleteTest{
 		path: []string{"[0]"},
 		data: `[]`,
 	},
-	{ // This test deletes the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
+	{ // The existing whitespace scan reached EOF without a delimiter.
 		desc: `malformed with trailing whitespace`,
 		json: `{"a":1 `,
 		path: []string{"a"},
-		data: `{ `,
+		data: `{"a":1 `,
 	},
 	{ // This test dels the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
 		desc: "malformed 'colon chain', delete b",
@@ -1396,11 +1396,8 @@ func runDeleteTests(t *testing.T, testKind string, tests []DeleteTest, runner fu
 }
 
 // Verifies: SYS-REQ-010 [example]
-// MCDC SYS-REQ-010: delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
 // Verifies: SYS-REQ-033 [example]
-// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_target_exists=T, delete_returns_document_without_target=T => TRUE
 // Verifies: SYS-REQ-034 [example]
-// MCDC SYS-REQ-034: delete_path_is_provided=T, delete_target_exists=F, delete_input_is_unusable_for_requested_path=F, delete_preserves_input_when_target_missing=T => TRUE
 func TestDelete(t *testing.T) {
 	runDeleteTests(t, "Delete()", deleteTests,
 		func(test DeleteTest) (interface{}, []byte) {
@@ -1582,9 +1579,6 @@ func TestGetString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011 [example]
-// MCDC SYS-REQ-011: addressed_value_is_string=F, returns_unsafe_string_view=F => TRUE
-// MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=F => FALSE
-// MCDC SYS-REQ-011: addressed_value_is_string=T, returns_unsafe_string_view=T => TRUE
 func TestGetUnsafeString(t *testing.T) {
 	runGetTests(t, "GetUnsafeString()", getUnsafeStringTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {
@@ -1599,10 +1593,6 @@ func TestGetUnsafeString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-003 [example]
-// MCDC SYS-REQ-003: addressed_value_is_number=F, raw_number_token_is_integer_parseable=T, returns_getint_value=F => TRUE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=T, returns_getint_value=F => FALSE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
 func TestGetInt(t *testing.T) {
 	runGetTests(t, "GetInt()", getIntTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {
@@ -1668,8 +1658,6 @@ func TestGetSlice(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006 [example]
-// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F => FALSE
-// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T => TRUE
 func TestArrayEach(t *testing.T) {
 	mock := []byte(`{"a": { "b":[{"x": 1} ,{"x":2},{ "x":3}, {"x":4} ]}}`)
 	count := 0
@@ -1701,7 +1689,6 @@ func TestArrayEach(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-029 [boundary]
-// MCDC SYS-REQ-029: addressed_array_is_well_formed=F, malformed_array_input_returns_error=T => TRUE
 func TestArrayEachWithWhiteSpace(t *testing.T) {
 	// Issue #159
 	count := 0
@@ -2027,10 +2014,6 @@ var testJson = []byte(`{
 }`)
 
 // Verifies: SYS-REQ-008 [example]
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => FALSE
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T => TRUE
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => TRUE
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => TRUE
 func TestEachKey(t *testing.T) {
 	paths := [][]string{
 		{"name"},
@@ -2452,9 +2435,6 @@ var parseStringTest = []ParseTest{
 // Verifies: SYS-REQ-038 [example]
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
 // Verifies: SYS-REQ-014 [example]
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=F, returns_parsestring_value=F => TRUE
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=F => FALSE
-// MCDC SYS-REQ-014: raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestParseString(t *testing.T) {
 	runParseTests(t, "ParseString()", parseStringTest,
 		func(test ParseTest) (value interface{}, err error) {
@@ -2630,7 +2610,8 @@ func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-029 [malformed_input]
+// Verifies: SYS-REQ-029
+// MCDC SYS-REQ-029: array_each_emits_no_callbacks=T, array_each_has_non_array_root=T, array_each_returns_required_error=T, array_each_target_unusable=T => TRUE
 // SYS-REQ-029:malformed_input:negative
 // SYS-REQ-029:non_array_root_no_callback:negative
 //
@@ -2647,6 +2628,7 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 	}{
 		{"object_root", `{"a":1,"b":2}`},
 		{"number_root", `12345`},
+		{"string_root", `"[1]"`},
 		{"bool_root", `true`},
 		{"null_root", `null`},
 	}
@@ -2656,8 +2638,8 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 			_, err := ArrayEach([]byte(c.data), func(v []byte, vt ValueType, o int, e error) {
 				callbacks++
 			})
-			if err == nil {
-				t.Fatalf("ArrayEach(%s) expected error, got nil", c.data)
+			if err != MalformedArrayError {
+				t.Fatalf("ArrayEach(%s) error = %v, want MalformedArrayError", c.data, err)
 			}
 			if callbacks != 0 {
 				t.Fatalf("ArrayEach(%s) emitted %d callback(s) before erroring — non-array root must not invoke callback", c.data, callbacks)

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !get_input_is_nil | get_returns_safe_result_for_nil
-description: When Get is called with a nil byte slice as input, the parser shall return a not-found or error result without panicking.
+description: For a nil input slice, Get shall report a missing path or an error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,23 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.3025Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.229235Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.229235Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Get and its read-only lookup flow against the repeatability, ownership, nil and nesting tests in parser_hazard_invariants_test.go. README identifies the returned slice as borrowed.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:55.114581Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:07.443299Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:18.87829Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:55.114581Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.25046Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.25046Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: In parser.go, lookupValue uses nextTokenConfig to find the root token for Get. Reading byte zero of an absent payload could panic before its caller can handle missing data.
+      severity: medium
+      graded_fingerprint: sha256:2c0f7e4114054f35efe9b406bfcbfefdc6b9a038e099f0d91f3305bdc0c7ca76
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:19.950215Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2c0f7e4114054f35efe9b406bfcbfefdc6b9a038e099f0d91f3305bdc0c7ca76
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilLookups checks nil input as a root and as a keyed lookup.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.149271Z"
+        - category: property
+          disposition: reviewed
+          rationale: Missing-path and root errors must both return no value with offset minus one.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.41579Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, lookupValue uses nextTokenConfig to find the root token for Get. No byte exists at index zero when Get receives nil.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:55.108657Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A caller with an absent body can still use the standard lookup error path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:19.950215Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nil_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:35:47.046353Z"
+    session: CRS-261225-BRWZ
+    fingerprint_sha: sha256:5fb868429524ef027f1c17bd2969eeb833159ff4077b7d5e1bb2a2f1d66b2a0f
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

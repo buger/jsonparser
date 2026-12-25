@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_addressed_value_is_not_number | returns_getint_type_mismatch_error
-description: When GetInt addresses a value that is not a JSON number (e.g., a string, boolean, object, array, or null), the parser shall return a type-mismatch error.
+description: When the target is a string, boolean, object, array or null, GetInt shall return a type mismatch error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.136901Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:27.058053Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:2aa788941b60180d067eb58a72a63bdde7330c2469ee70895332c6e0ec92055c
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:27.058053Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetInt lookup and type guards against README typed conversions. Tests cover malformed input, type mismatch, empty input and long magnitudes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +53,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:22Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:15.826754Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:22Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:04.417872Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:29.692081Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:15.826754Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.084138Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.084138Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: GetInt on a string value like "42" silently returns 42 by accepting the wrapped token, masking the type error and corrupting the caller's numeric schema.
+      worst_case: In parser.go, GetInt distinguishes Number from Null and other token types. Parsing quoted digits as a number can merge distinct identifier types.
       severity: medium
+      graded_fingerprint: sha256:d940c8db33c17a460d6ae7d98089a8e5487f606a1a43a776531f5670cf8dcd85
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:30.706672Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d940c8db33c17a460d6ae7d98089a8e5487f606a1a43a776531f5670cf8dcd85
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - type_mismatch
+          rationale: TestTypedMismatchPartitions checks quoted digits, containers, booleans and null.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:29.944454Z"
+        - category: property
+          disposition: reviewed
+          rationale: Do not coerce quoted numbers into numeric values.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:30.202013Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, GetInt distinguishes Number from Null and other token types. Check Number before handing bytes to ParseInt and preserve the null sentinel.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:15.784414Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A string record code must not satisfy an integer sequence field.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:30.706672Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +129,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: type_mismatch
+defect_review:
+    reviewed_at: "2026-12-25T11:35:17.921544Z"
+    session: CRS-261225-4G91
+    fingerprint_sha: sha256:b468c5763d623a1ed63353fdce1dc8f28fd7a258415a6492acd2864599e64423
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

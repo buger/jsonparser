@@ -1,0 +1,77 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-QGT1
+title: Lookup and deletion disagree on the first complete duplicate path
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/308
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-023
+        - SYS-REQ-033
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+            - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
+            - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
+            - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
+            - ordered_path_test.go:TestOrderedPathExists
+    regression_evidence: present
+    rationale: The ordered path tests distinguish an exhausted first array from a missing path and verify mutation of the later complete occurrence without touching the first.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:36Z"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+    - at: "2026-12-25T10:21:36Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-001,SYS-REQ-016,SYS-REQ-023,SYS-REQ-033,SYS-REQ-116; verified_by=scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember,scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent,scope_test.go:TestMutateArrayIndexInLaterDuplicateMember,scope_test.go:TestFirstCompletePathAcrossDuplicateParents,ordered_path_test.go:TestOrderedPathExists; regression_evidence=present'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: Lookup stopped at an earlier array without the requested suffix. Deletion located the parent again using a shorter path. Unique-key maps concealed both failures.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-023
+        - SYS-REQ-033
+        - SYS-REQ-116
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 75b6d1e, looking up a then [0] in {"a":[],"a":[2]} misses 2. An incomplete first parent can redirect Set or prevent deletion of a later complete match. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-023
+        - SYS-REQ-033
+    regression_tests:
+        - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+        - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
+        - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
+        - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
+        - ordered_path_test.go:TestOrderedPathExists
+    sibling_sweep:
+        scope:
+            - parser.go
+            - scope_test.go
+            - ordered_path_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Compared Get with ReaderParser. Checked exact replacement and deletion across nested arrays, duplicate objects, escaped names, short arrays and paths missing in every occurrence.

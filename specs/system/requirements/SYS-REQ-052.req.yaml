@@ -1,11 +1,11 @@
 id: SYS-REQ-052
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !array_callback_returns_error | array_callback_error_is_propagated
-description: When ArrayEach iterates a well-formed array and the Get call for an element returns an error (e.g., due to a truncated element within the array), ArrayEach shall propagate that error to the caller rather than silently continuing iteration.
+fretish: the parser shall always satisfy !array_element_lookup_failed | (array_element_error_returned & array_iteration_stopped_at_error)
+description: On an element lookup failure, ArrayEach shall stop and return the lookup error. For a malformed token, deliver the error once to the callback at the token start, regardless of preceding whitespace. A missing element after a comma has no token and no callback. ArrayEachErr follows the same delivery rule and counts the error callback.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -18,8 +18,9 @@ tags:
     - callback
     - error-propagation
 variables:
-    - array_callback_returns_error
-    - array_callback_error_is_propagated
+    - array_element_lookup_failed
+    - array_element_error_returned
+    - array_iteration_stopped_at_error
 traces:
     satisfies:
         - STK-REQ-004
@@ -27,28 +28,188 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.807147Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:1b68e0d0e8e1995127c73367904756751e4bb7b15ffd27fe32f17527d5195ac1
+    reviewed_at: "2026-12-25T11:03:09.932155Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:97af90f15f37f07535a60e005804def997259844ad8e7fbf0783572c7fe84f12
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachErr: gosym1:a04414489d031a614c3fb1134834d15c
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:31.492504Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:09.932155Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared both iteration loops with TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and the partial object witness. Matched Get errors reach the callback once even at relative offset zero. Missing tokens and rejected numeric grammar stop before that callback.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:trace-verify
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T11:02:10.24308Z"
+        comment: Compared both iterator loops with the failed-Get guard. A classified error at relative offset zero reaches the callback once. Missing elements have no callback. TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback check the callback count, error and position across whitespace variants.
+        fingerprint: sha256:369cee6b3815b496f42fc621316ba103728c1ed12ad8a6e57f0de7bf226a76c2
+        declarations_fingerprint: sha256:f45ed0e2670ce58cf0f35394869148c7081cd8ce25f86eab4b3d7bd8097209dc
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: defect
+            ref: DEFECT-261225-H1BJ
+        motivation_history:
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-25T11:02:10.24308Z"
+              superseded_by: agent:trace-verify
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:trace-verify
+    last_modified_at: "2026-12-25T11:02:10.253575Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:01.89974Z"
+        - by: agent:setter
+          from: "2026-12-25T10:26:58.860847Z"
+          at: "2026-12-25T10:27:09.457057Z"
+        - by: agent:codex
+          from: "2026-12-25T10:58:50.044349Z"
+          at: "2026-12-25T10:58:50.334071Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:23.562402Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.517159Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.517159Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:trace-verify
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:10.24308Z"
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:369cee6b3815b496f42fc621316ba103728c1ed12ad8a6e57f0de7bf226a76c2
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:trace-verify
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:10.253575Z"
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.266134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.957101Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.957101Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - callback_error_propagation
 obligation_hazards:
     - class: callback_error_propagation
-      worst_case: ArrayEach silently continues iteration after a Get error returns a stale (value,offset) pair; the next loop iteration dereferences data[offset] past EOF, panicking with index-out-of-range.
-      severity: critical
+      worst_case: Omitting an error callback for an unindented malformed element can make an indexed request look missing and let a caller publish an incomplete import.
+      severity: high
+      graded_fingerprint: sha256:2605c342f2c427952bd64ea6b38de770c02f102c6b728204b92c498543ef5ec1
+hazard_review:
+    reviewed_at: "2026-12-25T10:58:50.330002Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2605c342f2c427952bd64ea6b38de770c02f102c6b728204b92c498543ef5ec1
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_element
+          rationale: TestArrayEachCallbackReceivesElementError checks element failure. TestArrayElementFailureStopsTraversal contrasts the delivered error with an invalid continuation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.452794Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Compare malformed tokens at byte zero of the element slice and after indentation. Check count, offset and error identity. A missing element and a joined numeric token must not count as a callback.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:50.330002Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - callback_error_propagation
+          rationale: Return the element lookup error to the caller and stop immediately. The ordinary ArrayEach callback has no return value of its own.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.95066Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: This trigger requires traversal of a selected element. There is no callback result pointer or externally allocated buffer to release.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:10.235218Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,9 +218,33 @@ lifecycle:
           to: review
           reason: Added explicit callback-error propagation behavior for ArrayEach.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:23.54136Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: agent:lookup
+          actor_source: env
+        - date: "2026-12-25T11:02:10.24308Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:23.54136Z comment: TestArrayElementFailureStopsTraversal checks the returned error against the callback error and prevents a later element from being visited.)'
+          changed_by: agent:trace-verify
 obligation_class: callback_error_propagation
+defect_review:
+    reviewed_at: "2026-12-25T11:34:21.065715Z"
+    session: CRS-261225-AWN5
+    fingerprint_sha: sha256:b16e218beb0f394148668487831f6865f63d227b3fa064d231eca15b4a67271b
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

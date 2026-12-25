@@ -1,6 +1,6 @@
 id: SYS-REQ-028
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Empty-array behavior is externally visible and should be reviewed independently from non-empty iteration and malformed-input failure.
+rationale: An empty array has no elements. A spurious callback would make the caller process a nonexistent value.
 tags:
     - decomposition
     - arrayeach
@@ -28,32 +28,121 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.510921Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:31.359168Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:611a0f4ee7e7b4d6201b5ea05fa8c3f570986415bf0769113dbc94896fbf0d1e
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:31.359168Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:20.239751Z"
+        comment: ArrayEach handles a closing bracket before entering the element loop. The empty-array witnesses count callbacks and check the traversal result.
+        fingerprint: sha256:3158e2719cb91266ddcd7d9f93c3606070156d694efb7b5ff9572ed0c154005d
+        declarations_fingerprint: sha256:6c3f3a247ee5cc5c235c5077cd958998c5316cd71fd25e96f9c66467c9ab9a50
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The callback-free empty-array contract was retained. The new hazard grade and callback evidence make the existing behavior observable.
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:16Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.253828Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:16Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:56.775063Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:42.703653Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.258128Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.388117Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.388117Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: ArrayEach on [] emits one spurious callback with a stale element slice, misleading the caller to process a phantom element from a stale buffer.
-      severity: low
+      worst_case: An empty array could emit a phantom element and trigger one unintended action in a caller's callback.
+      severity: medium
+      graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
     - class: nil_safety
-      worst_case: ArrayEach on nil data panics in nextToken at data[0] instead of returning without invoking the callback, crashing the caller on a nil trust-boundary input.
+      worst_case: Trying to enter the array loop with a nil buffer could panic or invoke the callback without an element, before the caller can observe an error.
       severity: high
+      graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:42.699236Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestArrayEachEmpty counts callbacks for a closed empty array, including the branch that encounters the closing bracket immediately.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.699236Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: No element is deserialized, allocated from an input count or passed to untrusted code when the empty array is handled correctly.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.915225Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeated traversal with harmless JSON whitespace inside the brackets must always yield zero callbacks.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.185272Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: An empty array and a nil buffer both require zero callback invocations. TestTraversalNilSafety distinguishes the nil input failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.443644Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,9 +151,22 @@ lifecycle:
           to: review
           reason: Added explicit empty-array behavior for ArrayEach.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:28Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:35.841089Z"
+    session: CRS-261225-MRFK
+    fingerprint_sha: sha256:ffc09b8a315a639698fd46284658c2391ffdf1d8dfe15fca7e5be5a75d5d6801
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

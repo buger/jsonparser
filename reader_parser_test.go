@@ -263,3 +263,33 @@ func (r *fixedChunkReader) Read(p []byte) (int, error) {
 	r.pos += n
 	return n, nil
 }
+
+// A bounded reader turns an accidental retry loop into a test failure.
+type pauseReader struct {
+	empty int
+	calls int
+}
+
+func (r *pauseReader) Read(p []byte) (int, error) {
+	r.calls++
+	if r.calls > maxConsecutiveEmptyReads+1 {
+		return 0, io.ErrUnexpectedEOF
+	}
+	if r.calls <= r.empty {
+		return 0, nil
+	}
+	return copy(p, `"ok"`), io.EOF
+}
+
+// Verifies: SYS-REQ-116
+// SYS-REQ-116:empty_input:negative
+func TestReaderNoProgressLimit(t *testing.T) {
+	r := &pauseReader{empty: maxConsecutiveEmptyReads + 1}
+	if v, e := NewReaderParser(r).GetString(); e != io.ErrNoProgress || v != "" || r.calls != maxConsecutiveEmptyReads {
+		t.Fatal(v, e, r.calls)
+	}
+	r = &pauseReader{empty: maxConsecutiveEmptyReads - 1}
+	if v, e := NewReaderParser(r).GetString(); e != nil || v != "ok" || r.calls != maxConsecutiveEmptyReads {
+		t.Fatal(v, e, r.calls)
+	}
+}

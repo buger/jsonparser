@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !json_input_is_well_formed | key_path_is_provided | returns_root_value_without_key_path
-description: When the JSON input is well formed and no key path is provided, the parser shall return the closest complete root JSON value according to the API contract, including complete object, array, string, number, boolean, or null values.
+description: For well-formed JSON without a key path, Get shall return the nearest complete root value. The root can be an object, array, string, number, boolean or null.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Get has special root-extraction behavior when no key path is provided, so that contract should be modeled independently from addressed lookup.
+rationale: Callers can extract the root value without selecting an object member or array element.
 tags:
     - decomposition
     - get
@@ -28,26 +28,43 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.385844Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:21.630634Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:90e87f5e0df009abfb581619f91c87eb5731f5e99161d9616ab374b3906cc251
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:21.630634Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T15:21:06Z"
-        comment: 'Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)'
-        fingerprint: sha256:10ddda2b1af92d494f6ca970ea7222deae9fffe5739c72eac8241af993ab1f5d
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:11.749961Z"
+        comment: 'Verified the six root kinds directly. TestGetNoKeyPathReturnsRoot and the array witness also check complete containers while the keyed control resolves its member.'
+        fingerprint: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+        declarations_fingerprint: sha256:43e7936ca2c9bc360fa1ae99c2129621eab8dc28144423e31b952749f4d62f16
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -57,17 +74,141 @@ verification:
               rationale: 'L3 strict sweep: obligation decomposition + verification-state alignment completed; requirement content and obligation intent unchanged'
               superseded_at: "2026-07-26T15:21:06Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+              superseded_at: "2026-12-25T10:38:14.395257Z"
+              superseded_by: agent:lookup
+            - kind: unchanged
+              rationale: The root token list and no-path guard are equivalent to the previous contract. This revision clarifies the wording and grades the associated hazard.
+              superseded_at: "2026-12-25T10:40:11.749961Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T15:21:07Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:11.758606Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:54.27171Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:33.281361Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:38:14.395257Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:38:14.404853Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:11.749961Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:11.770977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:11.770977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.665671Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.665671Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - idempotency
+    - nominal
 obligation_hazards:
     - class: idempotency
-      worst_case: Get with no path returns different root slices across calls on identical input (e.g. trims surrounding whitespace inconsistently), corrupting downstream equality or hash invariants.
+      worst_case: Two root reads with different endpoints could lead a caller to validate a shorter payload than the one it forwards.
       severity: medium
+      graded_fingerprint: sha256:131bb46701eea2c2144713441a2442f2183802ab94d47c968a8ea26a40bb02fa
+    - class: nominal
+      worst_case: Two root reads with different endpoints could lead a caller to validate a shorter payload than the one it forwards.
+      severity: medium
+      graded_fingerprint: sha256:131bb46701eea2c2144713441a2442f2183802ab94d47c968a8ea26a40bb02fa
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:33.272962Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:131bb46701eea2c2144713441a2442f2183802ab94d47c968a8ea26a40bb02fa
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestGetNoKeyPathReturnsRoot expects the complete object. TestGetRequirementSlices checks token bytes and type together.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:33.272962Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - encoding_aware
+          rationale: The root scanner must distinguish JSON delimiters inside quoted text from the end of the root.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:33.556041Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - idempotency
+          rationale: The same no-path read on unchanged bytes must select the same token, type and end offset even with surrounding whitespace.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:33.821101Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: The raw body of a root string must survive stripping just its quotes. A second decode would change literal backslashes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.085089Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -96,4 +237,22 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T14:36:40Z comment="Re-approved after obligation/verification-state alignment under L3 strict posture")'
           changed_by: human:buger
+        - date: "2026-12-25T10:38:14.395257Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
+          changed_by: agent:lookup
+        - date: "2026-12-25T10:40:11.749961Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:38:14.395257Z comment: TestGetNoKeyPathReturnsRoot and the root witnesses cover the six JSON kinds, with empty and path-based reads separate.)'
+          changed_by: agent:lookup
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:33:14.998574Z"
+    session: CRS-261225-W1AF
+    fingerprint_sha: sha256:188f2d81c7c6afa2e2751eae5adb7e7d17cf956627adafa579f47d831f10254b
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_path_points_beyond_eof | set_returns_error_for_path_beyond_eof
-description: When Set is called with a path that resolves to a location beyond the end of the available data (e.g., setting a deep nested key in a truncated document), the parser shall return an error rather than panicking or producing corrupt output.
+description: Set shall reject an unfinished parent or missing value encountered during path resolution. Return an error and no output. A complete array can still accept an index beyond its length.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Set uses internalGet for path resolution. If the path points beyond available data, the offsets returned may be sentinel values that cause out-of-bounds access in the mutation logic.
+rationale: Set uses internalGet to resolve paths. A position beyond the input can yield a sentinel offset that would cause an out-of-bounds write.
 tags:
     - set
     - truncation
@@ -27,9 +27,30 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.022905Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:02:23.505338Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:34.306498Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed Set through lookup and insertion. README names replacement and append behavior. Regression cases cover incomplete parents, escaped names, nested insertion, no-path errors and sibling preservation.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:23.505338Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: TestSetMissingPathNeedsCompleteParent covers open objects and arrays. In searchKeyLocation, the mutation branch stops a partial parent before setConfig chooses an insertion offset.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +62,81 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:11.940998Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:11:02.205593Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:18.109632Z"
+          at: "2026-12-25T10:28:18.394048Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:11.940998Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.328386Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.328386Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.528131Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.528131Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: In parser.go, setConfig uses lookupValue to distinguish a failed scan from a missing path during Set. Treating end of input as a missing key can splice new bytes into an unfinished member and corrupt stored configuration.
+      severity: high
+      graded_fingerprint: sha256:9f1b0c0860e2f190e8c7047151f0ffa9d66e7eac8c611aa4b71ff9a7e5d8b238
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:19.363451Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9f1b0c0860e2f190e8c7047151f0ffa9d66e7eac8c611aa4b71ff9a7e5d8b238
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestSetMissingPathNeedsCompleteParent checks unfinished parents against complete containers.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:18.641324Z"
+        - category: property
+          disposition: reviewed
+          rationale: The caller must receive no partial output after failed path resolution.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:18.881907Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, setConfig uses lookupValue to distinguish a failed scan from a missing path during Set. Propagate a failed prefix scan before constructing any insertion offsets.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:11.935997Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Updating a partial settings document must not return corrupted JSON as a successful write.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:19.363451Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +151,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:55.971173Z"
+    session: CRS-261225-3W2F
+    fingerprint_sha: sha256:415700cde25e07efa0d434ddcfbe96deb11df2dc4c9e1da2260773568a6d9772
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

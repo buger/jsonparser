@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_called_without_path | set_returns_error_without_path
-description: When Set is called without any key path, the parser shall return KeyPathNotFoundError because Set requires at least one path segment to identify the mutation target.
+description: Without a key path, Set shall return KeyPathNotFoundError. A mutation target requires at least one path segment.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.048953Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:34.411022Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:34.411022Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed Set through lookup and insertion. README names replacement and append behavior. Regression cases cover incomplete parents, escaped names, nested insertion, no-path errors and sibling preservation.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,14 +55,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:12.749248Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:02.715608Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:21.079258Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:12.749248Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.438068Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.438068Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - no_path_provided
 obligation_hazards:
     - class: no_path_provided
-      worst_case: Set with no path returns a byte slice or panics in findKeyStart at data[0] instead of returning KeyPathNotFoundError, mutating the wrong memory or crashing on empty input.
-      severity: low
+      worst_case: In parser.go, setConfig checks the number of path segments supplied to Set. Treating omitted keys as an empty member could write a value to the wrong field.
+      severity: medium
+      graded_fingerprint: sha256:1f96748275537d47c246fdd11c2238713e7004e9c56248c40ee7936e42128d29
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:22.077002Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:1f96748275537d47c246fdd11c2238713e7004e9c56248c40ee7936e42128d29
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - no_path_provided
+          rationale: TestSetPathRequired checks an absent path and a supplied empty name.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:21.314152Z"
+        - category: property
+          disposition: reviewed
+          rationale: Calling Set with zero segments must yield KeyPathNotFoundError and no replacement.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:21.57645Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, setConfig checks the number of path segments supplied to Set. Check argument count before selecting the first path component.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:12.742668Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A missing destination in an update request must not replace the document root.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:22.077002Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -63,3 +131,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: no_path_provided
+defect_review:
+    reviewed_at: "2026-12-25T11:35:01.451796Z"
+    session: CRS-261225-R27T
+    fingerprint_sha: sha256:8283c150334fbf0c61a6401df85a7051f7841e053506f476fe8cc97948cef9bb
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

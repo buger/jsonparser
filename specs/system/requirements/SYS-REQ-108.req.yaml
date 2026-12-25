@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !parsestring_input_has_standard_escapes | parsestring_roundtrip_preserves_semantics
-description: When ParseString is called on a byte slice containing standard JSON escape sequences (backslash-n, backslash-t, double backslash, backslash-solidus, backslash-doublequote, backslash-uXXXX), the decoded Go string shall contain the correct Unicode codepoints such that re-encoding to JSON would produce semantically equivalent escape sequences.
+description: ParseString shall decode newline, tab, backslash, slash, quote and Unicode escapes into their corresponding characters. Re-encoding the result as JSON shall preserve their meaning.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,33 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.560343Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:23:51.839478Z"
+    reviewed_by: agent:library-review
     reviewed_fingerprint: sha256:99f490b34d1af3390748daedb1deb3531ebb378abc07cb70ef7b3634e6dd0570
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
+            escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:25.404399Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Unescape delegates individual escapes to the UTF-8 decoder. TestStandardEscapePartitions checks decoded bytes and malformed Unicode sequences. TestParseStringEncodingSafetyRoundtrip compares the meaning after re-encoding with encoding/json.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:29.645815Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:23:51.839478Z"
+          reviewed_by: agent:library-review
+          method: inspection
+          rationale: Followed ParseString through decodeString, Unescape and unescapeConfig into unescapeToUTF8Config. The decoder consumes complete escape pairs, checks Unicode length and rejects a final lone backslash. TestBackslashAtEnd and TestTruncatedStringLayers check the failures. TestStandardEscapePartitions checks the decoded controls and Unicode, and TestUnescapeOverlappingBuffers checks shared storage.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +64,90 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:29:35.034456Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          from: "2026-12-25T10:11:12.561281Z"
+          at: "2026-12-25T10:29:35.034456Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.423272Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.423272Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.6653Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.6653Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.857959Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.857959Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - encoding_safety
+obligation_hazards:
+    - class: encoding_safety
+      worst_case: An escape can consume the next byte or split a Unicode pair and change a decoded identifier.
+      severity: medium
+      graded_fingerprint: sha256:e0bd31d12c3b9ba074f17105f36d70eaaf8d3d3a5351bfb90ccd51df834695e0
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:36.055144Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e0bd31d12c3b9ba074f17105f36d70eaaf8d3d3a5351bfb90ccd51df834695e0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.361512Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.587099Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:35.814326Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exercise slash, reverse solidus, quote, whitespace and Unicode escapes against the decoded text and an independent encoder.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.055144Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +162,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: encoding_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:36:31.573005Z"
+    session: CRS-261225-SD31
+    fingerprint_sha: sha256:5b2fc1d0a1bbb113373750b22ec2d13b347658f40aa3bd9245a2133e3daab3ae
+    via: agent-review
+    counts:
+        emitted: 6
+        dismissed: 6

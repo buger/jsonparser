@@ -5,6 +5,29 @@ project:
     # non-trivial level that obligates formalization, coverage, and hazard
     # review rather than informal inspection alone.
     assurance_target: L3
+    # Users enter through the exported Go API. The internal code generator
+    # is a separate build tool with its own main function.
+    components:
+        jsonparser:
+            language: go
+            paths: ["*.go", "go.mod"]
+            kind: library
+        generator:
+            language: go
+            paths: ["internal/eachkey/**"]
+            kind: application
+        benchmarks:
+            language: go
+            paths: ["benchmark/**"]
+            kind: library
+    lint:
+        exclude:
+            # Generated third-party codecs used only as benchmark comparators.
+            - benchmark/benchmark_codecgen.go
+            - benchmark/benchmark_easyjson.go
+            - benchmark/benchmark_ffjson.go
+            # Test driver that counts fuzz artifacts, outside the library API.
+            - run_fuzz_campaign.sh
     specs:
         - path: specs/stakeholder
           prefix: STK-REQ
@@ -43,20 +66,16 @@ project:
         - non_array_root_no_callback
     commands:
         build: go build ./...
-        # Standard audit test command: runs unit + MC/DC witness tests but
-        # SKIPS the heavy iteration-count suites (property-based, reference-
-        # oracle, fuzz-harness coverage) so `proof audit` stays fast on every
-        # PR. Those suites run via `make test-full` (see Makefile) in the
-        # dedicated CI "Fuzzing" job. Go's -skip flag (1.20+) accepts a regex;
-        # Fuzz* functions only run under -fuzz anyway.
-        test: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -skip='TestProperty|TestOracle|TestFuzz.*Harness' -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
+        # Run all regression, property and reference tests in both paths.
+        # Native fuzzing campaigns still run separately.
+        test: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
         # Named per-language test commands consumed by code_mcdc (the MC/DC
         # engine needs a discoverable go test command it can instrument and
         # rerun, then collect fingerprints). Mirrors the reqforge schema.
         tests:
             go:
                 language: go
-                command: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -skip='TestProperty|TestOracle|TestFuzz.*Harness' -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
+                command: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
                 # Proof instruments a private module copy. Its generated
                 # probes use generics, but consumers still use the original
                 # go.mod. Write both reports where Proof can collect them.

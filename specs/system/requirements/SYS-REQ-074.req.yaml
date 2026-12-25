@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getstring_input_is_empty | returns_getstring_error_for_empty_input
-description: When GetString is called on empty input, the parser shall return the same not-found or error behavior as Get on empty input.
+description: For empty input, GetString shall report the same missing-path result or error as Get.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.098894Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.942647Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:270aacd67d5393980bf30b20458b116f4a4e52bfbe24edd2a9ce4be7c7fa4afc
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.942647Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README GetString against lookup error propagation and decoding. Control-byte, malformed escape, type mismatch and empty-input cases distinguish failed extraction from failed conversion.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,18 +53,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:21Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:14.029006Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:21Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:03.543371Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:25.10079Z"
+          at: "2026-12-25T10:28:25.357409Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:14.029006Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.965806Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.965806Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetString on an empty []byte returns an empty string without surfacing KeyPathNotFoundError, masking missing data as a valid empty string and corrupting caller presence checks.
-      severity: low
+      worst_case: In parser.go, GetString relies on Get and lookupValue to detect empty input. Accepting an empty payload as an empty string can erase a label during import.
+      severity: medium
+      graded_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
     - class: nil_safety
-      worst_case: GetString on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
-      severity: high
+      worst_case: In parser.go, GetString relies on Get and lookupValue to detect empty input. Reading the first byte of a nil document can interrupt the entire batch.
+      severity: medium
+      graded_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:26.377957Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyTypedLookups checks nil and empty documents with and without keys.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:25.605788Z"
+        - category: property
+          disposition: reviewed
+          rationale: An empty result from a failed lookup differs from a successful empty string.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:25.857675Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, GetString relies on Get and lookupValue to detect empty input. Propagate missing-path and root-token errors before type checks.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:13.96117Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent document must not clear a stored title.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:26.377957Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -66,3 +137,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:35:11.488204Z"
+    session: CRS-261225-XQYQ
+    fingerprint_sha: sha256:417a25e54d00d66e7b4b5e2f7c05f176f116562bddb972ee70ba09609059d882
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

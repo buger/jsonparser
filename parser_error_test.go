@@ -26,7 +26,6 @@ func testIter(data []byte) (err error) {
 // Verifies: SYS-REQ-001 [malformed]
 // MCDC SYS-REQ-001: N/A
 // Verifies: SYS-REQ-008 [malformed]
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=T, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T => TRUE
 func TestPanickingErrors(t *testing.T) {
 	if err := testIter([]byte(`{"test":`)); err == nil {
 		t.Error("Expected error...")
@@ -46,7 +45,6 @@ func TestPanickingErrors(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=F => TRUE
 func TestEachKeyNoRequests(t *testing.T) {
 	called := false
 	EachKey([]byte(`{"a":1}`), func(idx int, value []byte, vt ValueType, err error) {
@@ -59,7 +57,6 @@ func TestEachKeyNoRequests(t *testing.T) {
 
 // check having a very deep key depth
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestKeyDepth(t *testing.T) {
 	var sb strings.Builder
 	var keys []string
@@ -79,7 +76,6 @@ func TestKeyDepth(t *testing.T) {
 
 // check having a bunch of keys in a call to EachKey
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestKeyCount(t *testing.T) {
 	var sb strings.Builder
 	var keys [][]string
@@ -102,7 +98,6 @@ func TestKeyCount(t *testing.T) {
 
 // try pulling lots of keys out of a big array
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestKeyDepthArray(t *testing.T) {
 	var sb strings.Builder
 	var keys []string
@@ -122,7 +117,6 @@ func TestKeyDepthArray(t *testing.T) {
 
 // check having a bunch of keys
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestKeyCountArray(t *testing.T) {
 	var sb strings.Builder
 	var keys [][]string
@@ -145,7 +139,6 @@ func TestKeyCountArray(t *testing.T) {
 
 // check having a bunch of keys in a super deep array
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestEachKeyArray(t *testing.T) {
 	var sb strings.Builder
 	var keys [][]string
@@ -169,7 +162,6 @@ func TestEachKeyArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestLargeArray(t *testing.T) {
 	var sb strings.Builder
 	//build data
@@ -190,7 +182,6 @@ func TestLargeArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
-// MCDC SYS-REQ-008: N/A
 func TestArrayOutOfBounds(t *testing.T) {
 	var sb strings.Builder
 	//build data

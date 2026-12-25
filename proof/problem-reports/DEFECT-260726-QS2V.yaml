@@ -50,26 +50,16 @@ impact_analysis:
         - createInsertComponent
         - calcAllocateSpace
 description: |
-    A blind discovery pass (hazard-sweep for the `panic_free_input_handling`
-    obligation class) found that passing `""` as a path component to any of
-    `Get`, `GetString`, `GetInt`, `GetFloat`, `GetBoolean`, `GetUnsafeString`,
-    `EachKey`, `Set`, or `Delete` crashed the goroutine with
-    `runtime error: index out of range [0] with length 0` because the path-side
-    code indexed `keys[i][0]` / `p[level][0]` without first checking that the
-    component string was non-empty.
-
-    Verified reproducers (pre-fix):
-      Get([]byte(`[1,2,3]`), "")                  // PANIC parser.go:409 (searchKeys)
-      Get([]byte(`{"a":[1]}`), "a", "")           // PANIC parser.go:409 (searchKeys)
-      EachKey([]byte(`[1,2,3]`), cb, []string{""})// PANIC parser.go:614
-      Set([]byte(`{}`), []byte("v"), "")          // PANIC parser.go:719 (createInsertComponent)
-
-    The root cause is identical in shape to the OSS-Fuzz Delete panic fixed
-    earlier: a caller-controlled byte reaches an unguarded slice index. The fix
-    pattern (`len(...) > 0 && ...[0] == "["`) already existed in Delete and has
-    now been applied to all seven remaining dereference sites. The hazard is
-    FIXED in this same change; the linked KnownIssue KI-260726-001 records the
-    fixed state and the regression tests in empty_key_path_test.go.
+    The hazard sweep found seven sites that read the first byte of a path component without checking its length.
+    An empty component could trigger an index panic in lookup, iteration or insertion.
+    The guards preserve empty object names and reject empty array selectors.
+    KI-1 records the fix and the regression evidence.
+reproducer:
+    - |
+      Get([]byte(`[1,2,3]`), "")
+      Get([]byte(`{"a":[1]}`), "a", "")
+      EachKey([]byte(`[1,2,3]`), cb, []string{""})
+      Set([]byte(`{}`), []byte("v"), "")
 disposition:
     status: covered_by_requirement
     owner: human:buger
@@ -94,8 +84,8 @@ disposition:
             # alignment check; QS2V's own closure is for the empty-key
             # panic only, which KI-1 tracks.
             - KI-3
-    reviewer: human:buger
-    reviewed_at: "2026-07-26T15:10:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:27Z"
     resolution_note: |
         Fixed. The existing Delete-style `len(...) > 0` guard was applied to all
         seven unguarded `keys[i][0]` / `p[level][0]` dereference sites
@@ -104,6 +94,8 @@ disposition:
         an empty-string key component now surfaces a typed not-found outcome
         (or, for Set, a defined document) rather than an index-out-of-range
         panic. The linked KnownIssue KI-1 is status: fixed (same change).
+    regression_evidence: present
+    rationale: The empty key suite distinguishes unresolved paths from valid empty object names across typed reads, multi-path callbacks and mutations. Array selectors still require an index.
 hardening:
     strengthened_requirements:
         - SYS-REQ-016
@@ -131,6 +123,8 @@ hardening:
             744,755,773,796) now carry the `len(...) > 0` guard pattern that
             already existed in Delete (parser.go:835). No further live instances
             of the unguarded-index anti-pattern remain in parser.go.
+affects:
+    - SYS-REQ-111
 history:
     - at: "2026-07-26T13:12:22Z"
       by: human:buger
@@ -143,3 +137,17 @@ history:
       by: human:buger
       action: closed
       note: 'disposition -> covered_by_requirement; empty-key guard at parser.go:410,616,722,744,755,773,796 + regression in empty_key_path_test.go; KI-1 fixed'
+    - at: "2026-12-25T10:17:21Z"
+      by: agent:codex
+      action: enriched
+      detail: |
+        Checked regression evidence and recorded the scope of the original disposition.
+        Prior reviewer human:buger at 2026-07-26T15:10:00Z.
+    - at: "2026-12-25T10:20:27Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'
+    - at: "2026-12-25T10:48:09.279001Z"
+      by: agent:independent
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-111'

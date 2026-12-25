@@ -1,6 +1,6 @@
 id: SYS-REQ-059
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: The boundary between valid and overflow is where off-by-one errors hide. The max+1 and min-1 cases must be specified explicitly.
+rationale: Range comparisons can miss the first overflowing integer on either side. Tests must cover both the maximum plus one and the minimum minus one.
 tags:
     - parse
     - int
@@ -28,22 +28,116 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.905902Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.289674Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:52db75aaa6aaba6d6453acea1b7ab232174b8885b423f58c4453e14155ac5fa5
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.289674Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.675009Z"
+        comment: TestParseIntOverflowBoundary exercises both immediately adjacent out-of-range values and distinguishes OverflowIntegerError from malformed syntax.
+        fingerprint: sha256:f7f4f090d47550b624c70761926fcc564cb54b58ab2213f3280fb2894fcefb7e
+        declarations_fingerprint: sha256:c43a2db0311b276a8cf0236e2a94ce8b8f7fcdf6d78e5e0b89f999ff6204c91d
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.682119Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:03.533184Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:04.910961Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.696755Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.326602Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.326602Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - boundary
+obligation_hazards:
+    - class: boundary
+      worst_case: Accepting one beyond either signed endpoint could wrap the result to the opposite extreme, turning a rejected input into a plausible committed quantity.
+      severity: high
+      graded_fingerprint: sha256:5e3c0f380c9a1a04dce475a546857e0062272e9305a7d10cd7f6f3be06f51e1c
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:04.906328Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5e3c0f380c9a1a04dce475a546857e0062272e9305a7d10cd7f6f3be06f51e1c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          rationale: TestParseIntOverflowBoundary checks OverflowIntegerError immediately beyond each endpoint. TestParseIntBoundaryValues distinguishes the legal neighboring values.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.906328Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Report overflow rather than saturating a valid decimal token to a different value or treating it as a syntax error.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:05.14324Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same just-outside value must be rejected consistently irrespective of previously parsed in-range numbers.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:05.402379Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: The upper and lower neighbors have different absolute magnitudes. Both must be rejected before a narrowing conversion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:05.666547Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -52,9 +146,22 @@ lifecycle:
           to: review
           reason: Added explicit int64-boundary+1 overflow requirement for ParseInt.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:31Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:40.372475Z"
+    session: CRS-261225-95YT
+    fingerprint_sha: sha256:03d75dd8e0b71f003d8335966481e6638456b518431603ca2928d4201950e612
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

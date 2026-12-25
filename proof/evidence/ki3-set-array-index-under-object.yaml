@@ -8,14 +8,21 @@ requirements:
     - SYS-REQ-110
 artifact: set_spec_test.go
 command: go test -v -run TestSetArrayIndexUnderObjectMalformedJSON_KI3 -count=1 ./...
+command_source: manifest
 status: pass
 observed_result: fix_confirmed
-executed_at: "2026-07-29T06:38:07Z"
+generator_version: 0.1.0-dev+g46d1582adc04
+executed_at: "2026-12-25T11:33:03Z"
 input_set:
     - set_spec_test.go
     - parser.go
 freshness_hashes:
-    parser.go: sha256:cb017d6e544b9f143da4770702a2885266e68161812976a150d8ec633b909990
-    set_spec_test.go: sha256:9271be3b78f937f02cb206b61cd16cf70670a96363ea9fdf4c0ddd6ee52f755a
+    parser.go: sha256:763e66cb1f147b7509c3a97d78585ecd180b9f4839e668398e66afcc5058014b
+    set_spec_test.go: sha256:71019f186102df83648229e0165c6f944f15203bac7f4ff42d5b5046137c78ea
 known_issues:
     - KI-3
+config:
+    - os:darwin
+    - arch:arm64
+    - arch:aarch64
+    - privilege:non-root

@@ -1,11 +1,11 @@
 id: STK-REQ-004
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall traverse arrays and objects and extract multiple key paths from one payload without manually walking the JSON structure.
+description: Library users shall traverse arrays and objects and extract multiple key paths from one payload without manually walking the JSON structure. Iterate across spaces, tabs, CR and LF between elements. Empty arrays give zero callbacks. Count long arrays without truncation. A non-JSON prefix before the root container gives an error.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -23,27 +23,79 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T14:04:02.595972Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:260d3606a0335986e0ced1f21667006a6fb8c84c12bf3601cdb1cc8521d9f9c8
+    reviewed_at: "2026-12-25T10:47:19.73815Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:496dbc2b3b36ae0812a03b23470d7aca757081ed0d6739ea3c94fe3876929457
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:19.73815Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README traversal and mutation rules against acceptance tests for key capacity, sparse matches and updates to decoded names. TestExportObjectFields also asserts that callback appends preserve the document.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.738078Z"
+        comment: TestIterateAndSelectEntries and TestSelectSparseContacts cover traversal and multiple paths. Iterator byte-domain checks separate empty arrays, long arrays and invalid prefixes.
+        fingerprint: sha256:3d3cc5addcd5794167425289e924c26402d2603f9ff89656a118f4748b5b2417
+        acceptance_fingerprint: sha256:10d875dd601aead4cd5a20958d68282ebc4c3ad10010ff7b1e9834e5ccdc946b
+        obligation_decisions_fingerprint: sha256:4772db3a448355d9b61976c95d6058569301b18e4b075a4e9a9f1a569edf5c82
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:34Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:54:17Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.745645Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:54:17Z"
+        - by: agent:codex
+          at: "2026-12-25T10:06:12.510673Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:31.006843Z"
+          at: "2026-12-25T10:19:26.600102Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.771049Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.748449Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.748449Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
+    - api_consistency
     - callback_error_propagation
     - determinism
     - edge_case
     - empty_input
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -129,42 +181,112 @@ obligation_suppressions:
         - NIST-800-53 SI-10
         - OWASP-ASVS-v4 V5.5.1,V5.5.3
 obligation_hazards:
+    - class: api_consistency
+      worst_case: On valid JSON with unique names, if EachKey skips a matching contact after an absent field, it drops an identifier that Get finds.
+      severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: callback_error_propagation
-      worst_case: If ObjectEach/ArrayEach swallow a callback returned error and continue iterating, the next iteration invokes the callback on stale offset state, corrupting traversal and dereferencing past the buffer end.
+      worst_case: If ObjectEach continues after a callback reports an export failure, later records could reach the output after a requested stop.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: determinism
-      worst_case: EachKey callback order on identical input must be deterministic; a regression in pathFlags match order produces callbacks in different order across calls, breaking deterministic processing.
+      worst_case: If EachKey reuses a prior match bitmap, repeating a scan with the same paths could omit matching values on the second pass.
       severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: edge_case
-      worst_case: ArrayEach on a single-element array must invoke the callback exactly once; a regression in the post-callback offset arithmetic invokes it twice or zero times, breaking the count contract.
+      worst_case: If an ObjectEach key has spare capacity, appending a separator could overwrite the input and change later callbacks. Escaped keys can also expose scratch capacity.
       severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: empty_input
-      worst_case: ArrayEach on a zero-length []byte returns MalformedObjectError via the early guard; if the guard regresses nextToken returns -1 and the follow-on data[offset] dereference panics on the empty slice.
+      worst_case: If ArrayEach attempts to read an opening bracket from an empty slice, it can panic before reporting malformed input.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: input_domain
+      worst_case: An iterator can drop an element at a line break or count a Unicode separator as an empty member.
+      severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: malformed_input
-      worst_case: ArrayEach on adversarial JSON like [1,2,,] drives Get to a parse error mid-array; if the error-propagation guard regresses the loop continues past the malformed token and dereferences data[offset] past len(data).
+      worst_case: If ObjectEach accepts a trailing comma after one member, an importer could commit the incomplete object after observing its first callback.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: nil_safety
       worst_case: ObjectEach(nil,...) flows through searchKeys nil-slice loop; the subsequent nextToken/data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: sentinel_value_boundary
-      worst_case: When searchKeys or blockEnd returns -1 sentinel for malformed structure, ArrayEach/EachKey dereference data[offset] without re-checking offset>=0 (the OSS-Fuzz Delete panic class).
+      worst_case: If a missing array path produces offset -1 and iteration indexes that offset, a failed lookup can panic before returning an error.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: truncated_at_value_boundary
       worst_case: Truncated JSON like [1,2 with no closing bracket drives nextToken in ArrayEach to -1; the follow-on data[offset] dereference panics with index-out-of-range on the truncated remainder.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: truncated_mid_element
       worst_case: Truncated JSON like [1,"abc with no closing string mid-element drives Get to stringEnd returning -1; the follow-on data[offset] dereference in ArrayEach panics past the buffer end.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: truncated_mid_structure
-      worst_case: Truncated JSON like {"a":[1,2 with no matching close bracket drives blockEnd to -1; if the guard regresses the unbounded loop dereferences past the buffer end, crashing the process.
+      worst_case: If an object ends after its last complete member without a closing brace, ObjectEach could signal successful completion of an incomplete import.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:47.101525Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - sentinel_value_boundary
+            - truncated_at_value_boundary
+            - truncated_mid_element
+            - truncated_mid_structure
+          rationale: Report malformed containers, avoid phantom entries and preserve empty iteration. Object member export must not damage following input.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.406799Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+            - callback_error_propagation
+            - determinism
+          rationale: Callback errors stop traversal. EachKey and Get agree on valid distinct names. No duplicate-key precedence claim. Skipping missing paths must not hide later matches.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.636769Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Check missing positions and end markers before indexing. A callback can append to a capped key or value but cannot safely mutate the borrowed bytes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.869173Z"
+        - category: domain
+          disposition: reviewed
+          rationale: No persistent cursor or application-side callback effects belong to the parser. The library controls callback ordering, slices and errors.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:47.101525Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:46.179329Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-EMPTY
+        - AC-NEG
+        - AC-DUAL-EQ
+    notes: Compared complete callback sequences, duplicate requests, empty containers, cancellation and spare capacity. Sparse matches stay ordered. The Get comparison uses unique names.
+verification_state: passing
 stakeholder:
     persona: Go developers traversing dynamic JSON structures
-    story: As a Go developer inspecting dynamic JSON payloads, I want traversal helpers that iterate arrays and objects and resolve multiple paths in one scan so that I can process payloads without writing custom walkers.
+    story: As a Go developer, I want to traverse containers and read several paths in one scan without writing a custom JSON walker.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can iterate an addressed JSON array in encounter order, receive no callbacks for a well-formed empty addressed array, and receive an error for malformed or otherwise unusable array input.
+          text: ArrayEach visits array elements in document order. An empty array gives no callbacks. A malformed or unusable array gives an error.
           verification_method: test
           derived_reqs:
             - SYS-REQ-006
@@ -179,7 +301,7 @@ stakeholder:
             - SYS-REQ-115
             - SYS-REQ-116
         - id: AC-2
-          text: A caller can iterate an addressed JSON object and receive the correct key, value, and value type tuples for well-formed entries, no entries for well-formed empty objects, propagated callback errors, and an error for malformed or otherwise unusable object input.
+          text: ObjectEach reports each decoded name, value and type in document order. An empty object gives no callbacks. A callback error stops traversal and reaches the caller unchanged. A malformed or unusable object gives an error.
           verification_method: test
           derived_reqs:
             - SYS-REQ-007
@@ -190,7 +312,7 @@ stakeholder:
             - SYS-REQ-084
             - SYS-REQ-112
         - id: AC-3
-          text: A caller can request multiple key paths from one payload scan and receive the correct found or missing-path behavior for each requested path.
+          text: EachKey reports each matching path by request index with its value and type. Duplicate requests each get a result. Missing paths produce no value callbacks.
           verification_method: test
           derived_reqs:
             - SYS-REQ-008
@@ -198,6 +320,19 @@ stakeholder:
             - SYS-REQ-097
             - SYS-REQ-098
             - SYS-REQ-099
+        - id: AC-004
+          text: When exporting object fields, appending to callback keys or values leaves the document intact. This includes escaped member names. ObjectEach rejects a trailing comma after reporting the final real member.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-007
+            - SYS-REQ-031
+        - id: AC-005
+          text: For valid arrays with distinct member names, EachKey and Get agree on matching paths, values and types. EachKeyWildcard reports matches in document order, skipping absent fields and strings that resemble nested objects.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-008
+            - SYS-REQ-097
+            - SYS-REQ-113
 lifecycle:
     change_history:
         - date: "2026-04-13T17:14:56Z"
@@ -209,4 +344,14 @@ lifecycle:
           from: review
           to: review
           reason: Strengthened stakeholder traversal acceptance criteria to match decomposed array and object behaviors.
+          changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:55.154031Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=6; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-2=passing | acceptance_test:AC-3=passing | acceptance_test:AC-004=passing | acceptance_test:AC-005=passing
           changed_by: agent:codex

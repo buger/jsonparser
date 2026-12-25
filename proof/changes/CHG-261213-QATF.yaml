@@ -16,6 +16,8 @@ requirements:
     - SYS-REQ-117
     - STK-REQ-003
     - STK-REQ-007
+affects:
+    - SYS-REQ-117
 readiness_policy:
     require_requirements_reviewed: true
     require_tests: true
@@ -42,3 +44,7 @@ history:
       by: agent:codex
       action: edit
       detail: set-intent
+    - at: "2026-12-25T10:48:41.293863Z"
+      by: agent:trace-verify
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-117'

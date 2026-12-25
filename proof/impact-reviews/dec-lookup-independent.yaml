@@ -1,0 +1,214 @@
+schema_version: 1
+branch: dec-lookup-independent
+generated_at: "2026-12-25T10:40:11Z"
+reviews:
+    - requirement: SYS-REQ-018
+      artifact: specs/system/requirements/SYS-REQ-018.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The list of six root kinds repeats the prior examples. A complete root under well-formed input and no path remains the only required result.
+      base: origin/master
+      requirement_fingerprint: sha256:90e87f5e0df009abfb581619f91c87eb5731f5e99161d9616ab374b3906cc251
+      approval_fingerprint: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+      artifact_fingerprint: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+      reviewed_at: "2026-12-25T10:37:49.41784Z"
+    - requirement: SYS-REQ-019
+      artifact: specs/system/requirements/SYS-REQ-019.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The empty payload and provided path guards still select the same missing tuple. The return predicate includes NotExist, offset -1 and KeyPathNotFoundError.
+      base: origin/master
+      requirement_fingerprint: sha256:dfdf4b296527e62289fcc8cf590e4fb59991cd4d237e7fbedf3c71f58a2759e3
+      approval_fingerprint: sha256:06739a0c2135ddcccd788f3841cdd3f1991eff998470f9662c2179b2cd1e2e62
+      artifact_fingerprint: sha256:06739a0c2135ddcccd788f3841cdd3f1991eff998470f9662c2179b2cd1e2e62
+      reviewed_at: "2026-12-25T10:37:49.977375Z"
+    - requirement: SYS-REQ-020
+      artifact: specs/system/requirements/SYS-REQ-020.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The shorter wording still restricts a member lookup to the object in which the segment is evaluated. It cannot be satisfied by a matching key in another scope.
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      reviewed_at: "2026-12-25T10:37:50.529188Z"
+    - requirement: SYS-REQ-021
+      artifact: specs/system/requirements/SYS-REQ-021.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: An index must still be syntactically valid and in bounds in its array. The selected element uses the same ordinary success result.
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      reviewed_at: "2026-12-25T10:37:51.108929Z"
+    - requirement: SYS-REQ-022
+      artifact: specs/system/requirements/SYS-REQ-022.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: An index is evaluated against an array. The invalid-index predicate already distinguishes that situation from a literal bracket name under an object.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:0d7ffaf2da5dcf09de501be02959b911cccb7aa7ffc2e217d833221ebd285ae1
+      artifact_fingerprint: sha256:0d7ffaf2da5dcf09de501be02959b911cccb7aa7ffc2e217d833221ebd285ae1
+      reviewed_at: "2026-12-25T10:37:51.682734Z"
+    - requirement: SYS-REQ-024
+      artifact: specs/system/requirements/SYS-REQ-024.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: Comparison still uses the decoded escaped name at the matching object member. Neither the escaped-key guard nor the ordinary success result changed.
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      reviewed_at: "2026-12-25T10:37:52.227028Z"
+    - requirement: SYS-REQ-026
+      artifact: specs/system/requirements/SYS-REQ-026.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The declaration of addressed_token_can_be_isolated includes conclusive absence as well as a complete hit. Both outcomes remain covered by returns_best_effort_lookup_result.
+      base: origin/master
+      requirement_fingerprint: sha256:ba4f21d85d67a0d7e1b391e971cf31a8737d0f4b4453b4940f617c82f07ab074
+      approval_fingerprint: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+      artifact_fingerprint: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+      reviewed_at: "2026-12-25T10:37:52.763421Z"
+    - requirement: SYS-REQ-027
+      artifact: specs/system/requirements/SYS-REQ-027.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: Listing the six token categories after the result leaves the guard unchanged. It still covers a token with no recognized shape and requires a value-type error.
+      base: origin/master
+      requirement_fingerprint: sha256:6b19cfb58bedfde5e4fbfa79b54b19cac9e38ba7a821a4ad2e93149ffe19c023
+      approval_fingerprint: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+      artifact_fingerprint: sha256:101c1256a508bda979402105e486fa7d490c16ce7b1367bd890065c7010893ce
+      reviewed_at: "2026-12-25T10:37:53.304959Z"
+    - requirement: SYS-REQ-035
+      artifact: specs/system/requirements/SYS-REQ-035.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The unusable-input predicate already scopes failure to the requested deletion. Both byte preservation and panic freedom remain mandatory, including on a failed lookup.
+      base: origin/master
+      requirement_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
+      approval_fingerprint: sha256:13d0f09b19be4e7c5c5185a68a53e62770213428950d2d22fbc979ec635f7b8d
+      artifact_fingerprint: sha256:13d0f09b19be4e7c5c5185a68a53e62770213428950d2d22fbc979ec635f7b8d
+      reviewed_at: "2026-12-25T10:37:53.851582Z"
+    - requirement: SYS-REQ-037
+      artifact: specs/system/requirements/SYS-REQ-037.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The revised declarations pin the syntax guard to strconv.ParseFloat and the result to zero plus MalformedValueError. The existing implication still covers exactly the syntax failure case. Overflow remains under SYS-REQ-117.
+      base: origin/master
+      requirement_fingerprint: sha256:c459ed21e9de228ac073149be2648d495b975381bbdeaff5b19c3afe777d10fe
+      approval_fingerprint: sha256:06e723d96f2ec4011ddb5304660296c07af9ddd5c03494a822297ab14a9b3a00
+      artifact_fingerprint: sha256:06e723d96f2ec4011ddb5304660296c07af9ddd5c03494a822297ab14a9b3a00
+      reviewed_at: "2026-12-25T10:40:10.640256Z"
+    - requirement: SYS-REQ-044
+      artifact: specs/system/requirements/SYS-REQ-044.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: EOF is the same len(data) sentinel from tokenEnd. Bounds checking still permits an end offset for slicing and precludes dereferencing that offset.
+      base: origin/master
+      requirement_fingerprint: sha256:4daa8ac7f43d65357e89b97df2635a010fc5eee4edd2522738ace8e3a2f602a8
+      approval_fingerprint: sha256:8424e17f31d68a0cd850427276b6d631fdb024fd608ac415bfb05770e98b366f
+      artifact_fingerprint: sha256:8424e17f31d68a0cd850427276b6d631fdb024fd608ac415bfb05770e98b366f
+      reviewed_at: "2026-12-25T10:37:54.36866Z"
+    - requirement: SYS-REQ-045
+      artifact: specs/system/requirements/SYS-REQ-045.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The cause of the -1 result moved to the second sentence. The guard and requirement to stop normal extraction after an unterminated string are unchanged.
+      base: origin/master
+      requirement_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+      approval_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      artifact_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      reviewed_at: "2026-12-25T10:37:54.945588Z"
+    - requirement: SYS-REQ-046
+      artifact: specs/system/requirements/SYS-REQ-046.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: Missing closers still trigger the negative blockEnd sentinel. Its handling predicate requires the caller to stop ordinary extraction for that structure.
+      base: origin/master
+      requirement_fingerprint: sha256:aadf31df00d48f029d9d4dbe6c2337971833f1bd1e06138d04f43acb33b92283
+      approval_fingerprint: sha256:39b4bf3e91032da6f862bd827c1c6887b7360cff136d4d88fda581fcc64bc317
+      artifact_fingerprint: sha256:39b4bf3e91032da6f862bd827c1c6887b7360cff136d4d88fda581fcc64bc317
+      reviewed_at: "2026-12-25T10:37:55.511201Z"
+    - requirement: SYS-REQ-048
+      artifact: specs/system/requirements/SYS-REQ-048.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The revised guard includes whitespace before EOF and the preservation predicate includes found=false from DeleteFound. The same conjunction with panic freedom covers those outcomes. Reproduced the old whitespace bug and verified the corrected branch.
+      base: origin/master
+      requirement_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
+      approval_fingerprint: sha256:280ba667f4bb464661eebd857d134eac08413f10784ffa46772c197ffaba1417
+      artifact_fingerprint: sha256:280ba667f4bb464661eebd857d134eac08413f10784ffa46772c197ffaba1417
+      reviewed_at: "2026-12-25T10:40:11.37515Z"
+    - requirement: SYS-REQ-050
+      artifact: specs/system/requirements/SYS-REQ-050.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The same selected element in an unfinished array still requires both original bytes and panic freedom. An earlier complete element is included even if a later element is cut off.
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      reviewed_at: "2026-12-25T10:37:56.060285Z"
+    - requirement: SYS-REQ-051
+      artifact: specs/system/requirements/SYS-REQ-051.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The truncation guard already applies only to incomplete structure encountered while resolving this path. It permits a complete local replacement and forbids inserting through an unfinished parent.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:ec2fca2000746cc5cf64b6c6f8af5a3f46de02636ef1b4498f50ba6254747242
+      artifact_fingerprint: sha256:ec2fca2000746cc5cf64b6c6f8af5a3f46de02636ef1b4498f50ba6254747242
+      reviewed_at: "2026-12-25T10:37:56.570624Z"
+    - requirement: SYS-REQ-053
+      artifact: specs/system/requirements/SYS-REQ-053.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: Ending inside the current array element still triggers the existing error-without-panic outcome. Removing the sample input changes no element or callback condition.
+      base: origin/master
+      requirement_fingerprint: sha256:aec0bb24dccd362ec97407a28b0891656a7df2c1beadb9899fff379d40ec6cce
+      approval_fingerprint: sha256:bf9cb832a467ad4ec6bc3a85d5ef4df2ba4bb445b91a5e16ec0cdac68ecd5747
+      artifact_fingerprint: sha256:bf9cb832a467ad4ec6bc3a85d5ef4df2ba4bb445b91a5e16ec0cdac68ecd5747
+      reviewed_at: "2026-12-25T10:37:57.101837Z"
+    - requirement: SYS-REQ-054
+      artifact: specs/system/requirements/SYS-REQ-054.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The shortened wording keeps the unfinished object entry as trigger and requires the same parse error without panic. It does not change the treatment of complete earlier members.
+      base: origin/master
+      requirement_fingerprint: sha256:37c25437a456fca16dfb641e777029593012ca91118a9a25d260733f1dad4c96
+      approval_fingerprint: sha256:6052d9fcd548a91727af93a9649fe8ed2f4217de19c1a3224899f1fb94f4da48
+      artifact_fingerprint: sha256:6052d9fcd548a91727af93a9649fe8ed2f4217de19c1a3224899f1fb94f4da48
+      reviewed_at: "2026-12-25T10:37:57.660058Z"
+    - requirement: SYS-REQ-057
+      artifact: specs/system/requirements/SYS-REQ-057.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The four examples illustrate the same incomplete boolean tokens. The existing partial-literal output still requires MalformedValueError, with the two exact spellings excluded.
+      base: origin/master
+      requirement_fingerprint: sha256:0b8a77c009cab425d44779cc2f45bd76c62b0471c128549d2684be2b822dbfc0
+      approval_fingerprint: sha256:e5d1e39cbab51f8059109e47740fcd6ddc9bc3c6db9b0bc3bca77060071a3951
+      artifact_fingerprint: sha256:e5d1e39cbab51f8059109e47740fcd6ddc9bc3c6db9b0bc3bca77060071a3951
+      reviewed_at: "2026-12-25T10:37:58.219027Z"
+    - requirement: SYS-REQ-058
+      artifact: specs/system/requirements/SYS-REQ-058.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: Despite its name, the declared max_boundary input explicitly covers both int64 extrema. The output still requires their exact signed values without overflow.
+      base: origin/master
+      requirement_fingerprint: sha256:ed9600010ce16123c7c5d51375af68cb4dfd75a9c2bca7dd0c4b71165d37feac
+      approval_fingerprint: sha256:d237a6006d2d24ae1cae3942a3ba3630c5cbf7798c725213383e34bc088bd2a2
+      artifact_fingerprint: sha256:d237a6006d2d24ae1cae3942a3ba3630c5cbf7798c725213383e34bc088bd2a2
+      reviewed_at: "2026-12-25T10:37:58.732103Z"
+    - requirement: SYS-REQ-060
+      artifact: specs/system/requirements/SYS-REQ-060.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:lookup
+      reason: The input predicate already names trailing backslashes and incomplete Unicode escapes. The outcome is still MalformedValueError for a truncated escape in the raw string body.
+      base: origin/master
+      requirement_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+      approval_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+      artifact_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+      reviewed_at: "2026-12-25T10:37:59.253604Z"

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_input_has_large_number_edge_case | getint_handles_large_numbers_safely
-description: When GetInt is called on JSON containing numeric edge cases such as numbers with many leading zeros, maximum-length digit strings, or values at float64 precision boundaries, the parser shall return a correct int64 result or a well-defined error without panicking.
+description: For numeric edge cases, GetInt shall return the correct int64 value or a defined error without panicking. Examples include many leading zeros, maximum-length digit strings and numbers at float64 precision boundaries.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.408913Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:27.201105Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:91b44716e0c6b8eb851b3d373cc1695b20870ca73c9431970534b4fa60639e98
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:27.201105Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetInt lookup and type guards against README typed conversions. Tests cover malformed input, type mismatch, empty input and long magnitudes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:57.505286Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:09.271984Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:28.774633Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:57.505286Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.221426Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.221426Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - edge_case
+obligation_hazards:
+    - class: edge_case
+      worst_case: GetInt in parser.go relies on the accumulator checks in the parseInt function in bytes.go. A long integer wrapping to a smaller accepted value could bypass a configured quantity limit.
+      severity: high
+      graded_fingerprint: sha256:2e3988e8719ae17d2e07eb4420e54d3d6ae2d8e921ffe07efde421cd7947feb0
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:29.838691Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2e3988e8719ae17d2e07eb4420e54d3d6ae2d8e921ffe07efde421cd7947feb0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          rationale: TestIntegerSyntaxAndRange checks wide tokens, leading zeros and adjacent int64 bounds.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.05094Z"
+        - category: property
+          disposition: reviewed
+          rationale: Leading zeros must not change the value of the significant digits.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.308914Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt in parser.go relies on the accumulator checks in the parseInt function in bytes.go. Guard multiplication and addition before narrowing the accumulator.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:57.499514Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Unusually wide integer fields must not wrap to small plausible counts.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:29.838691Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:36:02.641935Z"
+    session: CRS-261225-AZY3
+    fingerprint_sha: sha256:07ce5504795cf55940436a0330fe6047a576df96db917750f6c6e80779fb12a2
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

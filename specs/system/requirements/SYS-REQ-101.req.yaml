@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !mutation_input_is_nil | mutation_returns_safe_result_for_nil
-description: When Set or Delete is called with a nil byte slice as input, the parser shall return an error (Set) or the nil/empty slice unchanged (Delete) without panicking.
+description: For nil input, Set shall return no output and an error. Delete with a path shall preserve the nil input. Deleting the root without a path shall return an empty document. Neither operation shall panic.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,24 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.473961Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.938799Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.938799Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README mutation behavior and Set/Delete against parser_hazard_invariants_test.go for repeated replacement, nil documents and Unicode member identity.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +56,69 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:58.861544Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:10.661844Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:30:34.023026Z"
+          at: "2026-12-25T10:30:34.32062Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:58.861544Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.959729Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.959729Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: In parser.go, Set and Delete handle absent input through setConfig and deleteFoundConfig respectively. An unchecked offset on nil data can abort a request before the caller can handle an absent document.
+      severity: medium
+      graded_fingerprint: sha256:0cebcea54f10ffbc73e6f5d7994a3fac6f5e4fb7fe5c1fbe9775a1ae364762ff
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:35.350607Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0cebcea54f10ffbc73e6f5d7994a3fac6f5e4fb7fe5c1fbe9775a1ae364762ff
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilMutation checks nil mutation with an explicit target and without a path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:34.587217Z"
+        - category: property
+          disposition: reviewed
+          rationale: A missing deletion should preserve nil while root deletion returns an empty document.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:34.842404Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, Set and Delete handle absent input through setConfig and deleteFoundConfig respectively. Check the first-token sentinel on insertion and the failed-path result on deletion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:58.856056Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An unavailable input document must not turn into an implicitly created settings object.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:35.350607Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +133,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nil_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:36:20.724569Z"
+    session: CRS-261225-QT0B
+    fingerprint_sha: sha256:4ebb2a7f75267bd077453a0ca7374b7cca4e62aac60b09648e4b6352fa166281
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

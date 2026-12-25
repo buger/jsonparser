@@ -4,22 +4,24 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy addressed_array_is_well_formed | malformed_array_input_returns_error
-description: When ArrayEach receives malformed or otherwise unusable addressed array input, the parser shall return an error. When the addressed root value is not an array (object, number, string, boolean, null) and no key path is provided, the parser shall return MalformedArrayError WITHOUT invoking the callback — the previous implementation emitted one spurious callback with a misparsed token before erroring (DEFECT-260727-ARR1).
+fretish: the parser shall always satisfy !array_each_target_unusable | (array_each_returns_required_error & (!array_each_has_non_array_root | array_each_emits_no_callbacks))
+description: ArrayEach shall return an error for a missing target, wrong type, incomplete value or invalid array separator. A non-array root gives MalformedArrayError before any callback. String callbacks expose raw bytes. Escape decoding belongs to ParseString.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed-array failure is a distinct observable behavior class and should not be hidden inside the ordered-iteration or empty-array contracts.
+rationale: Callers use errors to distinguish malformed arrays from empty arrays. An unexpected callback can trigger side effects before the caller receives the error.
 tags:
     - decomposition
     - arrayeach
     - edge-case
 variables:
-    - addressed_array_is_well_formed
-    - malformed_array_input_returns_error
+    - array_each_target_unusable
+    - array_each_has_non_array_root
+    - array_each_returns_required_error
+    - array_each_emits_no_callbacks
 traces:
     satisfies:
         - STK-REQ-004
@@ -27,46 +29,171 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.522891Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:10dcfedda67ca1847d9802d862f1c13b3b08295cced2d3b8bd1c789371b7262f
+    reviewed_at: "2026-12-25T10:47:31.430419Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:e2766a38f372821c31d7f158bccab8ab2e8a6029d422adb697d09b014de4b9df
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:31.430419Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-27T06:53:20Z"
-        comment: 'Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).'
-        fingerprint: sha256:cfff5e9e689f40472654082c5afbdb39fe35d4d77082a2b33dff5612fbb57b6c
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:20.452088Z"
+        comment: 'TestArrayEachNonArrayRootNoCallback_SYS029 checks all five non-array kinds. Verified numeric separator failures and raw string traversal separately.'
+        fingerprint: sha256:d33ba8f7912485484c69ee72a58e36a79aca8401b94365f86b4e78ea1988fbf3
+        declarations_fingerprint: sha256:cc485d3df32220cb5a861774c2cd2ee64a7f96f3e14375a203ed1de3f85cf22a
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:10c8a8e41f4cb0f164e657b7b66924a738e39f579e7633c9545c489363ddcfbb
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: defect
-            ref: DEFECT-260727-ARR1
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: defect
               ref: DEFECT-260727-ARR1
               rationale: ArrayEach on a non-array root emitted one spurious callback before erroring (DEFECT-260727-ARR1). The non_array_root_no_callback obligation is added to lock the partition. Fixed in parser.go:ArrayEach root-type guard.
               superseded_at: "2026-07-27T06:53:20Z"
               superseded_by: human:buger
+            - kind: defect
+              ref: DEFECT-260727-ARR1
+              superseded_at: "2026-12-25T10:40:20.452088Z"
+              superseded_by: agent:lookup
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-27T06:53:20Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.459269Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:09:57.04151Z"
+          at: "2026-12-25T10:11:01.804411Z"
+        - by: agent:setter
+          from: "2026-12-25T10:20:42.849351Z"
+          at: "2026-12-25T10:26:43.754518Z"
+        - by: agent:codex
+          at: "2026-12-25T10:38:42.526179Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:20.452088Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:d33ba8f7912485484c69ee72a58e36a79aca8401b94365f86b4e78ea1988fbf3
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:20.459269Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.460087Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:31.460087Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
     - non_array_root_no_callback
 obligation_hazards:
     - class: malformed_input
-      worst_case: ArrayEach on adversarial input like [1,{ drives nextToken past EOF; an unguarded i+1 increment in the iteration loop panics with index-out-of-range on network-reachable input.
-      severity: critical
+      worst_case: A bad root could be interpreted as an element before rejection. A callback might then commit a partial result even though traversal returned an error.
+      severity: high
+      graded_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
     - class: non_array_root_no_callback
-      worst_case: ArrayEach on a non-array root value (object, number, bool, null) without a key path invoked the callback ONCE with the first content token misinterpreted as an array element (e.g. an object key parsed as a string element), then returned MalformedArrayError. A caller performing side effects in the callback observed a spurious invocation on input that is not an array at all. Fixed in DEFECT-260727-ARR1; regression test TestArrayEachNonArrayRootNoCallback_SYS029 locks all non-array root type partitions.
+      worst_case: An application may write a record for the first object key before ArrayEach returns MalformedArrayError. Checking only the final error cannot undo that callback.
       severity: medium
+      graded_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
+hazard_review:
+    reviewed_at: "2026-12-25T10:38:42.806239Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+            - non_array_root_no_callback
+          rationale: TestArrayEachNonArrayRootNoCallback_SYS029 checks all five non-array types. TestMCDC_SYS_REQ_029_Row3_UnclosedArray retains valid prior element visits.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.749955Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Check type before callbacks. Do not infer successful escape decoding from a raw string callback.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:38:42.806239Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The rejection and zero callback count are independent of the spelling and size of the non-array root.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:44.259596Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: With no token to inspect, the empty and nil branches must stop before looking at the opening byte or invoking the callback.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:44.531057Z"
 nominal_evidence_exemptions:
     - obligation_class: non_array_root_no_callback
       reason: 'SYS-REQ-029 models ONLY a failure/rejection outcome (malformed_array_input_returns_error); there is no valid-input success outcome to witness nominally. The non_array_root_no_callback obligation is a negative contract: the callback must NOT fire on non-array input. The adversarial witness TestArrayEachNonArrayRootNoCallback_SYS029 (annotated SYS-REQ-029:non_array_root_no_callback:negative) is the canonical evidence shape — a nominal witness would require a valid-input happy-path that does not exist in this requirement''s scope.'
@@ -84,4 +211,22 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-07-27T06:53:20Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:20.452088Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:20Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).)'
+          changed_by: agent:lookup
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:38.804201Z"
+    session: CRS-261225-E3QW
+    fingerprint_sha: sha256:4dff5c8343f8a37101e4eac6633f5562c6ceaaeaaa84551944ebca542958c11e
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

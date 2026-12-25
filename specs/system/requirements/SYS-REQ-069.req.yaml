@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_target_is_nested_in_existing_structure | set_performs_nested_mutation_correctly
-description: When Set is called with a multi-level path where intermediate levels exist but the leaf does not, the parser shall correctly create the missing nested structure and insert the value at the correct location.
+description: For an existing nested object with a missing leaf, Set shall insert that member at the addressed location and preserve siblings. Apply the array append and container replacement rules when the path requests them.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,23 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.035934Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:34.353456Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:34.353456Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed Set through lookup and insertion. README names replacement and append behavior. Regression cases cover incomplete parents, escaped names, nested insertion, no-path errors and sibling preservation.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,14 +55,69 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:12.371047Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:02.45035Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:19.564046Z"
+          at: "2026-12-25T10:28:19.845077Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:12.371047Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.377527Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:34.377527Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation
 obligation_hazards:
     - class: nested_mutation
-      worst_case: Set on path [a][b] where a exists but b does not overwrites the sibling [a][c] value or builds malformed JSON like {"a":{"b":1}} missing a comma, silently corrupting the document.
+      worst_case: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Reusing an ancestor offset could overwrite sibling fields or move an update to the wrong object.
       severity: medium
+      graded_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:20.82274Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nested_mutation
+          rationale: TestNestedLeafInsertion checks a missing member below an existing array element.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.081035Z"
+        - category: property
+          disposition: reviewed
+          rationale: The inserted leaf must leave both adjacent elements and outer siblings intact.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.324262Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Use the deepest complete parent to bound insertion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:12.339334Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A nested profile update must not replace another profile with the same field name.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:20.82274Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -63,3 +132,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nested_mutation
+defect_review:
+    reviewed_at: "2026-12-25T11:35:00.998282Z"
+    session: CRS-261225-YM4R
+    fingerprint_sha: sha256:d38ee12e088963872d63f506e931b8cf616c181d6fc4f722418bbe673a8c51e9
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

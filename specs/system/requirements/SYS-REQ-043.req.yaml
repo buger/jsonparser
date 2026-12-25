@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !input_is_truncated_mid_key | returns_error_for_truncated_mid_key
-description: When the JSON input is truncated in the middle of a key string (e.g., '{"a' where the key string is not terminated), Get shall return a parse-related error and shall not panic.
+description: When input ends inside a quoted key, Get shall fail without panic. A named lookup can return KeyPathNotFoundError. A root object read can report MalformedObjectError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,27 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.695026Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:22.092139Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:df3ef2c96d4188f1146fac6d92be1fb8887fa382a2946f575e976a20a2780f7b
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:22.285751Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Get on a truncated key cannot manufacture a match. TestTruncatedMidKey includes an unfinished second name. The trailing-backslash witness checks nil, NotExist, -1 and the missing-path sentinel together.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:22.092139Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +58,75 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:13:45.180009Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:13:45.180009Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.309341Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.309341Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.122803Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.122803Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_key
 obligation_hazards:
     - class: truncated_mid_key
       worst_case: Get on {"a (unclosed key string) drives stringEnd to return -1; the unguarded break leaves i past EOF and a subsequent data[i] dereference panics with index-out-of-range.
       severity: critical
+      graded_fingerprint: sha256:e5c9d39379694426906c22cce6e77372eb09d974d2454c024c612bed5a65db1b
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:24.997127Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e5c9d39379694426906c22cce6e77372eb09d974d2454c024c612bed5a65db1b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_key
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.311806Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.538229Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.766511Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Cut both literal and escaped keys before the closing quote. Distinguish the root error from a missing path.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:24.997127Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +141,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_key
+defect_review:
+    reviewed_at: "2026-12-25T11:34:05.490006Z"
+    session: CRS-261225-V2SR
+    fingerprint_sha: sha256:673ffc20def512506d5e368f3123216279a4644b6d5e0bb9008413e5fddb2074
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

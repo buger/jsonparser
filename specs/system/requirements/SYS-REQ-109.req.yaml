@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !parseint_input_has_edge_case_number | parseint_handles_edge_numbers_safely
-description: When ParseInt is called on edge-case numeric tokens such as negative zero, very long digit strings (100+ digits), or numbers with unusual but valid formatting, the parser shall return a correct int64 value or a well-defined overflow/malformed error without panicking.
+description: ParseInt shall return zero for negative zero. Return the exact int64 value in range and OverflowIntegerError for excess magnitude. Handle long digit sequences without wraparound or panic.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,27 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.574081Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.477001Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:181d7fd2df6da279a8e1ac14f5cdd9b5ac830f1418240d6460b6f6ccea4c996f
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:25.724682Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The integer conversion loop enforces the signed range. TestIntegerMagnitudePartitions compares positive and negative boundaries including negative zero and 4096-digit magnitudes with strconv and checks OverflowIntegerError.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:26.477001Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +59,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:51Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:42.451938Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:51Z"
+        - by: agent:codex
+          from: "2026-12-25T10:13:48.311456Z"
+          at: "2026-12-25T10:19:42.451938Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.741339Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.741339Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.494715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:26.494715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - totality
+obligation_hazards:
+    - class: totality
+      worst_case: A very long digit sequence can wrap an integer into an apparently valid signed result.
+      severity: high
+      graded_fingerprint: sha256:0c74286be86f9c4be6c3b473fa40b2465b96180c01a75c2eae8ca3d96a7b3907
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:37.158079Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0c74286be86f9c4be6c3b473fa40b2465b96180c01a75c2eae8ca3d96a7b3907
+    categories:
+        - category: scenario
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.470793Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.698614Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:36.931627Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare negative zero, signed extrema, adjacent overflow and long digit sequences with an independent integer conversion.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.158079Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +143,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:07:34.356852Z"
+    session: CRS-261225-PHY6
+    fingerprint_sha: sha256:2e21af7ce91ec7b2fc71daa99b2ea1c9cd58fb937bc4c44158d682d890efb361
+    via: agent-review
+    counts:
+        emitted: 1
+        dismissed: 1

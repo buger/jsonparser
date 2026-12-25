@@ -1,11 +1,11 @@
 id: STK-REQ-003
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall extract known numeric and boolean JSON values through typed helpers without manual byte parsing or ad-hoc conversions.
+description: Library users shall extract known numeric and boolean JSON values through typed helpers without manual byte parsing or ad-hoc conversions. Typed root reads accept JSON space, tab, CR and LF. Empty input, a BOM or a non-ASCII separator before a number gives an error. Long integer magnitudes can give OverflowIntegerError.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -20,34 +20,79 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:50.784411Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:a24a2169d8cd4e19d2b5b88f524d8ee5fac0bd43df32929dde4ec0b06516a034
+    reviewed_at: "2026-12-25T10:47:19.395698Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:7dc2b48b92d3741eca309767efbc6e53e7d8351a44493dd9fa7271c8aeea6ae4
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:19.395698Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README conversion and range rules against the typed and raw public API acceptance tests. TestReadUnsignedCounter checks both bounds and error identity. TestTransportQuotedMessage covers a quoted string body.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.531004Z"
+        comment: TestReadTypedSettings and TestReadUnsignedCounter cover typed values and range errors. TestTypedRootDomain checks the byte prefix accepted by root reads.
+        fingerprint: sha256:268b11673f661611c49d7ba5fbc8731c494100170a1248db90e5db52f2eb8587
+        acceptance_fingerprint: sha256:a9fdbae84284072f10e28b1a9b4beb67c7528579a47d3ef37ec70e2928e15546
+        obligation_decisions_fingerprint: sha256:63ac4f5d03eb519c11cb201a3621e263c4e8b23632f184415928ab68833be044
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:33Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-13T13:32:08.585356Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.538149Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
         - by: agent:codex
           from: "2026-12-13T12:38:41.222547Z"
-          at: "2026-12-13T13:32:08.585356Z"
-    ai_edited_since_review: true
+          at: "2026-12-25T10:06:12.238085Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:30.685539Z"
+          at: "2026-12-25T10:19:26.068917Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.551857Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.405843Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:19.405843Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - determinism
     - edge_case
     - empty_input
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -94,35 +139,94 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.1.3,V5.5.3
 obligation_hazards:
     - class: boundary
-      worst_case: GetInt on int64.MaxInt64+1 silently wraps via parseInt overflow flag; if the overflow check regresses, GetInt returns a negative int64 instead of OverflowIntegerError.
+      worst_case: If GetUint64 wraps 18446744073709551616 to zero or GetInt wraps 9223372036854775808 to a negative value, a caller could silently reset a counter.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: determinism
-      worst_case: ParseFloat on the same numeric token must return the same float64 across calls; a regression in parseFloat rounding direction (architecture-dependent FPU) produces non-deterministic results.
+      worst_case: If GetFloat reuses the previous conversion error, reading an unchanged 1.5 after an overflowing field could spuriously fail.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: edge_case
-      worst_case: GetBoolean on a payload with value null returns NullValueError instead of (false,nil); callers treating the zero-value as absent silently misread null fields as boolean false.
+      worst_case: If GetBoolean treats null as false without an error, a caller could mistake a missing flag value for an explicit choice.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: empty_input
       worst_case: GetInt on a zero-length []byte flows through Get empty-input path; the data[offset] dereference in getType panics with index-out-of-range on the empty slice.
       severity: high
-    - class: malformed_input
-      worst_case: GetInt on a token like 12x34 drives parseInt to ok=false; if the malformed check regresses, GetInt silently returns 12 (the partial parse) instead of MalformedValueError.
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    - class: input_domain
+      worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    - class: malformed_input
+      worst_case: If GetInt accepts only the prefix 12 of the token 12x34, a caller could store a partial count without detecting malformed input.
+      severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: nil_safety
       worst_case: GetBoolean(nil, ...) flows through Get nil-slice path; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: partial_literal
-      worst_case: GetBoolean on a truncated tru or fals token fails bytes.Equal against the literal; if the partial-literal recovery regresses the caller path panics on the empty value slice.
+      worst_case: If GetBoolean accepts tru at end of input, a truncated field could enable a flag despite an incomplete literal.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: type_mismatch
-      worst_case: GetInt on a JSON String value returns the documented not-a-number error; if the type check regresses, GetInt feeds raw quoted bytes to ParseInt which silently returns 0 instead of erroring.
+      worst_case: If GetInt ignores the string type of "42", a schema requiring a numeric field could silently accept text.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:45.987344Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - partial_literal
+            - type_mismatch
+          rationale: Counter wrap, invalid numeric prefixes, truncated boolean and missing values must not map to valid scalar results.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.291341Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeat reads must not retain earlier conversion errors. Legacy float overflow and range-aware overflow deliberately expose different outcomes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.521491Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Nil safety applies before conversion. Signed and unsigned boundary failures have concrete witnesses including overflow beyond each maximum.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.752881Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Numeric conversion on input bytes does not enforce application schema. Check JSON whitespace and range contracts before interpreting zero values.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.987344Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:45.067857Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+    notes: Compared signed, unsigned and floating limits, both overflow APIs and nonnumeric or missing fields. Tests require the exact error and overflow sign.
+verification_state: passing
 stakeholder:
     persona: Go developers reading known scalar fields from dynamic JSON payloads
-    story: As a Go developer who knows the expected scalar type of a JSON field, I want typed helper accessors so that I can avoid manual byte parsing and get explicit errors on invalid access.
+    story: As a Go developer, I want typed scalar accessors that return explicit errors so I can avoid manual byte conversions.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can request an integer-valued field through a typed helper and receive the expected int64 result or an error when integer access is invalid.
+          text: GetInt returns the exact int64 for an integer field such as 42. It reports OverflowIntegerError above the int64 maximum and rejects missing or invalid fields.
           verification_method: test
           derived_reqs:
             - SYS-REQ-003
@@ -137,13 +241,20 @@ stakeholder:
             - SYS-REQ-004
             - SYS-REQ-117
         - id: AC-3
-          text: A caller can request a boolean field through a typed helper and receive the expected bool result or an error when boolean access is invalid.
+          text: GetBoolean returns the boolean value of a flag field. It reports an error for a missing flag, a number or a partial boolean literal.
           verification_method: test
           derived_reqs:
             - SYS-REQ-005
             - SYS-REQ-079
             - SYS-REQ-094
             - SYS-REQ-095
+            - SYS-REQ-096
+        - id: AC-004
+          text: GetUint64 reads 18446744073709551615 exactly even though GetInt reports OverflowIntegerError. GetUint64 reports OverflowIntegerError for 18446744073709551616 and MalformedValueError for -1.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-003
+            - SYS-REQ-076
             - SYS-REQ-096
 lifecycle:
     change_history:
@@ -152,3 +263,13 @@ lifecycle:
           to: review
           reason: ""
           changed_by: human:cli
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:54.665723Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=5; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-2=passing | acceptance_test:AC-3=passing | acceptance_test:AC-004=passing
+          changed_by: agent:codex

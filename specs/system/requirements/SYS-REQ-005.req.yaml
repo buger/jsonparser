@@ -26,9 +26,28 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.063812Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.126779Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:78c99b2667bc19b9e1676df26c486878cafe21d1622d6f0e56cd5c5328d07730
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            fuzz.go:FuzzGetBoolean: gosym1:ced8b9b78262044d090fbc535415ad3b
+            parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:15.457108Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: GetBoolean requires Boolean type and delegates literal parsing. TestBooleanMemberViews and typed getter cases check both truth values and distinguish a wrong path from the false result.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:28.126779Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +59,73 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-04-13T17:14:56Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:29:00.700552Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:29:00.700552Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:15.495488Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:15.495488Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.165321Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.165321Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: A false flag can become true when a typed getter confuses an existing false token with a missing value.
+      severity: medium
+      graded_fingerprint: sha256:6c89982c4ddc849e199687bbf185eb6e800e8c98351c2e7af34b247c086415a7
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:01.703134Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:6c89982c4ddc849e199687bbf185eb6e800e8c98351c2e7af34b247c086415a7
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:01.015241Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:01.241742Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:01.47615Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Both true and false must succeed. A missing path or incomplete literal cannot represent a successful false result.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:01.703134Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +140,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:32:48.262135Z"
+    session: CRS-261225-Y5K1
+    fingerprint_sha: sha256:39a1d7e47e86971b1a1bbc606f397e0851e3c380e3f19c7b28a5514fc10423af
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

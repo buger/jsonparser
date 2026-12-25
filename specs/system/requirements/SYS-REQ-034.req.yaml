@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !delete_path_is_provided | delete_target_exists | delete_input_is_unusable_for_requested_path | delete_preserves_input_when_target_missing
-description: When Delete is called with a provided path, the addressed target is absent, and the input is otherwise usable for deletion, the parser shall return the original byte payload unchanged.
+fretish: the parser shall always satisfy !delete_path_is_provided | delete_target_exists | delete_input_is_unusable_for_requested_path | (delete_preserves_input_when_target_missing & delete_found_reports_missing)
+description: For a missing path in a usable document, Delete and DeleteFound shall preserve the original bytes including whitespace. DeleteFound shall report false. An index cannot select an array in an unrelated member.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -22,6 +22,7 @@ variables:
     - delete_target_exists
     - delete_input_is_unusable_for_requested_path
     - delete_preserves_input_when_target_missing
+    - delete_found_reports_missing
 traces:
     satisfies:
         - STK-REQ-005
@@ -29,9 +30,34 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.583974Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:d23acb4c95dca4a4045a4e0c09776d049c18153bb356b088253db825b028a6c9
+    reviewed_at: "2026-12-25T11:03:09.427489Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:2ff793b4c256c09b38b421ffd818ad57
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:20.858124Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: An absent deletion uses the original bytes. The scoped sibling and literal backslash regressions check false removal and no change when a path cannot resolve, complementing the ordered duplicate-path oracle.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:35.134385Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:09.427489Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: The array selector guard runs before mutation lookup, leaving the selected parent and closure checks intact. TestSignedSelectors checks no deletion of signed indexes. Scoped duplicate updates and truncated-input regressions verify the resulting bytes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -43,18 +69,96 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:17Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:13:43.536207Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:17Z"
+        - by: agent:codex
+          from: "2026-12-14T03:50:38.075344Z"
+          at: "2026-12-25T10:13:43.536207Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.898079Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:20.898079Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.175475Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.175475Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.464728Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:09.464728Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - edge_case
     - missing_path
 obligation_hazards:
     - class: edge_case
-      worst_case: Delete on an object whose only key is the absent target rewrites the payload (e.g. drops a sibling key in cleanup), silently corrupting the document.
-      severity: low
+      worst_case: An absent bracket-prefixed key is interpreted as an array index and deletion rewrites an unrelated member or drops formatting from the original input.
+      severity: high
+      graded_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
     - class: missing_path
-      worst_case: Delete on a missing nested path descends into the intermediate structure and corrupts a sibling by deleting the wrong key, producing a wrong document.
-      severity: low
+      worst_case: A missing nested index selects a different member at the same depth, so Delete removes an element from a sibling array and DeleteFound reports a false success.
+      severity: high
+      graded_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:20.111063Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5769b35c3091cdef8c9c89ba791f4b65126aaa7b7398c98e926326f1588eff24
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - missing_path
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.344415Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.597674Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:19.864898Z"
+        - category: domain
+          disposition: reviewed
+          rationale: On an absent target compare every byte, including spacing. DeleteFound must return false.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:20.111063Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -69,3 +173,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=2; known_issue:KI-1=none | tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: missing_path
+defect_review:
+    reviewed_at: "2026-12-25T11:33:46.892282Z"
+    session: CRS-261225-3XZD
+    fingerprint_sha: sha256:10ea6ff97ee227ef862a1ec1bbd9f419d7904e2fde6db2b7468c5be3d3397d7f
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

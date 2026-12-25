@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_object_is_well_formed | addressed_object_is_empty | object_callback_receives_entries
-description: When ObjectEach addresses a well-formed non-empty JSON object, the parser shall invoke the callback with the correct key, value, and value type tuple for each addressed object entry.
+description: |-
+    ObjectEach shall deliver each member of a valid object in order with its decoded key, value and type. Require cap(key) == len(key) and cap(value) == len(value), including decoded keys. Appending to a key must preserve the document and later callbacks. The caller must treat borrowed bytes as read-only.
+
+    EachObject follows ObjectEach.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -29,9 +32,30 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.111821Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:32.036039Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            fuzz.go:FuzzObjectEach: gosym1:36054c010017eb90857dc58730b96965
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:16.35763Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ObjectEach and EachObject expose member order, decoded names and raw values. TestObjectEachKeyDoesNotAliasInputBackingArray checks both capacities and appends to the key. TestBooleanMemberViews verifies successive key and value views.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:32.036039Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -44,7 +68,73 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-04-14T15:45:00Z"
+    last_modified_at: "2026-12-25T10:29:03.042788Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:40.125833Z"
+          at: "2026-12-25T10:29:03.042788Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.400719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.400719Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.080564Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.080564Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - boundary
+obligation_hazards:
+    - class: boundary
+      worst_case: Appending to an uncapped key or value can overwrite the next member before the next callback.
+      severity: high
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:04.050897Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:03.366611Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:03.597595Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:03.825734Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Check the capacity of raw and decoded keys as well as values. Appending must leave subsequent callbacks and source bytes intact.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:04.050897Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -64,3 +154,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:32:54.425024Z"
+    session: CRS-261225-D0RH
+    fingerprint_sha: sha256:6865868821aaddba6b27a39036bb2939ea91a3bf8fc7821313f35f49839acb26
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31

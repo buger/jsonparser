@@ -1,0 +1,83 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-BCXS
+title: String readers accept unescaped control bytes
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/307
+classification:
+    surface: error_handling
+    severity: medium
+disposition:
+    status: covered_by_requirement
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-038
+        - SYS-REQ-045
+        - SYS-REQ-071
+        - SYS-REQ-080
+        - SYS-REQ-112
+        - SYS-REQ-115
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - control_char_test.go:TestUnescapedControlCharactersRejected
+            - control_char_test.go:TestControlCharactersAcrossScanBoundaries
+            - control_char_test.go:TestControlCharactersInObjectKeys
+            - input_domain_test.go:TestStringControlWordBoundaries
+    regression_evidence: present
+    rationale: The regression matrix checks all raw control bytes across scan boundaries and verifies that escaped controls remain legal. The token decoder and lookup paths keep distinct errors.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:35Z"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+    - at: "2026-12-25T10:21:35Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-038,SYS-REQ-045,SYS-REQ-071,SYS-REQ-080,SYS-REQ-112,SYS-REQ-115,SYS-REQ-116; verified_by=control_char_test.go:TestUnescapedControlCharactersRejected,control_char_test.go:TestControlCharactersAcrossScanBoundaries,control_char_test.go:TestControlCharactersInObjectKeys,input_domain_test.go:TestStringControlWordBoundaries; regression_evidence=present'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The string scan sought a closing quote without rejecting raw control bytes. Tests compared valid decodes but skipped invalid inputs and scan boundaries.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-038
+        - SYS-REQ-045
+        - SYS-REQ-071
+        - SYS-REQ-080
+        - SYS-REQ-112
+        - SYS-REQ-115
+        - SYS-REQ-116
+    affected_code:
+        - parser.go
+        - escape.go
+        - reader_parser.go
+evidence:
+    reproduction: At 75b6d1e, GetString and ParseString accept an actual newline between x and y. GetString also matches a key containing that raw newline. Check for a nil error on the old revision because it lacks the new sentinel. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-038
+        - SYS-REQ-071
+        - SYS-REQ-115
+        - SYS-REQ-116
+    regression_tests:
+        - control_char_test.go:TestUnescapedControlCharactersRejected
+        - control_char_test.go:TestControlCharactersAcrossScanBoundaries
+        - control_char_test.go:TestControlCharactersInObjectKeys
+        - input_domain_test.go:TestStringControlWordBoundaries
+    sibling_sweep:
+        scope:
+            - parser.go
+            - escape.go
+            - reader_parser.go
+            - control_char_test.go
+            - input_domain_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked control bytes in word and tail positions, escaped controls, whitespace after a quote, raw string bodies, object keys, iteration and one-byte reader chunks.

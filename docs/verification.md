@@ -1,0 +1,167 @@
+# Verifying jsonparser
+
+Run the following from the repository root with Go and Proof on PATH.
+Use Go's normal build cache. The Proof test job needs at least 2 GiB free.
+
+```sh
+proof version
+proof audit
+```
+
+The audit reads the requirements under `specs/`, runs Go tests, checks the
+implementation links and reports stale evidence. A change to a common scanner
+can reopen many requirements. Keep the warning threshold in CI. Run
+`make test-full` for the independent race build and `go test -tags tinygo ./...`
+for the copying conversions.
+
+## Reproduce a failure
+
+| Symptom | Focused test | Contract |
+|---|---|---|
+| Inserting a name creates a second key | TestSetLiteralKeyCreation | SYS-REQ-009 |
+| An incomplete first occurrence hides the target | TestFirstCompletePathAcrossDuplicateParents | SYS-REQ-001, 033 |
+| A sparse array loses later matches | TestSparseWildcardPreservesTypesAndIndices | SYS-REQ-113 |
+| A string turns into a nested array | TestEachKeyDoesNotReparseArrayStrings | SYS-REQ-008 |
+| A callback append changes the next member | TestExportObjectFields | SYS-REQ-007 |
+| Raw controls pass a word boundary | TestStringControlWordBoundaries | SYS-REQ-038, 071 |
+| Adjacent numbers appear as one token | TestRejectJoinedArrayPrimitives | SYS-REQ-055, 112 |
+| A truncated edit invents an insertion point | TestSetMissingPathNeedsCompleteParent | SYS-REQ-051, 068 |
+| An incomplete object loses its final member | TestDeleteRequiresDelimiterAfterWhitespace | SYS-REQ-048 |
+| An unsigned suffix changes the error | TestUnsignedSyntaxAfterOverflow | SYS-REQ-003 |
+| A signed selector reads a real element | TestSignedSelectors | SYS-REQ-022, 047 |
+| A space changes callback delivery | TestIndexedErrorDelivery | SYS-REQ-008, 052 |
+| A wildcard writes through a later duplicate | TestSetWildcardKeepsSelectedArray | SYS-REQ-113 |
+| Output overwrites unread escape bytes | TestUnescapeOverlappingBuffers | SYS-REQ-014 |
+| A reader repeatedly returns no bytes | TestReaderNoProgressLimit | SYS-REQ-116 |
+
+Use `go test -count=1 -run '^TestSetLiteralKeyCreation$' .` to run one row.
+The [issue review](issue-review-2026-12.md) maps earlier reports to their
+contracts and records which cases received separate replay.
+
+## Review hazards after a change
+
+```sh
+proof role show hazard-analysis
+proof req show SYS-REQ-009
+proof mcdc show SYS-REQ-009
+proof audit --check spec_lint_hazard_review_current,spec_lint_hazard_consequence,obligation_decomposition_complete,obligation_evidence_complete
+proof known-issue check
+proof problem-report validate
+```
+
+Start with the [surface map](../proof/surfaces/threat-surface.yaml). An
+ordered decoder keeps duplicate members visible. A map hides them. Compare
+decoded keys for lookup, exact bytes for failed mutations and callback order
+for traversal. Check the returned error as well as any callbacks that ran
+before it. A complete match in a damaged document can still be useful.
+
+For each changed requirement review the input partitions, properties,
+structural assumptions and domain rules. Use `proof req edit --help` to record
+the applicable classes, consequence and evidence. Re-evaluate a changed
+basis before confirming a grade. Request an independent review of any
+unchanged formula after a wording edit.
+
+## Reopen a defect review
+
+```sh
+proof audit --check defect_review_current
+proof role show defect-reviewer
+proof claims plan --spec SYS-REQ-009
+proof claims status
+```
+
+Planning stages the implementation, extracted claims, tests and contract in
+a local review cell. It does not submit the code to a provider. For a local
+review follow the cell prompt, record candidate findings before trying to
+disprove them and keep the function inventory. Check the session id and
+the artifact paths before running the next step.
+
+```sh
+proof claims run --session "$session" --dry-run
+```
+
+Only proceed locally when the complete artifacts qualify for resume.
+Otherwise the runner can dispatch to an external backend. After a local
+review, fold the ledger with `proof claims run --session "$session"`, then
+use `proof claims finalize --session "$session" --via agent-review`. Examine
+each surviving finding before recording its disposition. A new code or
+contract fingerprint requires fresh review.
+
+## Why the earlier checks missed defects
+
+The previous wildcard rule had one boolean outcome. A dense array could
+satisfy its test even when a missing field stopped traversal. The new tests
+put a match after a gap and distinguish a nested array from string data.
+The old mutation checks could agree with a faulty lookup or lose duplicates
+in a map. The ordered tests now assert the full output, including siblings.
+Raw control tests cover every byte below space on both sides of a scanner
+word boundary.
+
+Requirement MC/DC counts logical decisions. A forbidden row names the
+observation an assertion must catch. Its presence alone does not prove
+that a faulty implementation would fail the test. Inspect the concrete
+assertions and the [evidence benchmark](../proof/benchmarks/README.md).
+
+## December review record
+
+The first pass identified four behavior changes. Each row below links the
+original observation to a new test. To check the earlier behavior, use
+a disposable checkout of `c3372e2` and copy in the named test file from
+this revision. Run the indicated test with `go test -count=1 -run NAME .`
+on both revisions. These tests do not require the Proof runtime directory.
+
+| Report | Test file | Name | Observable difference |
+|---|---|---|---|
+| DEFECT-261225-QTXK | selector_callback_test.go | TestSignedSelectors | A signed selector previously selected an array element |
+| DEFECT-261225-H1BJ | selector_callback_test.go | TestIndexedErrorDelivery | The first malformed token previously produced no error callback |
+| DEFECT-261225-TZTF | escape_test.go | TestUnescapeOverlappingBuffers | Moving the destination one byte forward previously damaged an escape |
+| DEFECT-261225-9D8C | wildcard_test.go | TestSetWildcardKeepsSelectedArray | A matching suffix under a later duplicate previously received a write |
+
+The second pass covered 117 system requirements. Many requirements point
+to the same file. Reviewers shared a function inspection when the staged
+source bytes matched and kept the contract, function list and decision
+records in each cell. They checked the changed branches again, including
+the missing-token guard before offset indexing and the original input
+coordinates used for nested wildcard writes.
+
+The 3,358 entries across the final cells represent 66 distinct candidate
+IDs. Each entry has a reason for dismissal on the corrected revision.
+The four confirmed regressions above have separate problem reports.
+These are local agent reviews. The CLI records its default backend in the
+plan even when no external dispatch occurs. Use `proof claims status` to
+inspect the route. Source comments identify earlier reports, so these
+reviews were not blind. Git stores the session summaries and requirement
+stamps. The detailed ledgers live in the local review cells. Plan a new
+session to review the next revision.
+
+## Library trace recheck
+
+The module contains a generator with a main function. The public entry points
+are the exported Go library functions. The component declarations in
+`proof.yaml` distinguish the two. Run the following after moving a trace.
+
+```sh
+proof audit --check implementation_reachable,suspect_clean,authored_delta_expected,defect_review_current
+```
+
+The production lookup path uses `searchKeyLocation` and `getTypeConfig`.
+The string decoder uses `unescapeToUTF8Config`. The default wrappers
+`findKeyStart`, `getType` and `unescapeToUTF8` have test callers only.
+Trace the code that runs when a caller uses the package. A file-level
+template link or ambiguous symbol can still have unknown static reachability.
+
+Correcting four source comments after the second review invalidated 113
+sessions. We compared their staged contracts, source files, extracted claims,
+and candidate locations with the previous review. The executable lines and
+all candidate locations were unchanged. We carried forward the 3,339
+applicable decisions and recorded the recheck through the claims CLI.
+The other four sessions remained current. This was a trace recheck of the
+same cases. It added no new discovery pass.
+
+The orphan-code check then identified those same wrappers in the production
+build. They now live in `default_config_test.go`. The property annotations
+name the production functions exercised by the wrappers. A second incremental
+review compared all three helper bodies, checked that the public call paths
+still use the same implementations and verified every candidate location
+against the shifted source lines. Both rechecks retain the same candidate
+identities. Repeated decisions do not increase the number of distinct cases.

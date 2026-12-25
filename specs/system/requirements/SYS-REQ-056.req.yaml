@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_input_is_truncated_mid_structure | (delete_returns_original_input_on_truncated_structure & delete_completes_without_panic_on_truncated_structure)
-description: When Delete is called on input that is truncated mid-structure (e.g., an object with an unclosed nested object like '{"a":{"b":1'), the parser shall return the original byte payload unchanged and shall not panic.
+description: When a selected value or its containing array lacks a closing delimiter, Delete shall preserve the original bytes. DeleteFound shall return false. Never panic on an unfinished nested structure.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -28,9 +28,28 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.865883Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.442811Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:23.272823Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Mutation lookup rejects an incomplete selected object or enclosing array. The SYS-REQ-056 nested witnesses compare both result and original bytes, and TestDeleteUnterminatedChild checks the explicit false flag.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:35.442811Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,14 +61,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:29:27.80397Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          from: "2026-12-25T10:13:46.356496Z"
+          at: "2026-12-25T10:29:27.80397Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:23.295408Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:23.295408Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.468849Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.468849Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
-      worst_case: Delete on {"a":{"b":1 (unclosed nested object) drives findKeyStart into recursion that over-reads; the cleanup data[prevTok] dereference at parser.go:907 panics with index-out-of-range.
+      worst_case: Deleting an element in an array without a closing bracket can leave a fragment and destroy the original bytes.
       severity: critical
+      graded_fingerprint: sha256:845a1e013611b91d36191ea0ef75dd073eacf782fc9bd3e4f053d0350c9d5ba1
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:28.727113Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:845a1e013611b91d36191ea0ef75dd073eacf782fc9bd3e4f053d0350c9d5ba1
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_structure
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:28.035136Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:28.271122Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:28.499111Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Preserve incomplete objects and arrays, including nested arrays with complete initial elements. Test earlier reads independently.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:28.727113Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -64,3 +145,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_structure
+defect_review:
+    reviewed_at: "2026-12-25T11:34:34.419158Z"
+    session: CRS-261225-JSP5
+    fingerprint_sha: sha256:dc9383e60a6d41fd663f141ce92d909d4be26ea81107fb65c3f189b8dafa1223
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

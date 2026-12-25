@@ -1,7 +1,6 @@
 id: V-panic-empty-key-component
 title: Empty-string key path component panic sweep across Get/Set/Delete/EachKey
-description: |
-    Hunt for panics when any key path component is the empty string. An empty-string component is neither a valid object key nor the [ array-index marker; previously it reached the unguarded `keys[i][0]` / `p[level][0]` dereference sites in searchKeys, EachKey, createInsertComponent, and calcAllocateSpace and panicked with `runtime error: index out of range [0] with length 0` (OSS-Fuzz 4649128545288192 / hazard-sweep class, DEFECT-260726-QS2V, KI-1). The contract pinned by SYS-REQ-111 is panic-free degradation: KeyPathNotFoundError (Get family / Delete) or a defined error / unchanged payload (Set). Covered by FuzzGetNative, FuzzSetNative, FuzzDeleteNative in fuzz_native_test.go and the empty-key-component regression matrix in empty_key_path_test.go.
+description: Exercise an empty member name in lookup, traversal and mutation. Distinguish an existing empty object key from an unresolved path. Check bounds before reading the first byte of a path segment. Repeat at root, below a parent and inside an array.
 priority: P0
 status: closed-null
 related_obligation_classes:

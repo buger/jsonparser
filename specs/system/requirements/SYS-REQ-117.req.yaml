@@ -1,6 +1,6 @@
 id: SYS-REQ-117
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -26,23 +26,87 @@ traces:
     satisfies:
         - STK-REQ-007
         - STK-REQ-003
+    reviewed_at: "2026-12-25T10:40:27.637043Z"
+    reviewed_by: agent:setter
+    reviewed_fingerprint: sha256:d8b38cddd7cbabb7a3243d834580ef5b74e6ea4f046545eb96e858bba714d60e
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:0fb44ef9385901c72260ec437abddedd
+        implemented_by:
+            bytes_safe.go:parseFloat: gosym1:15dd4ff85144b54f14cb1c579e2ab0d2
+            bytes_unsafe.go:parseFloat: gosym1:624678c7fa0e2636a19fb62ddc4e74bd
+            parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
+            parser.go:GetFloatWithRangeError: gosym1:0eb9676e1eca49eb24ed03a64c4e0511
+            parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
+            parser.go:ParseFloatWithRangeError: gosym1:68db5ec8035f50189b729633f7be7cbe
+            parser.go:getFloatToken: gosym1:0161f047eb291b477f83a4732904c539
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:27.637043Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The two float API pairs select legacy zero or signed infinity on range failure. TestFloatOverflowCompatibility checks signs and sentinel identity. TestFloatLookupErrors protects the separate lookup failures. The README gives both return conventions.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
-        status: pending
-        reviewer: ""
-        reviewed_at: ""
+        status: approved
+        reviewer: agent:trace-verify
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:48:41.293863Z"
+        comment: Checked the two legacy and two opt-in conversion APIs against the signed overflow and exact error predicates. TestParseFloatOutOfRange covers both signs, TestFloatConversionWithoutOverflow excludes syntax errors and underflow, and TestFloatLookupErrors checks separate path failures.
+        fingerprint: sha256:1b444102f24cd5f12fd9c61cd706a003d85991ede7cd180e7f01104c343b4703
+        declarations_fingerprint: sha256:499e1f644258fb6fbccc52dceae19044861bb78d33cb358e7cdd15162edc182c
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261213-QATF
 history:
     created_by: agent:codex
     created_at: "2026-12-13T12:38:30.371653Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-13T14:08:23.253137Z"
+    last_modified_by: agent:trace-verify
+    last_modified_at: "2026-12-25T10:48:41.317433Z"
     editors:
         - by: agent:codex
           from: "2026-12-13T12:38:30.371653Z"
           at: "2026-12-13T14:08:23.253137Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.657627Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.657627Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T10:48:41.330306Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.status
+          value: approved
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T10:48:41.330306Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - malformed_input
@@ -55,6 +119,33 @@ obligation_hazards:
       worst_case: If the opt-in helpers classify a malformed exponent or trailing garbage as overflow, a caller may treat invalid input as a valid quantity beyond the supported range.
       severity: medium
       graded_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:46.356991Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f6415305740c5bc8cd4f4ca834ab7949c0ff21d4923a32450476b0c5b7191097
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:45.322842Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:45.732215Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:46.071495Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare both overflow signs with the legacy zero and malformed result. A malformed exponent cannot qualify as a range error.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:46.356991Z"
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-12-13T13:36:03.694469Z"
@@ -62,3 +153,16 @@ lifecycle:
           to: review
           reason: '[CHG-261213-QATF] Both the existing float contract and opt-in behavior are implemented and tested. The backward compatibility test also passes on master. Ready for review.'
           changed_by: agent:codex
+        - date: "2026-12-25T11:11:59.37356Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
+          changed_by: agent:codex
+defect_review:
+    reviewed_at: "2026-12-25T11:36:56.567993Z"
+    session: CRS-261225-4XG2
+    fingerprint_sha: sha256:b823d465e2d2b147846ab04a72da6fe16f5d1968ea46a4abf938a078722bde53
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getint_input_is_malformed | returns_getint_error_for_malformed
-description: When GetInt is called on malformed input where the underlying Get call returns an error, GetInt shall propagate that error to the caller.
+description: If Get returns an error on malformed input, GetInt shall return that error to the caller.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: GetInt delegates to Get for path resolution. Malformed input errors from Get must be propagated.
+rationale: GetInt relies on Get to resolve the path. Ignoring a lookup error can send invalid bytes to ParseInt.
 tags:
     - getint
     - malformed
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.111927Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:26.991297Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:59698d94cb1ad900840ee452901767f78e30fd88f6f63fbb4a58d7f419a585ad
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:26.991297Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetInt lookup and type guards against README typed conversions. Tests cover malformed input, type mismatch, empty input and long magnitudes.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +53,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:22Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:14.64788Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:22Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:03.816545Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:26.647034Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:14.64788Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.023284Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.023284Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: GetInt on adversarial input where Get returns an error discards the error and calls ParseInt on a stale or nil slice, returning a wrong int64 or panicking with index-out-of-range.
-      severity: critical
+      worst_case: In parser.go, GetInt propagates errors from Get before parsing the integer. Masking the parse error as zero could clear a stored count.
+      severity: medium
+      graded_fingerprint: sha256:7ca49bd6d20829498a086706e4bdedc9d77b83de56fba920b68457d6ef254d19
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:27.664672Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7ca49bd6d20829498a086706e4bdedc9d77b83de56fba920b68457d6ef254d19
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestTruncatedStringLayers checks an invalid selected token in a nested object.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:26.901229Z"
+        - category: property
+          disposition: reviewed
+          rationale: Preserve the original classification error and return zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:27.166107Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, GetInt propagates errors from Get before parsing the integer. Do not call ParseInt after Get fails to isolate the token.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:14.569518Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A malformed count in an incoming record must not become a successful zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:27.664672Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +129,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:35:15.326967Z"
+    session: CRS-261225-1XHB
+    fingerprint_sha: sha256:ccf673d44cd58c81e52f9049ed181e23b193cb50e97078a5fe7e2b36cc7fc801
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

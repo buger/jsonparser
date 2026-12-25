@@ -1,11 +1,11 @@
 id: SYS-REQ-057
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_boolean_literal_is_partial | returns_error_for_partial_boolean_literal
-description: When ParseBoolean receives a partial boolean literal (e.g., "tru", "fals", "t", "f"), the parser shall return MalformedValueError because the token does not match either "true" or "false" exactly.
+description: For a partial boolean literal such as "tru", "fals", "t" or "f", ParseBoolean shall return MalformedValueError. Only "true" and "false" match complete literals.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,28 +27,115 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.878906Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.336229Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:0b8a77c009cab425d44779cc2f45bd76c62b0471c128549d2684be2b822dbfc0
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:28.336229Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.233249Z"
+        comment: The partial-token cases exercise both boolean spellings. Prefixes have a distinct malformed result even when the returned Go boolean is false.
+        fingerprint: sha256:e5d1e39cbab51f8059109e47740fcd6ddc9bc3c6db9b0bc3bca77060071a3951
+        declarations_fingerprint: sha256:3d145744bb7e39f9bfbfbbbaaf3b1cd9a2e735463bbf840e87b376d6497ba372
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The four examples illustrate the same incomplete boolean tokens. The existing partial-literal output still requires MalformedValueError, with the two exact spellings excluded.
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.239866Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:02.859627Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:02.603898Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.241419Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.360126Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.360126Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
-      worst_case: ParseBoolean on a 3-byte tru over-reads 4 bytes past EOF checking for the true/false literal, panicking with index-out-of-range on a buffer that is exactly 3 bytes long.
+      worst_case: Accepting tru or fals could silently activate a setting from an incomplete token. Reading the missing suffix without checking length could panic the caller.
       severity: critical
+      graded_fingerprint: sha256:3a2646b0a7586c286c2c9b75ceb0b67ff12e0cceb6889a57c25a331d0fe55455
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:02.595398Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3a2646b0a7586c286c2c9b75ceb0b67ff12e0cceb6889a57c25a331d0fe55455
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - partial_literal
+          rationale: TestParseBooleanPartialLiterals exercises shortened true and false spellings against MalformedValueError.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.595398Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Prefix matching is insufficient. The entire literal must be present before returning a boolean success.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.863911Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same token prefix cannot alternate between a false value and an error depending on bytes beyond its slice.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.161531Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: These prefixes contain at least one letter. Empty boolean input is the separate SYS-REQ-066 partition.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.450912Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,9 +144,22 @@ lifecycle:
           to: review
           reason: Added explicit partial-boolean-literal rejection behavior for ParseBoolean.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: partial_literal
+defect_review:
+    reviewed_at: "2026-12-25T11:34:35.60123Z"
+    session: CRS-261225-N2K1
+    fingerprint_sha: sha256:6d2d810cb6dc641608032251a04ab2ea40206e8530c85cb64d3132a8269748a5
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -1,0 +1,26 @@
+id: CHG-261214-FMC4
+type: fix
+title: Require scoped lookups and preservation of unrelated JSON values
+intent: Strengthen the mutation contracts, exercise sibling corruption and range errors, and run the complete regression suite in CI.
+problem: A plain missing key witnessed a nested sibling hazard, and a valid JSON result could conceal data loss. The fast audit omitted the append oracle.
+non_goals:
+    - Change runtime or public API behavior
+context_docs:
+    - https://github.com/buger/jsonparser/pull/300
+    - https://github.com/buger/jsonparser/pull/293
+requirements:
+    - SYS-REQ-009
+    - SYS-REQ-016
+    - SYS-REQ-033
+    - SYS-REQ-034
+    - SYS-REQ-117
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: true
+    require_docs: true
+    require_no_suspect_links: true
+status: draft
+history:
+    - at: "2026-12-14T03:50:04Z"
+      by: agent:codex
+      action: created

@@ -1,11 +1,14 @@
 id: SYS-REQ-008
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !multipath_requests_are_provided | eachkey_callback_receives_found_values | missing_multipath_request_does_not_emit_callback | eachkey_malformed_input_returns_error | eachkey_completes_requested_scan
-description: When EachKey is called with one or more requested key paths, the parser shall emit callback results for found paths, omit found-value callbacks for missing paths, surface malformed-input errors, and complete the requested multi-path scan. EachKeyErr is the io.EOF-aware EachKey variant where the callback may stop iteration by returning an error; io.EOF stops iteration gracefully while any other non-nil error stops iteration and is propagated to the caller.
+fretish: the parser shall always satisfy !multipath_requests_are_provided | (multipath_value_scan_failed & eachkey_malformed_input_returns_error) | (!multipath_value_scan_failed & eachkey_callback_receives_found_values & missing_multipath_request_does_not_emit_callback & eachkey_completes_requested_scan)
+description: |-
+    EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. If Get fails on a selected token, report its error through the callback, including at the start of an array or immediately after a comma. An array grammar failure such as a joined number stops iteration before that token reaches the callback. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
+
+    Handle more than 64 requests and escaped ancestor names. Invalid array selectors must not panic. Never interpret string contents as nested arrays.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -16,9 +19,10 @@ rationale: EachKey is the documented single-pass multi-path lookup helper and ne
 tags: []
 variables:
     - multipath_requests_are_provided
+    - multipath_value_scan_failed
+    - eachkey_malformed_input_returns_error
     - eachkey_callback_receives_found_values
     - missing_multipath_request_does_not_emit_callback
-    - eachkey_malformed_input_returns_error
     - eachkey_completes_requested_scan
 traces:
     satisfies:
@@ -29,28 +33,160 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.145909Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:8adf7c728588f2843516c9aacb92dd5349cc391f9d2ab1c4dda4f05ef7a0e86f
+    reviewed_at: "2026-12-25T11:03:10.390808Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
+            bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            eachkey.go:EachKeyErr: gosym1:e0077c38aee7f71d6791b07537d23beb
+            fuzz.go:FuzzEachKey: gosym1:19f763d6a91ecf8ac1a3c75a0feb4fbd
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
+            internal/eachkey/main.go:main: gosym1:7904a60196d4a022e1b2509e1cec3b23
+            parser.go:hasArrayPath: gosym1:7828a53aea599ef05aeb0d03221945a1
+            parser.go:sameTree: gosym1:250234eaa8696ef5abc0949d82b6fb56
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:16.764587Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The generated EachKey and EachKeyErr loops share the template guard before nested lookup. TestEachKeyDoesNotReparseArrayStrings distinguishes a real child from JSON-looking text. TestEachKeyAgreesWithGetOnDistinctNames checks missing and found paths.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:32.88233Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked EachKey and its generator template against the README path and index convention. Tests exercise missing paths, escaped ancestors, large request sets, scalar EOF and strings containing array text.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:10.390808Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked both generated scans and the shared template for native-width links and the same array selector rule. Signed and empty names do not select an array. Error delivery and the grammar exception have separate tests in selector_callback_test.go.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:trace-verify
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T11:02:09.410925Z"
+        comment: TestIndexedErrorDelivery checks both generated loops at the first element and after a comma. TestIndexedNumberRejectedBeforeDelivery exercises the separate array grammar branch. TestSignedSelectors and the storage tests cover ignored paths and string values that look like arrays.
+        fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+        declarations_fingerprint: sha256:a5c1f456b3e9d5c3c4ea420cb798997c8edf20e0f81dfabdf0c85b7dce178662
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: defect
+            ref: DEFECT-261225-H1BJ
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:13Z"
+    last_modified_by: agent:trace-verify
+    last_modified_at: "2026-12-25T11:02:09.429188Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:13Z"
+        - by: agent:codex
+          from: "2026-12-25T10:19:41.31481Z"
+          at: "2026-12-25T11:01:26.057109Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.814635Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:16.814635Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.935864Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.935864Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:09.448038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.443727Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:10.443727Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
+    - api_consistency
     - edge_case
 obligation_hazards:
+    - class: api_consistency
+      worst_case: A scan can skip a later field that a direct lookup resolves, giving an incomplete record.
+      severity: medium
+      graded_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
     - class: edge_case
-      worst_case: EachKeys with one requested path plus one malformed sibling emits a found-callback for the good path but loses or mis-routes the malformed-input error, leaving the caller with an incomplete scan and no error surfaced.
+      worst_case: EachKey can report an earlier success and silently omit the error on a later malformed value. A string shaped like an array can also create a false match.
       severity: low
+      graded_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
+hazard_review:
+    reviewed_at: "2026-12-25T11:01:26.381475Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:04.569339Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:04.814092Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:05.060046Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare callback delivery on tru with rejection before delivery on 1e and 1;2, in the first and second array positions. Compare multi-key variants under whitespace changes and sparse or repeated requests.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T11:01:26.381475Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -59,9 +195,22 @@ lifecycle:
           to: review
           reason: ""
           changed_by: human:cli
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:26Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=2; known_issue:KI-1=none | tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:32:56.538774Z"
+    session: CRS-261225-97EF
+    fingerprint_sha: sha256:0953e76e35173912c3d4e8e7bf970949623785f27f3f9db2f7b03dfebca58114
+    via: agent-review
+    counts:
+        emitted: 42
+        dismissed: 42

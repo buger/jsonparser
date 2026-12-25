@@ -1,0 +1,52 @@
+schema_version: proof.evidence_profile.v1
+results:
+    - profile: known_issue_reproducer
+      requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+        - SYS-REQ-112
+      command: go test -v -count=1 -run ^TestKI3ContainerMismatch$ proof/evidence/testdata/ki_regression_test.go
+      status: fail
+      observed_result: known_issue_reproduced
+      generator_version: 0.1.0-dev+g62ab2aa5cfc2
+      executed_at: "2026-12-25T10:13:46Z"
+      revision: ae6fe746a98e5978263c5adcd139ada2171da1b5
+      freshness_basis: revision
+      overlay_inputs:
+        - proof/evidence/testdata/ki_regression_test.go
+      input_set:
+        - 'Captured by `proof evidence capture KI-3` from the KnownIssue''s reproducer command: go test -v -count=1 -run ^TestKI3ContainerMismatch$ proof/evidence/testdata/ki_regression_test.go. Judged under proof.reproducer_verdict.v1: observed_result known_issue_reproduced (status fail), decided by assertion — the bound test failed an assertion (go test): a red reproducer asserts the correct behaviour, so the defect is present. Polarity: stated by the caller via --red-reproducer. Polarity basis: stated by the caller via --red-reproducer.'
+        - 'Tripwire mutation — the declared product-code edit that flips this reproducer''s outcome: Add a type-mismatch guard in parser.go:Set (around lines 1018-1038) that returns KeyPathNotFoundError when the trailing path component is an array-index ([N]) but the resolved subpath parent is an object; set_spec_test.go:TestSetArrayIndexUnderObjectMalformedJSON_KI3 flips from PASS (output fails json.Unmarshal) to FAIL (Set returns a typed error), at which point KI-3 must be re-classified as fixed.'
+        - proof/evidence/testdata/ki_regression_test.go
+        - 'Ran on a checkout of ae6fe746a98e5978263c5adcd139ada2171da1b5 with the working-tree file(s) proof/evidence/testdata/ki_regression_test.go copied in (overlay_inputs): the reproducer tests are newer than that commit. Every other input is the commit''s own.'
+      freshness_hashes:
+        proof/evidence/testdata/ki_regression_test.go: sha256:7060a473a5fcad858c61a8b40ae6ecbc79b99ab33b8bb38c47c46e30905443fa
+        proof/known-issues/KI-3.yaml: ki-content-v2:sha256:66befff9c31f7d26e981d8b3fb8aa8d19fedee10884b9dc94c1eb7c2b25c51d7
+      known_issues:
+        - KI-3
+      config:
+        - os:darwin
+        - arch:arm64
+        - arch:aarch64
+        - privilege:non-root
+      reproducer_run:
+        contract: proof.reproducer_verdict.v1
+        verdict: known_issue_reproduced
+        mechanism: assertion
+        basis: 'the bound test failed an assertion (go test): a red reproducer asserts the correct behaviour, so the defect is present. Polarity: stated by the caller via --red-reproducer'
+        signals:
+            - '--- FAIL: TestKI3ContainerMismatch (0.00s)'
+        exit_code: 1
+        duration_ms: 892
+        stdout:
+            bytes: 210
+            sha256: sha256:edd100fb212bf3d29bbfc3fff601aba045e665f5a5a6c53dcb951a017aef428d
+            excerpt: |
+                === RUN   TestKI3ContainerMismatch
+                    ki_regression_test.go:38: nested array creation: ({"a":{"b":1,9},"keep":2}, <nil>)
+                --- FAIL: TestKI3ContainerMismatch (0.00s)
+                FAIL
+                FAIL	command-line-arguments	0.430s
+                FAIL
+        portability:
+            - 'proof/evidence/testdata/ki_regression_test.go: not committed: commit it so a clone can re-run the reproducer'

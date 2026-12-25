@@ -1,11 +1,11 @@
 id: SYS-REQ-042
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !input_is_truncated_mid_structure | returns_error_for_truncated_mid_structure
-description: When the JSON input is truncated in the middle of a structural element (e.g., an object or array that is opened but never closed, such as '{"a":[1,2'), Get shall return a parse-related error and shall not panic.
+fretish: the parser shall always satisfy !addressed_structure_is_unclosed | returns_error_for_truncated_mid_structure
+description: If input ends before the selected object or array closes, Get shall return a parse error without panic. A complete child of an unfinished container remains eligible for best-effort lookup.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -17,7 +17,7 @@ tags:
     - truncation
     - structure
 variables:
-    - input_is_truncated_mid_structure
+    - addressed_structure_is_unclosed
     - returns_error_for_truncated_mid_structure
 traces:
     satisfies:
@@ -26,28 +26,118 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.682933Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:7480e9f1fa061cf964d3437dadd0e0adb7812057a8f448a844a591f570361c97
+    reviewed_at: "2026-12-25T10:47:22.016064Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:2111335d958497208eb4c05b335ad646654109e5a3a080d28cdacdf63f26cda1
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:22.016064Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:21.929217Z"
+        comment: TestGetRequiresSelectedCloser checks braces and brackets inside strings. The closed child in an open parent remains readable while an unclosed selected value fails.
+        fingerprint: sha256:ac865914d1458a4ef1b43cc29e36a1a9f4252fa15182326b93a8e0e2abc179e2
+        declarations_fingerprint: sha256:61e9c4b68af60419af52c41ba7b64984f5d0a7259ee373eb1210789719217931
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:21.936642Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:59.097614Z"
+        - by: agent:setter
+          from: "2026-12-25T10:20:43.607182Z"
+          at: "2026-12-25T10:26:51.170324Z"
+        - by: agent:codex
+          at: "2026-12-25T10:32:53.666658Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:21.95087Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.059977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.059977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
-      worst_case: Get on {"a":[1,2 (unclosed array) drives the recursion in findKeyStart past EOF; an unchecked data[i] dereference in the value-offset read panics with index-out-of-range.
-      severity: critical
+      worst_case: Returning an unclosed selected container as complete could expose a partial record. Applying the same rejection to a complete child would lose recoverable data.
+      severity: high
+      graded_fingerprint: sha256:12ee9f06aff1df568957e11ddafd87483270ce6e03f36106f68eb5a4550614c2
+hazard_review:
+    reviewed_at: "2026-12-25T10:32:54.084714Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:12ee9f06aff1df568957e11ddafd87483270ce6e03f36106f68eb5a4550614c2
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_structure
+          rationale: TestMCDC_SYS_REQ_042_Row2_InvariantViolation rejects the unclosed target. Row1_TriggerFalse accepts a closed selected array in an open parent.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.164129Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Check the closing delimiter of the selected value. A complete child can resolve even when a parent lacks its closing delimiter.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:32:54.084714Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Incomplete structures must be rejected without inserting an artificial closer into the caller's bytes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.673944Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An opened target contains at least one byte. This is a missing-delimiter case rather than a nil or arithmetic conversion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.94096Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,9 +146,22 @@ lifecycle:
           to: review
           reason: Added explicit truncated-mid-structure behavior for Get.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_structure
+defect_review:
+    reviewed_at: "2026-12-25T11:34:04.122357Z"
+    session: CRS-261225-BWJ7
+    fingerprint_sha: sha256:a0364d98e94119d204a7cfdfae5a754c612b096d14263b9f86f6c86034d26cf1
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

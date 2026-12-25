@@ -119,6 +119,7 @@ var unescapeTests = []unescapeTest{
 	{in: `a`, out: `a`, canAlloc: false},
 	{in: `abcde`, out: `abcde`, canAlloc: false},
 
+	{in: `ab\n`, out: "ab\n", canAlloc: true},
 	{in: `ab\\de`, out: `ab\de`, canAlloc: true},
 	{in: `ab\"de`, out: `ab"de`, canAlloc: true},
 	{in: `ab \u00B0 de`, out: `ab ° de`, canAlloc: true},
@@ -209,6 +210,38 @@ func TestUnescape(t *testing.T) {
 			} else if isAlloc != (test.canAlloc && buftest.isTooSmall) {
 				t.Errorf("Unescape(`%s`, bufsize=%d) returned isAlloc mismatch: expected %t, obtained %t", test.in, cap(buf), buftest.isTooSmall, isAlloc)
 				break
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-014 [boundary]
+func TestUnescapeOverlappingBuffers(t *testing.T) {
+	for _, test := range unescapeTests {
+		n := len(test.in)
+		// Shift the destination from just before to just after the input,
+		// covering both directions of overlap and exact in-place decoding.
+		for start := 0; start <= 2*n; start++ {
+			b := bytes.Repeat([]byte{'!'}, 3*n)
+			in := b[n : 2*n]
+			copy(in, test.in)
+			out := b[start : start+n : start+n]
+			got, err := Unescape(in, out)
+			if test.isErr {
+				if err != MalformedStringEscapeError || got != nil {
+					t.Fatalf("Unescape(%q, shift %d) = %q, %v, want malformed escape", test.in, start-n, got, err)
+				}
+				continue
+			}
+			if err != nil || string(got) != test.out {
+				t.Fatalf("Unescape(%q, shift %d) = %q, %v, want %q", test.in, start-n, got, err, test.out)
+			}
+			want := in
+			if test.canAlloc {
+				want = out
+			}
+			if len(got) > 0 && &got[0] != &want[0] {
+				t.Fatalf("Unescape(%q, shift %d) returned the wrong buffer", test.in, start-n)
 			}
 		}
 	}

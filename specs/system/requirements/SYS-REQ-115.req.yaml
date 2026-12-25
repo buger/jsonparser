@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy config_lenient_modes_are_opt_in_and_default_remains_strict
-description: 'When a Config with AllowSingleQuotes=true is provided, the parser shall accept single-quoted strings (delimited by '' instead of ") using the same escape rules as double-quoted strings. When AllowUnknownEscapes=true, unknown escape sequences shall be passed through literally instead of returning an error. The default Config shall remain strict (RFC 8259 only).'
+fretish: the parser shall always satisfy (string_extension_permitted & config_lenient_modes_are_opt_in_and_default_remains_strict & !string_extension_is_rejected) | (!string_extension_permitted & !config_lenient_modes_are_opt_in_and_default_remains_strict & string_extension_is_rejected)
+description: 'AllowSingleQuotes shall permit single-quoted keys and values. AllowUnknownEscapes shall keep the escaped byte and drop the backslash for unknown escapes during decoding. Enable these options independently. The zero Config and default package functions shall reject single-quoted values and reject unknown escapes during decoding. Neither option permits raw controls.'
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: v1.5.0 introduces explicit opt-in compatibility modes for common non-RFC JSON emitted by external systems while preserving the strict behavior and API contracts of every existing package-level function.
+rationale: Callers need explicit compatibility options without changing the default string grammar.
 tags:
     - config
     - lenient
@@ -22,7 +22,9 @@ tags:
     - malformed_input
     - encoding_safety
 variables:
+    - string_extension_permitted
     - config_lenient_modes_are_opt_in_and_default_remains_strict
+    - string_extension_is_rejected
 traces:
     satisfies:
         - STK-REQ-001
@@ -33,30 +35,179 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T14:04:02.721878Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:dee70580e1f53e6ddb458bdbc946d81a05e542be1c476a10c5e407df49dd7418
+    reviewed_at: "2026-12-25T11:03:11.059286Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            config.go:Config: gosym1:b49fdf3bf647cf756a8858d492ffb2cd
+            config.go:Config.ArrayEach: gosym1:3f375340c7ca430c9efc4fc214416aff
+            config.go:Config.Delete: gosym1:0f304aa654c13a25155d87dc7cb6f302
+            config.go:Config.Get: gosym1:da638a82718c4f32cea46661f879c31b
+            config.go:Config.GetString: gosym1:2caf593727d5c660f3f229538d9df3ea
+            config.go:Config.ObjectEach: gosym1:0ab21b3526b7640cf6bf339f84886675
+            config.go:Config.Set: gosym1:7cc10e3551f6c5f3a1ef12e861af8d45
+            config.go:DefaultConfig: gosym1:08e871bbae10dff8df59485a51f73818
+            config.go:Lenient: gosym1:234abfbd9fac1c7a61a6aaa460525d54
+            escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
+            escape.go:unescapeConfig: gosym1:fa68217edb97f07971b1fa691ed9f7ce
+            escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:blockEndConfig: gosym1:46afd4c49a3889e5f74845842b5338e9
+            parser.go:deleteFoundConfig: gosym1:474df01eebd9465c4a5d5161dd778a2b
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+            parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
+            parser.go:internalGetConfig: gosym1:c6cf2d8f8780f7d70402688eb8d6d877
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:nextTokenConfig: gosym1:3c9cb635c8ab6d7651b19b3615b15151
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeysConfig: gosym1:e073f259576cbabdb0fbc4021008dffa
+            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+            parser.go:stringEndConfig: gosym1:3cc503f5f4955de615c2bec236c05bf8
+            parser.go:stringEndControl: gosym1:d6f90c3daa974ec73757d02f43293172
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:26.991346Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: Config flags select quote and escape handling through the shared scanner. The README examples, independent unknown-escape tests, traversal and deletion cases, and control-byte regressions agree on the strict default.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:36.451868Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed the README configuration options and Config methods. Tests distinguish independent extension flags, strict decoding and rejection of raw controls.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:11.059286Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the full copy preceding in-place contraction in unescapeConfig. TestUnescapeOverlappingBuffers covers nonzero shifts and in-place decoding. The configurable array and path scanners retain the same parsing flags, checked by config and traversal tests.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T13:58:53Z"
-        comment: 'v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116)'
-        fingerprint: sha256:8ef5cd5d456a2f66e3e77280e63ac129f22afa36d4cf448c504f6427c5ee7da2
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:11.126016Z"
+        comment: 'Checked separate opt-ins for single quotes and unknown escapes, default strict decoding, and escaped versus raw controls across scan boundaries. Config tests exercise path lookup, traversal and mutation without changing default function signatures.'
+        fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+        declarations_fingerprint: sha256:841398389321adc8140c66863730298bf0b60dbbae37bbabe2f964479a6ff6ee
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-H6ER
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-H6ER
+              superseded_at: "2026-12-25T10:40:11.126016Z"
+              superseded_by: agent:setter
 history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T13:58:53Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:11.133123Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.607549Z"
+          at: "2026-12-25T10:29:41.429148Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:11.126016Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:11.133123Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:11.146677Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.01062Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.01062Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.472576Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.472576Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.077855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.077855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - malformed_input
@@ -65,17 +216,66 @@ obligation_hazards:
     - class: nominal
       worst_case: A Config with AllowSingleQuotes enabled fails to recognize matching single-quoted keys or values, returns incorrect offsets, or lets a quote/bracket inside a single-quoted string terminate the surrounding container early.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
     - class: malformed_input
       worst_case: DefaultConfig or an existing package-level function silently accepts single-quoted input or unknown escapes, weakening the established strict contract for callers that rely on malformed-input rejection.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
     - class: encoding_safety
-      worst_case: AllowUnknownEscapes drops or duplicates bytes, consumes a malformed Unicode escape as an unknown escape, or emits a different literal value than the escaped input represents.
+      worst_case: An opt-in unknown escape can consume the following byte. Treating a raw control as an unknown escape can silently bypass rejection.
       severity: medium
+      graded_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:43.146307Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:084079fdec164334c46b132b71ae76b111ef9607f99678eae662f1e537700463
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:41.725152Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:42.044922Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:42.638394Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exercise quote and escape flags independently and together. Raw controls stay invalid even when both flags are on.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:43.146307Z"
 verification_state: passing
 lifecycle:
     change_history:
+        - date: "2026-07-28T13:58:53Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
         - date: "2026-07-28T13:59:12Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:11.126016Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T13:58:53Z comment: v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116))'
+          changed_by: agent:setter
+defect_review:
+    reviewed_at: "2026-12-25T11:36:50.962416Z"
+    session: CRS-261225-QQ3H
+    fingerprint_sha: sha256:f450ad5c65730eef4d05b475426bb84768aed5907dd46376164a876537773db2
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_segment_is_object_key | !segment_is_evaluated_at_current_scope | returns_value_from_current_scope_object_key
-description: When the current path segment is an object key and it is evaluated at the current JSON structural scope, Get shall resolve that segment only against object members in that current scope.
+description: When a path segment names an object key, Get shall match it only against members of the current object.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -29,31 +29,174 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.410854Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:03:08.464659Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:findKeyStart: gosym1:bef15d004927e5ed0e9a5b3231e09737
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:20.634583Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.464659Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T12:44:03Z"
-        comment: 'Re-approved under L3 strict posture; content re-reviewed against current formalization'
-        fingerprint: sha256:7b8fab457b700c721ef43c807fcc4ab2810af0f9256518bd19fb70efdd1d5377
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.295556Z"
+        comment: 'TestGetObjectKeyScope and TestNominalPathValuesAndCallbackStops use plausible matches at the wrong depth and check the selected value.'
+        fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+        declarations_fingerprint: sha256:25c39b55d8e51df47a08f1d6ec36ab755c7b6feeab3c97aa423fd2e13678a879
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: unchanged
+              rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+              superseded_at: "2026-12-25T10:40:12.295556Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T12:44:03Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:12.309524Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:54.925023Z"
+        - by: agent:setter
+          from: "2026-12-25T10:23:39.174814Z"
+          at: "2026-12-25T10:26:35.434926Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.295556Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.309524Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.324293Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.663816Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.663816Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.495745Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.495745Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: A scope leak could return an unrelated sibling amount while reporting success, displaying data from a different record.
+      severity: high
+      graded_fingerprint: sha256:2350a46ab0845c55d6891aaae1a64a5b3256fb63bb78220fd57d630d7cd8f523
+hazard_review:
+    reviewed_at: "2026-12-25T10:23:39.169231Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2350a46ab0845c55d6891aaae1a64a5b3256fb63bb78220fd57d630d7cd8f523
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestGetObjectKeyScope resolves the nested b against a same-name root sibling. The selected ancestor determines the search region.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.430485Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: JSON member names do not select filesystem paths or database statements. The operation resolves an existing object member in memory.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.645098Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+          rationale: TestScopedMutationTreeOracle checks that the member read is the same member targeted by updates and removals.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.90091Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The input is an existing object scope. There is no nil or numeric conversion boundary in the scope comparison.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:36.157004Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -72,4 +215,17 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:12.295556Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T12:44:03Z comment: Re-approved under L3 strict posture; content re-reviewed against current formalization)'
+          changed_by: agent:lookup
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:33:19.007665Z"
+    session: CRS-261225-6514
+    fingerprint_sha: sha256:018ab964537efeba7410558ffc73c47392e7ae54adc15730845d50acb4395728
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

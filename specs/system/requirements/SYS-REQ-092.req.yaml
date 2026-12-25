@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getstring_input_has_escaped_unicode | getstring_decodes_and_preserves_semantics
-description: When GetString is called on a JSON string containing escaped Unicode sequences (e.g., \u00e9, \uD83D\uDE00), the parser shall decode them to the correct Go string runes, preserving round-trip semantic equivalence with the original Unicode codepoints.
+description: GetString shall decode Unicode escapes in JSON strings into the corresponding Go runes and preserve code points through a round trip. This includes single escapes such as \u00e9 and surrogate pairs such as \uD83D\uDE00.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.355894Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:24.556489Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:e8d7c6be5f2abbc428175e15ce4dfb508e793f8816deed59ea7cb0c006057cef
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
+        satisfies:
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:24.556489Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README decoding rule and GetString against repeated reads, nil, Unicode pairs and literal high bytes. The invariant and partition tests distinguish literal bytes from broken escape syntax.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:56.45161Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:08.448841Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:24.330104Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:56.45161Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.577472Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:24.577472Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - encoding_safety
+obligation_hazards:
+    - class: encoding_safety
+      worst_case: GetString in parser.go relies on decodeUnicodeEscape in escape.go for Unicode conversion. Incorrect surrogate combination could change a user-visible label or remove part of a multibyte identifier.
+      severity: medium
+      graded_fingerprint: sha256:a954c95f4dcfb671a4b13bc001b5cf66677730fad20da63afa1c707f549de1d2
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:25.6484Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a954c95f4dcfb671a4b13bc001b5cf66677730fad20da63afa1c707f549de1d2
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestUnicodeViews checks BMP escapes, a surrogate pair, combining marks and embedded zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:24.622566Z"
+        - category: property
+          disposition: reviewed
+          rationale: Decoding and re-encoding through encoding/json must preserve the rune sequence.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:24.926781Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: GetString in parser.go relies on decodeUnicodeEscape in escape.go for Unicode conversion. Check the BMP path and surrogate combination independently of raw UTF-8.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:56.446069Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Two distinct Unicode labels must not collapse through implicit normalization.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:25.6484Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: encoding_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:35:54.510085Z"
+    session: CRS-261225-PBTH
+    fingerprint_sha: sha256:b408c643b34f0910593fd3ac6cb37117e4882c209bf9a3681d8f1136753b13cc
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

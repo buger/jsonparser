@@ -402,7 +402,7 @@ func TestPropertyObjectEachCompleteness(t *testing.T) {
 // Property: EachKey dispatches to matching paths without panic
 // ---------------------------------------------------------------------------
 //
-// reqproof:proptest parser.EachKey
+// reqproof:proptest eachkey.EachKey
 // Verifies: SYS-REQ-008 [property]
 func TestPropertyEachKeyDispatch(t *testing.T) {
 	r := newRNG(jsonSeed + 4)
@@ -466,7 +466,7 @@ func randomExistingJSONPath(r *mathrand.Rand, value interface{}) []string {
 }
 
 // Verifies: SYS-REQ-008
-// reqproof:proptest parser.EachKey, parser.Get
+// reqproof:proptest eachkey.EachKey, parser.Get
 func TestApiConsistencyEachKeyMatchesGet(t *testing.T) {
 	r := newRNG(jsonSeed + 17)
 	const iterations = 2000
@@ -613,7 +613,7 @@ func TestPropertySearchKeysDeterminism(t *testing.T) {
 // Property: findKeyStart is deterministic on arbitrary bytes
 // ---------------------------------------------------------------------------
 //
-// reqproof:proptest findKeyStart
+// reqproof:proptest parser.findKeyStartConfig
 // Verifies: SYS-REQ-001 [property]
 func TestPropertyFindKeyStartDeterminism(t *testing.T) {
 	r := newRNG(jsonSeed + 8)
@@ -702,7 +702,7 @@ func TestPropertyTokenHelpersNoCrash(t *testing.T) {
 // Property: getType classifies JSON values consistently with encoding/json
 // ---------------------------------------------------------------------------
 //
-// reqproof:proptest getType
+// reqproof:proptest parser.getTypeConfig
 // Verifies: SYS-REQ-001 [property]
 func TestPropertyGetTypeClassification(t *testing.T) {
 	r := newRNG(jsonSeed + 10)

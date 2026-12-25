@@ -20,24 +20,22 @@
 //                        Catches: silent data corruption (SYS-REQ-110 / PR #286).
 //   3. ROUND-TRIP       — Get(out, path) returns the set value.
 //                        Catches: Set/Get asymmetry, index-beyond-length data loss.
-//   4. NUMERIC-ORACLE   — ParseInt/ParseFloat match strconv.
-//                        Catches: numeric edge cases (overflow, leading zeros).
+//   4. NUMERIC-ORACLE   — Compare numbers with strconv, including the legacy
+//                        and opt-in float overflow contracts (SYS-REQ-117).
 //
-// The gates are HONEST: no t.Skip, no soft exceptions for known bugs. If a
-// gate fires, it is a real bug or a documented-open divergence (the latter
-// are excluded from the OUTPUT-VALIDITY gate via pathShapeMatchesRoot,
-// matching the convention in path_fuzz_test.go).
+// Output validity applies to every successful mutation of valid JSON.
 //
 // Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
 //           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat
+//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 package jsonparser
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand"
 	"os"
 	"runtime/debug"
@@ -88,6 +86,7 @@ var structureAwareSeeds = []structureAwareSeed{
 	{[]byte(`{"a":"\u0000"}`), []byte("a")},        // escaped null
 	{[]byte(`{"a":"\u001F"}`), []byte("a")},        // escaped unit separator
 	{[]byte("{\"a\":\"x\x00y\"}"), []byte("a")},    // raw null byte (invalid JSON)
+	{[]byte("{\"a\":\"1234567\x1Fabcdefgh\"}"), []byte("a")}, // full word with a raw control
 	{[]byte("{\"a\":\"x\x1Fy\"}"), []byte("a")},    // raw control char (invalid JSON)
 	// --- Raw multibyte UTF-8 (must be raw bytes, not \u escapes) ---
 	{[]byte("{\"a\":\"\xC3\xA9\"}"), []byte("a")},       // 2-byte: é (U+00E9)
@@ -102,6 +101,7 @@ var structureAwareSeeds = []structureAwareSeed{
 	{[]byte("\xEF\xBB\xBF" + `{"a":1}`), []byte("a")}, // BOM at start of input
 	// --- Number edge cases (exponent extremes, negative zero, NaN text) ---
 	{[]byte(`{"a":1e999}`), []byte("a")},     // float overflow (+Inf)
+	{[]byte(`{"a":-1e999}`), []byte("a")},    // float overflow (-Inf)
 	{[]byte(`{"a":1e-999}`), []byte("a")},    // float underflow (0)
 	{[]byte(`{"a":1e308}`), []byte("a")},     // near float64 max
 	{[]byte(`{"a":1e-323}`), []byte("a")},    // near float64 min denormal
@@ -423,12 +423,14 @@ func genNumber(r *rand.Rand, buf *[]byte) {
 	case 10: // very small float
 		*buf = append(*buf, []byte("0.000001")...)
 	// --- exponent extremes (overflow / underflow paths) ---
-	case 11: // float overflow → +Inf
-		switch r.Intn(3) {
+	case 11: // float overflow → ±Inf
+		switch r.Intn(4) {
 		case 0:
 			*buf = append(*buf, []byte("1e999")...)
 		case 1:
 			*buf = append(*buf, []byte("1e400")...)
+		case 2:
+			*buf = append(*buf, []byte("-1e400")...)
 		default:
 			*buf = append(*buf, []byte("2.5e500")...)
 		}
@@ -991,10 +993,6 @@ func injectPathHazard(r *rand.Rand, path []string) []string {
 	}
 }
 
-// =============================================================================
-// Enhanced path-shape checker (catches nested D6 divergences)
-// =============================================================================
-
 // containerIs reports whether data's first non-whitespace byte equals open.
 // Used to check whether a JSON value is an object ('{') or array ('[').
 func containerIs(data []byte, open byte) bool {
@@ -1009,58 +1007,6 @@ func containerIs(data []byte, open byte) bool {
 		}
 	}
 	return false
-}
-
-// pathShapeMatchesData is a stricter version of pathShapeMatchesRoot that
-// also verifies container-type compatibility at EVERY nesting level, not
-// just the root. This catches the nested-D6 divergence: an array-index
-// path component ([N]) targeting a non-array value at depth > 0, or an
-// object-key component targeting a non-object value.
-//
-// Without this check, the OUTPUT-VALIDITY gate would fire false positives
-// on the documented-open nested-D6 divergence (where Set produces invalid
-// JSON like `{"co":1,42}` when [N] targets an object value).
-func pathShapeMatchesData(data []byte, path []string) bool {
-	// Delegate the root-level checks (empty key, special bytes, root D6)
-	// to the existing helper from path_fuzz_test.go.
-	if !pathShapeMatchesRoot(data, path) {
-		return false
-	}
-	if len(path) < 2 {
-		return true // root check is sufficient for single-component paths
-	}
-	// Walk the path, resolving each component and checking the container
-	// type at the next level. If the path doesn't fully resolve (Set would
-	// create intermediate structure), we conservatively allow it — the
-	// json.Valid post-condition will still catch real corruption.
-	current := data
-	for i := 0; i < len(path)-1; i++ {
-		comp := path[i]
-		isArrayIdx := len(comp) > 0 && comp[0] == '['
-		if isArrayIdx && !containerIs(current, '[') {
-			return false // nested D6: array-index on non-array value
-		}
-		if !isArrayIdx && !containerIs(current, '{') {
-			return false // nested D6: object-key on non-object value
-		}
-		val, _, _, err := Get(current, comp)
-		if err != nil {
-			// Path prefix doesn't resolve — Set would create structure.
-			// We can't check deeper levels; conservatively allow.
-			return true
-		}
-		current = val
-	}
-	// Check the last component against its resolved parent.
-	last := path[len(path)-1]
-	isLastArrayIdx := len(last) > 0 && last[0] == '['
-	if isLastArrayIdx && !containerIs(current, '[') {
-		return false
-	}
-	if !isLastArrayIdx && !containerIs(current, '{') {
-		return false
-	}
-	return true
 }
 
 // =============================================================================
@@ -1150,54 +1096,51 @@ func checkSliceAliasingGate(t *testing.T, data []byte, path []string) {
 	}
 }
 
-// checkParseStringGate (Gate 8: PARSESTRING) extracts a String-typed value
-// via Get and calls ParseString on the raw escaped content. Closes the API-
-// coverage blind spot: without this gate, the structure-aware fuzzer NEVER
-// reaches ParseString on grammar-generated escape sequences (\uXXXX, \uD800\uDC00
-// surrogate pairs, \u0000, long escape runs). It also cross-checks the
-// unescaped result against encoding/json on the same token.
+// checkParseStringGate compares the addressed token with the standard
+// decoder. A raw control in the encoded bytes must already fail at Get,
+// even when both string decoders would reject it later.
+//
+// Verifies: SYS-REQ-014, SYS-REQ-038, SYS-REQ-071, SYS-REQ-115
 func checkParseStringGate(t *testing.T, data []byte, path []string) {
 	t.Helper()
+	got, getErr := GetString(data, path...)
 	if len(data) > fuzzGateSizeCap {
 		return
 	}
 	val, dt, _, err := Get(data, path...)
-	if err != nil || dt != String || len(val) == 0 {
+	if err != nil {
+		if getErr != err {
+			t.Errorf("GetString returned %v after Get error %v for path %v", getErr, err, path)
+		}
 		return
+	}
+	if dt != String {
+		return
+	}
+	for _, c := range val {
+		if c < 0x20 {
+			t.Errorf("Get accepted a raw control byte in %q at path %v", val, path)
+			return
+		}
 	}
 	out, perr := ParseString(val)
-	if perr != nil {
-		// ParseString rejects malformed escapes; that is a clean failure.
-		return
-	}
-	// NOTE: jsonparser is documented as lenient on raw invalid UTF-8 bytes
-	// inside strings — it passes them through unchanged (consistent with
-	// Get's no-validate contract on these seeds). We therefore do NOT assert
-	// utf8.ValidString(out); that would assert a contract the parser does
-	// not claim to uphold. The differential check below is the honest gate:
-	// for any token encoding/json accepts, ParseString MUST produce the same
-	// output. Disagreement there is a genuine unescape bug.
-	//
-	// Cross-check against encoding/json's reference unescaper. Wrap val back
-	// into a JSON string literal so json.Unmarshal sees the same token.
-	// Restricted to valid-UTF-8 inputs because the two implementations
-	// DOCUMENTEDLY disagree on invalid-UTF-8 handling (jsonparser passes
-	// raw bytes through; encoding/json substitutes U+FFFD) — that is a
-	// design choice, not an unescape bug.
 	quoted := make([]byte, 0, len(val)+2)
 	quoted = append(quoted, '"')
 	quoted = append(quoted, val...)
 	quoted = append(quoted, '"')
 	var ref string
-	if jerr := json.Unmarshal(quoted, &ref); jerr == nil && utf8.Valid(val) {
-		// Both succeeded — they must agree byte-for-byte.
-		if out != ref {
-			t.Errorf("ParseString disagrees with encoding/json "+
-				"(PARSESTRING differential): ParseString(%q)=%q json.Unmarshal=%q data=%q path=%v",
-				val, out, ref, data, path)
+	if jerr := json.Unmarshal(quoted, &ref); jerr != nil {
+		if perr == nil || getErr == nil {
+			t.Errorf("invalid token %q: ParseString error %v, GetString error %v", val, perr, getErr)
 		}
+		return
 	}
-	// Sanity: result is bounded (catches runaway allocation in Unescape).
+	// encoding/json replaces invalid UTF-8. jsonparser preserves those
+	// bytes, so only compare decoded text for valid UTF-8 input.
+	if perr != nil || getErr != nil || got != out || (utf8.Valid(val) && out != ref) {
+		t.Errorf("token %q: ParseString=%q,%v GetString=%q,%v encoding/json=%q",
+			val, out, perr, got, getErr, ref)
+	}
 	if len(out) > len(val)*4+16 {
 		t.Errorf("ParseString returned suspiciously large output (PARSESTRING sanity): "+
 			"in=%d out=%d data=%q path=%v", len(val), len(out), data, path)
@@ -1235,10 +1178,7 @@ func checkParseBooleanGate(t *testing.T, data []byte, path []string) {
 // given data + path, applying all four assertion gates.
 //
 // Panics are reported via t.Errorf (which the fuzz engine treats as a
-// failing input and minimizes). The gates are HONEST: no t.Skip, no soft
-// exceptions. If a gate fires, it is a real bug or a documented-open
-// divergence (the latter are excluded from OUTPUT-VALIDITY via
-// pathShapeMatchesRoot, matching path_fuzz_test.go's convention).
+// failing input and minimizes).
 func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	t.Helper()
 
@@ -1257,11 +1197,8 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		// disagree on those — that's the parser's lenient tokenization,
 		// not a numeric-parsing bug.
 		if dataValid {
-			checkNumericOracle(t, val)
+			checkNumericOracle(t, val, data, path...)
 		}
-	})
-	runOpNoPanic(t, "GetString", data, path, func() {
-		_, _ = GetString(data, path...)
 	})
 	runOpNoPanic(t, "GetInt", data, path, func() {
 		_, _ = GetInt(data, path...)
@@ -1292,7 +1229,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	runOpNoPanic(t, "Get/SliceAliasing", data, path, func() {
 		checkSliceAliasingGate(t, data, path)
 	})
-	runOpNoPanic(t, "Get/ParseString", data, path, func() {
+	runOpNoPanic(t, "GetString/ParseString", data, path, func() {
 		checkParseStringGate(t, data, path)
 	})
 	runOpNoPanic(t, "Get/ParseBoolean", data, path, func() {
@@ -1304,14 +1241,14 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	runOpNoPanic(t, "ArrayEach", data, path, func() {
 		_, _ = ArrayEach(data, func(value []byte, vt ValueType, off int, err error) {
 			if dataValid && vt == Number && len(value) > 0 {
-				checkNumericOracle(t, value)
+				checkNumericOracle(t, value, nil)
 			}
 		}, path...)
 	})
 	runOpNoPanic(t, "ObjectEach", data, path, func() {
 		_ = ObjectEach(data, func(key, value []byte, vt ValueType, off int) error {
 			if dataValid && vt == Number && len(value) > 0 {
-				checkNumericOracle(t, value)
+				checkNumericOracle(t, value, nil)
 			}
 			return nil
 		}, path...)
@@ -1320,7 +1257,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		runOpNoPanic(t, "EachKey", data, path, func() {
 			EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 				if dataValid && vt == Number && len(value) > 0 {
-					checkNumericOracle(t, value)
+					checkNumericOracle(t, value, nil)
 				}
 			}, path)
 		})
@@ -1339,7 +1276,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 			}
 			EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 				if dataValid && vt == Number && len(value) > 0 {
-					checkNumericOracle(t, value)
+					checkNumericOracle(t, value, nil)
 				}
 			}, paths...)
 		})
@@ -1357,44 +1294,15 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 			if err != nil {
 				return
 			}
-			// OUTPUT-VALIDITY: output must be valid JSON when input was
-			// valid and the path shape matches the container type at every
-			// nesting level. For malformed input or shape-mismatched paths
-			// (the documented D6/D10 divergences, including nested-D6 where
-			// [N] targets a non-array value at depth > 0), the parser's
-			// output is undefined and we only assert no-panic.
-			// pathShapeMatchesData is called inside the recover wrapper so
-			// any panic from its Get calls is caught by the NO-PANIC gate.
-			shapeOK := pathShapeMatchesData(data, path)
-			if dataValid && shapeOK && len(out) > 0 && !json.Valid(out) {
+			if dataValid && !json.Valid(out) {
 				t.Errorf("Set produced invalid JSON (OUTPUT-VALIDITY violation): "+
 					"data=%q path=%v setVal=%q out=%q",
 					data, path, setVal, out)
 				return
 			}
-			// ROUND-TRIP: Get(out, path) must return the set value.
-			// Only asserted for valid input + matching shape. Beyond-length
-			// array indices (SYS-REQ-110) append at end and may not resolve
-			// via Get at the same index, so we tolerate a Get error there.
-			if !dataValid || !shapeOK {
-				return
+			if dataValid {
+				checkSetReadback(t, out, path, setVal, Number)
 			}
-			got, _, _, gErr := Get(out, path...)
-			if gErr != nil {
-				return
-			}
-			if string(got) == string(setVal) {
-				return
-			}
-			// Allow numeric-equivalent representations (e.g. "42" vs "42.0").
-			if gf, gerr := strconv.ParseFloat(string(got), 64); gerr == nil {
-				if sf, serr := strconv.ParseFloat(string(setVal), 64); serr == nil && gf == sf {
-					return
-				}
-			}
-			t.Errorf("Set/Get round-trip mismatch (ROUND-TRIP violation): "+
-				"set %q, got %q (data=%q path=%v out=%q)",
-				setVal, got, data, path, out)
 		})
 	}
 
@@ -1405,8 +1313,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		dataCopy := make([]byte, len(data))
 		copy(dataCopy, data)
 		out := Delete(dataCopy, path...)
-		shapeOK := pathShapeMatchesData(data, path)
-		if dataValid && shapeOK && len(out) > 0 && !json.Valid(out) {
+		if dataValid && len(out) > 0 && !json.Valid(out) {
 			t.Errorf("Delete produced invalid JSON (OUTPUT-VALIDITY violation): "+
 				"data=%q path=%v out=%q",
 				data, path, out)
@@ -1428,12 +1335,10 @@ func runOpNoPanic(t *testing.T, opName string, data []byte, path []string, fn fu
 	fn()
 }
 
-// checkNumericOracle cross-checks jsonparser's ParseInt/ParseFloat against
-// the strconv reference (the NUMERIC-ORACLE gate). strconv is the reference
-// implementation per the Go specification; disagreements indicate either a
-// parser bug or a token where jsonparser and strconv legitimately disagree
-// on accepted syntax (both are worth surfacing).
-func checkNumericOracle(t *testing.T, val []byte) {
+// checkNumericOracle compares numeric tokens from valid JSON with strconv.
+// Get supplies the document and path for checking both float getters.
+// Iterator callbacks supply just the token because their path may name its parent.
+func checkNumericOracle(t *testing.T, val, doc []byte, path ...string) {
 	t.Helper()
 
 	// ParseInt cross-check (only for integer-looking tokens).
@@ -1456,15 +1361,34 @@ func checkNumericOracle(t *testing.T, val []byte) {
 		}
 	}
 
-	// ParseFloat cross-check (all numeric tokens).
-	jfVal, jfErr := ParseFloat(val)
-	sfVal, sfErr := strconv.ParseFloat(string(val), 64)
-	if (jfErr == nil) != (sfErr == nil) {
-		t.Errorf("ParseFloat disagreement on %q: jsonparser=(%f,%v) strconv=(%f,%v)",
-			val, jfVal, jfErr, sfVal, sfErr)
-	} else if jfErr == nil && jfVal != sfVal {
-		t.Errorf("ParseFloat value mismatch on %q: jsonparser=%f strconv=%f",
-			val, jfVal, sfVal)
+	// SYS-REQ-117: strconv supplies the correctly signed infinity on overflow.
+	// The original helpers must still return zero and the old sentinel.
+	ref, err := strconv.ParseFloat(string(val), 64)
+	legacy := ref
+	var legacyErr, rangeErr error
+	if err != nil {
+		if e, ok := err.(*strconv.NumError); !ok || e.Err != strconv.ErrRange {
+			t.Errorf("strconv rejected number %q from valid JSON: %v", val, err)
+			return
+		}
+		legacy, legacyErr = 0, MalformedValueError
+		rangeErr = OverflowFloatError
+	}
+	check := func(name string, got float64, gotErr error, want float64, wantErr error) {
+		t.Helper()
+		if gotErr != wantErr || math.Float64bits(got) != math.Float64bits(want) {
+			t.Errorf("%s on %q = (%g, %v), want (%g, %v)", name, val, got, gotErr, want, wantErr)
+		}
+	}
+	got, gotErr := ParseFloat(val)
+	check("ParseFloat", got, gotErr, legacy, legacyErr)
+	got, gotErr = ParseFloatWithRangeError(val)
+	check("ParseFloatWithRangeError", got, gotErr, ref, rangeErr)
+	if doc != nil {
+		got, gotErr = GetFloat(doc, path...)
+		check("GetFloat", got, gotErr, legacy, legacyErr)
+		got, gotErr = GetFloatWithRangeError(doc, path...)
+		check("GetFloatWithRangeError", got, gotErr, ref, rangeErr)
 	}
 }
 
@@ -1503,9 +1427,10 @@ func looksLikeJSON(data []byte) bool {
 // classes, empty-key, OOB index) so they are exercised on every run.
 //
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
+// Verifies: SYS-REQ-117 [boundary]
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
 //           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat
+//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 func FuzzJSONStructureAware(f *testing.F) {
 	// Seed with known-dangerous corpora (the actual bugs we've found).
 	for _, s := range structureAwareSeeds {
@@ -1577,7 +1502,7 @@ func FuzzJSONStructureAware(f *testing.F) {
 // without needing `-fuzz`. It also cross-checks that genJSON always produces
 // valid JSON (the generator invariant).
 //
-// Verifies: SYS-REQ-035
+// Verifies: SYS-REQ-035, SYS-REQ-117
 func TestJSONFuzzCorpusSanity(t *testing.T) {
 	// 1. Run each static seed through the gates.
 	for i, seed := range structureAwareSeeds {

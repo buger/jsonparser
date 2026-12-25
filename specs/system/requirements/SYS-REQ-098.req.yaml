@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !traversal_input_is_nil | traversal_returns_safe_result_for_nil
-description: When ArrayEach, ObjectEach, or EachKey is called with a nil byte slice as input, the parser shall return an error without invoking any callbacks and without panicking.
+description: For a nil input slice, ArrayEach and ObjectEach shall return an error and EachKey shall return -1. None shall panic or invoke a callback on nil input.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Nil input to traversal helpers must not cause nil-pointer dereference panics. The callback must never be invoked on nil input.
+rationale: A nil slice supplies no elements or members. Dereferencing a nil pointer or issuing a callback would expose the caller to a spurious failure.
 tags:
     - arrayeach
     - objecteach
@@ -28,9 +28,32 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.434915Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:02:25.214952Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:33.660433Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the callback contracts to traversal code and invariant tests for ordering and nil input. traversal_contract_test.go checks complete outer siblings and truncated nested structures.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:25.214952Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: TestNilTraversal asserts both iterator errors, no callbacks and the EachKey minus-one sentinel. Checked the opening-token guards and the empty generated scan in both source and template.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,8 +65,82 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:58.187099Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:09.822278Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:31.401588Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:58.187099Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.6833Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.6833Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.250226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.250226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go handle nil input before callback dispatch. An unexpected callback on a nil document could enqueue an empty record or panic in consumer logic.
+      severity: medium
+      graded_fingerprint: sha256:a174efa41f13202d291075185f79b7e80a08a35786aeff03d9f06b332593b80e
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:32.46847Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a174efa41f13202d291075185f79b7e80a08a35786aeff03d9f06b332593b80e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilTraversal checks nil traversals alongside one-member documents.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:31.673405Z"
+        - category: property
+          disposition: reviewed
+          rationale: No callback should fire before a nil-input return.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:31.936942Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go handle nil input before callback dispatch. Both iterators require an opening token and EachKey must exit its empty scan with minus one.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:58.180697Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An empty delivery must not produce an event with fabricated fields.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:32.46847Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +155,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nil_safety
+defect_review:
+    reviewed_at: "2026-12-25T11:36:12.811658Z"
+    session: CRS-261225-XEY7
+    fingerprint_sha: sha256:1cdaf9e5f74ab849595353e9188b9dbccc672b3842d92ddb95f2d71b38548cf7
+    via: agent-review
+    counts:
+        emitted: 39
+        dismissed: 39

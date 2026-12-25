@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !get_input_is_deeply_nested | get_handles_deep_nesting_safely
-description: When Get is called on JSON input with deeply nested structures (e.g., 64+ levels of nesting), the parser shall either return the correct result or a parse error, without panicking or stack-overflowing.
+description: For deeply nested JSON, including 64 or more levels, Get shall return the correct result or a parse error without panic or stack overflow.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,9 +27,22 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.316013Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.275257Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:1f65d7a10328c5fcffd20732779fcfa86abdbc789e487b03c83c756c91ea940c
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.275257Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Get and its read-only lookup flow against the repeatability, ownership, nil and nesting tests in parser_hazard_invariants_test.go. README identifies the returned slice as borrowed.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -41,8 +54,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:55.445093Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:07.708881Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:20.223774Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:55.445093Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.296023Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.296023Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - edge_case
+obligation_hazards:
+    - class: edge_case
+      worst_case: In parser.go, searchKeyLocation follows indexed array elements recursively for Get. Exhausting the call stack on an indexed path could terminate the parser process.
+      severity: high
+      graded_fingerprint: sha256:efcf0562113522158bdf74f70c380854f5aca8afe7a58039594b2264d8d28ff3
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:21.30954Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:efcf0562113522158bdf74f70c380854f5aca8afe7a58039594b2264d8d28ff3
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          rationale: TestDeepLookupPaths checks deep object paths, indexed arrays and an unclosed final value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:20.499193Z"
+        - category: property
+          disposition: reviewed
+          rationale: A deep read must deliver the leaf or signal an error, never return an ancestor.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:20.77135Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, searchKeyLocation follows indexed array elements recursively for Get. Object descent counts levels while indexed array matches recursively consume path segments.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:55.439527Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Nested event data may exceed shallow test fixtures. The tests exercise finite depths and establish no general resource bound.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:21.30954Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -57,3 +130,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:35:47.843279Z"
+    session: CRS-261225-5VW4
+    fingerprint_sha: sha256:3bd997d7111761d09f1a9472295f2405c58a43f16422a6eba02bdb0079170b62
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

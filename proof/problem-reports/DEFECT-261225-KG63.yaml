@@ -1,0 +1,56 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-KG63
+title: Multi-path lookups can descend through string data
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-008
+    evidence:
+        verified_by:
+            - storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+    regression_evidence: present
+    rationale: Reproduced a false numeric result through string element zero at ff28e4c in both generated scanner variants. Replayed the regression against 08490f9 and checked the template. The real nested array still produces its number and the terminal string remains accessible.
+    reviewer: agent:setter
+    reviewed_at: "2026-12-25T10:38:32Z"
+history:
+    - at: "2026-12-25T10:37:29Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-25T10:38:32Z"
+      by: agent:setter
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-008; verified_by=storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings; regression_evidence=present'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The array callback supplies string bodies without quotes. Both generated scanners passed these bytes to a nested path search.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-008
+    affected_code:
+        - eachkey.go
+        - internal/eachkey/eachkey.go.tmpl
+evidence:
+    reproduction: At ff28e4c the first element of ["[1]",[2]] produced a numeric callback for [0].[0]. The guard in 8304524 removes the false callback.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-008
+    regression_tests:
+        - storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+    sibling_sweep:
+        scope:
+            - eachkey.go
+            - internal/eachkey/eachkey.go.tmpl
+            - storage_contract_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Ran both generated variants with strings, arrays and null. Compared nested and terminal matches against Get. Checked the wildcard traversal separately.

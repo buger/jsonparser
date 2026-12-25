@@ -1,11 +1,11 @@
 id: SYS-REQ-054
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !object_is_truncated_mid_entry | returns_error_for_truncated_object_entry
-description: When ObjectEach encounters an object entry that is truncated (e.g., '{"a":1, "b":' where the second value is incomplete), the parser shall return a parse-related error and shall not panic.
+description: If input ends inside an incomplete object entry, ObjectEach shall return a parse error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,22 +26,114 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.837885Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:32.343204Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:37c25437a456fca16dfb641e777029593012ca91118a9a25d260733f1dad4c96
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:32.343204Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.021457Z"
+        comment: TestIncompleteTraversalRejectsPartialValues compares complete and truncated objects and checks that an unfinished second entry produces no successful callback.
+        fingerprint: sha256:6052d9fcd548a91727af93a9649fe8ed2f4217de19c1a3224899f1fb94f4da48
+        declarations_fingerprint: sha256:d42b5e1fb8b96e1074189e1adc75aa26cc81c4f7964c792691b1e32ca43cdfd0
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.028679Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:02.514959Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:01.384577Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.043237Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.369897Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:32.369897Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - truncated_mid_element
+obligation_hazards:
+    - class: truncated_mid_element
+      worst_case: Emitting an object entry whose value is incomplete could pair a valid key with missing data. A caller could commit a partial field map if traversal also reports success.
+      severity: high
+      graded_fingerprint: sha256:a190b3929e006f85a4ed47a0b78dd86a77ae52c71f82a61bcd3837f401e08a08
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:01.377955Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a190b3929e006f85a4ed47a0b78dd86a77ae52c71f82a61bcd3837f401e08a08
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_element
+          rationale: TestObjectEachTruncatedMidEntry covers a missing second value. TestIncompleteTraversalRejectsPartialValues checks that no incomplete member is delivered.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.377955Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An entry cannot be published between parsing its key and completing its value. A failure leaves only prior completed callbacks observable.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.642353Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - callback_error_propagation
+          rationale: objectEachConfig must return the failed value lookup before calling the member callback for the incomplete entry.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.930439Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The object already contains a key and colon. Missing value bytes do not make the buffer a nil input.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.221339Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -50,9 +142,22 @@ lifecycle:
           to: review
           reason: Added explicit truncated-mid-entry behavior for ObjectEach.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_element
+defect_review:
+    reviewed_at: "2026-12-25T11:34:27.310083Z"
+    session: CRS-261225-HM0T
+    fingerprint_sha: sha256:7d437ceac944bcc3a49bcb3eb6d511c1b92ea13ee6d9cc453727ef11d911d202
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

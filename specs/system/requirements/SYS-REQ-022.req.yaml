@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_segment_is_array_index | array_index_segment_is_valid | returns_invalid_array_index_not_found
-description: When the current path segment is intended as an array index but its syntax is malformed, Get shall return the defined not-found result rather than a successful lookup.
+description: On arrays, Get shall treat only a bracketed sequence of one or more ASCII decimal digits as an index. A sign, including the minus in [-0], gives the missing-path result. Object names remain literal.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Malformed array-index syntax is an externally visible path-interpretation case and should not be hidden inside a generic lookup-miss predicate.
+rationale: Callers need predictable results for malformed array indices, even when the array contains elements.
 tags:
     - decomposition
     - get
@@ -30,31 +30,225 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.435873Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:03:08.592337Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:isIndexComponent: gosym1:1fed0f375dfc9d3f41c55dc44859387d
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:20.767483Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.592337Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:trace-verify
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T12:44:03Z"
-        comment: 'Re-approved under L3 strict posture; content re-reviewed against current formalization'
-        fingerprint: sha256:a5e276eea3cff30a468371961a93d1089005dafe879e5c9555d944392b2a6c10
-        ai_generated: false
+        reviewed_at: "2026-12-25T11:02:10.023352Z"
+        comment: 'The array guard identifies the parent type independently of selector validity. isIndexComponent checks a nonempty ASCII digit string before Atoi. TestSignedSelectors rejects both signs, including negative zero, and preserves literal object keys. Checked in-range and beyond-length siblings in SYS-021 and SYS-023.'
+        fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+        declarations_fingerprint: sha256:489714fe0e6028f0d71133d04a642e3435cf918ef01d5f5f92f76d2df0155650
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+            kind: defect
+            ref: DEFECT-261225-QTXK
+        motivation_history:
+            - kind: unchanged
+              rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+              superseded_at: "2026-12-25T10:40:12.872801Z"
+              superseded_by: agent:lookup
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-25T11:02:10.023352Z"
+              superseded_by: agent:trace-verify
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T12:44:03Z"
+    last_modified_by: agent:trace-verify
+    last_modified_at: "2026-12-25T11:02:10.032493Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:55.438032Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:37.500283Z"
+        - by: agent:codex
+          at: "2026-12-25T10:58:49.269271Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.872801Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:0d7ffaf2da5dcf09de501be02959b911cccb7aa7ffc2e217d833221ebd285ae1
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.879809Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.799737Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:20.799737Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:trace-verify
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:10.023352Z"
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:trace-verify
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:10.032493Z"
+          kind: approve
+          by: agent:trace-verify
+          at: "2026-12-25T11:02:10.044768Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.62579Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.62579Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Treating a nonnumeric path as index zero could silently disclose or overwrite the first entry when a caller expected a miss.
+      severity: high
+      graded_fingerprint: sha256:f3b86bba6bfca377c6bef73c18689f90571c373ec0fc0ddf28a600cc4fcfb0cc
+hazard_review:
+    reviewed_at: "2026-12-25T10:58:49.550695Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f3b86bba6bfca377c6bef73c18689f90571c373ec0fc0ddf28a600cc4fcfb0cc
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestGetRequirementSlices checks the not-found error for an open bracket. TestGetMalformedArrayIndex covers nonnumeric content.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.495327Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Use TestSignedSelectors for signed zero and nonzero indexes. Compare direct lookup, both multi-key variants, streaming and deletion. Check literal object names separately.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:49.550695Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Malformed bracket syntax cannot depend on the number of array elements or an adjacent object key.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.977005Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: An index too large for the host integer cannot be wrapped into an in-bounds index.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:38.234129Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -73,4 +267,22 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:12.872801Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T12:44:03Z comment: Re-approved under L3 strict posture; content re-reviewed against current formalization)'
+          changed_by: agent:lookup
+        - date: "2026-12-25T11:02:10.023352Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:12.872801Z comment: TestGetIndexAndRecoveryBoundary checks malformed selectors in arrays, while object names retain literal bracket semantics.)'
+          changed_by: agent:trace-verify
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:21.809996Z"
+    session: CRS-261225-MS1W
+    fingerprint_sha: sha256:55f1074c58ab5035564ea2b67ff36f1050fc885e6d7a143b62a5fc191179a147
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

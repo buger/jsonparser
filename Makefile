@@ -26,9 +26,7 @@ profile:
 test:
 	$(DRUN) go test $(LDFLAGS) ./ -run $(TEST) -timeout 10s $(ARGS) -v
 
-# Full test suite including the heavy iteration-count suites that the standard
-# `proof audit` skips (property-based, reference-oracle, fuzz-harness coverage).
-# Run this in the dedicated CI fuzz job or locally before a release.
+# Run the full suite under the race detector separately from Proof instrumentation.
 test-full:
 	go test ./... -count=1 -race -timeout 5m
 

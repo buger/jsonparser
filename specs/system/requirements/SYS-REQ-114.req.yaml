@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path
-description: ParsePath converts a JSONPath-style string (root $. optionally followed by dot-delimited keys, [N] numeric array-index bracket components, [*] wildcard, and "quoted" keys containing dots or brackets) into the path-component slice accepted by Get/Set/Delete/ArrayEach/EachKey. CompilePath parses the path once and returns a CompiledPath value whose Get/GetString/GetInt/Set/Delete/ArrayEach/EachKey methods behave identically to invoking the equivalent top-level function with the parsed components. ParsePath returns errEmptyPath for an empty input and errMalformedPath for any non-conforming syntax (unbalanced bracket, missing key between dots, control character in quoted key, non-numeric bracket index other than *).
+fretish: the parser shall always satisfy (path_syntax_is_valid & compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path & !invalid_path_fails_compilation) | (!path_syntax_is_valid & !compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path & invalid_path_fails_compilation)
+description: ParsePath shall parse optional root syntax, dot keys, quoted keys, numeric indexes and [*] into path components. CompilePath shall retain those components and Parts shall return a copy. Compiled methods shall match direct calls with the same parts. Return errEmptyPath on empty input, errUnterminatedKey on unfinished quoted keys and errMalformedPath on other invalid syntax.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: v1.4.0 exposes a JSONPath compiler so callers can amortize the cost of parsing a path string across many Get/Set/Delete operations and so external callers can express bracket-index paths without hand-assembling [N] tokens. The contract that CompiledPath methods are observationally equivalent to the equivalent top-level function must be explicit so future refactors do not diverge the compiled and uncompiled code paths.
+rationale: Repeated operations on a compiled path must select the same target as direct operations.
 tags:
     - jsonpath
     - compiler
@@ -22,39 +22,157 @@ tags:
     - boundary
     - malformed_input
 variables:
+    - path_syntax_is_valid
     - compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path
+    - invalid_path_fails_compilation
 traces:
     satisfies:
         - STK-REQ-001
     verified_by_extra:
         - path_compiler_test.go
-        - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T08:49:16.663337Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:14ba6da131a193cf53563d2cd4ad8c2c93413dc5ca79984d63ec61d35d5af606
+    reviewed_at: "2026-12-25T10:50:39.492482Z"
+    reviewed_by: agent:codex
+    reviewed_fingerprint: sha256:2d03fc6dec431768637756eb735a40476bccb62deaea93c83683bc52b42738a1
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            path_compiler.go:CompilePath: gosym1:406f45d61977512799c06dc7ec2cf4e7
+            path_compiler.go:CompiledPath: gosym1:e6af5c020ddf9accec9f690d8c409b10
+            path_compiler.go:CompiledPath.ArrayEach: gosym1:8c78b7c4b1d8f7a82279496f081527b3
+            path_compiler.go:CompiledPath.Delete: gosym1:3290aff673b4e5326e509f0f38513e50
+            path_compiler.go:CompiledPath.EachKey: gosym1:caa133653eb364e829ccd79483f93067
+            path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
+            path_compiler.go:CompiledPath.GetInt: gosym1:e9f25bfaf47e286349fe612041eb5531
+            path_compiler.go:CompiledPath.GetString: gosym1:5f7cee50acf4b23ec5643317bb272215
+            path_compiler.go:CompiledPath.Parts: gosym1:72a58038745c74a91a9af5d62ba6dc4f
+            path_compiler.go:CompiledPath.Set: gosym1:74a3c6d7bb8096dce820ac5d609a13d0
+            path_compiler.go:ParsePath: gosym1:0889485e336ea78e2f39e3e3d68479a0
+            path_compiler.go:parseBracketPathComponent: gosym1:6e910aebad376ac17ecf2515c2571a34
+            path_compiler.go:parseQuotedPathKey: gosym1:f26ed71265c0c2b2e31c326a376dcc9e
+            path_compiler.go:pathHintCap: gosym1:007ae4622fc6119684ff881529eb468e
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:26.690248Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The parser and compiler link README path examples to direct component calls. ParsePath error cases cover quote and bracket grammar. TestPropertyCompiledPaths and TestCompiledPathSetCreatesBracketedKey cover equivalent operations and literal names.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:39.492482Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The README example compiles a path and looks up its parts. path_compiler.go handles quoting, selectors and copies. TestCompiledPathPartsReturnsCopy and TestParsePathErrors exercise the public result and sentinels.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T09:13:02Z"
-        comment: 'Severity lowered from high to medium on the nominal hazard (consistent with SYS-REQ-112/113 nominal hazards) so high_severity_obligation_without_vector does not require a vector for a non-security-relevant observational-equivalence hazard.'
-        fingerprint: sha256:96f6d855fac27e3abaac0b4f933388d0428367af2641376acfec0b0285b87b3b
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.702091Z"
+        comment: 'ParsePath separates empty, unterminated quoted and malformed expressions. CompilePath stores the parsed parts and Parts copies them. Reviewed error tests, the bracket-key creation regression and generated equivalence cases against direct path operations.'
+        fingerprint: sha256:3805eb1b1ab5cc033da48bfb4867f05f25a874f719b665ab5deeb3f1bb87a8d9
+        declarations_fingerprint: sha256:0fe8570302f0abe096f162c99525e5a5d92ce915ab2c31fd77a640c3291c6420
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-RKTS
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-RKTS
+              superseded_at: "2026-12-25T10:40:12.702091Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:29:25Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T09:13:02Z"
+    last_modified_by: agent:trace-verify
+    last_modified_at: "2026-12-25T10:46:01.400835Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.362738Z"
+          at: "2026-12-25T10:29:39.738438Z"
+        - by: agent:trace-verify
+          at: "2026-12-25T10:46:01.400835Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.702091Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:3805eb1b1ab5cc033da48bfb4867f05f25a874f719b665ab5deeb3f1bb87a8d9
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.712487Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.728526Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.706285Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.706285Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:39.515669Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:39.515669Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -63,12 +181,42 @@ obligation_hazards:
     - class: nominal
       worst_case: CompiledPath methods diverge observationally from invoking the equivalent top-level function with the parsed components (different error semantics, different returned offsets, different mutated document shape), breaking the substitution invariant callers rely on.
       severity: medium
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
     - class: boundary
-      worst_case: A root path ("$" or "$.") or empty input drives ParsePath to return a wrong-shaped slice (nil vs empty) or to panic; the root-array-index case ("$[0]") misroutes through the dotted-key parser and returns errMalformedPath for a valid path.
+      worst_case: Confusing the root selector with an empty path or a trailing dot can turn invalid input into an unintended root operation.
       severity: medium
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
     - class: malformed_input
       worst_case: An unbalanced bracket, missing key between dots, control character in a quoted key, or non-numeric bracket index other than * is accepted as a parsed component instead of returning errMalformedPath / errUnterminatedKey, producing a path slice that silently fails to resolve downstream or crashes searchKeys.
       severity: high
+      graded_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:41.074841Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:88d5ae8e661f6e860f86381a32252a8c2e8c4d276f331f0a890df60c08c08686
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:39.983696Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:40.233749Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:40.71772Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare root, quoted and indexed paths with direct calls. Reject incomplete components without exposing a usable prefix. Mutating Parts must not change the compiled path.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:41.074841Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -77,3 +225,16 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-28T08:49:36Z comment="v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.")'
           changed_by: human:buger
+        - date: "2026-12-25T10:40:12.702091Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T09:13:02Z comment: Severity lowered from high to medium on the nominal hazard (consistent with SYS-REQ-112/113 nominal hazards) so high_severity_obligation_without_vector does not require a vector for a non-security-relevant observational-equivalence hazard.)'
+          changed_by: agent:setter
+defect_review:
+    reviewed_at: "2026-12-25T11:05:29.917582Z"
+    session: CRS-261225-MKBN
+    fingerprint_sha: sha256:281998e6c50904a74b091847da7825f6bc69ee9d6e6b3f007067e74df89c8fa2
+    via: agent-review
+    counts:
+        emitted: 3
+        dismissed: 3

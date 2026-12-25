@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_segment_is_negative_array_index | returns_not_found_for_negative_array_index
-description: When the current path segment is a negative array index (e.g., "[-1]"), Get shall return the defined not-found result because negative indexing is not supported by the JSON path syntax.
+description: When an array selector specifies a negative index, Get shall return KeyPathNotFoundError without panic. An object can contain the literal name "[-1]".
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,33 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.743861Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:03:08.879371Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:22.601441Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: The negative selector branch in searchKeys never reaches a real element. TestNegativeSelectorPartitions probes small, minimum and oversized negatives in arrays and confirms that identical object member names still resolve.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:20.994919Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Followed lookupValue into searchKeyLocation for scope, decoded names, selector bounds and the first complete path. README describes path misses and duplicate names. Checked deep_spec_test.go and the scope regressions against the lookup contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:08.879371Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +64,97 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:14:41.296861Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          from: "2026-12-25T10:13:45.610001Z"
+          at: "2026-12-25T10:14:41.296861Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.627204Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:22.627204Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.034912Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.034912Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.905484Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:08.905484Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - negative_array_index
+    - totality
 obligation_hazards:
     - class: negative_array_index
       worst_case: Get on path [-1] is parsed by strconv.Atoi as -1 and then used as data[i-1] or an array element index, wrapping to a large unsigned index and panicking with index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
+    - class: totality
+      worst_case: A negative selector can wrap into the array and return a different record.
+      severity: high
+      graded_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:26.198907Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:19d9795ce5a9bbea8370e67f684f8e754c78743397c926557e8816953b19aae5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - negative_array_index
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.445133Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - totality
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.692545Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:25.958037Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Use negative indexes on empty and populated arrays. The same bytes can denote a literal object member.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:26.198907Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +169,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: negative_array_index
+defect_review:
+    reviewed_at: "2026-12-25T11:34:14.312284Z"
+    session: CRS-261225-N4DV
+    fingerprint_sha: sha256:9ecfd91fa55b27b57a279ac53e074b48b453ea96a2aed32d9acdf6bbb9ba7698
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

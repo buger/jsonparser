@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !get_called_on_valid_input | get_does_not_mutate_input
-description: When Get is called on a JSON byte slice, the parser shall not mutate the input slice -- the input bytes before and after the call shall be identical. Get is a pure read operation.
+description: Get shall leave every input byte unchanged. The byte slice shall contain identical data before and after the call.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,23 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.288911Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:23.17541Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:23.17541Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Get and its read-only lookup flow against the repeatability, ownership, nil and nesting tests in parser_hazard_invariants_test.go. README identifies the returned slice as borrowed.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +54,75 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:39Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:54.777163Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:39Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:07.152683Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:30:17.23277Z"
+          at: "2026-12-25T10:30:17.521448Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:54.777163Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.197687Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:23.197687Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - idempotency
+    - no_input_mutation
+obligation_hazards:
+    - class: idempotency
+      worst_case: In parser.go, lookupValue limits the capacity of the slice returned by Get. A destructive first lookup could change the field selected by the next read.
+      severity: medium
+      graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+    - class: no_input_mutation
+      worst_case: In parser.go, lookupValue limits the capacity of the slice returned by Get. Rewriting escapes in place would corrupt a caller-owned payload used for later serialization.
+      severity: medium
+      graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:18.599748Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestLookupInputOwnership checks a failed lookup between two successful escaped-key lookups.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:17.795931Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - idempotency
+            - no_input_mutation
+          rationale: Reading an addressed string twice must leave the original byte sequence intact.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:18.066783Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, lookupValue limits the capacity of the slice returned by Get. The result slice may borrow the data but ends with capacity equal to length.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:54.770116Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A document shared by several readers must retain its original spelling and surrounding bytes.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:18.599748Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +137,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: idempotency
+defect_review:
+    reviewed_at: "2026-12-25T11:35:41.900394Z"
+    session: CRS-261225-HCVM
+    fingerprint_sha: sha256:67ee9f0f5ae848c6d39a845ae4b3ae140bd1757ca4a24a5471058609f1cc0276
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

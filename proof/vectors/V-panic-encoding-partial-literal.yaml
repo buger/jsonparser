@@ -1,6 +1,6 @@
 id: V-panic-encoding-partial-literal
 title: Invalid UTF-8 encoding and partial-boolean-literal panic sweep
-description: Hunt for panics and silent corruption from invalid UTF-8 passed through Unescape in ParseString/GetString (encoding_safety), and from truncated boolean literals (tru/fals) fed to ParseBoolean/GetBoolean where the partial-literal recovery path can panic on a short slice (partial_literal). Covered by FuzzParseStringNative, FuzzParseBooleanNative in fuzz_native_test.go and encoding/partial-literal tests in escape_test.go and parser_test.go.
+description: Exercise invalid UTF-8, incomplete escapes and lone surrogates in ParseString and GetString. Exercise incomplete boolean literals in ParseBoolean and GetBoolean. Check error identity and absence of partial values.
 priority: P0
 status: closed-null
 related_obligation_classes:

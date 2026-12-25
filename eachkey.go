@@ -12,7 +12,7 @@ import (
 
 // EachKey calls cb for each requested path it finds in data.
 // Leave paths and their components unchanged until EachKey returns.
-// SYS-REQ-008, SYS-REQ-085, SYS-REQ-111
+// SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
 func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]string) int {
 	var level, pathsMatched, i int
 	ln := len(data)
@@ -136,8 +136,8 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 
 			walked := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int32
-				var next []int32
+				var arrIdxHeads map[int]int
+				var next []int
 
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
@@ -147,7 +147,7 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 					}
 
 					indexComponent := p[level]
-					if len(indexComponent) < 3 || indexComponent[len(indexComponent)-1] != ']' {
+					if !isIndexComponent(indexComponent) {
 						continue
 					}
 					aIdx, err := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
@@ -155,12 +155,12 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 						continue
 					}
 					if next == nil {
-						arrIdxHeads = make(map[int]int32)
-						next = make([]int32, len(paths))
+						arrIdxHeads = make(map[int]int)
+						next = make([]int, len(paths))
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
-					arrIdxHeads[aIdx] = int32(pi) + 1
+					arrIdxHeads[aIdx] = pi + 1
 				}
 
 				if len(arrIdxHeads) > 0 {
@@ -170,7 +170,7 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 					var curIdx int
 					arrOff, _ := ArrayEach(data[i:], func(value []byte, dataType ValueType, offset int, err error) {
 						for link := arrIdxHeads[curIdx]; link != 0; link = next[link-1] {
-							pi := int(link) - 1
+							pi := link - 1
 							if pathFlags[pi] {
 								continue
 							}
@@ -186,6 +186,11 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 								continue
 							}
 
+							// ArrayEach strips string quotes. Only containers
+							// can hold another path component.
+							if err != nil || (dataType != Object && dataType != Array) {
+								continue
+							}
 							of := searchKeys(value, p[level:]...)
 							if of == -1 {
 								continue
@@ -363,8 +368,8 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 
 			walked := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int32
-				var next []int32
+				var arrIdxHeads map[int]int
+				var next []int
 
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
@@ -374,7 +379,7 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 					}
 
 					indexComponent := p[level]
-					if len(indexComponent) < 3 || indexComponent[len(indexComponent)-1] != ']' {
+					if !isIndexComponent(indexComponent) {
 						continue
 					}
 					aIdx, err := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
@@ -382,12 +387,12 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 						continue
 					}
 					if next == nil {
-						arrIdxHeads = make(map[int]int32)
-						next = make([]int32, len(paths))
+						arrIdxHeads = make(map[int]int)
+						next = make([]int, len(paths))
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
-					arrIdxHeads[aIdx] = int32(pi) + 1
+					arrIdxHeads[aIdx] = pi + 1
 				}
 
 				if len(arrIdxHeads) > 0 {
@@ -399,7 +404,7 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 					var stopped bool
 					arrOff, _, _ := arrayEachErr(data[i:], func(value []byte, dataType ValueType, offset int, err error) error {
 						for link := arrIdxHeads[curIdx]; link != 0; link = next[link-1] {
-							pi := int(link) - 1
+							pi := link - 1
 							if pathFlags[pi] {
 								continue
 							}
@@ -419,6 +424,11 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 								continue
 							}
 
+							// ArrayEach strips string quotes. Only containers
+							// can hold another path component.
+							if err != nil || (dataType != Object && dataType != Array) {
+								continue
+							}
 							of := searchKeys(value, p[level:]...)
 							if of == -1 {
 								continue

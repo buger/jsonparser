@@ -1,0 +1,21 @@
+id: CRS-261225-KY3B
+spec_reqids:
+    - SYS-REQ-023
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-023
+      dir: .proof/defect-sessions/CRS-261225-KY3B/cells/SYS-REQ-023
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:a04751a88c324488c85890a18df643867042ff31ee5621cabac1c5c1ab1cdcd0
+input_fingerprint:
+    spec_yaml_sha: sha256:fa36833f5c66d889c7c4799729c32131b1f1c92b2ff959a814668800e26ea231
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:c2b6f47d5fee629cef79af4a6d90957cfa224ae45852e7d5aa11b66dc6da7a2a
+    claims_sha: sha256:b579643d3c8686f8100848665d263f9314d1bf8865e506a7b9a404142a76ec66
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T10:48:56Z"
+updated_at: "2026-12-25T10:54:44Z"

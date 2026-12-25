@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !malformed_input_outside_addressed_token | !addressed_token_can_be_isolated | returns_best_effort_lookup_result
-description: When the input is malformed outside the addressed token path but the parser can still isolate a complete addressed token or determine that the path is absent, Get shall preserve the corresponding best-effort success or not-found result instead of requiring full-document rejection.
+description: Despite malformed input outside the requested path, Get shall return the complete target token if it can isolate it. If Get can establish that the path is absent despite those errors, it shall return the missing-path result.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -29,31 +29,154 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.4859Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:21.826555Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:ba4f21d85d67a0d7e1b391e971cf31a8737d0f4b4453b4940f617c82f07ab074
+    reviewed_targets:
+        documented_by:
+            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+        implemented_by:
+            parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:21.826555Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T12:44:03Z"
-        comment: 'Re-approved under L3 strict posture; content re-reviewed against current formalization'
-        fingerprint: sha256:3b9c4e723d3ddf77cf056a42830d54a640257bb92cce0e5ab46bd98ba6a8a72a
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:13.713299Z"
+        comment: 'TestGetIndexAndRecoveryBoundary retains an earlier complete hit and the exact missing tuple despite a damaged sibling.'
+        fingerprint: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+        declarations_fingerprint: sha256:5c0a1bb81c427f53c70feb577fc3d2db8b251ce465fba516de782a968b07ac68
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: unchanged
+              rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+              superseded_at: "2026-12-25T10:40:13.713299Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T12:44:03Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:13.722442Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:56.250436Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:40.615585Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:13.713299Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:13.722442Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:13.737192Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.857892Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:21.857892Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Recovering across damage to the selected value could turn incomplete data into a successful lookup. Rejecting every damaged sibling would discard a complete target.
+      severity: high
+      graded_fingerprint: sha256:c04a06a3c63235cc80502df0c77e226d530ecd00a428a4680cc5ae4688234364
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:40.611149Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:c04a06a3c63235cc80502df0c77e226d530ecd00a428a4680cc5ae4688234364
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestGetBestEffortMalformed selects a before an invalid sibling. TestGetAndDeleteTruncatedArray separates recovery from safe removal.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.611149Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The recovery boundary is a complete selected token or established absence. A damaged selected token instead follows SYS-REQ-017.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.838456Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Best-effort lookup cannot repair the caller's malformed bytes in place.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.088402Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An unrelated malformed sibling does not require numeric conversion or text decoding. The issue is isolation of the selected byte span.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.34975Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -72,4 +195,17 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:13.713299Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T12:44:03Z comment: Re-approved under L3 strict posture; content re-reviewed against current formalization)'
+          changed_by: agent:lookup
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:30.368425Z"
+    session: CRS-261225-KYM5
+    fingerprint_sha: sha256:ad23651545dcfc33b723a3591250f163fb1a6a9c92d13e5d00cf1ca6056a0e0c
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

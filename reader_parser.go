@@ -153,6 +153,10 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 		}
 
 		value, vt, _, valueErr := rp.config.Get(raw)
+		if vt == Number && !validJSONNumber(value) {
+			cb(nil, Unknown, MalformedArrayError)
+			return MalformedArrayError
+		}
 		cb(value, vt, valueErr)
 		if valueErr != nil {
 			return valueErr
@@ -396,7 +400,7 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 
 // SYS-REQ-116
 func parseReaderArrayIndex(key string) (int, bool) {
-	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+	if !isIndexComponent(key) {
 		return 0, false
 	}
 	index, err := strconv.Atoi(key[1 : len(key)-1])
@@ -497,6 +501,9 @@ func (rp *ReaderParser) scanString(retain bool) error {
 		}
 		rp.pos++
 
+		if b < 0x20 {
+			return UnescapedControlCharacterError
+		}
 		if escaped {
 			escaped = false
 			continue

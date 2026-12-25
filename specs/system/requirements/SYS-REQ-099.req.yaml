@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !traversal_input_is_deeply_nested | traversal_handles_deep_nesting_safely
-description: When ArrayEach or ObjectEach is called on JSON with deeply nested structures (64+ levels), the parser shall traverse correctly or return a parse error without panicking or stack-overflowing.
+fretish: the parser shall always satisfy !traversal_input_is_deeply_nested | (traversal_handles_deep_nesting_safely & (!json_input_is_well_formed | traversal_preserves_outer_entries))
+description: At nesting depths of 64 or more, ArrayEach and ObjectEach shall complete without panic or stack overflow. On valid input deliver each outer entry intact and in order. A truncated container can produce a parse error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -21,6 +21,8 @@ tags:
 variables:
     - traversal_input_is_deeply_nested
     - traversal_handles_deep_nesting_safely
+    - json_input_is_well_formed
+    - traversal_preserves_outer_entries
 traces:
     satisfies:
         - STK-REQ-004
@@ -28,9 +30,28 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.449027Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:d904e15394ace739c7acd909c5d78a90f98f45d84a03f5729b2509f2b806a3e6
+    reviewed_at: "2026-12-25T10:47:33.707688Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:eb697500b1c1701f7150942209980783424b91645319f19b23f73ea4bde9f5b3
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
+            parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:25.051311Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ArrayEach and ObjectEach return complete outer values even when the selected member is deeply nested. TestTraversalDeepNesting compares exact bytes, kind and counts on both sides of the 64-level boundary and at 1024 levels.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:33.707688Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the callback contracts to traversal code and invariant tests for ordering and nil input. traversal_contract_test.go checks complete outer siblings and truncated nested structures.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,8 +63,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:50Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:29:33.657003Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:50Z"
+        - by: agent:codex
+          from: "2026-12-25T10:11:10.094672Z"
+          at: "2026-12-25T10:29:33.657003Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.073053Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:25.073053Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.729001Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.729001Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - boundary
+obligation_hazards:
+    - class: boundary
+      worst_case: Deep nesting can end traversal at the first inner close and silently drop an outer sibling.
+      severity: high
+      graded_fingerprint: sha256:bedbbac1fc52c20dfffa90a8b74119f09b02ee7ebb1f5fd55e573d7570f02f5b
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:34.773977Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:bedbbac1fc52c20dfffa90a8b74119f09b02ee7ebb1f5fd55e573d7570f02f5b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:34.012005Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:34.262383Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:34.517474Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Exercise 63, 64, 65 and 1024 levels. Verify intact outer array and object members and an unfinished inner container.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:34.773977Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +147,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-25T11:36:11.86407Z"
+    session: CRS-261225-281C
+    fingerprint_sha: sha256:ffc72a13aef0e2deb0e33c2c97a59a9a27bc7668a395d8c37e1901361994072e
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

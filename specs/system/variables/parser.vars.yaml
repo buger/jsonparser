@@ -19,11 +19,11 @@ variables:
     - name: input_is_incomplete_during_lookup
       type: bool
       direction: input
-      description: True when the input is truncated or incomplete before Get can complete the addressed lookup.
+      description: The lookup reaches an incomplete target and cannot return a complete value. When a malformed array prevents locating the candidate, the path can instead be absent.
     - name: returns_existing_path_lookup_result
       type: bool
       direction: output
-      description: True when Get returns the addressed value, value type, end offset, and no error for a well-formed existing path lookup.
+      description: Get returns the bytes, type and end offset of the first complete match without error. The returned value has capacity equal to its length.
       properties:
         merge: last_wins
         commutative: true
@@ -71,11 +71,11 @@ variables:
     - name: path_segment_is_array_index
       type: bool
       direction: input
-      description: True when the current lookup path segment is interpreted as an array index.
+      description: The next path component addresses an array. Its syntax can be valid or invalid. The same spelling on an object is a literal name.
     - name: array_index_segment_is_valid
       type: bool
       direction: input
-      description: True when the current array-index path segment has valid index syntax.
+      description: A bracketed nonempty sequence of ASCII digits without a sign. The bounds check is a separate decision.
     - name: array_index_is_in_bounds
       type: bool
       direction: input
@@ -92,7 +92,7 @@ variables:
     - name: array_index_is_out_of_bounds
       type: bool
       direction: input
-      description: True when the addressed array index exceeds the bounds of the addressed array.
+      description: No occurrence along the selected prefix has an element at this valid index that can satisfy the complete path. An unavailable index at the first duplicate alone is insufficient.
       data_constraint:
         domain: integer
         condition: index < 0 || index >= array_length
@@ -145,7 +145,7 @@ variables:
     - name: returns_oob_array_index_not_found
       type: bool
       direction: output
-      description: True when Get reports the defined not-found outcome for a valid but out-of-bounds array index.
+      description: Get returns nil, NotExist, offset -1 and KeyPathNotFoundError after exhausting matching parents. An unrelated array cannot contribute a result.
       properties:
         merge: last_wins
         commutative: true
@@ -205,11 +205,11 @@ variables:
     - name: raw_number_token_is_integer_parseable
       type: bool
       direction: input
-      description: True when the addressed JSON number token can be parsed as an int64 value.
+      description: The selected integer lies in the range of the requested signed or unsigned getter. Negative zero represents zero for both.
     - name: returns_getint_value
       type: bool
       direction: output
-      description: True when GetInt returns the addressed value as an int64.
+      description: GetInt returns the precise signed int64 result or GetUint64 returns the precise unsigned uint64 result for the requested conversion.
     - name: raw_number_token_is_float_parseable
       type: bool
       direction: input
@@ -237,15 +237,11 @@ variables:
     - name: array_callback_receives_elements_in_order
       type: bool
       direction: output
-      description: True when ArrayEach invokes the callback for each addressed array element in encounter order.
+      description: ArrayEach and EachArray deliver all elements in order with capacity equal to length. The error-returning variants deliver that sequence up to and including the first stopping callback.
     - name: empty_array_produces_no_callbacks
       type: bool
       direction: output
       description: True when ArrayEach emits no callbacks for a well-formed empty addressed array.
-    - name: malformed_array_input_returns_error
-      type: bool
-      direction: output
-      description: True when ArrayEach returns an error for malformed or unusable array input.
     - name: addressed_object_is_well_formed
       type: bool
       direction: input
@@ -257,7 +253,7 @@ variables:
     - name: object_callback_receives_entries
       type: bool
       direction: output
-      description: True when ObjectEach invokes the callback with the correct key, value, and value-type tuple for each addressed object entry.
+      description: ObjectEach and EachObject deliver decoded keys, values and types in document order until cancellation. Key and value capacity equal their respective lengths, so appending cannot modify the source.
     - name: object_callback_error_is_returned
       type: bool
       direction: output
@@ -269,7 +265,7 @@ variables:
     - name: malformed_object_input_returns_error
       type: bool
       direction: output
-      description: True when ObjectEach returns an error for malformed or unusable addressed object input.
+      description: ObjectEach reports MalformedObjectError on a trailing comma or missing closing brace after complete members. It retains earlier deliveries and emits no phantom callback. A raw control in a key gives UnescapedControlCharacterError.
     - name: object_callback_returns_error
       type: bool
       direction: input
@@ -372,7 +368,7 @@ variables:
     - name: raw_float_token_is_well_formed
       type: bool
       direction: input
-      description: True when ParseFloat receives a well-formed floating-point number token.
+      description: The raw token has valid strconv.ParseFloat syntax, independent of whether it is a valid JSON number or overflows float64.
     - name: returns_parsefloat_value
       type: bool
       direction: output
@@ -380,7 +376,7 @@ variables:
     - name: returns_parsefloat_error
       type: bool
       direction: output
-      description: True when ParseFloat returns the documented malformed-value error for a malformed numeric token.
+      description: ParseFloat returns zero and MalformedValueError for invalid floating-point syntax.
     - name: raw_string_literal_is_well_formed
       type: bool
       direction: input
@@ -416,19 +412,15 @@ variables:
     - name: input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when the JSON input is truncated at a value boundary where the value token ends at EOF with no closing delimiter (e.g., '{"a":1' with no closing brace).
+      description: Input ends after a colon or intervening whitespace before the selected value starts. A complete scalar at EOF is outside this partition.
     - name: returns_error_for_truncated_value_boundary
       type: bool
       direction: output
       description: True when Get returns a parse-related error or not-found result for input truncated at a value boundary, without panicking.
-    - name: input_is_truncated_mid_structure
-      type: bool
-      direction: input
-      description: True when the JSON input is truncated in the middle of a structural element where an object or array is opened but never closed.
     - name: returns_error_for_truncated_mid_structure
       type: bool
       direction: output
-      description: True when Get returns a parse-related error for input truncated mid-structure, without panicking.
+      description: True when Get returns a parse error without panicking on an incomplete addressed object or array.
     - name: input_is_truncated_mid_key
       type: bool
       direction: input
@@ -472,23 +464,19 @@ variables:
     - name: delete_input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when Delete is called on input truncated at a value boundary where tokenEnd would return len(data) as a sentinel.
+      description: Input ends before the delimiter of a selected member. Intervening JSON whitespace does not close the member.
     - name: delete_returns_original_input_on_truncated_value
       type: bool
       direction: output
-      description: True when Delete returns the original byte payload unchanged for input truncated at a value boundary.
+      description: Delete and DeleteFound preserve the exact bytes when input ends before the next delimiter. DeleteFound also returns false.
     - name: delete_completes_without_panic_on_truncated_value
       type: bool
       direction: output
       description: True when Delete completes without panicking on input truncated at a value boundary.
-    - name: delete_discards_internalGet_error
-      type: bool
-      direction: input
-      description: True when Delete discards an error returned by internalGet (assigns to underscore) instead of using it to short-circuit.
     - name: delete_propagates_internalGet_error
       type: bool
       direction: output
-      description: True when Delete uses an error returned by internalGet to short-circuit to the safe fallback path.
+      description: True when Delete returns the original bytes unchanged on lookup failure before using either returned offset.
     - name: delete_array_input_is_truncated
       type: bool
       direction: input
@@ -509,14 +497,6 @@ variables:
       type: bool
       direction: output
       description: True when Set returns an error for truncated input rather than producing corrupt output or panicking.
-    - name: array_callback_returns_error
-      type: bool
-      direction: input
-      description: True when the Get call for an array element within ArrayEach returns an error.
-    - name: array_callback_error_is_propagated
-      type: bool
-      direction: output
-      description: True when ArrayEach propagates the element-level Get error to the caller.
     - name: array_is_truncated_mid_element
       type: bool
       direction: input
@@ -540,15 +520,15 @@ variables:
     - name: returns_error_for_malformed_array_delimiter
       type: bool
       direction: output
-      description: True when ArrayEach returns MalformedArrayError for a malformed delimiter between array elements.
+      description: The iterator rejects the missing delimiter. Joined numeric tokens give MalformedArrayError before a successful callback. A malformed keyword or extra comma can produce UnknownValueTypeError.
     - name: delete_input_is_truncated_mid_structure
       type: bool
       direction: input
-      description: True when Delete is called on input truncated mid-structure with unclosed nested objects or arrays.
+      description: The selected value or a containing array lacks a closing delimiter and deletion cannot isolate a complete span.
     - name: delete_returns_original_input_on_truncated_structure
       type: bool
       direction: output
-      description: True when Delete returns the original byte payload unchanged for mid-structure truncated input.
+      description: Delete and DeleteFound preserve the original bytes and DeleteFound returns false for an incomplete selected span.
     - name: delete_completes_without_panic_on_truncated_structure
       type: bool
       direction: output
@@ -588,7 +568,7 @@ variables:
     - name: raw_string_has_missing_low_surrogate
       type: bool
       direction: input
-      description: True when ParseString encounters a UTF-16 high surrogate escape not followed by a valid low surrogate escape.
+      description: An otherwise valid string body contains a UTF-16 high surrogate escape without a matching low surrogate. A subsequent malformed escape instead makes the entire body invalid.
     - name: substitutes_replacement_for_missing_low_surrogate
       type: bool
       direction: output
@@ -596,7 +576,7 @@ variables:
     - name: raw_string_has_invalid_low_surrogate
       type: bool
       direction: input
-      description: True when ParseString encounters a UTF-16 high surrogate followed by a unicode escape whose value is below the low surrogate range.
+      description: An escaped high surrogate is followed by a complete Unicode escape whose code unit lies outside U+DC00 through U+DFFF, including U+E000.
     - name: substitutes_replacement_for_invalid_low_surrogate
       type: bool
       direction: output
@@ -604,7 +584,7 @@ variables:
     - name: raw_string_has_backslash_at_end
       type: bool
       direction: input
-      description: True when ParseString encounters a string ending with a lone backslash with no character after it.
+      description: A nonempty final run of backslashes ends a string body with an otherwise valid prefix.
     - name: returns_error_for_backslash_at_end
       type: bool
       direction: output
@@ -675,19 +655,19 @@ variables:
     - name: getstring_input_is_malformed
       type: bool
       direction: input
-      description: True when GetString is called on malformed input where the underlying Get call returns an error.
+      description: Get returns an input error, or decoding the complete selected string body fails on an invalid escape.
     - name: returns_getstring_error_for_malformed
       type: bool
       direction: output
-      description: True when GetString propagates the error from Get for malformed input.
+      description: GetString returns an empty string with the original lookup error or MalformedValueError for a decoding failure.
     - name: getstring_value_has_truncated_escape
       type: bool
       direction: input
-      description: True when GetString addresses a JSON string value containing a truncated escape sequence.
+      description: A complete quoted token contains a Unicode escape with fewer than four hexadecimal digits.
     - name: returns_getstring_error_for_truncated_escape
       type: bool
       direction: output
-      description: True when GetString returns an error from ParseString for a truncated escape sequence.
+      description: GetString returns an empty string and MalformedValueError for a truncated Unicode escape inside a complete quoted token.
     - name: getstring_addressed_value_is_not_string
       type: bool
       direction: input
@@ -715,7 +695,7 @@ variables:
     - name: getint_value_overflows_int64
       type: bool
       direction: input
-      description: True when GetInt addresses a JSON number token whose magnitude exceeds the int64 range.
+      description: The selected integer has only decimal digits after an optional minus sign and its value lies outside the signed int64 range.
     - name: returns_getint_overflow_error
       type: bool
       direction: output
@@ -763,7 +743,7 @@ variables:
     - name: getunsafestring_input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when GetUnsafeString is called on input truncated at a value boundary.
+      description: End of input leaves the selected value incomplete or absent and Get returns an error. A complete earlier value remains readable even when the document ends prematurely.
     - name: returns_getunsafestring_error_for_truncated_value
       type: bool
       direction: output
@@ -791,7 +771,7 @@ variables:
     - name: eachkey_handles_sentinel_safely
       type: bool
       direction: output
-      description: True when EachKey treats the tokenEnd sentinel as an end-of-input condition and returns safely.
+      description: EachKey stops at the end of input without indexing beyond the slice. It reports partial matches and classification errors through the callback. It returns -1 if paths remain outstanding and the normal match offset if the final token completes all requests.
     - name: get_called_twice_with_same_input
       type: bool
       direction: input
@@ -855,7 +835,7 @@ variables:
     - name: getstring_handles_unicode_edges_safely
       type: bool
       direction: output
-      description: True when GetString handles Unicode edge cases correctly or returns a well-defined error.
+      description: GetString preserves literal bytes including Unicode separators and incomplete UTF-8. A lone escaped surrogate gives U+FFFD. Malformed hex escapes give MalformedValueError.
     - name: typed_getter_called_twice_with_same_input
       type: bool
       direction: input
@@ -895,11 +875,11 @@ variables:
     - name: traversal_returns_safe_result_for_nil
       type: bool
       direction: output
-      description: True when traversal returns error without invoking callbacks and without panicking for nil input.
+      description: On nil input, ArrayEach and ObjectEach return an error and EachKey returns -1. None panics or calls the callback.
     - name: traversal_input_is_deeply_nested
       type: bool
       direction: input
-      description: True when ArrayEach or ObjectEach is called on JSON with deeply nested structures.
+      description: The JSON container has at least 64 levels including the outermost opening delimiter.
     - name: traversal_handles_deep_nesting_safely
       type: bool
       direction: output
@@ -907,7 +887,7 @@ variables:
     - name: set_applied_twice_with_same_args
       type: bool
       direction: input
-      description: True when Set is called twice on the same input with the same value and key path.
+      description: Set replaces an existing key, then receives the first output as its input with the same path and replacement value.
     - name: set_second_call_produces_same_result
       type: bool
       direction: output
@@ -927,7 +907,7 @@ variables:
     - name: mutation_handles_unicode_keys_safely
       type: bool
       direction: output
-      description: True when Set or Delete correctly resolves Unicode key paths or returns well-defined error.
+      description: Set and Delete match Unicode key paths and perform the requested update without panicking. On failure Set returns a defined error and Delete preserves the original bytes, including on a missing path.
     - name: getunsafestring_called_twice_with_same_input
       type: bool
       direction: input
@@ -935,7 +915,7 @@ variables:
     - name: getunsafestring_returns_identical_results
       type: bool
       direction: output
-      description: True when GetUnsafeString returns identical raw string values on both calls.
+      description: Both GetUnsafeString calls return identical raw strings and identical errors.
     - name: getunsafestring_input_is_nil
       type: bool
       direction: input
@@ -1047,7 +1027,7 @@ variables:
     - name: path_component_is_empty_string
       type: bool
       direction: input
-      description: True when any caller-supplied key path component is the empty string (the empty partition of path_component_length, length == 0). An empty-string component is neither a valid object key nor the [ array-index marker.
+      description: A supplied component has length zero. Objects can have an empty member name. Only an unresolved read fails for this reason. An empty name is never an array selector.
       data_constraint:
         domain: integer
         condition: path_component_length == 0
@@ -1068,14 +1048,6 @@ variables:
             - name: path_component_length
               type: int
               constraint: '>= 0'
-    - name: returns_not_found_for_empty_key_component
-      type: bool
-      direction: output
-      description: True when the parser treats an empty-string key path component as an unresolvable path, returning KeyPathNotFoundError for the Get family and Delete (and EachKey omitting the callback) or a defined error/document for Set.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: completes_without_panic_on_empty_key_component
       type: bool
       direction: output
@@ -1087,7 +1059,7 @@ variables:
     - name: addressed_container_is_array_or_object
       type: bool
       direction: input
-      description: True when the value addressed by the GetArrayLen/GetObjectLen key path is a JSON array (GetArrayLen) or object (GetObjectLen) container rather than a scalar or missing path.
+      description: A complete requested container exists, has the expected array or object type and passes the counting scanner, including primitive token grammar.
     - name: returns_container_element_count
       type: bool
       direction: output
@@ -1099,7 +1071,7 @@ variables:
     - name: wildcard_path_resolves_to_every_matched_element
       type: bool
       direction: output
-      description: True when EachKeyWildcard/ArrayEachWildcard/SetWildcard fan out over every element matched by [*] components in document order (EachKeyWildcard one callback per matched combination, SetWildcard applies to every expanded concrete path), returning MalformedArrayError for a non-array container and treating an empty matched array as a no-op.
+      description: Report complete matches in order or perform the concrete updates inside the selected arrays. Preserve later duplicate parents and skip absent inner branches. Stop on callback error.
       properties:
         merge: last_wins
         commutative: true
@@ -1107,7 +1079,7 @@ variables:
     - name: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path
       type: bool
       direction: output
-      description: True when ParsePath converts a JSONPath-style string ($.dot, [N], [*], "quoted") into the path-component slice accepted by Get/Set/Delete/ArrayEach/EachKey and CompiledPath methods are observationally equivalent to invoking the matching top-level function with the parsed components, with errEmptyPath for empty input and errMalformedPath for non-conforming syntax.
+      description: Parsed parts match the requested selectors. A compiled operation and the corresponding direct operation have the same observable result.
       properties:
         merge: last_wins
         commutative: true
@@ -1115,7 +1087,7 @@ variables:
     - name: config_lenient_modes_are_opt_in_and_default_remains_strict
       type: bool
       direction: output
-      description: True when Config accepts single-quoted strings only with AllowSingleQuotes, passes unknown escape bytes through literally only with AllowUnknownEscapes, and the zero/default Config plus package-level functions retain strict RFC 8259 behavior.
+      description: The selected string decodes with the configured quote and escape rules. Standard strings remain unchanged under either option.
       properties:
         merge: last_wins
         commutative: true
@@ -1123,7 +1095,7 @@ variables:
     - name: reader_parser_provides_incremental_stream_access
       type: bool
       direction: output
-      description: True when ReaderParser resolves paths and iterates root arrays from an io.Reader while retaining only the active sliding window or value and reporting empty or malformed streams without panicking or looping.
+      description: ReaderParser returns the requested value or visits the elements in order without first loading unrelated data.
       properties:
         merge: last_wins
         commutative: true
@@ -1140,6 +1112,162 @@ variables:
       type: bool
       direction: output
       description: True when ParseFloat and GetFloat return zero and the original MalformedValueError sentinel on overflow.
+    - name: set_preserves_unrelated_values
+      type: bool
+      direction: output
+      description: True when the returned JSON preserves the values of all fields and array elements outside the written subtree, including siblings at every ancestor. A type conversion replaces only the mismatched subtree.
+    - name: delete_preserves_unrelated_values
+      type: bool
+      direction: output
+      description: True when deletion keeps all other object members and array elements with their original values and relative order, including siblings at every ancestor. Later elements of the edited array shift left by one.
+    - name: set_path_is_usable
+      type: bool
+      direction: input
+      description: True for provided paths supported by Set, including creation, array append and replacement of a mismatched container. A missing member beneath a scalar root is unusable.
+    - name: missing_lookup_returns_nil_value
+      type: bool
+      direction: output
+      description: True when a Get call on a missing path returns a nil value slice. A slice taken from another field fails this check even with the correct error.
+    - name: delete_found_reports_missing
+      type: bool
+      direction: output
+      description: True when DeleteFound returns the original bytes and a false found flag for a missing target.
+    - name: wildcard_expansion_is_resolvable
+      type: bool
+      direction: input
+      description: The initial array exists and each present wildcard target is an array. Empty arrays and missing branches after expansion are valid.
+    - name: wildcard_reports_target_error
+      type: bool
+      direction: output
+      description: A missing initial path gives KeyPathNotFoundError. A non-array at a wildcard gives MalformedArrayError.
+    - name: path_syntax_is_valid
+      type: bool
+      direction: input
+      description: The path follows the supported root, member, quote and bracket grammar.
+    - name: invalid_path_fails_compilation
+      type: bool
+      direction: output
+      description: Compilation refuses the invalid path with the corresponding syntax error.
+    - name: string_extension_permitted
+      type: bool
+      direction: input
+      description: Every extension in the selected string has its matching Config flag. Raw controls are never permitted.
+    - name: string_extension_is_rejected
+      type: bool
+      direction: output
+      description: The string getter returns an error for a disabled extension or raw control.
+    - name: reader_can_supply_requested_value
+      type: bool
+      direction: input
+      description: A reader supplies the requested complete path or root array before a terminal failure.
+    - name: reader_reports_input_error
+      type: bool
+      direction: output
+      description: The reader fails the incomplete request on EOF, invalid input, transport error or repeated absence of progress.
+    - name: raw_view_has_control
+      type: bool
+      direction: input
+      description: The selected quoted body contains an unescaped byte below space.
+    - name: raw_view_reports_control
+      type: bool
+      direction: output
+      description: GetUnsafeString returns an empty result and UnescapedControlCharacterError.
+    - name: quoted_bytes_round_trip
+      type: bool
+      direction: output
+      description: ParseString and Unescape recover the original bytes from an Escape body, including with shifted or shared output storage for Unescape.
+    - name: trailing_run_is_even
+      type: bool
+      direction: input
+      description: The final backslashes form complete pairs.
+    - name: returns_paired_backslashes
+      type: bool
+      direction: output
+      description: ParseString returns one literal backslash per pair without error.
+    - name: multipath_value_scan_failed
+      type: bool
+      direction: input
+      description: Get fails at a requested value token that the scanner locates. A missing token, a malformed key or an array grammar failure before element delivery can stop the scan before location.
+    - name: traversal_preserves_outer_entries
+      type: bool
+      direction: output
+      description: For a well-formed deep input, ArrayEach and ObjectEach emit complete immediate members in order with the correct type and raw bytes.
+    - name: array_each_has_non_array_root
+      type: bool
+      direction: input
+      description: True when ArrayEach receives no path and the root value is an object, number, string, boolean or null.
+    - name: array_each_emits_no_callbacks
+      type: bool
+      direction: output
+      description: True when ArrayEach invokes no element callback before returning, including on an error path.
+    - name: addressed_structure_is_unclosed
+      type: bool
+      direction: input
+      description: True when Get reaches an addressed object or array, including a root requested without keys, and the input ends before that structure closes. An unclosed ancestor alone does not set this flag.
+    - name: delete_value_lookup_failed
+      type: bool
+      direction: input
+      description: True when the internal value lookup for the path selected by Delete returns an error, regardless of how the caller handles that result.
+    - name: array_each_target_unusable
+      type: bool
+      direction: input
+      description: The target is missing, the wrong type, incomplete or has a broken separator. Raw strings need no escape decoding during iteration.
+    - name: array_each_returns_required_error
+      type: bool
+      direction: output
+      description: True when ArrayEach returns MalformedArrayError for a non-array root without a path, or returns a non-nil error on another unusable array input.
+    - name: lookup_finishes_without_panic
+      type: bool
+      direction: output
+      description: True when Get on the supplied finite input and path terminates normally, including error returns, without panicking or looping forever.
+    - name: array_element_lookup_failed
+      type: bool
+      direction: input
+      description: True when Get reports an error while reading the current element for ArrayEach.
+    - name: array_element_error_returned
+      type: bool
+      direction: output
+      description: ArrayEach returns the lookup error. A malformed token reaches the callback once at its starting offset. A missing token has no callback.
+    - name: array_iteration_stopped_at_error
+      type: bool
+      direction: output
+      description: True when ArrayEach stops at the failed element and issues no callbacks for subsequent elements.
+    - name: array_visitor_requests_stop
+      type: bool
+      direction: input
+      description: An ArrayEachErr or EachArrayErr callback returns a non-nil error while traversing a valid array.
+    - name: array_stop_count_and_error_correct
+      type: bool
+      direction: output
+      description: The iterator stops, includes the stopping callback in its count, translates io.EOF to success and otherwise returns the exact error.
+    - name: raw_view_addresses_quoted_token
+      type: bool
+      direction: input
+      description: The lookup reaches the opening and closing quotes of the requested string. Its raw body can contain an illegal control. An unresolvable enclosing container is outside this partition.
+    - name: integer_getter_reports_error
+      type: bool
+      direction: output
+      description: On a numeric token outside the requested integer domain, return zero with OverflowIntegerError for excess magnitude or MalformedValueError for an invalid sign or syntax.
+    - name: container_count_reports_error
+      type: bool
+      direction: output
+      description: Return zero and KeyPathNotFoundError for a miss or type mismatch. Use the container error for an invalid primitive in a located container.
+    - name: delete_found_matches_removal
+      type: bool
+      direction: output
+      description: DeleteFound returns true exactly when it removes the requested target. Deleting the root counts as removal. A failed deletion preserves every input byte.
+    - name: delete_leaves_source_intact
+      type: bool
+      direction: output
+      description: Both deletion helpers leave the source bytes and backing storage outside the input length unchanged.
+    - name: handles_empty_member_in_context
+      type: bool
+      direction: output
+      description: Get resolves an existing empty object name and returns KeyPathNotFoundError for an absent one. Delete keeps the input on a miss and EachKey omits a missing match. Set can create an empty member on an object and rejects an empty key on an array root.
+      properties:
+        merge: last_wins
+        commutative: true
+        idempotent: true
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

@@ -1,12 +1,30 @@
 id: CHG-260728-H6ER
 type: feature
 title: 'v1.5.0: Config, name aliases, streaming ReaderParser'
-intent: v1.5.0 introduces opt-in Config (AllowSingleQuotes, AllowUnknownEscapes, MaxBufferSize) plus package-level name aliases (EachArray/EachObject/EachArrayErr/EachArrayWildcard) and a streaming ReaderParser with Get, GetString, and ArrayEach backed by a bounded sliding window. New surface traces to SYS-REQ-115 (Config + lenient parsing) and SYS-REQ-116 (streaming ReaderParser) via source-native // SYS-REQ-xxx code annotations.
+intent: v1.5.0 adds Config options for single quotes, unknown escapes and the reader buffer. EachArray, EachObject, EachArrayErr and EachArrayWildcard provide package aliases. ReaderParser supports incremental Get, GetString and ArrayEach. Source annotations trace Config to SYS-REQ-115 and streaming to SYS-REQ-116.
+problem: The July review linked only the two new contracts. At 6955fbe, array and object aliases inherit traversal, callback and delimiter rules (006, 007, 028–032, 052–055, 083, 084, 113). DefaultConfig now mediates existing Set and string conversion (009, 014) and the Get lookup used by GetFloat (004). The former 004 annotation on EachArrayErr was incorrect. The corrected alias implements 006. The float compatibility link belongs to the lookup migration.
 owner: human:buger
 target_release: v1.5.0
 requirements:
     - SYS-REQ-115
     - SYS-REQ-116
+    - SYS-REQ-004
+    - SYS-REQ-006
+    - SYS-REQ-007
+    - SYS-REQ-009
+    - SYS-REQ-014
+    - SYS-REQ-028
+    - SYS-REQ-029
+    - SYS-REQ-030
+    - SYS-REQ-031
+    - SYS-REQ-032
+    - SYS-REQ-052
+    - SYS-REQ-053
+    - SYS-REQ-054
+    - SYS-REQ-055
+    - SYS-REQ-083
+    - SYS-REQ-084
+    - SYS-REQ-113
 readiness_policy:
     require_requirements_reviewed: true
     require_tests: false
@@ -17,3 +35,11 @@ history:
     - at: "2026-07-28T13:58:48Z"
       by: human:buger
       action: created
+    - at: "2026-12-25T10:19:53Z"
+      by: agent:codex
+      action: edit
+      detail: set-intent
+    - at: "2026-12-25T10:51:21Z"
+      by: agent:codex
+      action: edit
+      detail: set-problem,add-requirement

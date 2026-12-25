@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !eachkey_tokenEnd_sentinel_reached | eachkey_handles_sentinel_safely
-description: When EachKey encounters a tokenEnd sentinel value (len(data)) during multi-path scanning, the parser shall treat it as an end-of-input condition and return -1 or error rather than using it as an unchecked array index.
+description: EachKey shall handle a final scalar without indexing past the input. If paths remain outstanding, return -1 after reporting matches. If the final token completes all requests, preserve the normal match offset. Deliver classification errors to the callback.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,28 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.238985Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T11:02:24.290841Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:32.983453Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked EachKey and its generator template against the README path and index convention. Tests exercise missing paths, escaped ancestors, large request sets, scalar EOF and strings containing array text.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:24.290841Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: Both the generated EachKey function and its template preserve the match count before the EOF exit. TestEachKeyEOFCompletion distinguishes full, incomplete and failed classifications.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,14 +59,83 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:24Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:54.01911Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:24Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:06.589996Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:40.927211Z"
+          at: "2026-12-25T10:28:41.212999Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:54.01911Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.010855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:33.010855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:24.311524Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:24.311524Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
-      worst_case: EachKeys uses the tokenEnd sentinel len(data) as an array index into data[] during multi-path scan (e.g. data[tokenEnd(offset)]), panicking with index-out-of-range instead of returning -1.
-      severity: critical
+      worst_case: In eachkey.go, EachKey checks pathsMatched before returning the final match offset. Indexing at the length sentinel could panic on a truncated event after invoking earlier callbacks.
+      severity: high
+      graded_fingerprint: sha256:219bd5cd9b8ef96172fb89eeb91e051b72953e67ca47f4ddba76bf00bd928413
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:42.200271Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:219bd5cd9b8ef96172fb89eeb91e051b72953e67ca47f4ddba76bf00bd928413
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestEachKeyEOFCompletion checks a final scalar with all paths matched and with one outstanding path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:41.458963Z"
+        - category: property
+          disposition: reviewed
+          rationale: Return the normal offset on completion and minus one for outstanding paths.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:41.705758Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In eachkey.go, EachKey checks pathsMatched before returning the final match offset. Use tokenEnd in parser.go as an exclusive bound and preserve callback errors.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:53.991688Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A multi-key stream ending during the last field must not report unrelated missing fields as present.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:42.200271Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -62,3 +150,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:07:12.334491Z"
+    session: CRS-261225-FK1D
+    fingerprint_sha: sha256:4d8d00a2986aeb301d5525e5415483482bf3223954efceadc67a1b99adffacb5
+    via: agent-review
+    counts:
+        emitted: 10
+        dismissed: 10

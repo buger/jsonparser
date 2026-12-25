@@ -1,6 +1,7 @@
 package jsonparser
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"unicode/utf8"
@@ -575,16 +576,30 @@ func TestRemoval7_FindKeyStart_NextTokenGuaranteesNonEmpty(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-007 [boundary]
+// Verifies: SYS-REQ-031 [boundary]
 func TestRemoval_ObjectEach_MalformedTrailingComma(t *testing.T) {
-	// Object ends with comma but no more entries: `{"a":1,}`
-	// After parsing "a":1, the loop finds comma, skips it, calls nextToken.
-	// nextToken on "}" returns 0, offset points to '}', loop iteration starts,
-	// switch hits '}' → return nil. No out-of-bounds.
-	err := ObjectEach([]byte(`{"a":1,"b":2}`), func(key []byte, value []byte, dataType ValueType, offset int) error {
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	stop := errors.New("stop")
+	for _, tc := range []struct {
+		input       string
+		callbackErr error
+		wantErr     error
+		wantCalls   int
+	}{
+		{`{"a":1,}`, nil, MalformedObjectError, 1},
+		{"{\"a\":1, \n }", nil, MalformedObjectError, 1},
+		{`{}`, nil, nil, 0},
+		{`{"a":1,"b":2}`, nil, nil, 2},
+		{`{"a":1,"b":2}`, stop, stop, 1},
+	} {
+		calls := 0
+		err := ObjectEach([]byte(tc.input), func([]byte, []byte, ValueType, int) error {
+			calls++
+			return tc.callbackErr
+		})
+		if err != tc.wantErr || calls != tc.wantCalls {
+			t.Errorf("ObjectEach(%q): got error %v and %d callbacks, want error %v and %d callbacks",
+				tc.input, err, calls, tc.wantErr, tc.wantCalls)
+		}
 	}
 }
 

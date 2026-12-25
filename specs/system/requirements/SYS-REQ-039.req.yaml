@@ -1,6 +1,6 @@
 id: SYS-REQ-039
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Overflow is an externally visible ParseInt outcome and should be specified independently from valid integer parsing and malformed-token rejection.
+rationale: Callers need to distinguish integers outside the int64 range from malformed tokens and successful conversions.
 tags:
     - decomposition
     - parse
@@ -28,29 +28,118 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.645857Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:46:37.503833Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:cf40b3268f556fa8f6ae4dbb443504b6367f376c7a51ecc6a936d29870c4d71e
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:46:37.503833Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README raw conversion semantics against the ParseInt overflow branch. TestParseInt distinguishes syntax and magnitude failures, with separate SYS-039 MC/DC witnesses.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:21.733279Z"
+        comment: TestIntegerMagnitudePartitions compares both signs and oversized digit strings with strconv.ParseInt. Syntax errors remain separate from valid magnitudes beyond int64.
+        fingerprint: sha256:96257d7308b2207acee6b2d814576e8e536e3b551634c957b62cc202b7a862e9
+        declarations_fingerprint: sha256:a239712fd50d0b263d81db1638cca2ab9a922ecd4e2c603914f11c4abbe86829
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The existing overflow sentinel and signed bounds are unchanged. The review separates out-of-range integer magnitudes from malformed tokens.
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:21.739981Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.66559Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:50.13743Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:21.741697Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:46:37.614872Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:46:37.614872Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
 obligation_hazards:
     - class: boundary
-      worst_case: ParseInt on 99999999999999999999 silently wraps via strconv to a negative int64 (ignoring ErrRange), producing a wrong-sign value at the caller.
+      worst_case: Wrapping a decimal above MaxInt64 could turn a positive quantity negative. Discarding the overflow error would make the wrapped value look valid.
       severity: high
-verification_state: failing
+      graded_fingerprint: sha256:beb49e6979f8ff32ad5f060c0aa86ae52f6e19d850e42529aab13aa2c2e34a1e
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:50.132997Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:beb49e6979f8ff32ad5f060c0aa86ae52f6e19d850e42529aab13aa2c2e34a1e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          rationale: TestParseInt and TestOracleParseInt compare representable numbers with out-of-range decimal magnitudes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.132997Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An overlong magnitude must be rejected explicitly as overflow, distinct from malformed digits.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.348934Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same decimal magnitude must produce the same overflow sentinel across repeated calls and supported build variants.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.613597Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: The unsigned accumulator must detect overflow before the signed conversion, including values too large even for uint64.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.862239Z"
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-04-14T15:45:00Z"
@@ -58,6 +147,11 @@ lifecycle:
           to: review
           reason: Added explicit overflow behavior for ParseInt.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
@@ -68,4 +162,17 @@ lifecycle:
           to: verification=failing
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
+        - date: "2026-12-25T11:11:57.158173Z"
+          from: verification=failing
+          to: verification=passing
+          reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
+          changed_by: agent:codex
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:33:57.652495Z"
+    session: CRS-261225-R2KQ
+    fingerprint_sha: sha256:1f44634dfb7b8aae13ec2dabb09d9509eda859fa8c2c7858f66b6818e8f5138d
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -4,15 +4,18 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy reader_parser_provides_incremental_stream_access
-description: 'A ReaderParser shall provide path-based access to JSON data from an io.Reader stream, supporting Get, GetString, and ArrayEach without requiring the entire document to be loaded into memory. The parser shall buffer data incrementally and yield values as they are found.'
+fretish: the parser shall always satisfy (reader_can_supply_requested_value & reader_parser_provides_incremental_stream_access & !reader_reports_input_error) | (!reader_can_supply_requested_value & !reader_parser_provides_incremental_stream_access & reader_reports_input_error)
+description: |-
+    ReaderParser shall read incrementally for Get, GetString and root ArrayEach. Deliver complete values across chunk boundaries. Retain the active value and read window.
+
+    MaxBufferSize limits the read size, not the entire captured value. Preserve reader errors and terminate after repeated empty reads. Report raw controls in strings. ReaderParser.Get rejects empty names.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Large JSON documents can exceed available memory even when callers need only one path or need to process array elements sequentially. ReaderParser preserves jsonparser's path-based access model while bounding retained stream data to the current window or value.
+rationale: Callers need to process a large stream before the entire document arrives.
 tags:
     - streaming
     - io_reader
@@ -22,7 +25,9 @@ tags:
     - empty_input
     - malformed_input
 variables:
+    - reader_can_supply_requested_value
     - reader_parser_provides_incremental_stream_access
+    - reader_reports_input_error
 traces:
     satisfies:
         - STK-REQ-001
@@ -32,30 +37,177 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T14:04:02.781943Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:45a36f001b20071e6d6696065e8fcdb8ce368bf810953b0d108143f07a54e00a
+    reviewed_at: "2026-12-25T11:03:11.521809Z"
+    reviewed_by: agent:trace-verify
+    reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+            reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
+            reader_parser.go:ReaderParser: gosym1:6c2512e3c6690d0f35cff76fde090aac
+            reader_parser.go:ReaderParser.ArrayEach: gosym1:4a4ae7040d52e3a7a0bc2622ebcf75ff
+            reader_parser.go:ReaderParser.Get: gosym1:c151ac732abbed4928900ad00d16378b
+            reader_parser.go:ReaderParser.GetString: gosym1:612f773330848bd99fdd4e55bb1c529d
+            reader_parser.go:ReaderParser.captureValue: gosym1:f80d8e8891ed80dcc928e8ae9e6a8ab1
+            reader_parser.go:ReaderParser.discardConsumed: gosym1:ee5027ebd737b447f84cd60ac7e46560
+            reader_parser.go:ReaderParser.findArrayValue: gosym1:8d308e4610d9704a8c8e3f73565f63b0
+            reader_parser.go:ReaderParser.findObjectValue: gosym1:1425afb12e8c8443bb045504bc1c74b2
+            reader_parser.go:ReaderParser.findValue: gosym1:d31dc18b54f48d02ab393ae1e0053c7f
+            reader_parser.go:ReaderParser.peekByte: gosym1:86774bc7d079a581c6d458398ae91f9e
+            reader_parser.go:ReaderParser.readMore: gosym1:4b7fa6e5882cdd53db7d1a86dd3ccede
+            reader_parser.go:ReaderParser.readObjectKey: gosym1:cec559b4c23d3f9b0af4c3d768d54b5b
+            reader_parser.go:ReaderParser.scanComposite: gosym1:378dd911f0a7d95fac8cb387c94a11f3
+            reader_parser.go:ReaderParser.scanScalar: gosym1:dce462e12bbcff4b83e1d8488a07e634
+            reader_parser.go:ReaderParser.scanString: gosym1:1b487c0c69a07ca52c26bf67c0334df3
+            reader_parser.go:ReaderParser.scanValue: gosym1:546e2300bb784e46d47c75390b62ad28
+            reader_parser.go:ReaderParser.skipValue: gosym1:7a5a0eb6580366d3cc1322c7d56d9d55
+            reader_parser.go:ReaderParser.skipWhitespace: gosym1:7eee9b42c75dec89b19d2ad91ae5a3d1
+            reader_parser.go:closingDelimiter: gosym1:d22cfaf56e627220cc05bf20882d0ce5
+            reader_parser.go:isReaderValueDelimiter: gosym1:e540f76539983ed2b61f073235dec616
+            reader_parser.go:parseReaderArrayIndex: gosym1:ed881611870224cd7249d12319ff5d07
+            reader_parser.go:readerTypeError.Error: gosym1:91375d0cc6fb36834a1d8e18d656691c
+            reader_parser.go:valueTypeError: gosym1:9f8b3a688125eaee3e11abccb05f3e74
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+            STK-REQ-002: req1:0254be44913ac23c41f4124a7c998ff6
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:27.331054Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ReaderParser retains the active capture while readMore limits a read and tracks empty reads. Reviewed the README buffer contract, chunk-boundary and growth tests, TestReaderNoProgressLimit, transport errors, raw controls and invalid numeric array elements.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:36.85249Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed README streaming limits and the ReaderParser read and capture paths. TestPropertyStreamingAcrossWindows splits keys, escapes and nested values across small chunks. Reader tests cover empty reads and retained values.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:03:11.521809Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Reviewed validJSONNumber for empty input and verified the shared selector guard in parseReaderArrayIndex. The joined-number tests cover object and streaming errors. TestSignedSelectors rejects signed reader indexes.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:setter
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T13:58:53Z"
-        comment: 'v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116)'
-        fingerprint: sha256:21d7aaa8ca526d7b05571b8481504b81aa0bc2ee227cecd5d92a615af42dfb8c
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.942406Z"
+        comment: 'Checked scanString, readMore and captureValue against streamed control bytes, retained values larger than the read window, transport failures and chunk boundaries. TestReaderNoProgressLimit now checks both ErrNoProgress and success one empty read earlier.'
+        fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+        declarations_fingerprint: sha256:9f3439b61622e70de3b8e603849ec42d6a275f422f6637b7bbc93359d996b1dd
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-H6ER
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-H6ER
+              superseded_at: "2026-12-25T10:40:12.942406Z"
+              superseded_by: agent:setter
 history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T13:58:53Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:40:12.953155Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:49.855262Z"
+          at: "2026-12-25T10:19:40.431887Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.942406Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.953155Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.967185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.3468Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:27.3468Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.868411Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:36.868411Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.540057Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T11:03:11.540057Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -65,20 +217,70 @@ obligation_hazards:
     - class: nominal
       worst_case: ReaderParser returns a different value or ValueType than the byte-slice parser for the same path because incremental matching loses nesting or quote state at a read boundary.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: boundary
       worst_case: A key, escape sequence, scalar, string, or composite value crossing the sliding-window boundary is truncated, duplicated, or skipped, returning corrupt value bytes or retaining the whole stream.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: empty_input
       worst_case: An empty or nil reader causes a panic or an unbounded read loop instead of returning the defined not-found or malformed-input result.
       severity: medium
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
     - class: malformed_input
       worst_case: A truncated string, array, or object is treated as complete and yielded to the caller, or the parser loops forever waiting for a delimiter after stream EOF.
       severity: high
+      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:44.883303Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - empty_input
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:43.953395Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.291515Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.587648Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Split tokens across reads. Test empty input, early matches and reader errors. A read window does not bound captured value length.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:44.883303Z"
 verification_state: passing
 lifecycle:
     change_history:
+        - date: "2026-07-28T13:58:53Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
         - date: "2026-07-28T13:59:12Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:12.942406Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T13:58:53Z comment: v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116))'
+          changed_by: agent:setter
+defect_review:
+    reviewed_at: "2026-12-25T11:36:55.551828Z"
+    session: CRS-261225-BATY
+    fingerprint_sha: sha256:b35c9682fe26d2581c45f8fac6d11c3756b9068d3a26b368d26c37b4873858e6
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

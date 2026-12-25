@@ -4,15 +4,15 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !addressed_container_is_array_or_object | returns_container_element_count
-description: GetArrayLen returns the number of elements in the addressed JSON array (0 for an empty array), and GetObjectLen returns the number of key-value pairs in the addressed JSON object (0 for an empty object). Both helpers address the container by key path without invoking a caller callback, returning KeyPathNotFoundError when the path is missing and MalformedArrayError / MalformedObjectError when the addressed value is not the expected container type.
+fretish: the parser shall always satisfy (addressed_container_is_array_or_object & returns_container_element_count & !container_count_reports_error) | (!addressed_container_is_array_or_object & !returns_container_element_count & container_count_reports_error)
+description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Return zero and KeyPathNotFoundError for a missing path or the wrong target type. Reject malformed primitive tokens directly in the selected container, including incomplete exponents, with the corresponding container error. Count a nested container as one value and check its delimiters without validating its internal primitive grammar.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Existing ArrayEach/ObjectEach iteration APIs force the caller to provide a callback that runs per element; callers who only need the count pay callback overhead and must carry mutation hazards in the callback closure. A direct length accessor closes the gap as a v1.4.0 exported helper.
+rationale: Callers need accurate counts without providing a per-element callback.
 tags:
     - container_length
     - array
@@ -22,38 +22,211 @@ tags:
 variables:
     - addressed_container_is_array_or_object
     - returns_container_element_count
+    - container_count_reports_error
 traces:
     satisfies:
         - STK-REQ-004
     verified_by_extra:
         - len_uint_test.go
-        - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-28T08:49:16.56134Z"
-    reviewed_by: human:buger
-    reviewed_fingerprint: sha256:ba46abcaeb570dff9ae0ba6e3dbc9a6fddede60b21a54c7b825be4a8d647f6a3
+    reviewed_at: "2026-12-25T11:02:25.821188Z"
+    reviewed_by: agent:final-high
+    reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
+            parser.go:GetObjectLen: gosym1:b46586830a9936178aff71c7df2cd531
+            parser.go:containerStart: gosym1:99693c448aca1fe3e2e274de05e6aa9a
+            parser.go:isContainerWhitespace: gosym1:4da2def6c8b9bc345bef3c75fd8c3985
+            parser.go:scanContainerLen: gosym1:e59cceb4de357bc9b7031a1f31351e74
+            parser.go:validContainerPrimitive: gosym1:a57c3c51d14b2d2da942edd464361d73
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+        satisfies:
+            STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:26.050199Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: GetArrayLen and GetObjectLen use containerStart, scanContainerLen and validJSONNumber. Confirmed missing and wrong-kind zero results, duplicate names, empty containers and incomplete exponents with the count witnesses and independent nested probes.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:37.763578Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: GetArrayLen and GetObjectLen share the scanner in parser.go. The examples in README and len_uint_test.go cover array sizes and object member counts. Joined-token tests in domain_partitions_test.go cover invalid numbers.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:25.821188Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: The scanner checks direct primitives with validJSONNumber. TestContainerCountValidationScope, len_uint_test.go and the count witnesses cover nested structure, direct grammar, empty counts, duplicate names and wrong target types.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:final-high
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-28T08:49:36Z"
-        comment: 'v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.'
-        fingerprint: sha256:8016fa45a43e9e9393c30f4923f581b88b4ccbe79ecc95cdda11c49ba07cd3de
-        ai_generated: false
+        reviewed_at: "2026-12-25T11:02:22.896729Z"
+        comment: 'TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.'
+        fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+        declarations_fingerprint: sha256:49ec3c5447bc402c4076c420b8c097e7dbdb5e42ba8a7cc657bbbc2c0d23f77c
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
             kind: chg
-            ref: CHG-260728-RKTS
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: chg
+              ref: CHG-260728-RKTS
+              superseded_at: "2026-12-25T10:40:12.071376Z"
+              superseded_by: agent:setter
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-28T08:49:36Z"
+    last_modified_by: agent:final-high
+    last_modified_at: "2026-12-25T11:02:22.913108Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:48.726586Z"
+          at: "2026-12-25T10:35:30.53809Z"
+        - by: agent:trace-verify
+          at: "2026-12-25T10:46:00.671841Z"
+        - by: agent:codex
+          at: "2026-12-25T10:58:50.580056Z"
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.071376Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:7924301a18ddde25f40376110127708f886485ac28d1c8be576fa6a66178093a
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:setter
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.078818Z"
+          kind: approve
+          by: agent:setter
+          at: "2026-12-25T10:40:12.094325Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.070749Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:26.070749Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:37.800477Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:37.800477Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:22.896729Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:22.913108Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.834399Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.834399Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -62,10 +235,65 @@ obligation_hazards:
     - class: nominal
       worst_case: GetArrayLen/GetObjectLen return a count that does not match the actual number of elements/pairs in the addressed container, silently corrupting downstream length-based branching.
       severity: medium
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
     - class: boundary
       worst_case: An empty addressed array ([]) or object ({}) drives a regression in scanContainerLen that double-counts the closing delimiter or panics on the empty body, inverting the zero-vs-nonzero branch downstream.
       severity: medium
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
     - class: malformed_input
-      worst_case: A non-container addressed value (scalar, mismatched bracket) or a missing path returns a silent zero count or a wrong error type (e.g. nil instead of MalformedArrayError / KeyPathNotFoundError), hiding the lookup failure from the caller.
+      worst_case: A missing or wrong-kind target can give a silent zero and appear empty. A malformed number can also increase the count of an invalid container.
       severity: high
+      graded_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
+hazard_review:
+    reviewed_at: "2026-12-25T10:58:50.829979Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7749457dd2e9a3e4f9e06bbf7f608c882be2635087852a567f1a3d00003302fa
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - boundary
+            - malformed_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.565562Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:37.789492Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:38.01202Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Separate direct primitive validation from structural skipping of nested containers. Check an unclosed nested array, mismatched closer, empty container, duplicate name and truncated direct exponent.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:58:50.829979Z"
 verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-07-28T08:49:36Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:12.071376Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T08:49:36Z comment: v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.)'
+          changed_by: agent:setter
+        - date: "2026-12-25T11:02:22.896729Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.071376Z comment: Both count accessors now partition valid containers from errors. Verified zero with KeyPathNotFoundError for a missing or mistyped target, container-specific errors on incomplete exponents, and separate duplicate member counts. Checked the scanner against direct root and nested probes.)'
+          changed_by: agent:final-high
+defect_review:
+    reviewed_at: "2026-12-25T11:36:45.112376Z"
+    session: CRS-261225-Q1KN
+    fingerprint_sha: sha256:ca4b422cc284f4b424b440860371792fd3019ef35a10d765f7b04660350ef698
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

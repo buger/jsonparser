@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !typed_getter_called_twice_with_same_input | typed_getter_returns_identical_results
-description: When GetInt, GetFloat, or GetBoolean is called twice with identical JSON input and identical key paths, the parser shall return identical typed values and identical error values on both calls.
+description: For two calls with identical JSON and path, each of GetInt, GetFloat and GetBoolean shall return identical typed values and errors.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -28,9 +28,24 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.381135Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.875668Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:f7c47fad5ea23d57f9b268773c3c13efd6368ea321d3165821c8fbd318032a10
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
+            parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
+            parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:28.875668Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the typed conversion wrappers against repeated and nil calls in parser_hazard_invariants_test.go. The README lists all three API signatures.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,8 +57,68 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:40Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:56.800798Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:40Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:08.702206Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:25.953503Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:56.800798Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.89799Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.89799Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - determinism
+obligation_hazards:
+    - class: determinism
+      worst_case: In parser.go, GetInt, GetFloat and GetBoolean convert the selected token on each call. A prior error leaking into a later successful read could alter a retry result.
+      severity: medium
+      graded_fingerprint: sha256:94d199f3f54a40f474a25d4eeb4264fa59ef11c7793c87726a0725f3fbe30147
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:27.171051Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:94d199f3f54a40f474a25d4eeb4264fa59ef11c7793c87726a0725f3fbe30147
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestRepeatedTypedValues checks integer and boolean values, signed zero and classification errors.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:26.242727Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Compare the integer, boolean and exact floating-point bits across repeated successful calls.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:26.57455Z"
+        - category: structural
+          disposition: reviewed
+          rationale: In parser.go, GetInt, GetFloat and GetBoolean convert the selected token on each call. A failed typed lookup must not change the next successful conversion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:56.79509Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A retry of a numeric measurement should preserve its sign bit and type.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:27.171051Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +133,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: determinism
+defect_review:
+    reviewed_at: "2026-12-25T11:36:00.166498Z"
+    session: CRS-261225-TK5E
+    fingerprint_sha: sha256:760f4a9d388fd1008a8a42b65989626fc396f538edda86ec9127bba6621cdae9
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

@@ -1,0 +1,22 @@
+id: CRS-261225-BATY
+spec_reqids:
+    - SYS-REQ-116
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-116
+      dir: .proof/defect-sessions/CRS-261225-BATY/cells/SYS-REQ-116
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:299bc91a643a9410caecba70206b809dc4ee5006bb9a433047dcc214245a02e1
+input_fingerprint:
+    spec_yaml_sha: sha256:64e037e794669d402becc93ecdd45d327a5d853bf1973edeb4c792050082af68
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:763e66cb1f147b7509c3a97d78585ecd180b9f4839e668398e66afcc5058014b
+        reader_parser.go: sha256:d31edaacd119baa7cd498f44baea6196ef43e454fdf4f1d7513a91f8e6e01b6f
+    claims_sha: sha256:00f00f89e8ec6951b8d147809fad972bf2686bea01ef54293bcf49006c68631d
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T11:32:15Z"
+updated_at: "2026-12-25T11:36:45Z"

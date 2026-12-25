@@ -1,6 +1,6 @@
 id: SYS-REQ-036
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Invalid-token failure is externally visible and should be specified independently from valid ParseBoolean success behavior.
+rationale: Callers need an explicit error to distinguish an invalid boolean token from the valid value false.
 tags:
     - decomposition
     - parse
@@ -28,28 +28,117 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.608839Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:28.277603Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:b09a065ebccdbf8f18dc044d390dcf6c707ad5dc568fac05880aab234804eaee
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:28.277603Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:21.340004Z"
+        comment: Checked ParseBoolean against the two exact literals, incomplete prefixes and empty input. The failure sentinel distinguishes an invalid token from a valid false.
+        fingerprint: sha256:8d1846ad45dbc621267e8858c3fbc155c20f4daf1fc2e904344fcb2073a5306b
+        declarations_fingerprint: sha256:3d1095632e417d599685bdfac1d61f7bbaaad266794ad9edb94b6ccd8d2f5350
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The two exact boolean spellings and malformed sentinel are unchanged. The hazard review documents the consequences of treating an invalid token as false.
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:17Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:21.347888Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:17Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.15336Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:48.007925Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:21.349471Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.30684Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:28.30684Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: ParseBoolean on adversarial input like truN over-reads past the literal check and returns true, misclassifying malformed input as a valid boolean and corrupting downstream control flow.
+      worst_case: Accepting truN as true or an arbitrary token as false could silently change a caller's boolean control decision.
       severity: high
+      graded_fingerprint: sha256:18ce2aafccb4dedcdd5cb09ea71ca13e85119fb25a12e280700be9a4c1507410
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:48.002981Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:18ce2aafccb4dedcdd5cb09ea71ca13e85119fb25a12e280700be9a4c1507410
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestParseBoolean compares complete literals with invalid spellings and the documented error sentinel.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.002981Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Only the exact lowercase boolean tokens succeed. A malformed token must produce MalformedValueError, including when the returned value is false.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.214559Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same invalid token must lead to the same error regardless of prior successful calls.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.465213Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Zero input bytes cannot match a boolean literal. TestParseHelperNilSafety checks the empty token error.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.718011Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,9 +147,22 @@ lifecycle:
           to: review
           reason: Added explicit invalid-token behavior for ParseBoolean.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-25T11:33:50.273442Z"
+    session: CRS-261225-3YZE
+    fingerprint_sha: sha256:8fd9a5ebcbbd523e0a6ca7cac501a530eebb60b3591a20d2ae6932d265d6670b
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

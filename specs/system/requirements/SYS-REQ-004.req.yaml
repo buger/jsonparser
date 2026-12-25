@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_value_is_number | !raw_number_token_is_float_parseable | returns_getfloat_value
-description: When GetFloat addresses a JSON number token that is parseable as a float64 value, the parser shall return the corresponding float64 result. ArrayEachErr is the io.EOF-aware ArrayEach variant where the callback may stop iteration by returning an error; the returned count includes the element whose callback stopped iteration.
+description: GetFloat shall return the corresponding float64 value when the selected JSON number fits in a float64. See SYS-REQ-117 for overflow.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,30 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.051851Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:27.569984Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:5edd64991911eef692da392a2acc7fe21f01cdfd8d39eccd221ee323f43d3db0
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            fuzz.go:FuzzGetFloat: gosym1:04a857badb9d563f3e3fd6fb7995cc81
+            parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
+            parser.go:GetFloatWithRangeError: gosym1:0eb9676e1eca49eb24ed03a64c4e0511
+            parser.go:getFloatToken: gosym1:0161f047eb291b477f83a4732904c539
+        satisfies:
+            STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:14.983584Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: GetFloat routes through getFloatToken and ParseFloat. TestFiniteFloatAgreement compares float bits with strconv including negative zero and the smallest subnormal. TestFloatLookupErrors isolates lookup failure. Overflow has the SYS-REQ-117 contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:27.569984Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked README floating-point grammar against GetFloat and ParseFloat conversion. The domain and deep-spec tests distinguish finite numbers, non-JSON raw forms and empty input.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,8 +61,74 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-04-13T17:14:56Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:28:59.44891Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:19:40.744393Z"
+          at: "2026-12-25T10:28:59.44891Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:15.018698Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:15.018698Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.604591Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:27.604591Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: Rounding an exponent twice can change a threshold comparison even for an in-range float.
+      severity: medium
+      graded_fingerprint: sha256:b6ec9bb9f6574319fc2cd54d96bf83b73d9cc9e4e56130407d1fb64fd47670b8
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:00.469201Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b6ec9bb9f6574319fc2cd54d96bf83b73d9cc9e4e56130407d1fb64fd47670b8
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:59.769495Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:28:59.999796Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:00.241393Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Use in-range finite examples with exponents. The overflow and signed infinity partition belongs to SYS-REQ-117.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:00.469201Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -56,3 +143,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:32:48.455013Z"
+    session: CRS-261225-SF2M
+    fingerprint_sha: sha256:dd59f47c8d442319c2e137855157ae4408dbb411fcfec4526464bd4aa4fec0e9
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

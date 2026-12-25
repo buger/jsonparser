@@ -1,11 +1,11 @@
 id: SYS-REQ-048
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_input_is_truncated_at_value_boundary | (delete_returns_original_input_on_truncated_value & delete_completes_without_panic_on_truncated_value)
-description: When Delete is called on input that is truncated at a value boundary (the exact PR
+description: 'If input ends before a delimiter after the selected member, Delete and DeleteFound shall preserve the original bytes without panic. Trailing whitespace does not supply that delimiter. DeleteFound shall report false.'
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -29,28 +29,117 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.755834Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:35.277038Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+        satisfies:
+            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:35.277038Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked Delete and DeleteFound against README and scope tests. Missing paths and incomplete selections keep the input intact. The array and whitespace-at-EOF cases distinguish a delimiter from mere trailing space.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:22.720823Z"
+        comment: Reproduced the trailing-whitespace bug before 4465954. Rechecked numbers, booleans, strings and arrays followed by whitespace at EOF. Each preserved all bytes and returned found=false.
+        fingerprint: sha256:280ba667f4bb464661eebd857d134eac08413f10784ffa46772c197ffaba1417
+        declarations_fingerprint: sha256:a932dc33965a0a125292e5443fc697bb83fcc16befa5bab207d195d512319580
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:19Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:22.727862Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:19Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:00.687409Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:55.481523Z"
+        - by: agent:codex
+          at: "2026-12-25T10:38:43.534725Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:22.740054Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.302974Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:35.302974Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
     - class: truncated_at_value_boundary
-      worst_case: Delete on {"a":1 (the PR-truncation witness) drives internalGet to return stale offsets; the cleanup path slices data[:start] + data[end:] with end > len(data) and panics with slice-out-of-range.
+      worst_case: Splicing a scalar at the end of an unclosed object could remove its key without leaving a valid document. A lookahead for a trailing comma could also index beyond the buffer.
       severity: critical
+      graded_fingerprint: sha256:68ee6a0ca8c5219c06e411c09e7aeb591ab224c2d687c3d14ad9edb63244fc58
+hazard_review:
+    reviewed_at: "2026-12-25T10:38:43.737601Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:68ee6a0ca8c5219c06e411c09e7aeb591ab224c2d687c3d14ad9edb63244fc58
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_at_value_boundary
+          rationale: TestDeleteTruncatedAtValueBoundary checks original bytes and found=false after a final number or bare colon.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.475783Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The existing whitespace scan must find a delimiter. Exercise EOF with zero, one and several trailing spaces across all value kinds.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:38:43.737601Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Delete and DeleteFound must preserve all bytes, including the last digit, on the incomplete parent.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.975997Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An incomplete parent already contains a selected prefix. The risk is a one-past-end boundary, not integer conversion or decoding.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:56.249719Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -59,9 +148,22 @@ lifecycle:
           to: review
           reason: 'Added explicit Delete truncated-at-value-boundary requirement -- the exact PR #280 bug class.'
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_at_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:15.273495Z"
+    session: CRS-261225-FZ88
+    fingerprint_sha: sha256:161438d444b3aa0c609e5b99619bb65e2738e408f0c0b3d4b027ddbae6b6ec8f
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

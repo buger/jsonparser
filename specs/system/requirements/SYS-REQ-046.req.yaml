@@ -1,11 +1,11 @@
 id: SYS-REQ-046
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !blockEnd_returns_negative_one | caller_handles_blockEnd_sentinel
-description: When internal helper blockEnd returns -1 indicating no matching closing bracket or brace was found, all callers of blockEnd shall treat this as a malformed-structure condition and shall not proceed with normal value extraction.
+description: When blockEnd returns -1, every caller shall treat the structure as malformed and stop normal value extraction. A missing closing bracket or brace produces this sentinel.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,22 +26,118 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.732027Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:22.708259Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:aadf31df00d48f029d9d4dbe6c2337971833f1bd1e06138d04f43acb33b92283
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:blockEnd: gosym1:c4eff1bcb6a21193a4b5309cdc1f076e
+            parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:22.708259Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README scanner rules with tokenEnd, stringEnd and blockEnd. The sentinel tests in deep_spec_test.go exercise end-of-input lengths and missing delimiters.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:22.527643Z"
+        comment: Review of block scans and TestGetRequiresSelectedCloser confirms that quoted closing characters cannot complete the surrounding object or array.
+        fingerprint: sha256:39b4bf3e91032da6f862bd827c1c6887b7360cff136d4d88fda581fcc64bc317
+        declarations_fingerprint: sha256:7252a5ba7e283ee563c93ea7e72dac5e4dc9844685a9efd03731c1af110b72e9
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-05-03T10:13:32Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:22.534836Z"
+    editors:
+        - by: human:cli
+          at: "2026-05-03T10:13:32Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:00.186298Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:54.366323Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:22.549495Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.731198Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.731198Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: Using a negative block endpoint could consume a sibling as part of a broken container or panic when constructing the output slice.
+      severity: high
+      graded_fingerprint: sha256:15006a5b1311a3c9d2f293175fd2c6b1a0e267b6e13f919e7682a68e5cb38659
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:54.361478Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:15006a5b1311a3c9d2f293175fd2c6b1a0e267b6e13f919e7682a68e5cb38659
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestBlockEndSentinel checks absent closers. TestDeleteUnterminatedChild checks the mutation consequence of failing to isolate the child.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.361478Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An opened structure without a matching closer cannot provide a successful block extent for extraction or deletion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.600084Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Failure to locate a closer cannot justify deleting or rewriting a suffix of the input.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.863945Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: Brackets inside quoted text must remain data. A quoted bracket cannot close the surrounding container.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.144464Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -50,9 +146,22 @@ lifecycle:
           to: review
           reason: Added explicit sentinel-value boundary requirement for blockEnd callers.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:10.641706Z"
+    session: CRS-261225-1WJH
+    fingerprint_sha: sha256:0ac5bedf31b97860bf0a35f3b910678c38102ee1bcb84cd2ba82c143d47a7d1b
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

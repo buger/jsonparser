@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !parsestring_input_is_empty | returns_parsestring_identity_for_empty
-description: When ParseString receives an empty byte slice, the parser shall return an empty Go string without error because an empty string body (content between quotes) is a valid string representation.
+description: ParseString shall accept an empty body and return the empty Go string without error. The caller supplies the bytes between the quotes.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Empty string input to ParseString (representing the body of '""') is a valid edge case that should produce an empty Go string, not an error.
+rationale: An empty string has a valid empty body. An error would conflate the empty value with an invalid token.
 tags:
     - parse
     - string
@@ -28,9 +28,27 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.009965Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:29.591575Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+        satisfies:
+            STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
+    review_history:
+        - reviewed_at: "2026-12-25T10:40:24.046521Z"
+          reviewed_by: agent:setter
+          method: inspection
+          rationale: ParseString accepts the empty body before any escape handling is needed. TestParseStringEmpty checks the empty return value and nil error independently of a missing JSON field.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:47:29.591575Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -42,8 +60,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:19:44.154509Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-25T10:13:47.192233Z"
+          at: "2026-12-25T10:19:44.154509Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:24.068056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:setter
+          kind: review_stamp
+          by: agent:setter
+          at: "2026-12-25T10:40:24.068056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.614924Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:29.614924Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
+obligation_checklist:
+    - empty_input
+obligation_hazards:
+    - class: empty_input
+      worst_case: A decoder can confuse an empty string with a missing value and discard a valid field.
+      severity: medium
+      graded_fingerprint: sha256:35ce02b2639274a59effebc1e69d6740f287c1ed9d15a2a994cc878af0ea8f0c
+hazard_review:
+    reviewed_at: "2026-12-25T10:29:31.143915Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:35ce02b2639274a59effebc1e69d6740f287c1ed9d15a2a994cc878af0ea8f0c
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: Both nil and non-nil empty bodies are valid input. Missing paths belong to lookup rather than body decoding.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:31.143915Z"
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:30.427033Z"
+        - category: property
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:30.666947Z"
+        - category: structural
+          disposition: reviewed
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:29:30.909014Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -58,3 +144,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:34:53.853692Z"
+    session: CRS-261225-0V8C
+    fingerprint_sha: sha256:5bfa57686fc95483b9a4bdba6a0dc57e88aebf2aeb0980bfd7abdb24d679cf7f
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

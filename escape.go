@@ -19,6 +19,7 @@ const basicMultilingualPlaneOffset = 0xFFFF
 // in the translator (Phase T.* gap, beyond #1/#2/#5). Even though Fix #6
 // resolves the package-const references in this body, the shift remains
 // untranslated, so no lemma is attached here.
+// SYS-REQ-014
 func combineUTF16Surrogates(high, low rune) rune {
 	return supplementalPlanesOffset + (high-highSurrogateOffset)<<10 + (low - lowSurrogateOffset)
 }
@@ -62,6 +63,8 @@ const badHex = -1
 //	  }
 //	  return true
 //	}
+//
+// SYS-REQ-014, SYS-REQ-038
 func h2I(c byte) int {
 	if c >= 48 && c <= 57 { // '0'..'9'
 		return int(c - 48)
@@ -79,6 +82,7 @@ func h2I(c byte) int {
 // is not checked.
 // In JSON, these escapes can either come alone or as part of "UTF16 surrogate pairs" that must be handled together.
 // This function only handles one; decodeUnicodeEscape handles this more complex case.
+// SYS-REQ-014, SYS-REQ-060
 func decodeSingleUnicodeEscape(in []byte) (rune, bool) {
 	// We need at least 6 characters total
 	if len(in) < 6 {
@@ -115,11 +119,13 @@ func decodeSingleUnicodeEscape(in []byte) (rune, bool) {
 //	  // Above the BMP-reserved offset means outside the UTF-16 surrogate range.
 //	  return !(r > basicMultilingualPlaneReservedOffset) || !isUTF16EncodedRune(r)
 //	}
+//
+// SYS-REQ-014, SYS-REQ-061, SYS-REQ-062
 func isUTF16EncodedRune(r rune) bool {
 	return 0xD800 <= r && r <= 0xDFFF
 }
 
-// SYS-REQ-115
+// SYS-REQ-061, SYS-REQ-062, SYS-REQ-115
 func decodeUnicodeEscape(in []byte) (rune, int) {
 	if r, ok := decodeSingleUnicodeEscape(in); !ok {
 		// Invalid Unicode escape
@@ -174,14 +180,10 @@ var backslashCharEscapeTable = [...]byte{
 	't':  '\t',
 }
 
-// unescapeToUTF8 unescapes the single escape sequence starting at 'in' into 'out' and returns
+// unescapeToUTF8Config unescapes the single escape sequence starting at 'in' into 'out' and returns
 // how many characters were consumed from 'in' and emitted into 'out'.
 // If a valid escape sequence does not appear as a prefix of 'in', (-1, -1) to signal the error.
-func unescapeToUTF8(in, out []byte) (inLen int, outLen int) {
-	return unescapeToUTF8Config(DefaultConfig, in, out)
-}
-
-// SYS-REQ-115
+// SYS-REQ-115, SYS-REQ-014, SYS-REQ-060, SYS-REQ-063, SYS-REQ-108
 func unescapeToUTF8Config(config Config, in, out []byte) (inLen int, outLen int) {
 	if len(in) < 2 || in[0] != '\\' {
 		// Invalid escape due to insufficient characters for any escape or no initial backslash
@@ -229,7 +231,11 @@ const lowerHex = "0123456789abcdef"
 // SYS-REQ-014
 func Escape(in string) []byte {
 	var stackbuf [unescapeStackBufSize]byte
-	out := stackbuf[:0]
+	return appendJSONLiteral(stackbuf[:0], in)
+}
+
+// SYS-REQ-009, SYS-REQ-014
+func appendJSONLiteral(out []byte, in string) []byte {
 	out = append(out, '"')
 
 	start := 0
@@ -263,13 +269,35 @@ func Escape(in string) []byte {
 	return append(out, '"')
 }
 
+// jsonKeyLen includes quotes and the extra bytes written by appendJSONLiteral.
+// SYS-REQ-009
+func jsonKeyLen(key string) int {
+	n := len(key) + 2
+	for i := 0; i < len(key); i++ {
+		switch key[i] {
+		case '"', '\\', '\b', '\f', '\n', '\r', '\t':
+			n++
+		default:
+			if key[i] < 0x20 {
+				n += 5 // Six bytes for a Unicode escape in place of one byte.
+			}
+		}
+	}
+	return n
+}
+
+// SYS-REQ-009
+func writeJSONKey(buffer []byte, key string) int {
+	return len(appendJSONLiteral(buffer[:0], key))
+}
+
 // SetString replaces the value at keys with val encoded as a JSON string.
 // SYS-REQ-009
 func SetString(data []byte, val string, keys ...string) ([]byte, error) {
 	return Set(data, Escape(val), keys...)
 }
 
-// unescape unescapes the string contained in 'in' and returns it as a slice.
+// Unescape decodes a JSON string body. The input and output may overlap.
 // If 'in' contains no escaped characters:
 //
 //	Returns 'in'.
@@ -281,11 +309,13 @@ func SetString(data []byte, val string, keys ...string) ([]byte, error) {
 // Else:
 //
 //	A new slice is allocated and returned.
+//
+// SYS-REQ-014, SYS-REQ-060, SYS-REQ-061, SYS-REQ-062, SYS-REQ-063, SYS-REQ-108
 func Unescape(in, out []byte) ([]byte, error) {
 	return unescapeConfig(DefaultConfig, in, out)
 }
 
-// SYS-REQ-115
+// SYS-REQ-115, SYS-REQ-014
 func unescapeConfig(config Config, in, out []byte) ([]byte, error) {
 	firstBackslash := bytes.IndexByte(in, '\\')
 	if firstBackslash == -1 {
@@ -299,10 +329,12 @@ func unescapeConfig(config Config, in, out []byte) ([]byte, error) {
 		out = out[0:len(in)]
 	}
 
-	// Copy the first sequence of unescaped bytes to the output and obtain a buffer pointer (subslice)
-	copy(out, in[:firstBackslash])
-	in = in[firstBackslash:]
-	buf := out[firstBackslash:]
+	// A destination starting inside the input can overwrite an unread escape.
+	// Move the whole body with one overlap-safe copy, then decode in place.
+	// Each escape emits fewer bytes than it consumes, even for UTF-16 pairs.
+	copy(out, in)
+	in = out[firstBackslash:]
+	buf := in
 
 	// The loop always exits via break: either on error (MalformedStringEscapeError)
 	// or after copying the final non-escaped tail. The former `for len(in) > 0`

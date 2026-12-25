@@ -711,48 +711,33 @@ func TestGetIntLargeNumberEdgeCases(t *testing.T) {
 	}
 }
 
+// SYS-REQ-099:boundary:nominal
 // Verifies: SYS-REQ-099
-// MCDC SYS-REQ-099: traversal_input_is_deeply_nested=T, traversal_handles_deep_nesting_safely=T => TRUE
 func TestTraversalDeepNesting(t *testing.T) {
-	t.Run("ArrayEach_deep", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("ArrayEach on deep nesting panicked: %v", r)
+	for _, depth := range []int{63, 64, 65, 1024} {
+		inner := strings.Repeat("[", depth-1) + "42" + strings.Repeat("]", depth-1)
+		calls := 0
+		_, e := ArrayEach([]byte("["+inner+"]"), func(v []byte, k ValueType, _ int, e error) {
+			calls++
+			if k != Array || e != nil || string(v) != inner {
+				t.Fatal(depth, k, e)
 			}
-		}()
-
-		// Build deeply nested array: [[[[...42...]]]]
-		depth := 64
-		prefix := strings.Repeat("[", depth)
-		suffix := strings.Repeat("]", depth)
-		data := []byte(prefix + "42" + suffix)
-
-		// ArrayEach on the outer array
-		_, err := ArrayEach(data, func(value []byte, dataType ValueType, offset int, err error) {
-			// The inner element is another deeply nested array or the final value
 		})
-		// We accept any result as long as no panic
-		_ = err
-	})
-
-	t.Run("ObjectEach_deep", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("ObjectEach on deep nesting panicked: %v", r)
+		if e != nil || calls != 1 {
+			t.Fatal(depth, calls, e)
+		}
+		calls = 0
+		e = ObjectEach([]byte(`{"nested":`+inner+`}`), func(key, v []byte, k ValueType, _ int) error {
+			calls++
+			if string(key) != "nested" || string(v) != inner || k != Array {
+				t.Fatal(depth, k)
 			}
-		}()
-
-		// Build deeply nested object: {"a":{"a":{"a":...{"a":42}...}}}
-		depth := 64
-		prefix := strings.Repeat(`{"a":`, depth)
-		suffix := strings.Repeat("}", depth)
-		data := []byte(prefix + "42" + suffix)
-
-		err := ObjectEach(data, func(key []byte, value []byte, dataType ValueType, offset int) error {
 			return nil
 		})
-		_ = err
-	})
+		if e != nil || calls != 1 {
+			t.Fatal(depth, calls, e)
+		}
+	}
 }
 
 // Verifies: SYS-REQ-102

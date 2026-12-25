@@ -1,0 +1,373 @@
+schema_version: 1
+branch: dec-independent
+generated_at: "2026-12-25T10:40:10Z"
+reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:setter
+      reason: searchKeyLocation keeps the selected parent when an indexed prefix fails and resumes scanning later duplicate names. TestFirstCompletePathAcrossDuplicateParents verifies full path selection. This restores the existing first complete lookup result without changing the API.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:00.052122Z"
+    - requirement: SYS-REQ-001
+      artifact: specs/system/requirements/SYS-REQ-001.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The nominal guard still requires a complete existing path in valid input. The result predicate now defines selection of the first complete occurrence, end offset and exact slice capacity. A malformed prefix stays in SYS-REQ-026. Checked scoped duplicate and byte-domain cases.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      artifact_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      reviewed_at: "2026-12-25T10:35:35.354825Z"
+    - requirement: SYS-REQ-002
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:setter
+      reason: GetString now decodes the body already screened by Get through decodeString. The successful decoding contract is unchanged. TestStringBodyDomain distinguishes escaped controls from raw controls and preserves bytes above the ASCII range.
+      base: origin/master
+      requirement_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
+      approval_fingerprint: sha256:76ae54c67ae9126754212b060760e6dd2fea6a502a88a56071caaf7dc22c2054
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:00.912169Z"
+    - requirement: SYS-REQ-002
+      artifact: specs/system/requirements/SYS-REQ-002.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The successful decoder clause already requires preserving the decoded body including high bytes and escaped controls. A directly located raw control is outside the valid-token guard. SYS-REQ-071 separately requires propagation, tested at scan-word boundaries.
+      base: origin/master
+      requirement_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
+      approval_fingerprint: sha256:76ae54c67ae9126754212b060760e6dd2fea6a502a88a56071caaf7dc22c2054
+      artifact_fingerprint: sha256:76ae54c67ae9126754212b060760e6dd2fea6a502a88a56071caaf7dc22c2054
+      reviewed_at: "2026-12-25T10:35:36.187758Z"
+    - requirement: SYS-REQ-004
+      artifact: specs/system/requirements/SYS-REQ-004.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The existing finite-number GetFloat implication is unchanged. The unrelated callback-count sentence now has a dedicated condition in SYS-REQ-006, while SYS-REQ-117 handles the separate overflow result. Checked exact binary fractions and signed overflow tests.
+      base: origin/master
+      requirement_fingerprint: sha256:5edd64991911eef692da392a2acc7fe21f01cdfd8d39eccd221ee323f43d3db0
+      approval_fingerprint: sha256:ca00b336132c0a64ef3c94d23030e6fc302316768c614a3c76e67f3544c9f24a
+      artifact_fingerprint: sha256:ca00b336132c0a64ef3c94d23030e6fc302316768c614a3c76e67f3544c9f24a
+      reviewed_at: "2026-12-25T10:35:37.160263Z"
+    - requirement: SYS-REQ-006
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-YWWE
+      reviewer: agent:setter
+      reason: Both array loops now reject an invalid numeric token before a successful visit. TestRejectJoinedArrayPrimitives checks that the count stays zero on the first such failure. Valid array order and early cancellation under SYS-REQ-006 retain their documented results.
+      base: origin/master
+      requirement_fingerprint: sha256:a5258fa11cf512f0f8024b2f22aa8a3895ea56fd8995c70b72055f9caeb6639c
+      approval_fingerprint: sha256:b439655d8de92420a008d1a00c07c7ffb77106032966227b9605ea31131368e3
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:10.178598Z"
+    - requirement: SYS-REQ-007
+      artifact: specs/system/requirements/SYS-REQ-007.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The output for a delivered entry now expressly covers decoded member order, key and value capacities and isolation on append. No new precondition is needed for escaped keys, and cancellation remains a separate obligation in SYS-REQ-032.
+      base: origin/master
+      requirement_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+      approval_fingerprint: sha256:99943cc5ecc77c04ea93ed9cd2d04fda0e3d7e0c3822da7505aa8032f3006087
+      artifact_fingerprint: sha256:99943cc5ecc77c04ea93ed9cd2d04fda0e3d7e0c3822da7505aa8032f3006087
+      reviewed_at: "2026-12-25T10:35:38.553375Z"
+    - requirement: SYS-REQ-008
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-KG63
+      reviewer: agent:setter
+      reason: Both generated scanner variants and their template now require an actual array or object before descent. Reproduced the false nested callback from string text on ff28e4c. TestEachKeyDoesNotReparseArrayStrings checks that terminal strings and real nested arrays still match.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:6418ce2ba4174b8232d115debd9b48b80a921489d389cee65aa5276801b18dbb
+      artifact_fingerprint: behavior1:a79ba915bcc0047fe405ca9693c400e73490d2a24132c5b771191e2e80637b66
+      reviewed_at: "2026-12-25T10:38:45.790404Z"
+    - requirement: SYS-REQ-008
+      artifact: internal/eachkey/eachkey.go.tmpl
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-KG63
+      reviewer: agent:setter
+      reason: Both generated scanner variants and their template now require an actual array or object before descent. Reproduced the false nested callback from string text on ff28e4c. TestEachKeyDoesNotReparseArrayStrings checks that terminal strings and real nested arrays still match.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:6418ce2ba4174b8232d115debd9b48b80a921489d389cee65aa5276801b18dbb
+      artifact_fingerprint: sha256:7592c6295633993e62d9191afb4390884208656fe2745f01c5d25a7b28d3e16e
+      reviewed_at: "2026-12-25T10:38:45.790405Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:setter
+      reason: The scanner retains failed array candidates as misses and continues to the next eligible duplicate. It cannot take an index from a sibling. TestFailedArrayCandidateHasNoOffset and scoped sibling tests check the original nil, NotExist, -1 and KeyPathNotFoundError result.
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:01.725226Z"
+    - requirement: SYS-REQ-023
+      artifact: specs/system/requirements/SYS-REQ-023.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: An out-of-bounds condition now means exhaustion of all matching prefixes. This keeps the existing implication valid. A short first duplicate alone no longer satisfies its input. TestArrayIndexLookupContinuesPastDuplicateMember checks the distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      reviewed_at: "2026-12-25T10:35:39.858981Z"
+    - requirement: SYS-REQ-031
+      artifact: specs/system/requirements/SYS-REQ-031.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The same malformed-target partition applies. Its output now specifies the sentinel for missing braces and trailing commas, prior deliveries, absence of phantom deliveries and raw-control errors. ObjectEach diagnostics distinguish those cases.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:e5d834b2e170465d78ced292380034a2bf7f97489a46bd3145a82830de2037c4
+      artifact_fingerprint: sha256:e5d834b2e170465d78ced292380034a2bf7f97489a46bd3145a82830de2037c4
+      reviewed_at: "2026-12-25T10:35:41.034132Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:setter
+      reason: deleteFoundConfig uses the matching object start from searchKeyLocation instead of repeating a shorter lookup. This restores deletion of the first complete path without damaging an earlier duplicate or unrelated siblings. Checked TestDeleteArrayInDuplicateMember.
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:02.599002Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-QGT1
+      reviewer: agent:setter
+      reason: The same scoped location drives absence and successful deletion. TestScopedArrayLookupPreservesSiblings and TestDeleteFoundLiteralBackslash check a false found flag and byte-for-byte preservation on a miss. The missing-target contract remains unchanged.
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:03.478406Z"
+    - requirement: SYS-REQ-038
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:setter
+      reason: ParseString rejects raw controls before decodeString. The malformed-value result remains MalformedValueError, distinct from the string-location error returned by Get. Scanning word boundaries and invalid escape tests cover both phases.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:ba9c29a5ef3d4b70364b05a43a455a352e8b88d00fe050eb4def0b6e87b9c8fc
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:04.395478Z"
+    - requirement: SYS-REQ-038
+      artifact: specs/system/requirements/SYS-REQ-038.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: Raw controls, terminal escapes and invalid escapes all falsify the existing well-formed-body predicate. MalformedValueError is still required for each. The byte-domain test contrasts legal escaped controls with literal bytes.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:ba9c29a5ef3d4b70364b05a43a455a352e8b88d00fe050eb4def0b6e87b9c8fc
+      artifact_fingerprint: sha256:ba9c29a5ef3d4b70364b05a43a455a352e8b88d00fe050eb4def0b6e87b9c8fc
+      reviewed_at: "2026-12-25T10:35:42.348876Z"
+    - requirement: SYS-REQ-040
+      artifact: specs/system/requirements/SYS-REQ-040.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: A lone sign, decimal point or exponent is outside both the parseable-integer and overflow guards. The malformed sentinel is unchanged. SYS-REQ-039 separately fixes the result on excess magnitude. Checked TestIntegerMagnitudePartitions.
+      base: origin/master
+      requirement_fingerprint: sha256:3452299929f04834610f0ed8a1542ad82f8747f648b08a6e03443748d4530f1f
+      approval_fingerprint: sha256:6264209393587af152378c5f01408ca89761664567945aff3f51d41d706e5413
+      artifact_fingerprint: sha256:6264209393587af152378c5f01408ca89761664567945aff3f51d41d706e5413
+      reviewed_at: "2026-12-25T10:35:43.833814Z"
+    - requirement: SYS-REQ-041
+      artifact: specs/system/requirements/SYS-REQ-041.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The corrected trigger means EOF before any selected value after the colon. Its response remains an error without panic. A complete scalar already isolated at EOF falls under SYS-REQ-026. The nested whitespace witness requires MalformedJsonError.
+      base: origin/master
+      requirement_fingerprint: sha256:ecf0b277ea3616a957f69c0b2dd5852ca1609733bfd7704c72f0e38ab82d5e99
+      approval_fingerprint: sha256:f943be27b07a7b22a2857996cf2deea386a7dc32155562c02977613889bb7842
+      artifact_fingerprint: sha256:f943be27b07a7b22a2857996cf2deea386a7dc32155562c02977613889bb7842
+      reviewed_at: "2026-12-25T10:35:45.134331Z"
+    - requirement: SYS-REQ-043
+      artifact: specs/system/requirements/SYS-REQ-043.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The unterminated-key trigger still requires failure without panic. The two possible errors describe named and root lookups rather than new mandatory branches. The trailing-backslash witness checks all four named miss fields.
+      base: origin/master
+      requirement_fingerprint: sha256:df3ef2c96d4188f1146fac6d92be1fb8887fa382a2946f575e976a20a2780f7b
+      approval_fingerprint: sha256:bbad7e4ef4470d3cab3a4ac29369959e98eff7ea6909cea0a5a535cb0d10f721
+      artifact_fingerprint: sha256:bbad7e4ef4470d3cab3a4ac29369959e98eff7ea6909cea0a5a535cb0d10f721
+      reviewed_at: "2026-12-25T10:35:46.778968Z"
+    - requirement: SYS-REQ-047
+      artifact: specs/system/requirements/SYS-REQ-047.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The trigger is a negative array index in array context. The same bytes as an object name are outside that trigger. TestNegativeSelectorPartitions compares exact misses with literal member retrieval, including an oversized negative selector.
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      reviewed_at: "2026-12-25T10:35:47.751168Z"
+    - requirement: SYS-REQ-055
+      artifact: specs/system/requirements/SYS-REQ-055.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The malformed-delimiter relation remains the same. Its error outcome now explains the difference between a joined numeric token and a malformed keyword. TestRejectJoinedArrayPrimitives requires failure before any successful delivery in both iterators. Direct probes for [1;2], [1; 2] and [true;false] agree.
+      base: origin/master
+      requirement_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+      approval_fingerprint: sha256:ba8978fcd6f62dec17dedc34423695c7f7eb399b98b52615f780c52535089ba8
+      artifact_fingerprint: sha256:ba8978fcd6f62dec17dedc34423695c7f7eb399b98b52615f780c52535089ba8
+      reviewed_at: "2026-12-25T10:37:42.318169Z"
+    - requirement: SYS-REQ-056
+      artifact: specs/system/requirements/SYS-REQ-056.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The updated truncation trigger identifies the selected value and its containing arrays. Its preservation outcome now requires a false DeleteFound flag alongside byte equality. The same two conclusions, preservation and safe completion, cover both truncation locations.
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:0da71887ec25ca3583874e3f4d88ea3c3a650d8516904fe0b132be3b0281b523
+      artifact_fingerprint: sha256:0da71887ec25ca3583874e3f4d88ea3c3a650d8516904fe0b132be3b0281b523
+      reviewed_at: "2026-12-25T10:36:48.632044Z"
+    - requirement: SYS-REQ-063
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:setter
+      reason: Factoring decodeString from ParseString retains the Unescape path for all backslash runs. The new raw-control check cannot consume a backslash byte. The parity witnesses continue to demand literal pairs and an error on the unmatched final byte.
+      base: origin/master
+      requirement_fingerprint: sha256:3d7faefe719777c65cdcb3af2edbd830d9db975b68796442804d9e5dbec7979d
+      approval_fingerprint: sha256:764f214c6d5c43503d7445e2cad66ca528de669ac3c5d150c430b8331ffe9057
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:05.303508Z"
+    - requirement: SYS-REQ-067
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:setter
+      reason: For an empty input the new ParseString byte check has zero iterations. decodeString still forwards an empty body to Unescape, giving the empty string without error as asserted by TestParseStringEmpty.
+      base: origin/master
+      requirement_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
+      approval_fingerprint: sha256:81589deabeee03503761daf04124502d54de38326cef911bb4a5b81976b78b0c
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:06.172989Z"
+    - requirement: SYS-REQ-067
+      artifact: specs/system/requirements/SYS-REQ-067.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: An empty body and its identity result already mean the empty Go string without an error. Explicitly excluding surrounding quotes clarifies the input unit. TestParseStringEmpty checks this boundary.
+      base: origin/master
+      requirement_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
+      approval_fingerprint: sha256:81589deabeee03503761daf04124502d54de38326cef911bb4a5b81976b78b0c
+      artifact_fingerprint: sha256:81589deabeee03503761daf04124502d54de38326cef911bb4a5b81976b78b0c
+      reviewed_at: "2026-12-25T10:35:48.778112Z"
+    - requirement: SYS-REQ-071
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:setter
+      reason: GetString propagates a located raw-control error directly and passes complete bodies to decodeString. The existing failure partition covers both direct controls and decoder-only malformed escapes. Whitespace before a failed indexed lookup never supplies a usable offset.
+      base: origin/master
+      requirement_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
+      approval_fingerprint: sha256:ffa1de9d288ee6d204179ba5690a1ee31129a26ccefc9b14d857dd052560bdc4
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:07.083793Z"
+    - requirement: SYS-REQ-071
+      artifact: specs/system/requirements/SYS-REQ-071.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The amended malformed-input and error predicates cover both failure during lookup and a decoder failure after lookup succeeds. The propagation relation still has one output per failed read. Checked direct, indexed and malformed-escape cases.
+      base: origin/master
+      requirement_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
+      approval_fingerprint: sha256:ffa1de9d288ee6d204179ba5690a1ee31129a26ccefc9b14d857dd052560bdc4
+      artifact_fingerprint: sha256:ffa1de9d288ee6d204179ba5690a1ee31129a26ccefc9b14d857dd052560bdc4
+      reviewed_at: "2026-12-25T10:35:50.261055Z"
+    - requirement: SYS-REQ-093
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:setter
+      reason: The GetString decodeString extraction preserves literal high bytes. Raw control detection cannot reject a UTF-8 continuation byte. TestUnicodeBoundaryPartitions checks all prefixes of multibyte characters, literal invalid UTF-8, surrogate replacement and malformed hex.
+      base: origin/master
+      requirement_fingerprint: sha256:4358096aa62e9fea3e44c9bcfe92611ef09c4ae725bd129efe04d2f3a32576ec
+      approval_fingerprint: sha256:78dc4cae4de4d9209e49dcdfdc442a1127f68e640e82ea3b92134596dd2f0dcf
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:08.037605Z"
+    - requirement: SYS-REQ-093
+      artifact: specs/system/requirements/SYS-REQ-093.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The edge-case output now specifies literal byte preservation, U+FFFD for unpaired surrogates and malformed-hex rejection within the same condition. TestUnicodeBoundaryPartitions compares every UTF-8 prefix and checks the error sentinel.
+      base: origin/master
+      requirement_fingerprint: sha256:4358096aa62e9fea3e44c9bcfe92611ef09c4ae725bd129efe04d2f3a32576ec
+      approval_fingerprint: sha256:78dc4cae4de4d9209e49dcdfdc442a1127f68e640e82ea3b92134596dd2f0dcf
+      artifact_fingerprint: sha256:78dc4cae4de4d9209e49dcdfdc442a1127f68e640e82ea3b92134596dd2f0dcf
+      reviewed_at: "2026-12-25T10:35:51.562676Z"
+    - requirement: SYS-REQ-108
+      artifact: specs/system/requirements/SYS-REQ-108.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The escape list enumerates cases of the semantic round-trip condition. TestStandardEscapePartitions checks the exact decoded bytes. TestParseStringEncodingSafetyRoundtrip additionally marshals the results and compares decoded meanings.
+      base: origin/master
+      requirement_fingerprint: sha256:99f490b34d1af3390748daedb1deb3531ebb378abc07cb70ef7b3634e6dd0570
+      approval_fingerprint: sha256:33aae3ca7d0345c8bab2aafac07297855931f40f9d5d0e77fe8b59269390169a
+      artifact_fingerprint: sha256:33aae3ca7d0345c8bab2aafac07297855931f40f9d5d0e77fe8b59269390169a
+      reviewed_at: "2026-12-25T10:36:00.994192Z"
+    - requirement: SYS-REQ-109
+      artifact: specs/system/requirements/SYS-REQ-109.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:setter
+      reason: The edge-safety condition is read with SYS-REQ-015 for exact in-range results and SYS-REQ-039 for the overflow sentinel. TestIntegerMagnitudePartitions independently compares both signs, negative zero and 4096 digits against strconv.
+      base: origin/master
+      requirement_fingerprint: sha256:181d7fd2df6da279a8e1ac14f5cdd9b5ac830f1418240d6460b6f6ccea4c996f
+      approval_fingerprint: sha256:d66c41e77dc025bab19c74714ad60c9ff5d2980340371c7256036477a7bfd44c
+      artifact_fingerprint: sha256:d66c41e77dc025bab19c74714ad60c9ff5d2980340371c7256036477a7bfd44c
+      reviewed_at: "2026-12-25T10:35:54.004045Z"
+    - requirement: SYS-REQ-113
+      artifact: wildcard.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-9FMG
+      reviewer: agent:setter
+      reason: The wildcard visitor now skips only a missing suffix and refuses to recurse into a string body as a document. The writer also continues after absent inner arrays. Explicit missing-initial and non-array errors still propagate. TestSparseWildcardPreservesTypesAndIndices checks later matches.
+      base: origin/master
+      requirement_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
+      approval_fingerprint: sha256:b5bd4b15bb387ad8b6f9944b266ee84d8d5a03d9e6504c30f3399f27d6fe0aa2
+      artifact_fingerprint: behavior1:a8ea96ae657892dee9e8b468beee3e8985dd354e610e78255a8052fcc365b8e4
+      reviewed_at: "2026-12-25T10:36:50.139628Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:setter
+      reason: The configured scanner checks controls before lenient escape handling. TestConfigAllowUnknownEscapes and control-character cases verify that dropping a backslash and admitting single quotes are separate opt-ins and neither grants permission for raw controls.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:fee047f885942c5e34b5317dcc76cccf0d280d6ae22c681e05ec72739411d67f
+      reviewed_at: "2026-12-25T10:40:09.321818Z"
+    - requirement: SYS-REQ-116
+      artifact: reader_parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:setter
+      reason: Reviewed the control-byte check in scanString before the escape branch and the numeric check in ArrayEach after capture. One-byte read boundaries preserve input errors. TestRejectJoinedArrayPrimitives checks malformed numbers never reach a successful reader callback.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+      artifact_fingerprint: behavior1:866de997ae8502d3f15c48adc5f977a6fd4b25f1594ae055e38ccfecfb9a35c6
+      reviewed_at: "2026-12-25T10:37:51.813313Z"

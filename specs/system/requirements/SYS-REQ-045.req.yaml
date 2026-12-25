@@ -1,11 +1,11 @@
 id: SYS-REQ-045
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !stringEnd_returns_negative_one | caller_handles_stringEnd_sentinel
-description: When internal helper stringEnd returns -1 indicating no closing quote was found, all callers of stringEnd shall treat this as a malformed-string condition and shall not proceed with normal value extraction.
+description: When stringEnd returns -1, every caller shall treat the string as malformed and stop normal value extraction. A missing closing quote produces this sentinel.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,22 +26,116 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:51.719847Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:22.60429Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:stringEnd: gosym1:ef3ba54b34afe0f1bada0fe7ce9045cb
+            parser.go:stringEndControl: gosym1:d6f90c3daa974ec73757d02f43293172
+        satisfies:
+            STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:22.60429Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Compared the README scanner rules with tokenEnd, stringEnd and blockEnd. The sentinel tests in deep_spec_test.go exercise end-of-input lengths and missing delimiters.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:22.332213Z"
+        comment: Reviewed string scanning and caller exits. TestGetRequiresSelectedCloser removes the final quote following an escaped quote and requires MalformedStringError.
+        fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+        declarations_fingerprint: sha256:8d0b7a42813a4f2395ebdae7a8ccc9ac3b682e1fb7e80649aa7acc3ebac9b66e
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:22.339714Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:59.784902Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:53.307322Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:22.351486Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.62776Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:22.62776Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: Using a negative string endpoint as a length could panic the parser or return a prefix of an unterminated string as a complete value.
+      severity: high
+      graded_fingerprint: sha256:3518012dd9cce28f05e584ad9ea226cfddff53f776dce96120eead1f811069df
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:53.302813Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3518012dd9cce28f05e584ad9ea226cfddff53f776dce96120eead1f811069df
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestStringEndSentinel and TestStringEnd_FastPathEquivalence_Cases check missing quotes and escapes on both scan paths.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.302813Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The negative result terminates value extraction. An escaped quote alone cannot close a string.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.533963Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Fast and fallback scans must agree on a missing closing quote, even across a long run of backslashes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.786252Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: The escape state determines whether a quote is data or a terminator. A trailing escape cannot manufacture a closing delimiter.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.044703Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -50,9 +144,22 @@ lifecycle:
           to: review
           reason: Added explicit sentinel-value boundary requirement for stringEnd callers.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:34:09.162239Z"
+    session: CRS-261225-K04K
+    fingerprint_sha: sha256:1e79c169549c6f1396a4d1dfb4d115895a8201526580487d2790b555921635e4
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29

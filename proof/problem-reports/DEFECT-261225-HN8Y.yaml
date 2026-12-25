@@ -1,0 +1,60 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-HN8Y
+title: Whitespace changes the location returned for an invalid array string
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-071
+    evidence:
+        verified_by:
+            - domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+    regression_evidence: present
+    rationale: Reproduced distinct offsets and errors with one space versus two at e445b2d. At 08490f9 direct Get and GetString probes report the same miss for zero, one, two or mixed whitespace. The regression also checks the earlier intact element and rejects an invented offset for a failed candidate.
+    reviewer: agent:setter
+    reviewed_at: "2026-12-25T10:38:32Z"
+history:
+    - at: "2026-12-25T10:37:29Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-25T10:38:32Z"
+      by: agent:setter
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-001,SYS-REQ-016,SYS-REQ-071; verified_by=domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset; regression_evidence=present'
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: A failed array callback supplied an error position. The lookup reconstructed a quoted token around it even though no value existed.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-071
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: Before ff28e4c, one space after a comma gave UnknownValueTypeError and two gave a control or quote error. Both lacked a usable token.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-071
+    regression_tests:
+        - domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+    sibling_sweep:
+        scope:
+            - parser.go
+            - domain_partitions_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Exercised no whitespace, one and two spaces and multiline separation. Earlier complete elements remain available. The failed candidate now consistently has no location.

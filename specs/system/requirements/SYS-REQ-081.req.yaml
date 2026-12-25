@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_is_empty | returns_getunsafestring_error_for_empty
-description: When GetUnsafeString is called on empty input, the parser shall return the same not-found or error behavior as Get on empty input.
+description: For empty input, GetUnsafeString shall report the same missing-path result or error as Get.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -26,9 +26,22 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-07-26T13:25:52.187899Z"
-    reviewed_by: human:buger
+    reviewed_at: "2026-12-25T10:47:25.190634Z"
+    reviewed_by: agent:trace-verify
     reviewed_fingerprint: sha256:b916f48f54b3507d4c134f470430afb09479ba46f0988328e31418dfcc7db955
+    reviewed_targets:
+        documented_by:
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+        implemented_by:
+            parser.go:GetUnsafeString: gosym1:ec07bca99f37de346608a47b5f413653
+        satisfies:
+            STK-REQ-006: req1:5b8ed5f52e1a45998b3f30175eb94dd1
+    review_history:
+        - reviewed_at: "2026-12-25T10:47:25.190634Z"
+          reviewed_by: agent:trace-verify
+          method: inspection
+          rationale: Checked GetUnsafeString against README raw-view ownership and the build-specific byte conversions. Reviewed the unsafe-string tests for unmodified escapes, Unicode bytes and propagation of failed lookups.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -40,18 +53,76 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:23Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:17.700657Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:23Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:05.490898Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:35.007705Z"
+          at: "2026-12-25T10:28:35.329125Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:17.700657Z"
+    decisions:
+        - field: traces.reviewed_by
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.215536Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:trace-verify
+          kind: review_stamp
+          by: agent:trace-verify
+          at: "2026-12-25T10:47:25.215536Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetUnsafeString on an empty []byte returns a non-empty string from a stale buffer instead of the not-found result, leaking stale memory to the caller.
-      severity: low
+      worst_case: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Empty input accepted as a raw value could clear a cached field.
+      severity: medium
+      graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
     - class: nil_safety
-      worst_case: GetUnsafeString on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
-      severity: high
+      worst_case: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Constructing a view from a nil token after failed lookup could panic in a request handler.
+      severity: medium
+      graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:36.350272Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyTypedLookups checks empty documents and valid empty raw values.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:35.588893Z"
+        - category: property
+          disposition: reviewed
+          rationale: GetUnsafeString must preserve the keyed versus root lookup distinction.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:35.841056Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Check the lookup result before converting a zero-length slice.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:17.66774Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent raw payload must not look like a present but empty field.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:36.350272Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -66,3 +137,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-25T11:35:32.409171Z"
+    session: CRS-261225-MEAD
+    fingerprint_sha: sha256:517f2ab0bd3478325179432f0a377c27e552bf0473bb7883d2e0ba970dfbc603
+    via: agent-review
+    counts:
+        emitted: 29
+        dismissed: 29
