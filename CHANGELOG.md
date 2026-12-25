@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `Set` escapes new object names and preserves siblings when creating a
+  literal key such as `[typescript]` (#304, #311, #312). It reports an
+  error when truncated input leaves no safe insertion point.
+- Indexed lookups and updates continue past duplicate members that cannot
+  satisfy the full path (#308). Deleting from an unclosed array leaves
+  the input unchanged. The same holds for a final member followed only by
+  whitespace in an unfinished object.
+- Wildcard scans and writes continue past missing inner paths (#309, #313).
+  Multi-path scans no longer treat strings containing array text as arrays.
+- Appending to an `ObjectEach` callback key cannot overwrite the next field
+  (#310). The iterator now rejects a trailing comma (#314) and uses
+  `MalformedObjectError` for a missing closing brace (#306).
+- Raw control bytes in directly selected strings now give
+  `UnescapedControlCharacterError` (#307). Direct `ParseString` calls
+  return `MalformedValueError` for these bytes. Escape sequences remain valid.
+- Number grammar and container counts have new regression tests (#305).
+  Iterators now reject joined numeric tokens such as `[1;2]` before
+  reporting a successful value. Invalid integer syntax continues to return `MalformedValueError` (#306).
+
+Thanks to @danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
+@waw666waw666 (#309), @Boulea7 (#311), @wangentong50-cmyk (#312),
+and @wissaaamm (#314).
+
 ## [v1.7.0] — 2026-12-14
 
 This release fixes cases where an update could affect the wrong JSON field.

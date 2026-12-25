@@ -7,14 +7,21 @@ requirements:
     - SYS-REQ-110
 artifact: parser_test.go
 command: go test -v -run TestSetTopLevelArrayAppend_KI4 -count=1 ./...
+command_source: manifest
 status: pass
 observed_result: fix_confirmed
-executed_at: "2026-07-29T06:35:10Z"
+generator_version: 0.1.0-dev+g918b24934306
+executed_at: "2026-12-25T10:39:36Z"
 input_set:
     - parser_test.go
     - parser.go
 freshness_hashes:
-    parser.go: sha256:cb017d6e544b9f143da4770702a2885266e68161812976a150d8ec633b909990
-    parser_test.go: sha256:e1c83124a8990f0da9ec426f5b4ef8f74843d8fc70856ce1519c355dae730f6d
+    parser.go: sha256:d974820c11674e31d68555a8465595e80c110c70c2e9d884b69707fa2b27997f
+    parser_test.go: sha256:5cd22610151888c4609d38d4b35f40b33d608d5a621950cc336f2c1f32b25bca
 known_issues:
     - KI-4
+config:
+    - os:darwin
+    - arch:arm64
+    - arch:aarch64
+    - privilege:non-root
