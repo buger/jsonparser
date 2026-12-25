@@ -712,10 +712,27 @@ var (
 	nullLiteral  = []byte("null")
 )
 
+// Only a complete [digits] component creates an array. Existing object
+// members have already been resolved by lookup. Expansion of [*] belongs
+// to SetWildcard, so Set treats a literal [*] like any other object key.
+//
+// SYS-REQ-009
+func isIndexComponent(key string) bool {
+	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+		return false
+	}
+	inner := key[1 : len(key)-1]
+	for i := 0; i < len(inner); i++ {
+		if inner[i] < '0' || inner[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
 func createInsertComponent(keys []string, setValue []byte, comma, object bool) []byte {
-	// guard: empty key component — not an array index.
-	isIndex := len(keys[0]) > 0 && string(keys[0][0]) == "["
+	isIndex := isIndexComponent(keys[0])
 	offset := 0
 	lk := calcAllocateSpace(keys, setValue, comma, object)
 	buffer := make([]byte, lk, lk)
@@ -729,26 +746,23 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 			offset += WriteToBuffer(buffer[offset:], "{")
 		}
 		if !isIndex {
-			offset += WriteToBuffer(buffer[offset:], "\"")
-			offset += WriteToBuffer(buffer[offset:], keys[0])
-			offset += WriteToBuffer(buffer[offset:], "\":")
+			offset += writeJSONKey(buffer[offset:], keys[0])
+			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
 
 	for i := 1; i < len(keys); i++ {
-		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "[")
 		} else {
-			offset += WriteToBuffer(buffer[offset:], "{\"")
-			offset += WriteToBuffer(buffer[offset:], keys[i])
-			offset += WriteToBuffer(buffer[offset:], "\":")
+			offset += WriteToBuffer(buffer[offset:], "{")
+			offset += writeJSONKey(buffer[offset:], keys[i])
+			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
 	offset += copy(buffer[offset:], setValue)
 	for i := len(keys) - 1; i > 0; i-- {
-		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "]")
 		} else {
 			offset += WriteToBuffer(buffer[offset:], "}")
@@ -765,8 +779,7 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 
 // SYS-REQ-009, SYS-REQ-111
 func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
-	// guard: empty key component — not an array index.
-	isIndex := len(keys[0]) > 0 && string(keys[0][0]) == "["
+	isIndex := isIndexComponent(keys[0])
 	lk := 0
 	if comma {
 		// ,
@@ -781,20 +794,19 @@ func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 			lk += 1
 		}
 		if !isIndex {
-			// "keys[0]"
-			lk += len(keys[0]) + 3
+			// "keys[0]":
+			lk += jsonKeyLen(keys[0]) + 1
 		}
 	}
 
 	lk += len(setValue)
 	for i := 1; i < len(keys); i++ {
-		// guard: empty key component — treat as object key, not array index.
-		if len(keys[i]) > 0 && string(keys[i][0]) == "[" {
+		if isIndexComponent(keys[i]) {
 			// []
 			lk += 2
 		} else {
-			// {"keys[i]":setValue}
-			lk += len(keys[i]) + 5
+			// {"keys[i]":value}
+			lk += jsonKeyLen(keys[i]) + 3
 		}
 	}
 
@@ -1017,7 +1029,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 			if firstToken < 0 {
 				return nil, KeyPathNotFoundError
 			}
-			pathIsIndex := len(keys[0]) > 0 && keys[0][0] == '['
+			pathIsIndex := isIndexComponent(keys[0])
 			// An empty trailing key component is the degenerate "no path
 			// provided" case (SYS-REQ-111), not a real object key — it must
 			// keep returning KeyPathNotFoundError on a non-object root, so it
@@ -1082,7 +1094,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		depthOffset := endOffset
 		if depth != 0 {
 			trailing := keys[depth:]
-			pathIsIndex := len(trailing) > 0 && len(trailing[0]) > 0 && trailing[0][0] == '['
+			pathIsIndex := len(trailing) > 0 && isIndexComponent(trailing[0])
 			containerIsObject := data[startOffset] == '{'
 			containerIsArray := data[startOffset] == '['
 			if (pathIsIndex && containerIsObject) || (!pathIsIndex && containerIsArray) {

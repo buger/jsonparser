@@ -289,6 +289,32 @@ func TestCompiledPathPartsReturnsCopy(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-114 (JSONPath compiled paths)
+// reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+func TestCompiledPathSetCreatesBracketedKey(t *testing.T) {
+	path, err := CompilePath(`$."[typescript]"."editor.formatOnSave"`)
+	if err != nil {
+		t.Fatalf("CompilePath returned error: %v", err)
+	}
+
+	out, err := path.Set([]byte(`{"editor.tabSize":2}`), []byte("true"))
+	if err != nil {
+		t.Fatalf("Set returned error: %v", err)
+	}
+	want := `{"editor.tabSize":2,"[typescript]":{"editor.formatOnSave":true}}`
+	if string(out) != want {
+		t.Fatalf("Set = %s, want %s", out, want)
+	}
+
+	value, _, _, err := path.Get(out)
+	if err != nil {
+		t.Fatalf("Get returned error: %v", err)
+	}
+	if string(value) != "true" {
+		t.Fatalf("Get = %s, want true", value)
+	}
+}
+
 func BenchmarkParsePath(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		if _, err := ParsePath("users[0].profile.name"); err != nil {

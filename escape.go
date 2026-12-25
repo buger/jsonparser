@@ -229,7 +229,11 @@ const lowerHex = "0123456789abcdef"
 // SYS-REQ-014
 func Escape(in string) []byte {
 	var stackbuf [unescapeStackBufSize]byte
-	out := stackbuf[:0]
+	return appendJSONLiteral(stackbuf[:0], in)
+}
+
+// SYS-REQ-009, SYS-REQ-014
+func appendJSONLiteral(out []byte, in string) []byte {
 	out = append(out, '"')
 
 	start := 0
@@ -261,6 +265,28 @@ func Escape(in string) []byte {
 
 	out = append(out, in[start:]...)
 	return append(out, '"')
+}
+
+// jsonKeyLen includes quotes and the extra bytes written by appendJSONLiteral.
+// SYS-REQ-009
+func jsonKeyLen(key string) int {
+	n := len(key) + 2
+	for i := 0; i < len(key); i++ {
+		switch key[i] {
+		case '"', '\\', '\b', '\f', '\n', '\r', '\t':
+			n++
+		default:
+			if key[i] < 0x20 {
+				n += 5 // Six bytes for a Unicode escape in place of one byte.
+			}
+		}
+	}
+	return n
+}
+
+// SYS-REQ-009
+func writeJSONKey(buffer []byte, key string) int {
+	return len(appendJSONLiteral(buffer[:0], key))
 }
 
 // SetString replaces the value at keys with val encoded as a JSON string.

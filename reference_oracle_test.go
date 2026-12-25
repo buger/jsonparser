@@ -56,7 +56,8 @@
 //   D6. If a missing path requires a different container type, Set may
 //       replace the mismatched subtree. TestScopedMutationTreeOracle
 //       compares the complete result, including unrelated siblings.
-//       The random same-path round-trip excludes this operation.
+//       The same-path round-trip still applies after replacement unless
+//       the index was beyond the new array's end.
 //
 //   D7. Out-of-range array indices append at the end (SYS-REQ-110), they
 //       do not pad with nulls and they do not overwrite the array. After
@@ -69,26 +70,12 @@
 //       parent interprets [N] as an index. TestDeleteBracketKeysByParent
 //       checks both shapes, including compiled and escaped keys.
 //
-//   D9. KNOWN BUG — Set panics at parser.go:981 (`keys[depth:][0][0] == 91`)
-//       when (a) the path's full lookup misses, (b) a subpath resolves to
-//       an array of objects (`[...{...}...]`), and (c) the next key after
-//       the subpath is the empty string. This is the SAME bug class as the
-//       8th empty-key panic site, but in Set's main logic rather than in
-//       createInsertComponent/calcAllocateSpace (which were fixed). The
-//       empty_key_path_test.go suite covers only depth-0 empty-key cases,
-//       leaving this nested-array-of-objects + empty-key path unguarded.
-//       TestOracleSetRoundTrip documents the panic via t.Logf; the fuzzer
-//       in path_fuzz_test.go uses the recover-and-record pattern from
-//       fuzz_native_test.go so the panic is captured without crashing the
-//       test process.
+//   D9. Empty components can appear at any depth. The Set oracle treats
+//       any panic as a failure, including on those adversarial paths.
 //
-//   D10. KNOWN BUG — Set does not JSON-escape special characters in
-//        object keys. Set({}, val, "\"") produces `{"":"v"}` (three
-//        consecutive quote chars) which is invalid JSON; the key should
-//        have been emitted as `"\""`. Same for `\`, control chars < 0x20.
-//        The oracle exercises replacement and removal of existing
-//        escaped keys. Creating a new key requiring escaping remains a
-//        distinct case from resolving a key that was already encoded.
+//   D10. Set must encode a new object key as a JSON string. In addition
+//        to round trips, TestSetLiteralKeyCreation checks the complete
+//        ordered token stream, including decoded names and siblings.
 // -----------------------------------------------------------------------------
 package jsonparser
 
@@ -419,43 +406,45 @@ func compareGetToOracle(got []byte, dt ValueType, gerr error, expected interface
 	return false
 }
 
-// setPathSemanticallyValid identifies paths eligible for the same-path
-// round trip. Existing object keys are always literal. Container changes
-// (D6) and append-at-end (D7) have separate full-document witnesses.
+// oracleIndexDigits recognizes the creation syntax independently of Set.
+// An existing literal member takes precedence, including a numeric name.
+func oracleIndexDigits(key string) string {
+	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+		return ""
+	}
+	digits := key[1 : len(key)-1]
+	if strings.Trim(digits, "0123456789") != "" {
+		return ""
+	}
+	return digits
+}
+
+// A successful Set must round-trip through the same path unless an
+// out-of-range index was appended at an earlier position (D7). A newly
+// created array has length zero before insertion, even under a scalar.
 func setPathSemanticallyValid(v interface{}, path []string) bool {
 	cur := v
 	for i, comp := range path {
-		isArrayIdx := len(comp) > 0 && comp[0] == '['
-		switch node := cur.(type) {
-		case map[string]interface{}:
-			if existing, ok := node[comp]; ok {
-				cur = existing
-			} else if isArrayIdx {
-				return false // D6: no literal key, so Set may replace the container
-			} else {
-				// New key only well-defined if it's the LAST component
-				// (Set creates one new key; multi-component paths through
-				// a new key are undefined).
-				return i == len(path)-1
+		obj, isObject := cur.(map[string]interface{})
+		if isObject {
+			if member, found := obj[comp]; found {
+				cur = member
+				continue
 			}
-		case []interface{}:
-			if !isArrayIdx {
-				return false // object-key syntax on array — undefined
-			}
-			idxStr := strings.TrimSuffix(strings.TrimPrefix(comp, "["), "]")
-			idx, err := strconv.Atoi(idxStr)
-			if err != nil || idx < 0 {
+		}
+		arr, isArray := cur.([]interface{})
+		if i == 0 && ((!isArray && !isObject) || (isArray && comp == "")) {
+			return false // Set rejects scalar roots and empty keys on root arrays.
+		}
+		cur = nil // Missing component or replacement with a fresh container.
+		if digits := oracleIndexDigits(comp); digits != "" {
+			idx, err := strconv.Atoi(digits)
+			if err != nil || idx > len(arr) {
 				return false
 			}
-			if idx >= len(node) {
-				// D7: OOB index appends at end, so the original path does
-				// not round-trip to the same Get keys.
-				return false
+			if idx < len(arr) {
+				cur = arr[idx]
 			}
-			cur = node[idx]
-		default:
-			// Trying to descend into a scalar — undefined.
-			return false
 		}
 	}
 	return true
@@ -534,8 +523,6 @@ func oracleSetValue(r *mathrand.Rand) []byte {
 func TestOracleSetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 1)
 	const iterations = 10000
-	knownBugPaths := 0
-	knownBugPanics := 0
 	for i := 0; i < iterations; i++ {
 		raw, v := oracleRandomJSONBytes(r, 3)
 		path := pickAdversarialPath(r, v)
@@ -544,69 +531,24 @@ func TestOracleSetRoundTrip(t *testing.T) {
 
 		var out []byte
 		var serr error
-		panicked := false
-		func() {
-			defer func() {
-				if rec := recover(); rec != nil {
-					panicked = true
-					if semanticallyValid {
-						t.Fatalf("Set panicked on semantically-valid path: "+
-							"input=%q path=%v val=%q: %v", raw, path, setVal, rec)
-					}
-					// Adversarial path: document the open panic bug.
-					// Known reachable via parser.go:981 (Set's nested
-					// array-of-objects + empty-key path) — see divergence D9.
-					knownBugPanics++
-					t.Logf("D9 known panic — Set on adversarial path panicked "+
-						"(open bug at parser.go:981): input=%q path=%v val=%q: %v",
-						raw, path, setVal, rec)
-				}
-			}()
-			assertInputUnchanged(t, raw, func() {
-				out, serr = Set(raw, setVal, path...)
-			})
-		}()
-
-		if panicked {
-			continue
-		}
-
+		assertInputUnchanged(t, raw, func() {
+			out, serr = Set(raw, setVal, path...)
+		})
 		if serr != nil {
-			// Set rejected the operation. The original document MUST still
-			// be valid JSON (Set must not corrupt on rejection).
-			if !json.Valid(raw) {
-				continue // generator invariant violation — skip
+			if len(path) > 0 && semanticallyValid {
+				t.Fatalf("Set(%q, %q, %q): %v", raw, setVal, path, serr)
 			}
 			continue
 		}
-
-		// THE BUG-CATCHING ASSERTMENT: for semantically-valid paths, the
-		// output MUST be valid JSON AND Get on the same path MUST return
-		// the set value. PR #286's bug was that Set returned `out=[9]`
-		// for `Set([1,2], 9, "[5]")` — Set "succeeded" but the original
-		// [1,2] was silently destroyed.
-		//
-		// For semantically-INVALID paths (D6/D7: array-index on object
-		// root, OOB index that appends at end), we
-		// soft-skip same-path round-trip; those cases are documented in the
-		// file header. OOB append is covered by TestOracleSetPr286Regression.
-		if !semanticallyValid {
-			knownBugPaths++
-			// Still: log any invalid output so the bug stays visible.
-			if !json.Valid(out) {
-				t.Logf("D6/D7 known bug — Set produced invalid JSON on "+
-					"semantically-invalid path: input=%q path=%v val=%q out=%q",
-					raw, path, setVal, out)
-			}
-			continue
-		}
-
-		// For semantically-valid paths, output MUST be valid JSON.
+		// Every successful Set on a valid document must return valid JSON,
+		// even for an empty key, container replacement or an array append.
 		if !json.Valid(out) {
-			t.Fatalf("Set produced invalid JSON on valid path:\n  input=%q\n  path=%v\n  val=%q\n  out=%q",
+			t.Fatalf("Set returned invalid JSON: input=%q path=%v val=%q out=%q",
 				raw, path, setVal, out)
 		}
-
+		if !semanticallyValid {
+			continue // D7 has separate whole-document checks.
+		}
 		got, dt, _, gerr := Get(out, path...)
 		if gerr != nil {
 			t.Fatalf("Set→Get returned error after successful Set on valid path:\n  input=%q\n  path=%v\n  val=%q\n  out=%q\n  err=%v",
@@ -620,12 +562,6 @@ func TestOracleSetRoundTrip(t *testing.T) {
 					raw, path, setVal, out, got, dt)
 			}
 		}
-	}
-	if knownBugPaths+knownBugPanics > 0 {
-		t.Logf("Set: %d iterations exercised documented-open-bug paths "+
-			"(D6/D7 corruption: %d, D9 panic: %d). Strict round-trip "+
-			"assertion soft-skipped for these; no-panic verified for valid paths.",
-			knownBugPaths+knownBugPanics, knownBugPaths, knownBugPanics)
 	}
 }
 
