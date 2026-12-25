@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:26.647034Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:14.64788Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:22Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:03.816545Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:26.647034Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:14.64788Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: GetInt at parser.go:1732 and its lookup error branch at parser.go:1735. Masking the parse error as zero could clear a stored count.
+      worst_case: In parser.go, GetInt propagates errors from Get before parsing the integer. Masking the parse error as zero could clear a stored count.
       severity: medium
       graded_fingerprint: sha256:7ca49bd6d20829498a086706e4bdedc9d77b83de56fba920b68457d6ef254d19
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:27.166107Z"
         - category: structural
           disposition: reviewed
-          rationale: GetInt at parser.go:1732 and its lookup error branch at parser.go:1735. Do not call ParseInt after Get fails to isolate the token.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:27.419365Z"
+          rationale: In parser.go, GetInt propagates errors from Get before parsing the integer. Do not call ParseInt after Get fails to isolate the token.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:14.569518Z"
         - category: domain
           disposition: reviewed
           rationale: A malformed count in an incoming record must not become a successful zero.

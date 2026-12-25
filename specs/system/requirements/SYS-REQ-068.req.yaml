@@ -57,14 +57,16 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:18.394048Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:11.940998Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:11:02.205593Z"
         - by: agent:lookup
           from: "2026-12-25T10:28:18.109632Z"
           at: "2026-12-25T10:28:18.394048Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:11.940998Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -85,7 +87,7 @@ obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
-      worst_case: Set at parser.go:1004 and lookupValue at parser.go:1289. Treating end of input as a missing key can splice new bytes into an unfinished member and corrupt stored configuration.
+      worst_case: In parser.go, setConfig uses lookupValue to distinguish a failed scan from a missing path during Set. Treating end of input as a missing key can splice new bytes into an unfinished member and corrupt stored configuration.
       severity: high
       graded_fingerprint: sha256:9f1b0c0860e2f190e8c7047151f0ffa9d66e7eac8c611aa4b71ff9a7e5d8b238
 hazard_review:
@@ -108,9 +110,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:18.881907Z"
         - category: structural
           disposition: reviewed
-          rationale: Set at parser.go:1004 and lookupValue at parser.go:1289. Propagate a failed prefix scan before constructing any insertion offsets.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:19.118901Z"
+          rationale: In parser.go, setConfig uses lookupValue to distinguish a failed scan from a missing path during Set. Propagate a failed prefix scan before constructing any insertion offsets.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:11.935997Z"
         - category: domain
           disposition: reviewed
           rationale: Updating a partial settings document must not return corrupted JSON as a successful write.

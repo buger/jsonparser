@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:38.256881Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:59.884338Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:51Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:11.45474Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:38.256881Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:59.884338Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: nil_safety
-      worst_case: GetUnsafeString at parser.go:1655 and the early error return at parser.go:1658. Passing nil through raw conversion could panic or present a false successful read.
+      worst_case: In parser.go, GetUnsafeString returns the lookup error before calling bytesToString. Passing nil through raw conversion could panic or present a false successful read.
       severity: medium
       graded_fingerprint: sha256:cdcf2bc2c74420ecccc82e71c5ffafa103b26b2d69be34bf7a0184be864c8bb5
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: GetUnsafeString at parser.go:1655 and the early error return at parser.go:1658. Avoid building a view from absent data in safe and unsafe builds.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:39.030758Z"
+          rationale: In parser.go, GetUnsafeString returns the lookup error before calling bytesToString. Avoid building a view from absent data in safe and unsafe builds.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:59.87833Z"
         - category: domain
           disposition: reviewed
           rationale: A nil record requires an explicit absence signal before raw field comparison.

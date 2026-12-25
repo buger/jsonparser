@@ -55,7 +55,7 @@ history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
     last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T10:50:40.581158Z"
+    last_modified_at: "2026-12-25T11:00:13.124498Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
@@ -65,7 +65,8 @@ history:
           from: "2026-12-25T10:28:22.284004Z"
           at: "2026-12-25T10:28:22.580021Z"
         - by: agent:independent
-          at: "2026-12-25T10:50:40.581158Z"
+          from: "2026-12-25T10:50:40.581158Z"
+          at: "2026-12-25T11:00:13.124498Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -86,7 +87,7 @@ obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
     - class: truncated_escape_sequence
-      worst_case: GetString at parser.go:1668 and decodeString at parser.go:1797. Accepting a truncated Unicode escape could direct a later operation to an unintended filename.
+      worst_case: In parser.go, GetString passes complete escaped tokens to decodeString after Get locates the value. Accepting a truncated Unicode escape could direct a later operation to an unintended filename.
       severity: medium
       graded_fingerprint: sha256:fde0bc9bfe5df047ca6b543434d3293161b4f2810ad6a0fa3ddb73d443fac5ea
 hazard_review:
@@ -109,9 +110,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:23.078276Z"
         - category: structural
           disposition: reviewed
-          rationale: GetString at parser.go:1668 and decodeString at parser.go:1797. Return lookup errors before decoding and propagate failures from Unescape.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:23.339604Z"
+          rationale: In parser.go, GetString passes complete escaped tokens to decodeString after Get locates the value. Return lookup errors before decoding and propagate failures from Unescape.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:13.11503Z"
         - category: domain
           disposition: reviewed
           rationale: A partial escape in a filename must not shorten it into another valid name.

@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:21.580932Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:55.780563Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:07.957984Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:21.580932Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:55.780563Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - determinism
 obligation_hazards:
     - class: determinism
-      worst_case: GetString at parser.go:1668 and decodeString at parser.go:1797. Reusing stale decoded text could present a different name during a retry.
+      worst_case: In parser.go, GetString calls decodeString when the selected string contains an escape. Reusing stale decoded text could present a different name during a retry.
       severity: medium
       graded_fingerprint: sha256:6360ff8a6c4d1f5e03fd59f16ac6905283ab51d5d4ae228c47a6d146b7e95c7a
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:22.165956Z"
         - category: structural
           disposition: reviewed
-          rationale: GetString at parser.go:1668 and decodeString at parser.go:1797. Unescape output belongs to each call. The raw fast path bypasses escape conversion.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:22.436965Z"
+          rationale: In parser.go, GetString calls decodeString when the selected string contains an escape. Unescape output belongs to each call. The raw fast path bypasses escape conversion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:55.774247Z"
         - category: domain
           disposition: reviewed
           rationale: Reading the same escaped account label twice must yield the same display text.

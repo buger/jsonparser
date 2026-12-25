@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:32.457776Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:16.867547Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:22Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:04.959648Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:32.457776Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:16.867547Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
-      worst_case: GetBoolean at parser.go:1753 and literal comparison at parser.go:1772. Interpreting a partial false token as a valid flag may enable work the caller meant to disable.
+      worst_case: In parser.go, GetBoolean checks the token type before ParseBoolean compares the literal. Interpreting a partial false token as a valid flag may enable work the caller meant to disable.
       severity: medium
       graded_fingerprint: sha256:53fdb53c121d1a18482422ea4bc56f058b545ec36ec1ac2cf8617a3fcd4f3bd6
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:32.949176Z"
         - category: structural
           disposition: reviewed
-          rationale: GetBoolean at parser.go:1753 and literal comparison at parser.go:1772. Propagate failed classification before ParseBoolean can convert a prefix.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:33.201238Z"
+          rationale: In parser.go, GetBoolean checks the token type before ParseBoolean compares the literal. Propagate failed classification before ParseBoolean can convert a prefix.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:16.862123Z"
         - category: domain
           disposition: reviewed
           rationale: A truncated disabled flag must not silently take the value false.

@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:41.212999Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:54.01911Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:24Z"
@@ -64,6 +64,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:40.927211Z"
           at: "2026-12-25T10:28:41.212999Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:54.01911Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -84,7 +86,7 @@ obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
-      worst_case: EachKey at eachkey.go:16 and the final match return at eachkey.go:105. Indexing at the length sentinel could panic on a truncated event after invoking earlier callbacks.
+      worst_case: In eachkey.go, EachKey checks pathsMatched before returning the final match offset. Indexing at the length sentinel could panic on a truncated event after invoking earlier callbacks.
       severity: high
       graded_fingerprint: sha256:219bd5cd9b8ef96172fb89eeb91e051b72953e67ca47f4ddba76bf00bd928413
 hazard_review:
@@ -107,9 +109,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:41.705758Z"
         - category: structural
           disposition: reviewed
-          rationale: EachKey at eachkey.go:16 and the final match return at eachkey.go:105. Use tokenEnd at parser.go:57 as an exclusive bound and preserve callback errors.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:41.952868Z"
+          rationale: In eachkey.go, EachKey checks pathsMatched before returning the final match offset. Use tokenEnd in parser.go as an exclusive bound and preserve callback errors.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:53.991688Z"
         - category: domain
           disposition: reviewed
           rationale: A multi-key stream ending during the last field must not report unrelated missing fields as present.

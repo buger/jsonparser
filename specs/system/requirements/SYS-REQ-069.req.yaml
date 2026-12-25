@@ -55,8 +55,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:19.845077Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:12.371047Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
@@ -65,6 +65,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:19.564046Z"
           at: "2026-12-25T10:28:19.845077Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:12.371047Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -85,7 +87,7 @@ obligation_checklist:
     - nested_mutation
 obligation_hazards:
     - class: nested_mutation
-      worst_case: Set at parser.go:1004 and prefix resolution at parser.go:1024. Reusing an ancestor offset could overwrite sibling fields or move an update to the wrong object.
+      worst_case: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Reusing an ancestor offset could overwrite sibling fields or move an update to the wrong object.
       severity: medium
       graded_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
 hazard_review:
@@ -108,9 +110,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:20.324262Z"
         - category: structural
           disposition: reviewed
-          rationale: Set at parser.go:1004 and prefix resolution at parser.go:1024. Use the deepest complete parent to bound insertion.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:20.570887Z"
+          rationale: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Use the deepest complete parent to bound insertion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:12.339334Z"
         - category: domain
           disposition: reviewed
           rationale: A nested profile update must not replace another profile with the same field name.

@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:18.87829Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:55.114581Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -63,6 +63,8 @@ history:
           at: "2026-12-25T10:11:07.443299Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:18.87829Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:55.114581Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: nil_safety
-      worst_case: Get at parser.go:1270 and nextTokenConfig at parser.go:1298. Reading byte zero of an absent payload could panic before its caller can handle missing data.
+      worst_case: In parser.go, lookupValue uses nextTokenConfig to find the root token for Get. Reading byte zero of an absent payload could panic before its caller can handle missing data.
       severity: medium
       graded_fingerprint: sha256:2c0f7e4114054f35efe9b406bfcbfefdc6b9a038e099f0d91f3305bdc0c7ca76
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: Get at parser.go:1270 and nextTokenConfig at parser.go:1298. No byte exists at index zero when Get receives nil.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:19.688527Z"
+          rationale: In parser.go, lookupValue uses nextTokenConfig to find the root token for Get. No byte exists at index zero when Get receives nil.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:55.108657Z"
         - category: domain
           disposition: reviewed
           rationale: A caller with an absent body can still use the standard lookup error path.

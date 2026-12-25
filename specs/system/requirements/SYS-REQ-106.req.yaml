@@ -59,8 +59,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:40.89607Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:01:00.594615Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
@@ -68,6 +68,8 @@ history:
           at: "2026-12-25T10:11:12.037537Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:40.89607Z"
+        - by: agent:independent
+          at: "2026-12-25T11:01:00.594615Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -88,7 +90,7 @@ obligation_checklist:
     - determinism
 obligation_hazards:
     - class: determinism
-      worst_case: Primitive decoders at parser.go:1772, parser.go:1785, parser.go:1810 and parser.go:1834. Residual state from one conversion could cause another record to receive a stale value or error.
+      worst_case: In parser.go, ParseBoolean, ParseString, ParseFloat and ParseInt decode each token independently. Residual state from one conversion could cause another record to receive a stale value or error.
       severity: medium
       graded_fingerprint: sha256:d8c5943835cf616a94c0ebb266c13ab8c751302d6d74303bfd9d823114978cf7
 hazard_review:
@@ -111,9 +113,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:41.421822Z"
         - category: structural
           disposition: reviewed
-          rationale: Primitive decoders at parser.go:1772, parser.go:1785, parser.go:1810 and parser.go:1834. Compare signed float bits, decoded escapes, integer bounds and exact boolean literals.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:41.686154Z"
+          rationale: In parser.go, ParseBoolean, ParseString, ParseFloat and ParseInt decode each token independently. Compare signed float bits, decoded escapes, integer bounds and exact boolean literals.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:01:00.588711Z"
         - category: domain
           disposition: reviewed
           rationale: Repeated conversion of buffered messages must preserve values across retries.

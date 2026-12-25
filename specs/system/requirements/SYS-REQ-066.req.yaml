@@ -55,11 +55,13 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:16.935159Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:11.486516Z"
     editors:
         - by: agent:lookup
           at: "2026-12-25T10:28:16.935159Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:11.486516Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -80,7 +82,7 @@ obligation_checklist:
     - empty_input
 obligation_hazards:
     - class: empty_input
-      worst_case: ParseBoolean at parser.go:1772 and its fallback at parser.go:1779. Reporting an empty byte slice as a valid false could turn off a configured feature.
+      worst_case: The default branch of ParseBoolean in parser.go rejects an empty token. Reporting an empty byte slice as a valid false could turn off a configured feature.
       severity: medium
       graded_fingerprint: sha256:728de41ac93a3d5a948269822a5f03969ee7ce809effc8358338498c395633cf
 hazard_review:
@@ -103,9 +105,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:17.428367Z"
         - category: structural
           disposition: reviewed
-          rationale: ParseBoolean at parser.go:1772 and its fallback at parser.go:1779. Compare both complete literals before accepting a boolean.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:17.670881Z"
+          rationale: The default branch of ParseBoolean in parser.go rejects an empty token. Compare both complete literals before accepting a boolean.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:11.47226Z"
         - category: domain
           disposition: reviewed
           rationale: An absent feature flag must not silently override its default.

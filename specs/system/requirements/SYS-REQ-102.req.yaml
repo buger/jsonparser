@@ -57,8 +57,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:35.620058Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:59.207787Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
@@ -66,6 +66,8 @@ history:
           at: "2026-12-25T10:11:10.928847Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:35.620058Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:59.207787Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -86,7 +88,7 @@ obligation_checklist:
     - edge_case
 obligation_hazards:
     - class: edge_case
-      worst_case: Set at parser.go:1004 and key matching at parser.go:453. Normalizing a key during one mutation could delete the wrong member and lose an unrelated record.
+      worst_case: In parser.go, searchKeyLocation compares decoded keys for Set and Delete. Normalizing a key during one mutation could delete the wrong member and lose an unrelated record.
       severity: high
       graded_fingerprint: sha256:7c8550f20acca458787fcb13ad466f1cb1d69786c128d68efdb06b2f39df38e9
 hazard_review:
@@ -109,9 +111,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:36.158301Z"
         - category: structural
           disposition: reviewed
-          rationale: Set at parser.go:1004 and key matching at parser.go:453. Compare decoded member names byte for byte without normalization.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:36.414137Z"
+          rationale: In parser.go, searchKeyLocation compares decoded keys for Set and Delete. Compare decoded member names byte for byte without normalization.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:59.189404Z"
         - category: domain
           disposition: reviewed
           rationale: Distinct Unicode key spellings may address independent records.

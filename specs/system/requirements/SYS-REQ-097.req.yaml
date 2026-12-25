@@ -60,8 +60,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:30.095865Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:57.856621Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -69,6 +69,8 @@ history:
           at: "2026-12-25T10:11:09.547535Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:30.095865Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:57.856621Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -89,7 +91,7 @@ obligation_checklist:
     - determinism
 obligation_hazards:
     - class: determinism
-      worst_case: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. A changed callback sequence could assign a previously observed value to a different destination.
+      worst_case: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go determine the callback sequence. A changed callback sequence could assign a previously observed value to a different destination.
       severity: medium
       graded_fingerprint: sha256:0239c625a8ae5ad2de2f867d16ebe1a9b84b76b93f944f60fbfefdb73aa48a4b
 hazard_review:
@@ -112,9 +114,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:30.61985Z"
         - category: structural
           disposition: reviewed
-          rationale: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. EachKey groups requested indexes but must keep deterministic callback ordering.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:30.875153Z"
+          rationale: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go determine the callback sequence. EachKey groups requested indexes but must keep deterministic callback ordering.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:57.850835Z"
         - category: domain
           disposition: reviewed
           rationale: Replaying an event should not reorder the operations applied by the consumer.

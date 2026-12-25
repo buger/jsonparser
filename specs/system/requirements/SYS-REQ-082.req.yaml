@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:37.172583Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:18.145764Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
@@ -63,6 +63,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:36.62405Z"
           at: "2026-12-25T10:28:37.172583Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:18.145764Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -84,11 +86,11 @@ obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
     - class: edge_case
-      worst_case: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Rejecting complete earlier fields would drop usable diagnostic data.
+      worst_case: In parser.go, GetUnsafeString relies on Get and lookupValue to locate the complete selected token. Rejecting complete earlier fields would drop usable diagnostic data.
       severity: medium
       graded_fingerprint: sha256:c2f0cba821007a75f4b86a701dab0b911e52f5f8e12be2f3f8cb3f72029700e4
     - class: truncated_at_value_boundary
-      worst_case: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Ignoring a missing token can pass a false empty value to a log consumer.
+      worst_case: In parser.go, GetUnsafeString relies on Get and lookupValue to locate the complete selected token. Ignoring a missing token can pass a false empty value to a log consumer.
       severity: medium
       graded_fingerprint: sha256:c2f0cba821007a75f4b86a701dab0b911e52f5f8e12be2f3f8cb3f72029700e4
 hazard_review:
@@ -112,9 +114,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:37.691866Z"
         - category: structural
           disposition: reviewed
-          rationale: GetUnsafeString at parser.go:1655 and token selection at parser.go:1298. Check the token sentinel before building the byte view.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:37.939956Z"
+          rationale: In parser.go, GetUnsafeString relies on Get and lookupValue to locate the complete selected token. Check the token sentinel before building the byte view.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:18.139222Z"
         - category: domain
           disposition: reviewed
           rationale: A stream cut between the colon and value must not yield fabricated text.

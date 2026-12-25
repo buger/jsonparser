@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:33.708048Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:17.25463Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:05.235596Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:33.708048Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:17.25463Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: GetUnsafeString at parser.go:1655 and its error branch at parser.go:1658. Missing the closing quote could expose an incomplete log field to a downstream parser.
+      worst_case: In parser.go, GetUnsafeString checks the error returned by Get before exposing the selected bytes. Missing the closing quote could expose an incomplete log field to a downstream parser.
       severity: medium
       graded_fingerprint: sha256:84a2c78ae47df9e464cdda09fc1fbee986792d76a1a620a3f54db1e2acf996f5
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:34.207312Z"
         - category: structural
           disposition: reviewed
-          rationale: GetUnsafeString at parser.go:1655 and its error branch at parser.go:1658. Return the lookup error before bytesToString constructs a view.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:34.46256Z"
+          rationale: In parser.go, GetUnsafeString checks the error returned by Get before exposing the selected bytes. Return the lookup error before bytesToString constructs a view.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:17.238979Z"
         - category: domain
           disposition: reviewed
           rationale: Consumers of raw log fields need an explicit failure for incomplete string data.

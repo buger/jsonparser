@@ -60,8 +60,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:31.401588Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:58.187099Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -69,6 +69,8 @@ history:
           at: "2026-12-25T10:11:09.822278Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:31.401588Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:58.187099Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -89,7 +91,7 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: nil_safety
-      worst_case: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. An unexpected callback on a nil document could enqueue an empty record or panic in consumer logic.
+      worst_case: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go handle nil input before callback dispatch. An unexpected callback on a nil document could enqueue an empty record or panic in consumer logic.
       severity: medium
       graded_fingerprint: sha256:a174efa41f13202d291075185f79b7e80a08a35786aeff03d9f06b332593b80e
 hazard_review:
@@ -112,9 +114,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: ArrayEach at parser.go:1324, ObjectEach at parser.go:1532 and EachKey at eachkey.go:16. Both iterators require an opening token and EachKey must exit its empty scan with minus one.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:32.200052Z"
+          rationale: ArrayEach and ObjectEach in parser.go and EachKey in eachkey.go handle nil input before callback dispatch. Both iterators require an opening token and EachKey must exit its empty scan with minus one.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:58.180697Z"
         - category: domain
           disposition: reviewed
           rationale: An empty delivery must not produce an event with fabricated fields.

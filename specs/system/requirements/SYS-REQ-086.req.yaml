@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:15.81107Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:54.416822Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:16:13Z"
@@ -63,6 +63,8 @@ history:
           at: "2026-12-25T10:11:06.87087Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:15.81107Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:54.416822Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - determinism
 obligation_hazards:
     - class: determinism
-      worst_case: Get at parser.go:1270 and searchKeyLocation at parser.go:453. Inconsistent duplicate selection could cause a retry to consume another record identifier.
+      worst_case: In parser.go, searchKeyLocation selects the complete path for Get. Inconsistent duplicate selection could cause a retry to consume another record identifier.
       severity: medium
       graded_fingerprint: sha256:dd7b7f3f18bdcb92467615a4177240a7f03c0af881b5fdc06cb4faf09069037b
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:16.368019Z"
         - category: structural
           disposition: reviewed
-          rationale: Get at parser.go:1270 and searchKeyLocation at parser.go:453. Compare the selected occurrence after scanning a shorter earlier array.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:16.648168Z"
+          rationale: In parser.go, searchKeyLocation selects the complete path for Get. Compare the selected occurrence after scanning a shorter earlier array.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:54.41201Z"
         - category: domain
           disposition: reviewed
           rationale: Retries reading a record with duplicate fields must select the same member.

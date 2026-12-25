@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:20.223774Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:55.445093Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -63,6 +63,8 @@ history:
           at: "2026-12-25T10:11:07.708881Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:20.223774Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:55.445093Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - edge_case
 obligation_hazards:
     - class: edge_case
-      worst_case: Get at parser.go:1270 and array descent at parser.go:617. Exhausting the call stack on an indexed path could terminate the parser process.
+      worst_case: In parser.go, searchKeyLocation follows indexed array elements recursively for Get. Exhausting the call stack on an indexed path could terminate the parser process.
       severity: high
       graded_fingerprint: sha256:efcf0562113522158bdf74f70c380854f5aca8afe7a58039594b2264d8d28ff3
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:20.77135Z"
         - category: structural
           disposition: reviewed
-          rationale: Get at parser.go:1270 and array descent at parser.go:617. Object descent counts levels while indexed array matches recursively consume path segments.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:21.039207Z"
+          rationale: In parser.go, searchKeyLocation follows indexed array elements recursively for Get. Object descent counts levels while indexed array matches recursively consume path segments.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:55.439527Z"
         - category: domain
           disposition: reviewed
           rationale: Nested event data may exceed shallow test fixtures. The tests exercise finite depths and establish no general resource bound.

@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:36.954657Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:59.544817Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:51Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:11.190474Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:36.954657Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:59.544817Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - determinism
 obligation_hazards:
     - class: determinism
-      worst_case: GetUnsafeString at parser.go:1655 and bytesToString at bytes_unsafe.go:20. An intervening lookup changing a raw view would make repeated comparisons unreliable.
+      worst_case: GetUnsafeString in parser.go uses bytesToString in bytes_unsafe.go or bytes_safe.go, depending on the build. An intervening lookup changing a raw view would make repeated comparisons unreliable.
       severity: medium
       graded_fingerprint: sha256:24d510a97696bd7ab1c74cae4132fb0b756adc4b1b1628d34f926525c2dfdd62
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:37.472342Z"
         - category: structural
           disposition: reviewed
-          rationale: GetUnsafeString at parser.go:1655 and bytesToString at bytes_unsafe.go:20. The raw view can alias the caller buffer. Keep that buffer immutable throughout the comparison.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:37.733664Z"
+          rationale: GetUnsafeString in parser.go uses bytesToString in bytes_unsafe.go or bytes_safe.go, depending on the build. The raw view can alias the caller buffer. Keep that buffer immutable throughout the comparison.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:59.539959Z"
         - category: domain
           disposition: reviewed
           rationale: Consumers comparing raw field spellings must see the same bytes on every read.

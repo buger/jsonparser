@@ -100,7 +100,7 @@ history:
     created_by: human:cli
     created_at: "2026-07-26T17:12:59Z"
     last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T10:47:46.060276Z"
+    last_modified_at: "2026-12-25T10:58:54.745682Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:11:12.832105Z"
@@ -109,6 +109,8 @@ history:
           at: "2026-12-25T10:30:44.255575Z"
         - by: agent:trace-verify
           at: "2026-12-25T10:46:35.532265Z"
+        - by: agent:independent
+          at: "2026-12-25T10:58:54.745682Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:independent
@@ -178,15 +180,15 @@ obligation_delegations:
       delegated_at: "2026-07-26T18:09:59Z"
 obligation_hazards:
     - class: boundary
-      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Overwriting the last element at the exact length boundary can lose an existing record.
+      worst_case: In parser.go, setConfig handles both root and nested array appends for Set. Overwriting the last element at the exact length boundary can lose an existing record.
       severity: high
       graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
     - class: nested_mutation
-      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Replacing a nested array while handling a missing index could discard every existing entry.
+      worst_case: In parser.go, setConfig handles both root and nested array appends for Set. Replacing a nested array while handling a missing index could discard every existing entry.
       severity: high
       graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
     - class: element_type_partition
-      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Treating an array of scalars as an empty destination could silently replace the entire sequence.
+      worst_case: In parser.go, setConfig handles both root and nested array appends for Set. Treating an array of scalars as an empty destination could silently replace the entire sequence.
       severity: high
       graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
 hazard_review:
@@ -211,9 +213,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:44.837432Z"
         - category: structural
           disposition: reviewed
-          rationale: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Check both root and nested array branches independently of the first element type.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:45.109501Z"
+          rationale: In parser.go, setConfig handles both root and nested array appends for Set. Check both root and nested array branches independently of the first element type.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T10:58:54.737796Z"
         - category: domain
           disposition: reviewed
           rationale: Appending a new row must not discard historical entries.

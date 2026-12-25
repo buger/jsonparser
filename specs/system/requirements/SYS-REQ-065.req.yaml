@@ -56,11 +56,13 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:15.702508Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:11.043919Z"
     editors:
         - by: agent:lookup
           at: "2026-12-25T10:28:15.702508Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:11.043919Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -81,7 +83,7 @@ obligation_checklist:
     - empty_input
 obligation_hazards:
     - class: empty_input
-      worst_case: ParseFloat at parser.go:1810 and conversion at bytes_safe.go:10 or bytes_unsafe.go:13. Returning zero without a syntax error could insert a fabricated reading in an aggregate.
+      worst_case: ParseFloat in parser.go uses parseFloat in bytes_safe.go or bytes_unsafe.go, depending on the build. Returning zero without a syntax error could insert a fabricated reading in an aggregate.
       severity: medium
       graded_fingerprint: sha256:d1ccfbf0c7988a64412b9e6cbfe13fa2532d3dc398ecd6f64b3593a1149cad48
 hazard_review:
@@ -104,9 +106,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:16.199679Z"
         - category: structural
           disposition: reviewed
-          rationale: ParseFloat at parser.go:1810 and conversion at bytes_safe.go:10 or bytes_unsafe.go:13. Propagate the strconv syntax failure before returning the float value.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:16.43958Z"
+          rationale: ParseFloat in parser.go uses parseFloat in bytes_safe.go or bytes_unsafe.go, depending on the build. Propagate the strconv syntax failure before returning the float value.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:11.037076Z"
         - category: domain
           disposition: reviewed
           rationale: Missing measurements must remain distinguishable from measured zero.

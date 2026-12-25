@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:35.329125Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:17.700657Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:23Z"
@@ -63,6 +63,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:35.007705Z"
           at: "2026-12-25T10:28:35.329125Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:17.700657Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -84,11 +86,11 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Empty input accepted as a raw value could clear a cached field.
+      worst_case: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Empty input accepted as a raw value could clear a cached field.
       severity: medium
       graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
     - class: nil_safety
-      worst_case: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Constructing a view from a nil token after failed lookup could panic in a request handler.
+      worst_case: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Constructing a view from a nil token after failed lookup could panic in a request handler.
       severity: medium
       graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
 hazard_review:
@@ -113,9 +115,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: GetUnsafeString at parser.go:1655 and view construction at parser.go:1662. Check the lookup result before converting a zero-length slice.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:36.093523Z"
+          rationale: In parser.go, GetUnsafeString checks the result of Get before calling bytesToString. Check the lookup result before converting a zero-length slice.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:17.66774Z"
         - category: domain
           disposition: reviewed
           rationale: An absent raw payload must not look like a present but empty field.

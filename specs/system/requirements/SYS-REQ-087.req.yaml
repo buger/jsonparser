@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:17.521448Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:54.777163Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:39Z"
@@ -64,6 +64,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:30:17.23277Z"
           at: "2026-12-25T10:30:17.521448Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:54.777163Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -85,11 +87,11 @@ obligation_checklist:
     - no_input_mutation
 obligation_hazards:
     - class: idempotency
-      worst_case: Get at parser.go:1270 and slicing at parser.go:1314. A destructive first lookup could change the field selected by the next read.
+      worst_case: In parser.go, lookupValue limits the capacity of the slice returned by Get. A destructive first lookup could change the field selected by the next read.
       severity: medium
       graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
     - class: no_input_mutation
-      worst_case: Get at parser.go:1270 and slicing at parser.go:1314. Rewriting escapes in place would corrupt a caller-owned payload used for later serialization.
+      worst_case: In parser.go, lookupValue limits the capacity of the slice returned by Get. Rewriting escapes in place would corrupt a caller-owned payload used for later serialization.
       severity: medium
       graded_fingerprint: sha256:15ade6af1e515357bc7f5908a530835eb24a06c2f3e7abd06675a7d437d42f78
 hazard_review:
@@ -113,9 +115,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:18.066783Z"
         - category: structural
           disposition: reviewed
-          rationale: Get at parser.go:1270 and slicing at parser.go:1314. The result slice may borrow the data but ends with capacity equal to length.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:18.331766Z"
+          rationale: In parser.go, lookupValue limits the capacity of the slice returned by Get. The result slice may borrow the data but ends with capacity equal to length.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:54.770116Z"
         - category: domain
           disposition: reviewed
           rationale: A document shared by several readers must retain its original spelling and surrounding bytes.

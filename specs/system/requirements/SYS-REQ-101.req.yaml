@@ -56,8 +56,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:34.32062Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:58.861544Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
@@ -66,6 +66,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:30:34.023026Z"
           at: "2026-12-25T10:30:34.32062Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:58.861544Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -86,7 +88,7 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: nil_safety
-      worst_case: Set at parser.go:1004 and deleteFoundConfig at parser.go:870. An unchecked offset on nil data can abort a request before the caller can handle an absent document.
+      worst_case: In parser.go, Set and Delete handle absent input through setConfig and deleteFoundConfig respectively. An unchecked offset on nil data can abort a request before the caller can handle an absent document.
       severity: medium
       graded_fingerprint: sha256:0cebcea54f10ffbc73e6f5d7994a3fac6f5e4fb7fe5c1fbe9775a1ae364762ff
 hazard_review:
@@ -109,9 +111,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: Set at parser.go:1004 and deleteFoundConfig at parser.go:870. Check the first-token sentinel on insertion and the failed-path result on deletion.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:35.094596Z"
+          rationale: In parser.go, Set and Delete handle absent input through setConfig and deleteFoundConfig respectively. Check the first-token sentinel on insertion and the failed-path result on deletion.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:58.856056Z"
         - category: domain
           disposition: reviewed
           rationale: An unavailable input document must not turn into an implicitly created settings object.

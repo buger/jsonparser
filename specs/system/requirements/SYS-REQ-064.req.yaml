@@ -56,13 +56,15 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:14.487711Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:10.625628Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:14.487711Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:10.625628Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - empty_input
 obligation_hazards:
     - class: empty_input
-      worst_case: ParseInt at parser.go:1834 and the length guard at bytes.go:12. Accepting an empty integer token as zero could silently disable retries.
+      worst_case: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Accepting an empty integer token as zero could silently disable retries.
       severity: medium
       graded_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:14.726252Z"
         - category: structural
           disposition: reviewed
-          rationale: ParseInt at parser.go:1834 and the length guard at bytes.go:12. Check length before reading a sign or iterating over digits.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:15.208989Z"
+          rationale: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Check length before reading a sign or iterating over digits.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:10.613407Z"
         - category: domain
           disposition: reviewed
           rationale: An empty numeric field must not reset a configured retry count.

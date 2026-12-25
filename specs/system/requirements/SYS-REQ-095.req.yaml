@@ -57,8 +57,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:27.447987Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:57.13078Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:39Z"
@@ -66,6 +66,8 @@ history:
           at: "2026-12-25T10:11:08.9703Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:27.447987Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:57.13078Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -86,7 +88,7 @@ obligation_checklist:
     - nil_safety
 obligation_hazards:
     - class: nil_safety
-      worst_case: Typed getters at parser.go:1694, parser.go:1732 and parser.go:1753. A nil access before error propagation could interrupt typed extraction of an entire message batch.
+      worst_case: In parser.go, GetInt, GetFloat and GetBoolean propagate lookup errors before conversion. A nil access before error propagation could interrupt typed extraction of an entire message batch.
       severity: medium
       graded_fingerprint: sha256:a39d486afd80841bfcee29b9dba046554afa708ae004502163a31db16c51d11f
 hazard_review:
@@ -109,9 +111,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: Typed getters at parser.go:1694, parser.go:1732 and parser.go:1753. Each typed getter must stop before conversion when the input has no token.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:28.25045Z"
+          rationale: In parser.go, GetInt, GetFloat and GetBoolean propagate lookup errors before conversion. Each typed getter must stop before conversion when the input has no token.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:57.124832Z"
         - category: domain
           disposition: reviewed
           rationale: Absent input must not imply an observed count, measurement or flag.

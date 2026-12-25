@@ -55,8 +55,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:28.42003Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:15.376672Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:51Z"
@@ -65,6 +65,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:27.872374Z"
           at: "2026-12-25T10:28:28.42003Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:15.376672Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -86,11 +88,11 @@ obligation_checklist:
     - edge_case
 obligation_hazards:
     - class: boundary
-      worst_case: GetInt at parser.go:1732 and signed bounds at bytes.go:63. Accepting an integer beyond the signed range could invert an adjustment or corrupt an aggregate.
+      worst_case: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Accepting an integer beyond the signed range could invert an adjustment or corrupt an aggregate.
       severity: high
       graded_fingerprint: sha256:0e47f59d3e2efdc9eac57813037c19da4de577c0cdb1123bc3f913e0bb32c5fa
     - class: edge_case
-      worst_case: GetInt at parser.go:1732 and signed bounds at bytes.go:63. Confusing exponent syntax with integer overflow can send rejected records to the wrong recovery path.
+      worst_case: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Confusing exponent syntax with integer overflow can send rejected records to the wrong recovery path.
       severity: medium
       graded_fingerprint: sha256:0e47f59d3e2efdc9eac57813037c19da4de577c0cdb1123bc3f913e0bb32c5fa
 hazard_review:
@@ -114,9 +116,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:28.923419Z"
         - category: structural
           disposition: reviewed
-          rationale: GetInt at parser.go:1732 and signed bounds at bytes.go:63. Validate the unsigned accumulator before applying the signed limit.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:29.171881Z"
+          rationale: GetInt in parser.go uses the signed range checks in the parseInt function in bytes.go. Validate the unsigned accumulator before applying the signed limit.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:15.35998Z"
         - category: domain
           disposition: reviewed
           rationale: A counter beyond int64 must not wrap into a valid negative delta.

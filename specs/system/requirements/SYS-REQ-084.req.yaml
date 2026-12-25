@@ -56,8 +56,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:39.703478Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:19.39132Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:24Z"
@@ -65,6 +65,8 @@ history:
           at: "2026-12-25T10:11:06.329329Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:39.703478Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:19.39132Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -85,7 +87,7 @@ obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
-      worst_case: ObjectEach at parser.go:1532 and value dispatch at parser.go:1623. Emitting an incomplete nested object before checking its closing delimiter could publish partial settings.
+      worst_case: In parser.go, objectEachConfig reads each value before dispatching the ObjectEach callback. Emitting an incomplete nested object before checking its closing delimiter could publish partial settings.
       severity: high
       graded_fingerprint: sha256:af1960511e4594ed0ca8ff5d235c6af5100afd7ba9c87263f9a35dd6826171a8
 hazard_review:
@@ -108,9 +110,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:40.194194Z"
         - category: structural
           disposition: reviewed
-          rationale: ObjectEach at parser.go:1532 and value dispatch at parser.go:1623. Require the nested block to close before delivering its member.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:40.442741Z"
+          rationale: In parser.go, objectEachConfig reads each value before dispatching the ObjectEach callback. Require the nested block to close before delivering its member.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:19.359162Z"
         - category: domain
           disposition: reviewed
           rationale: A partial configuration object must not appear fully processed.

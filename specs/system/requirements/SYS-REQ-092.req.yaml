@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:24.330104Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:56.45161Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -63,6 +63,8 @@ history:
           at: "2026-12-25T10:11:08.448841Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:24.330104Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:56.45161Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - encoding_safety
 obligation_hazards:
     - class: encoding_safety
-      worst_case: GetString at parser.go:1668 and Unicode conversion at escape.go:129. Incorrect surrogate combination could change a user-visible label or remove part of a multibyte identifier.
+      worst_case: GetString in parser.go relies on decodeUnicodeEscape in escape.go for Unicode conversion. Incorrect surrogate combination could change a user-visible label or remove part of a multibyte identifier.
       severity: medium
       graded_fingerprint: sha256:a954c95f4dcfb671a4b13bc001b5cf66677730fad20da63afa1c707f549de1d2
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - encoding_safety
-          rationale: GetString at parser.go:1668 and Unicode conversion at escape.go:129. Check the BMP path and surrogate combination independently of raw UTF-8.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:25.242697Z"
+          rationale: GetString in parser.go relies on decodeUnicodeEscape in escape.go for Unicode conversion. Check the BMP path and surrogate combination independently of raw UTF-8.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:56.446069Z"
         - category: domain
           disposition: reviewed
           rationale: Two distinct Unicode labels must not collapse through implicit normalization.

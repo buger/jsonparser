@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:30:39.557696Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:01:00.233983Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
@@ -63,6 +63,8 @@ history:
           at: "2026-12-25T10:11:11.729545Z"
         - by: agent:lookup
           at: "2026-12-25T10:30:39.557696Z"
+        - by: agent:independent
+          at: "2026-12-25T11:01:00.233983Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -83,7 +85,7 @@ obligation_checklist:
     - edge_case
 obligation_hazards:
     - class: edge_case
-      worst_case: GetUnsafeString at parser.go:1655 and string slicing at parser.go:1310. Removing a joiner or decoding a literal escape could change a raw identifier comparison.
+      worst_case: In parser.go, lookupValue removes string delimiters before GetUnsafeString converts the raw bytes. Removing a joiner or decoding a literal escape could change a raw identifier comparison.
       severity: medium
       graded_fingerprint: sha256:aeeae550c7218bec3f5a8748bd19a4a9dcc7dc3dbdf4880a4f42851d083a2798
 hazard_review:
@@ -106,9 +108,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:30:40.098645Z"
         - category: structural
           disposition: reviewed
-          rationale: GetUnsafeString at parser.go:1655 and string slicing at parser.go:1310. Only the surrounding quotes may disappear when the selected token is a string.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:40.372397Z"
+          rationale: In parser.go, lookupValue removes string delimiters before GetUnsafeString converts the raw bytes. Only the surrounding quotes may disappear when the selected token is a string.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:01:00.22812Z"
         - category: domain
           disposition: reviewed
           rationale: Raw Unicode fields may contain significant invisible separators.

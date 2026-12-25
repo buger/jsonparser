@@ -53,8 +53,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:23.850672Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T11:00:13.562399Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
@@ -62,6 +62,8 @@ history:
           at: "2026-12-25T10:11:03.253213Z"
         - by: agent:lookup
           at: "2026-12-25T10:28:23.850672Z"
+        - by: agent:independent
+          at: "2026-12-25T11:00:13.562399Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -82,7 +84,7 @@ obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: GetString at parser.go:1668 and its type guard at parser.go:1675. Returning raw numeric text would silently conflate a numeric identifier with a string identifier.
+      worst_case: In parser.go, GetString checks the type returned by Get before converting the value. Returning raw numeric text would silently conflate a numeric identifier with a string identifier.
       severity: medium
       graded_fingerprint: sha256:377e3699c7d2bf12506e11d3491296faef8d51d4e68d7fdb184aebce9bb6e38e
 hazard_review:
@@ -105,9 +107,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:28:24.336905Z"
         - category: structural
           disposition: reviewed
-          rationale: GetString at parser.go:1668 and its type guard at parser.go:1675. Check the token type before taking the escape-free shortcut.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:24.58478Z"
+          rationale: In parser.go, GetString checks the type returned by Get before converting the value. Check the token type before taking the escape-free shortcut.
+          reviewed_by: agent:independent
+          reviewed_at: "2026-12-25T11:00:13.552657Z"
         - category: domain
           disposition: reviewed
           rationale: String identifiers must not accept numeric or boolean alternatives.
