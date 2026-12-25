@@ -131,9 +131,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: edge_case
 defect_review:
-    reviewed_at: "2026-12-25T11:07:19.35323Z"
-    session: CRS-261225-AGPP
-    fingerprint_sha: sha256:c8cd0ebaf1908480da998dd3646f8e7412b2ebeec8240957ed8d93df12915595
+    reviewed_at: "2026-12-25T11:26:44.962503Z"
+    session: CRS-261225-GB9W
+    fingerprint_sha: sha256:a833e9253f11eca277a7821a45a85a5f191ff84b363a00a2e02fcbfc5742a89d
     via: agent-review
     counts:
         emitted: 29

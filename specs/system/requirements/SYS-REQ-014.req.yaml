@@ -33,8 +33,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:10.995071Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-25T11:23:51.643914Z"
+    reviewed_by: agent:library-review
     reviewed_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
     reviewed_targets:
         documented_by:
@@ -48,7 +48,7 @@ traces:
             escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
             escape.go:isUTF16EncodedRune: gosym1:2322dc169ef59294296b5e9f412e432d
             escape.go:unescapeConfig: gosym1:fa68217edb97f07971b1fa691ed9f7ce
-            escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
+            escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
             fuzz.go:FuzzParseString: gosym1:f6dc9debccae5f0eded2a02ce49a5c8c
             parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
             parser.go:decodeString: gosym1:5b24e3ed780a4a3cae03a6b3bfbf1202
@@ -64,6 +64,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked the full copy preceding in-place contraction in unescapeConfig. TestUnescapeOverlappingBuffers covers nonzero shifts and in-place decoding. The configurable array and path scanners retain the same parsing flags, checked by config and traversal tests.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:23:51.643914Z"
+          reviewed_by: agent:library-review
+          method: inspection
+          rationale: Followed ParseString through decodeString, Unescape and unescapeConfig into unescapeToUTF8Config. The decoder consumes complete escape pairs, checks Unicode length and rejects a final lone backslash. TestBackslashAtEnd and TestTruncatedStringLayers check the failures. TestStandardEscapePartitions checks the decoded controls and Unicode, and TestUnescapeOverlappingBuffers checks shared storage.
           source: proof trace review
 verification:
     assurance_level: E
@@ -218,6 +223,20 @@ history:
           at: "2026-12-25T11:03:11.031205Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.683817Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.683817Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - encoding_safety
     - input_domain
@@ -292,9 +311,9 @@ lifecycle:
           changed_by: agent:trace-verify
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-25T11:06:03.791909Z"
-    session: CRS-261225-E1EX
-    fingerprint_sha: sha256:5ae804d536f3d31b60539325c63ad5577d1befae04b566e980ffd5d0b3432ac1
+    reviewed_at: "2026-12-25T11:24:19.405581Z"
+    session: CRS-261225-4NZD
+    fingerprint_sha: sha256:b898074147777f26375f7370db4c395c137a7cb77833998f96c4d2102b2bb9ed
     via: agent-review
     counts:
         emitted: 36

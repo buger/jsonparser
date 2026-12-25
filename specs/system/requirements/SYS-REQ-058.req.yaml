@@ -135,14 +135,6 @@ hazard_review:
           rationale: The positive endpoint is 2^63 minus one. Exactly 2^63 is legal only for the negative endpoint.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:27:04.588239Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:06:46.588446Z"
-    session: CRS-261225-B0VJ
-    fingerprint_sha: sha256:ebbd71e584245696eb0cbc56707a6b187ab68961340861e2671f6dd37ebbe1a7
-    via: agent-review
-    counts:
-        emitted: 30
-        dismissed: 30
 verification_state: passing
 lifecycle:
     change_history:
@@ -172,3 +164,11 @@ lifecycle:
           reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
           changed_by: agent:codex
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-25T11:25:46.093115Z"
+    session: CRS-261225-N1WK
+    fingerprint_sha: sha256:1e5d367560dad50c1284a10ba27870451c74f29034517b534285bc7a4a067f3f
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

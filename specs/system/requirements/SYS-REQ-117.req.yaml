@@ -145,14 +145,6 @@ hazard_review:
           rationale: Compare both overflow signs with the legacy zero and malformed result. A malformed exponent cannot qualify as a range error.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:46.356991Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:07:45.265802Z"
-    session: CRS-261225-VHDT
-    fingerprint_sha: sha256:d5b7df547d96647f6c35f6f92ee04a94455d59bf4e5ed0674b63f5e6b697186d
-    via: agent-review
-    counts:
-        emitted: 30
-        dismissed: 30
 verification_state: passing
 lifecycle:
     change_history:
@@ -166,3 +158,11 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:codex
+defect_review:
+    reviewed_at: "2026-12-25T11:27:34.062006Z"
+    session: CRS-261225-MK3M
+    fingerprint_sha: sha256:c35483944da3a1fe065f03862e859efa7442a11ad3a7299eeeb6f2f7190e45a3
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30

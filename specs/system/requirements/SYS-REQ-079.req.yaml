@@ -130,9 +130,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: partial_literal
 defect_review:
-    reviewed_at: "2026-12-25T11:07:10.103666Z"
-    session: CRS-261225-MTPP
-    fingerprint_sha: sha256:b7c0d25360c4a0b5f0d0ed74bd9a7c41def0f970515ea1464d78a855ab05f1b5
+    reviewed_at: "2026-12-25T11:26:29.433244Z"
+    session: CRS-261225-G0SS
+    fingerprint_sha: sha256:f8ffadcaecbbaa0893ddac5fe8b0f77cf545c68d6c9e8cb47a970a06235e8d02
     via: agent-review
     counts:
         emitted: 29

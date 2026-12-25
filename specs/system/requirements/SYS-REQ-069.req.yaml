@@ -133,9 +133,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nested_mutation
 defect_review:
-    reviewed_at: "2026-12-25T11:06:57.380586Z"
-    session: CRS-261225-YDST
-    fingerprint_sha: sha256:79e755afc1c802ce58ddf20f7c9257052a8f837d9782f84f7eeb09473ad3ff8d
+    reviewed_at: "2026-12-25T11:26:11.731308Z"
+    session: CRS-261225-ZXJQ
+    fingerprint_sha: sha256:a44127d14ad4dbeba25628ac33b4254fadea2b2957e5e99959b481a52bc45293
     via: agent-review
     counts:
         emitted: 29

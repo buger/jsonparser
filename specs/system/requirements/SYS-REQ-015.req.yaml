@@ -203,14 +203,6 @@ hazard_review:
           rationale: Check zero, minimum and maximum int64. Distinguish invalid signs from range failures before consuming the result.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:13.91617Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:06:03.188001Z"
-    session: CRS-261225-E4P7
-    fingerprint_sha: sha256:14c40519c7b292a4cf9535b525ba3734baff912c2b92d81c33b200456c833ab9
-    via: agent-review
-    counts:
-        emitted: 31
-        dismissed: 31
 verification_state: passing
 lifecycle:
     change_history:
@@ -250,3 +242,11 @@ lifecycle:
           reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
           changed_by: agent:codex
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-25T11:24:18.566589Z"
+    session: CRS-261225-KRVA
+    fingerprint_sha: sha256:61566f15e536e1e74916b9763b1e785417171e6d758fb644e5322ab95248614c
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31

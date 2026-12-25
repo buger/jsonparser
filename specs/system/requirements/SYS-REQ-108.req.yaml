@@ -26,15 +26,15 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:29.645815Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-25T11:23:51.839478Z"
+    reviewed_by: agent:library-review
     reviewed_fingerprint: sha256:99f490b34d1af3390748daedb1deb3531ebb378abc07cb70ef7b3634e6dd0570
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
-            escape.go:unescapeToUTF8: gosym1:631611ae2f054f6dee9ebe3708b61f62
+            escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
         satisfies:
             STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
     review_history:
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared README token-body and escaping rules with ParseString, Unescape and escape decoding. The string tests cover empty input, controls, standard escapes and a trailing backslash.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:23:51.839478Z"
+          reviewed_by: agent:library-review
+          method: inspection
+          rationale: Followed ParseString through decodeString, Unescape and unescapeConfig into unescapeToUTF8Config. The decoder consumes complete escape pairs, checks Unicode length and rejects a final lone backslash. TestBackslashAtEnd and TestTruncatedStringLayers check the failures. TestStandardEscapePartitions checks the decoded controls and Unicode, and TestUnescapeOverlappingBuffers checks shared storage.
           source: proof trace review
 verification:
     assurance_level: E
@@ -94,6 +99,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:29.6653Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.857959Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:library-review
+          kind: review_stamp
+          by: agent:library-review
+          at: "2026-12-25T11:23:51.857959Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
@@ -144,9 +163,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: encoding_safety
 defect_review:
-    reviewed_at: "2026-12-25T11:07:35.194461Z"
-    session: CRS-261225-PBC9
-    fingerprint_sha: sha256:570bb02407d25dbb8990a9dad9e88910ada1f4fcfc5e6470b62c7ca95f41c84d
+    reviewed_at: "2026-12-25T11:27:17.893206Z"
+    session: CRS-261225-0ZK9
+    fingerprint_sha: sha256:8e04e15189b9c32dec13cf49e7c67472585afc024cefc8cf297f69781fe16a84
     via: agent-review
     counts:
         emitted: 6

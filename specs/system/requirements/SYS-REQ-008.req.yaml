@@ -207,9 +207,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-25T11:05:57.555531Z"
-    session: CRS-261225-1YW3
-    fingerprint_sha: sha256:59c7fb54b439d1f2fba8330713c20fa2f7395e4a11afe754300fb68bc5b96549
+    reviewed_at: "2026-12-25T11:24:07.62912Z"
+    session: CRS-261225-WR82
+    fingerprint_sha: sha256:aa666790e96495d15a850b8159262146552a811a415614150421be03af0283ec
     via: agent-review
     counts:
         emitted: 42

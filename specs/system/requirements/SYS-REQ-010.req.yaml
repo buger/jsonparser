@@ -243,9 +243,9 @@ lifecycle:
           changed_by: agent:setter
 obligation_class: empty_input
 defect_review:
-    reviewed_at: "2026-12-25T11:05:56.218232Z"
-    session: CRS-261225-KM6A
-    fingerprint_sha: sha256:f750499a334c70b86be72b6e3cd2011b23cb7085c809f12ca33bcb2f9dfbc3f0
+    reviewed_at: "2026-12-25T11:24:11.187254Z"
+    session: CRS-261225-4H4Q
+    fingerprint_sha: sha256:7080a516c685650db5c2437ce799f9a7b7f4e07b962cc3073af109cda72a914e
     via: agent-review
     counts:
         emitted: 30

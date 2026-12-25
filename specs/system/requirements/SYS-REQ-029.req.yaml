@@ -223,9 +223,9 @@ lifecycle:
           changed_by: agent:lookup
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-25T11:06:16.940502Z"
-    session: CRS-261225-CTEX
-    fingerprint_sha: sha256:bc038330199b75f673e7f364abd775c0e3270a3f318f2af761507b8a08501cbc
+    reviewed_at: "2026-12-25T11:24:43.737901Z"
+    session: CRS-261225-AN68
+    fingerprint_sha: sha256:1cfb46d0762afaa5dba30cce2808bac6d166b58d5a287335009c49d49f301109
     via: agent-review
     counts:
         emitted: 30

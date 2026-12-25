@@ -274,9 +274,9 @@ lifecycle:
           changed_by: agent:setter
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-25T11:05:50.723935Z"
-    session: CRS-261225-GDWA
-    fingerprint_sha: sha256:9124cf8681c8b2a105aebb45c611ea352fbeda35bb06f96b67cd20264a9cb708
+    reviewed_at: "2026-12-25T11:23:55.127292Z"
+    session: CRS-261225-XVY7
+    fingerprint_sha: sha256:b4f3081d1580950048a4a83be0285f156a19b2cd5a101b49d5721978d8f1f79d
     via: agent-review
     counts:
         emitted: 34

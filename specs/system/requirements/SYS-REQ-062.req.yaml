@@ -245,9 +245,9 @@ lifecycle:
           changed_by: agent:final-high
 obligation_class: truncated_escape_sequence
 defect_review:
-    reviewed_at: "2026-12-25T11:06:45.296068Z"
-    session: CRS-261225-T157
-    fingerprint_sha: sha256:818d868ccc3174f826d4214e24adb53c696e32663fe4b13f04f7454b6279a8f8
+    reviewed_at: "2026-12-25T11:25:49.953749Z"
+    session: CRS-261225-TZJ8
+    fingerprint_sha: sha256:2992b002aa80397e71fe23c84e134178eccf8859d9091749506c5e02cfcb1eae
     via: agent-review
     counts:
         emitted: 6

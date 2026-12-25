@@ -222,9 +222,9 @@ lifecycle:
           changed_by: agent:lookup
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-25T11:06:08.373064Z"
-    session: CRS-261225-3MA8
-    fingerprint_sha: sha256:fe565a1968444fd83bf0979c18827bb9dd1f2759f64d2ae3ec84757fe655456d
+    reviewed_at: "2026-12-25T11:24:28.380049Z"
+    session: CRS-261225-Q9YS
+    fingerprint_sha: sha256:a4051271188a94bb94547975746c4c1be6c93f835087c233d1ff613cfb3d9050
     via: agent-review
     counts:
         emitted: 29

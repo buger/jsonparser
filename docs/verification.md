@@ -133,3 +133,27 @@ inspect the route. Source comments identify earlier reports, so these
 reviews were not blind. Git stores the session summaries and requirement
 stamps. The detailed ledgers live in the local review cells. Plan a new
 session to review the next revision.
+
+## Library trace recheck
+
+The module contains a generator with a main function. The public entry points
+are the exported Go library functions. The component declarations in
+`proof.yaml` distinguish the two. Run the following after moving a trace.
+
+```sh
+proof audit --check implementation_reachable,suspect_clean,authored_delta_expected,defect_review_current
+```
+
+The production lookup path uses `searchKeyLocation` and `getTypeConfig`.
+The string decoder uses `unescapeToUTF8Config`. The default wrappers
+`findKeyStart`, `getType` and `unescapeToUTF8` have test callers only.
+Trace the code that runs when a caller uses the package. A file-level
+template link or ambiguous symbol can still have unknown static reachability.
+
+Correcting four source comments after the second review invalidated 113
+sessions. We compared their staged contracts, source files, extracted claims,
+and candidate locations with the previous review. The executable lines and
+all candidate locations were unchanged. We carried forward the 3,339
+applicable decisions and recorded the recheck through the claims CLI.
+The other four sessions remained current. This was a trace recheck of the
+same cases. It added no new discovery pass.

@@ -263,14 +263,6 @@ hazard_review:
           rationale: Appending a new row must not discard historical entries.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:30:45.390757Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:07:40.143405Z"
-    session: CRS-261225-A4RZ
-    fingerprint_sha: sha256:f5635280dafd88cfb3e8559a30ec0134450ebc4d01acd7938ef0df8e97a26572
-    via: agent-review
-    counts:
-        emitted: 30
-        dismissed: 30
 verification_state: passing
 lifecycle:
     change_history:
@@ -344,3 +336,11 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [failing→passing] signals=3; known_issue:KI-3=none | known_issue:KI-4=none | tests_pass:test_status=passing
           changed_by: agent:codex
+defect_review:
+    reviewed_at: "2026-12-25T11:27:23.342795Z"
+    session: CRS-261225-NX6N
+    fingerprint_sha: sha256:0d7df49dc42435121be259748117018aaa93138c7479c8f626082cbb23f9f36e
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30
