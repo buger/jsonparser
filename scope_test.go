@@ -173,3 +173,40 @@ func TestMutateArrayIndexInLaterDuplicateMember(t *testing.T) {
 		t.Errorf("Set = %s, %v", updated, err)
 	}
 }
+
+// A map decoder would silently collapse repeated names. Each fixture instead
+// specifies the exact occurrence to change and the siblings to preserve.
+// Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-024
+func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
+	for _, tc := range []struct {
+		name, doc        string
+		path             []string
+		updated, deleted string
+	}{
+		{"array element", `{"a":[{"x":1}],"a":[{"b":2}]}`, []string{"a", "[0]", "b"},
+			`{"a":[{"x":1}],"a":[{"b":9}]}`, `{"a":[{"x":1}],"a":[{}]}`},
+		{"object", `{"a":{},"a":{"b":2,"x":1},"a":{"b":3}}`, []string{"a", "b"},
+			`{"a":{},"a":{"b":9,"x":1},"a":{"b":3}}`, `{"a":{},"a":{"x":1},"a":{"b":3}}`},
+		{"nested escaped names", `[[{"a":{"b":1},"\u0061":{"b":2}}]]`, []string{"[0]", "[0]", "a", "b"},
+			`[[{"a":{"b":9},"\u0061":{"b":2}}]]`, `[[{"a":{},"\u0061":{"b":2}}]]`},
+		{"bracket name", `{"a":[],"a":{"x":1,"\u005b1]":2}}`, []string{"a", "[1]"},
+			`{"a":[],"a":{"x":1,"\u005b1]":9}}`, `{"a":[],"a":{"x":1}}`},
+		{"inner arrays", `{"a":[[]],"a":[[{"x":1,"b":2}]]}`, []string{"a", "[0]", "[0]", "b"},
+			`{"a":[[]],"a":[[{"x":1,"b":9}]]}`, `{"a":[[]],"a":[[{"x":1}]]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := []byte(tc.doc)
+			got, err := Set(doc, []byte("9"), tc.path...)
+			if err != nil || string(got) != tc.updated {
+				t.Errorf("Set = %s, %v, want %s", got, err, tc.updated)
+			}
+			got, found := DeleteFound(doc, tc.path...)
+			if !found || string(got) != tc.deleted {
+				t.Errorf("DeleteFound = %s, %v, want %s", got, found, tc.deleted)
+			}
+			if string(doc) != tc.doc {
+				t.Errorf("input mutated to %s", doc)
+			}
+		})
+	}
+}
