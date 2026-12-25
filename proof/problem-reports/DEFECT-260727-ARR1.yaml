@@ -17,8 +17,8 @@ disposition:
     evidence:
         verified_by:
             - parser_test.go:TestArrayEachNonArrayRootNoCallback_SYS029
-    reviewer: human:buger
-    reviewed_at: "2026-07-27T06:50:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:28Z"
     resolution_note: |
         FIXED: parser.go:ArrayEach now guards `data[nT] != '['` when no key
         path is provided, returning MalformedArrayError immediately without
@@ -28,14 +28,16 @@ disposition:
         Fixed in parser.go:ArrayEach — added a guard after nextToken that
         checks `data[nT] != '['` when no key path is provided, returning
         MalformedArrayError immediately WITHOUT invoking the callback.
+    regression_evidence: present
+    rationale: The non-array root regression counts callbacks as well as checking the error. A rejection after the first callback would fail the test.
 hardening:
     sibling_sweep:
         scope:
-        - parser.go
-        - aliases.go
-        - config.go
-        - array_each_err_test.go
-        - parser_test.go
+            - parser.go
+            - aliases.go
+            - config.go
+            - array_each_err_test.go
+            - parser_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean
@@ -84,3 +86,7 @@ history:
       detail: |
         Checked regression evidence and recorded the scope of the original disposition.
         Prior reviewer human:buger at 2026-07-27T06:50:00Z.
+    - at: "2026-12-25T10:20:28Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'

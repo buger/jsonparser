@@ -12,19 +12,19 @@ classification:
 hardening:
     sibling_sweep:
         scope:
-        - bytes.go
-        - parser.go
-        - parser_test.go
-        - input_domain_test.go
+            - bytes.go
+            - parser.go
+            - parser_test.go
+            - input_domain_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean
         notes: Tested empty input, a lone minus, invalid characters, signed boundaries and overflow. The KI-2 probe distinguishes a55c29b from 3005d5b.
     mcdc_witnesses:
-    -   requirement: SYS-REQ-015
-        witness: TestParseIntSignOnly_KI2
+        - requirement: SYS-REQ-015
+          witness: TestParseIntSignOnly_KI2
     related_known_issues:
-    - KI-2
+        - KI-2
     strengthened_requirements:
         - SYS-REQ-015
     added_obligations:
@@ -41,32 +41,32 @@ reproducer:
     - 'ParseInt([]byte("-")) → (0, nil); want (0, MalformedValueError)'
     - 'ParseInt([]byte("")) → (0, MalformedValueError) [already correct — empty case is guarded at bytes.go:10-12]'
     - |
-        Go repro:
-          v, err := jsonparser.ParseInt([]byte("-"))
-          // got:  v == 0, err == nil
-          // want: v == 0, err == jsonparser.MalformedValueError
+      Go repro:
+        v, err := jsonparser.ParseInt([]byte("-"))
+        // got:  v == 0, err == nil
+        // want: v == 0, err == jsonparser.MalformedValueError
 affected_requirements_rationale:
     - SYS-REQ-015 covers ParseInt's contract for well-formed Number tokens.
-    - SYS-REQ-039, SYS-REQ-058, SYS-REQ-064 cover the negative/overflow/empty
-      partitions of integer parsing. The sign-only-no-digits partition is an
-      unspecified sub-case of the malformed-input contract.
+    - SYS-REQ-039, SYS-REQ-058, SYS-REQ-064 cover the negative/overflow/empty partitions of integer parsing. The sign-only-no-digits partition is an unspecified sub-case of the malformed-input contract.
 fix_scope: |
     Commit 3005d5b rejects a minus sign without digits before the conversion loop.
     TestParseIntSignOnly_KI2 covers this partition. The revision probe checks MalformedValueError.
 disposition:
-    status: covered_by_known_issue
+    status: covered_by_requirement
     owner: human:buger
-    known_issues:
-        - KI-2
     requirements:
         - SYS-REQ-015
+        - SYS-REQ-040
     evidence:
         verified_by:
             - parser_test.go:TestParseInt
+            - parser_test.go:TestParseIntSignOnly_KI2
         related_known_issues:
             - KI-2
-    reviewer: human:buger
-    reviewed_at: "2026-07-26T19:10:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:24Z"
+    regression_evidence: present
+    rationale: A lone sign now fails with MalformedValueError. The sign-only and integer magnitude tests distinguish a missing digit from a legitimate zero or overflow.
 related_requirements:
     - SYS-REQ-015
     - SYS-REQ-039
@@ -95,3 +95,7 @@ history:
                 partition EXCEPT the sign-only case, which is the open bug; the
                 witness comment in parser_test.go:TestParseInt makes that scoping
                 explicit so a future contributor cannot mistake coverage.
+    - at: "2026-12-25T10:20:24Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-015,SYS-REQ-040; known_issues=; verified_by=parser_test.go:TestParseInt,parser_test.go:TestParseIntSignOnly_KI2; regression_evidence=present'

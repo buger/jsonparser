@@ -10,14 +10,31 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:lookup
     next_action: Independently review the regression tests and the affected requirements before disposition.
     review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+        - SYS-REQ-114
+    evidence:
+        verified_by:
+            - path_compiler_test.go:TestCompiledPathSetCreatesBracketedKey
+            - set_literal_test.go:TestSetLiteralKeyCreation
+            - set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
+    regression_evidence: present
+    rationale: The plain and compiled path tests preserve bracketed member names. They separately pin numeric creation and replacement of existing literal bracket keys.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:35Z"
 history:
     - at: "2026-12-25T10:19:37Z"
       by: agent:lookup
       action: created
+    - at: "2026-12-25T10:21:35Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009,SYS-REQ-110,SYS-REQ-114; verified_by=path_compiler_test.go:TestCompiledPathSetCreatesBracketedKey,set_literal_test.go:TestSetLiteralKeyCreation,set_literal_test.go:TestSetIndexCreationAndLiteralReplacement; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

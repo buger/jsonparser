@@ -18,6 +18,12 @@ requirements:
     - SYS-REQ-114
     - SYS-REQ-115
     - SYS-REQ-116
+    - SYS-REQ-007
+    - SYS-REQ-050
+    - SYS-REQ-014
+    - SYS-REQ-011
+    - SYS-REQ-002
+    - SYS-REQ-056
 readiness_policy:
     require_requirements_reviewed: true
     require_tests: false
@@ -28,3 +34,7 @@ history:
     - at: "2026-12-25T10:04:22Z"
       by: agent:codex
       action: created
+    - at: "2026-12-25T10:19:53Z"
+      by: agent:codex
+      action: edit
+      detail: add-requirement

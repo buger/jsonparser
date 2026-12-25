@@ -56,10 +56,10 @@ description: |
     KI-1 records the fix and the regression evidence.
 reproducer:
     - |
-        Get([]byte(`[1,2,3]`), "")
-        Get([]byte(`{"a":[1]}`), "a", "")
-        EachKey([]byte(`[1,2,3]`), cb, []string{""})
-        Set([]byte(`{}`), []byte("v"), "")
+      Get([]byte(`[1,2,3]`), "")
+      Get([]byte(`{"a":[1]}`), "a", "")
+      EachKey([]byte(`[1,2,3]`), cb, []string{""})
+      Set([]byte(`{}`), []byte("v"), "")
 disposition:
     status: covered_by_requirement
     owner: human:buger
@@ -84,8 +84,8 @@ disposition:
             # alignment check; QS2V's own closure is for the empty-key
             # panic only, which KI-1 tracks.
             - KI-3
-    reviewer: human:buger
-    reviewed_at: "2026-07-26T15:10:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:27Z"
     resolution_note: |
         Fixed. The existing Delete-style `len(...) > 0` guard was applied to all
         seven unguarded `keys[i][0]` / `p[level][0]` dereference sites
@@ -94,6 +94,8 @@ disposition:
         an empty-string key component now surfaces a typed not-found outcome
         (or, for Set, a defined document) rather than an index-out-of-range
         panic. The linked KnownIssue KI-1 is status: fixed (same change).
+    regression_evidence: present
+    rationale: The empty key suite distinguishes unresolved paths from valid empty object names across typed reads, multi-path callbacks and mutations. Array selectors still require an index.
 hardening:
     strengthened_requirements:
         - SYS-REQ-016
@@ -139,3 +141,7 @@ history:
       detail: |
         Checked regression evidence and recorded the scope of the original disposition.
         Prior reviewer human:buger at 2026-07-26T15:10:00Z.
+    - at: "2026-12-25T10:20:27Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'

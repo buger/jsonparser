@@ -13,17 +13,17 @@ classification:
 hardening:
     sibling_sweep:
         scope:
-        - parser.go
-        - set_spec_test.go
-        - parser_test.go
-        - path_fuzz_test.go
+            - parser.go
+            - set_spec_test.go
+            - parser_test.go
+            - path_fuzz_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean
         notes: Checked object and array cleanup at middle and final positions, including whitespace runs before commas and closing delimiters.
     mcdc_witnesses:
-    -   requirement: SYS-REQ-010
-        witness: TestDeleteMalformedJSONRegression_SYS_REQ_010
+        - requirement: SYS-REQ-010
+          witness: TestDeleteMalformedJSONRegression_SYS_REQ_010
     strengthened_requirements:
         - SYS-REQ-010
         - SYS-REQ-034
@@ -43,7 +43,6 @@ reproducer:
     - 'Delete([]byte("[0,0 ]"), "[1]") -> "[0, ]" (invalid JSON); fixed -> "[0 ]"'
     - 'Delete([]byte("[0,0 ,0]"), "[1]") -> "[0, ,0]" (invalid); fixed -> "[0,0]"'
     - 'Delete([]byte("[0,0\n,0]"), "[1]") -> "[0,\n,0]" (invalid); fixed -> "[0,0]"'
-
 fix_scope: |
     Fixed in this change (parser.go):
       * Added helper `isJSONWhitespace(b)` classifying the four JSON
@@ -59,7 +58,6 @@ fix_scope: |
         removes the leading comma (symmetric with the object case).
     Regression seeds in testdata/fuzz/FuzzPathMutation/ lock all four
     discovered shapes.
-
 disposition:
     status: covered_by_requirement
     owner: human:buger
@@ -68,8 +66,8 @@ disposition:
     evidence:
         verified_by:
             - set_spec_test.go:TestDeleteMalformedJSONRegression_SYS_REQ_010
-    reviewer: human:buger
-    reviewed_at: "2026-07-26T20:30:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:25Z"
     resolution_note: |
         Fixed in this change. parser.go Delete now consumes any JSON
         whitespace run before a trailing comma in both the object and
@@ -80,6 +78,8 @@ disposition:
         regression seeds lock the discovered shapes; FuzzPathMutation
         re-run for 60s (28.7M executions) and FuzzJSONStructureAware for
         30s (7.5M executions) both crash-free post-fix.
+    regression_evidence: present
+    rationale: The comma regression checks deletion around whitespace and closing delimiters. The independent ordered path tests also verify that deletion preserves sibling order.
 related_requirements:
     - SYS-REQ-010
     - SYS-REQ-033
@@ -99,3 +99,7 @@ history:
       detail: |
         Checked regression evidence and recorded the scope of the original disposition.
         Prior reviewer human:buger at 2026-07-26T20:30:00Z.
+    - at: "2026-12-25T10:20:25Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'

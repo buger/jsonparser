@@ -10,14 +10,35 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:lookup
     next_action: Independently review the regression tests and the affected requirements before disposition.
     review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-001
+        - SYS-REQ-016
+        - SYS-REQ-023
+        - SYS-REQ-033
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+            - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
+            - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
+            - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
+            - ordered_path_test.go:TestOrderedPathExists
+    regression_evidence: present
+    rationale: The ordered path tests distinguish an exhausted first array from a missing path and verify mutation of the later complete occurrence without touching the first.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:36Z"
 history:
     - at: "2026-12-25T10:19:38Z"
       by: agent:lookup
       action: created
+    - at: "2026-12-25T10:21:36Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-001,SYS-REQ-016,SYS-REQ-023,SYS-REQ-033,SYS-REQ-116; verified_by=scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember,scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent,scope_test.go:TestMutateArrayIndexInLaterDuplicateMember,scope_test.go:TestFirstCompletePathAcrossDuplicateParents,ordered_path_test.go:TestOrderedPathExists; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

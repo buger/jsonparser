@@ -10,14 +10,29 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:lookup
     next_action: Independently review the regression tests and the affected requirements before disposition.
     review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-009
+    evidence:
+        verified_by:
+            - set_literal_test.go:TestSetLiteralKeyCreation
+            - set_spec_test.go:TestSetEscapesObjectKeys
+            - set_spec_test.go:TestSetEscapesNestedObjectKeys
+    regression_evidence: present
+    rationale: The ordered token checks distinguish decoded keys from escape spellings and detect extra members. Nested and root creation preserve unrelated siblings.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:32Z"
 history:
     - at: "2026-12-25T10:19:37Z"
       by: agent:lookup
       action: created
+    - at: "2026-12-25T10:21:32Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009; verified_by=set_literal_test.go:TestSetLiteralKeyCreation,set_spec_test.go:TestSetEscapesObjectKeys,set_spec_test.go:TestSetEscapesNestedObjectKeys; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

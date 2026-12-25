@@ -12,18 +12,18 @@ classification:
 hardening:
     sibling_sweep:
         scope:
-        - parser.go
-        - set_spec_test.go
-        - set_literal_test.go
+            - parser.go
+            - set_spec_test.go
+            - set_literal_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean
         notes: Checked both coercion directions at root and nested positions. Existing bracketed object names use replacement. A missing numeric index requests an array.
     mcdc_witnesses:
-    -   requirement: SYS-REQ-009
-        witness: TestSetArrayIndexUnderObjectMalformedJSON_KI3
+        - requirement: SYS-REQ-009
+          witness: TestSetArrayIndexUnderObjectMalformedJSON_KI3
     related_known_issues:
-    - KI-3
+        - KI-3
     strengthened_requirements:
         - SYS-REQ-009
     added_obligations:
@@ -40,7 +40,6 @@ description: |
 reproducer:
     - 'Set([]byte(`{"a":{"b":1}}`), []byte(`9`), "a", "[5]") -> `{"a":{"b":1,9}}` (invalid JSON), err=nil'
     - 'Set([]byte(`{"a":1}`), []byte(`9`), "[0]")            -> `{"a":1,9}`         (invalid JSON), err=nil'
-
 fix_scope: |
     Two viable fixes (one is required, both are improvements):
       (A) In `parser.go:Set` around lines 1018-1038, add a type-mismatch
@@ -66,8 +65,8 @@ disposition:
             - set_spec_test.go:TestSetArrayIndexUnderObjectMalformedJSON_KI3
         related_known_issues:
             - KI-3
-    reviewer: human:buger
-    reviewed_at: "2026-07-26T19:40:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:26Z"
     resolution_note: |
         FIXED: Set now auto-coerces the container type when a cross-type
         path is encountered (parser.go:1045-1130). KI-3 status flipped to
@@ -76,6 +75,8 @@ disposition:
         observable: PASSES while the bug is present (output fails JSON
         parse), FAILS the moment a guard lands and Set returns a typed
         error.
+    regression_evidence: present
+    rationale: The mixed-container tests reparse the result after converting an incompatible subtree. Literal bracket tests independently check that nonnumeric member names preserve siblings.
 related_requirements:
     - SYS-REQ-009
     - SYS-REQ-110
@@ -93,3 +94,7 @@ history:
       detail: |
         Checked regression evidence and recorded the scope of the original disposition.
         Prior reviewer human:buger at 2026-07-26T19:40:00Z.
+    - at: "2026-12-25T10:20:26Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'

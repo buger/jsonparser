@@ -8,30 +8,33 @@ classification:
     surface: data_integrity
     severity: medium
 disposition:
-    status: covered_by_known_issue
+    status: covered_by_requirement
     owner: human:buger
-    reviewer: human:buger
-    reviewed_at: "2026-07-27T07:08:00Z"
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:20:30Z"
     requirements:
         - SYS-REQ-110
-    known_issues:
-        - KI-4
+    evidence:
+        verified_by:
+            - parser_test.go:TestSetTopLevelArrayAppend_KI4
+    regression_evidence: present
+    rationale: The top-level array regression confirms that an index past the end appends one value. It preserves existing elements and does not leave gaps.
 hardening:
     sibling_sweep:
         scope:
-        - parser.go
-        - append.go
-        - parser_test.go
-        - append_test.go
-        - reference_oracle_test.go
+            - parser.go
+            - append.go
+            - parser_test.go
+            - append_test.go
+            - reference_oracle_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean
         notes: Checked empty, nonempty and trailing-comma roots, replacement, and append at or above length. The KI-4 probe fails at a55c29b and passes at 3005d5b.
     regression_tests:
-    - parser_test.go:TestSetTopLevelArrayAppend_KI4
+        - parser_test.go:TestSetTopLevelArrayAppend_KI4
     related_known_issues:
-    - KI-4
+        - KI-4
     strengthened_requirements:
         - SYS-REQ-110
     notes: |
@@ -51,8 +54,7 @@ evidence:
     also_fails:
         - Set([]byte(`[]`), []byte(`99`), "[0]")         → KeyPathNotFoundError
         - Set([]byte(`[1]`), []byte(`99`), "[1]")        → KeyPathNotFoundError
-    note: nested-array beyond-length was fixed (DEFECT-260727-WWWY); this
-          defect is specifically the top-level (no parent key) partition.
+    note: nested-array beyond-length was fixed (DEFECT-260727-WWWY); this defect is specifically the top-level (no parent key) partition.
 root_cause:
     missing_requirement: true
     missing_test_partition: false
@@ -92,3 +94,7 @@ history:
                 (b) extend Set to handle top-level array append.
                 Option (b) is the user-safety-preferred path; option (a) is the
                 lower-risk path. Filed as open until the design call is made.
+    - at: "2026-12-25T10:20:30Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; known_issues=; verified_by=parser_test.go:TestSetTopLevelArrayAppend_KI4; regression_evidence=present'

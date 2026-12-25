@@ -10,14 +10,30 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:lookup
     next_action: Independently review the regression tests and the affected requirements before disposition.
     review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-113
+    evidence:
+        verified_by:
+            - wildcard_test.go:TestEachKeyWildcardSkipsMissing
+            - wildcard_test.go:TestSetWildcardSkipsMissingInnerArray
+            - wildcard_test.go:TestNestedWildcardRequiresActualArray
+            - wildcard_test.go:TestSparseWildcardPreservesTypesAndIndices
+    regression_evidence: present
+    rationale: Sparse read and write cases place a match after a missing branch. Nested wildcard tests distinguish string data from arrays and check callback numbering and value types.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:34Z"
 history:
     - at: "2026-12-25T10:19:38Z"
       by: agent:lookup
       action: created
+    - at: "2026-12-25T10:21:34Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-113; verified_by=wildcard_test.go:TestEachKeyWildcardSkipsMissing,wildcard_test.go:TestSetWildcardSkipsMissingInnerArray,wildcard_test.go:TestNestedWildcardRequiresActualArray,wildcard_test.go:TestSparseWildcardPreservesTypesAndIndices; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true

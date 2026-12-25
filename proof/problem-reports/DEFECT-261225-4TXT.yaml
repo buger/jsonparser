@@ -10,14 +10,30 @@ classification:
     surface: error_handling
     severity: medium
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:lookup
     next_action: Independently review the regression tests and the affected requirements before disposition.
     review_due: "2026-12-25"
+    requirements:
+        - SYS-REQ-031
+        - SYS-REQ-084
+    evidence:
+        verified_by:
+            - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
+            - error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
+            - deep_spec_test.go:TestObjectEachTruncatedMidStructure
+    regression_evidence: present
+    rationale: The missing brace and trailing comma tests check MalformedObjectError and retain earlier callbacks. Integer syntax keeps its separate MalformedValueError contract.
+    reviewer: agent:codex
+    reviewed_at: "2026-12-25T10:21:33Z"
 history:
     - at: "2026-12-25T10:19:38Z"
       by: agent:lookup
       action: created
+    - at: "2026-12-25T10:21:33Z"
+      by: agent:codex
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-031,SYS-REQ-084; verified_by=dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma,error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject,deep_spec_test.go:TestObjectEachTruncatedMidStructure; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true
