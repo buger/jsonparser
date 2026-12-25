@@ -37,28 +37,36 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-07-27T06:53:20Z"
-        comment: 'Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).'
-        fingerprint: sha256:cfff5e9e689f40472654082c5afbdb39fe35d4d77082a2b33dff5612fbb57b6c
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:20.452088Z"
+        comment: 'TestArrayEachNonArrayRootNoCallback_SYS029 checks all five non-array kinds. Verified numeric separator failures and raw string traversal separately.'
+        fingerprint: sha256:d33ba8f7912485484c69ee72a58e36a79aca8401b94365f86b4e78ea1988fbf3
+        declarations_fingerprint: sha256:cc485d3df32220cb5a861774c2cd2ee64a7f96f3e14375a203ed1de3f85cf22a
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:10c8a8e41f4cb0f164e657b7b66924a738e39f579e7633c9545c489363ddcfbb
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: defect
-            ref: DEFECT-260727-ARR1
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: defect
               ref: DEFECT-260727-ARR1
               rationale: ArrayEach on a non-array root emitted one spurious callback before erroring (DEFECT-260727-ARR1). The non_array_root_no_callback obligation is added to lock the partition. Fixed in parser.go:ArrayEach root-type guard.
               superseded_at: "2026-07-27T06:53:20Z"
               superseded_by: human:buger
+            - kind: defect
+              ref: DEFECT-260727-ARR1
+              superseded_at: "2026-12-25T10:40:20.452088Z"
+              superseded_by: agent:lookup
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:38:42.526179Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.459269Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:09:57.04151Z"
@@ -68,7 +76,49 @@ history:
           at: "2026-12-25T10:26:43.754518Z"
         - by: agent:codex
           at: "2026-12-25T10:38:42.526179Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:20.452088Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:d33ba8f7912485484c69ee72a58e36a79aca8401b94365f86b4e78ea1988fbf3
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:20.459269Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.489878Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
     - non_array_root_no_callback
@@ -133,4 +183,14 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-07-27T06:53:20Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:buger
+        - date: "2026-12-25T10:40:20.452088Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:20Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).)'
+          changed_by: agent:lookup
 obligation_class: malformed_input

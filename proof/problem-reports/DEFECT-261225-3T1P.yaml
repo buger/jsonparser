@@ -27,6 +27,9 @@ disposition:
     rationale: Deletion preserves the original bytes of an unclosed array, including nested targets and completed leading elements. Best-effort retrieval still works and a closed array follows its own delimiter rules.
     reviewer: agent:codex
     reviewed_at: "2026-12-25T10:21:32Z"
+affects:
+    - SYS-REQ-035
+    - SYS-REQ-050
 history:
     - at: "2026-12-25T10:19:38Z"
       by: agent:lookup
@@ -35,6 +38,14 @@ history:
       by: agent:codex
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-035,SYS-REQ-050,SYS-REQ-056; verified_by=deep_spec_test.go:TestDeleteTruncatedArrayInput,deep_spec_test.go:TestGetAndDeleteTruncatedArray,deep_spec_test.go:TestDeleteClosedArrayWithTrailingComma; regression_evidence=present'
+    - at: "2026-12-25T10:40:21.141506Z"
+      by: agent:lookup
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-035'
+    - at: "2026-12-25T10:40:23.133748Z"
+      by: agent:lookup
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-050'
 root_cause:
     missing_requirement: false
     missing_test_partition: true

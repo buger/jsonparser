@@ -1,6 +1,6 @@
 id: STK-REQ-004
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -31,14 +31,25 @@ verification:
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.738078Z"
+        comment: TestIterateAndSelectEntries and TestSelectSparseContacts cover traversal and multiple paths. Iterator byte-domain checks separate empty arrays, long arrays and invalid prefixes.
+        fingerprint: sha256:3d3cc5addcd5794167425289e924c26402d2603f9ff89656a118f4748b5b2417
+        acceptance_fingerprint: sha256:10d875dd601aead4cd5a20958d68282ebc4c3ad10010ff7b1e9834e5ccdc946b
+        obligation_decisions_fingerprint: sha256:4772db3a448355d9b61976c95d6058569301b18e4b075a4e9a9f1a569edf5c82
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:34Z"
-    last_modified_by: agent:scanner
-    last_modified_at: "2026-12-25T10:19:26.600102Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.745645Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -47,7 +58,14 @@ history:
         - by: agent:scanner
           from: "2026-12-25T10:16:31.006843Z"
           at: "2026-12-25T10:19:26.600102Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.771049Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - api_consistency
     - callback_error_propagation
@@ -303,3 +321,8 @@ lifecycle:
           to: review
           reason: Strengthened stakeholder traversal acceptance criteria to match decomposed array and object behaviors.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev

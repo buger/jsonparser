@@ -1,6 +1,6 @@
 id: STK-REQ-005
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -30,14 +30,25 @@ verification:
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.961683Z"
+        comment: TestEditNamedSetting and TestSetPreservesLineBreaksAndNames check decoded member names, sibling data and formatting. The backing-storage cases guard against overwriting adjacent records.
+        fingerprint: sha256:f988406d097dee1a6adea8cff5779e7e7a0a677d635825a1652c49ee156d39b3
+        acceptance_fingerprint: sha256:ad638c89c6b31f9ebcfa89ecf54a3b2362567640bbfaa4c764e5d9ac40ce335e
+        obligation_decisions_fingerprint: sha256:f0ea372146fbfd9300acc9c0b4ff8f7d5383adea90462545265e8c742430d06a
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:scanner
-    last_modified_at: "2026-12-25T10:19:27.133073Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.968822Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -46,7 +57,14 @@ history:
         - by: agent:scanner
           from: "2026-12-25T10:16:31.336527Z"
           at: "2026-12-25T10:19:27.133073Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.982423Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - edge_case
     - empty_input
@@ -264,6 +282,11 @@ lifecycle:
           to: review
           reason: Strengthened mutation acceptance criteria to distinguish missing-target and unusable-input Delete behavior.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:26Z"
           from: verification=not_started
           to: verification=passing

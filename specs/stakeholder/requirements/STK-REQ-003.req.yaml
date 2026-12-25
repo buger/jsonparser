@@ -1,6 +1,6 @@
 id: STK-REQ-003
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -28,14 +28,25 @@ verification:
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.531004Z"
+        comment: TestReadTypedSettings and TestReadUnsignedCounter cover typed values and range errors. TestTypedRootDomain checks the byte prefix accepted by root reads.
+        fingerprint: sha256:268b11673f661611c49d7ba5fbc8731c494100170a1248db90e5db52f2eb8587
+        acceptance_fingerprint: sha256:a9fdbae84284072f10e28b1a9b4beb67c7528579a47d3ef37ec70e2928e15546
+        obligation_decisions_fingerprint: sha256:63ac4f5d03eb519c11cb201a3621e263c4e8b23632f184415928ab68833be044
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:33Z"
-    last_modified_by: agent:scanner
-    last_modified_at: "2026-12-25T10:19:26.068917Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.538149Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
@@ -45,7 +56,14 @@ history:
         - by: agent:scanner
           from: "2026-12-25T10:16:30.685539Z"
           at: "2026-12-25T10:19:26.068917Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.551857Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - determinism
@@ -221,3 +239,8 @@ lifecycle:
           to: review
           reason: ""
           changed_by: human:cli
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev

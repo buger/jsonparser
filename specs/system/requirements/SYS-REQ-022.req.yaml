@@ -38,29 +38,80 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T12:44:03Z"
-        comment: 'Re-approved under L3 strict posture; content re-reviewed against current formalization'
-        fingerprint: sha256:a5e276eea3cff30a468371961a93d1089005dafe879e5c9555d944392b2a6c10
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:12.872801Z"
+        comment: 'TestGetIndexAndRecoveryBoundary checks malformed selectors in arrays, while object names retain literal bracket semantics.'
+        fingerprint: sha256:0d7ffaf2da5dcf09de501be02959b911cccb7aa7ffc2e217d833221ebd285ae1
+        declarations_fingerprint: sha256:489714fe0e6028f0d71133d04a642e3435cf918ef01d5f5f92f76d2df0155650
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
+        motivation_history:
+            - kind: unchanged
+              rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
+              superseded_at: "2026-12-25T10:40:12.872801Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:37.500283Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:12.879809Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:55.438032Z"
         - by: agent:setter
           at: "2026-12-25T10:26:37.500283Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:12.872801Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:0d7ffaf2da5dcf09de501be02959b911cccb7aa7ffc2e217d833221ebd285ae1
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:40:12.879809Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:12.896716Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
 obligation_hazards:
@@ -120,4 +171,9 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:12.872801Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T12:44:03Z comment: Re-approved under L3 strict posture; content re-reviewed against current formalization)'
+          changed_by: agent:lookup
 obligation_class: malformed_input

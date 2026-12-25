@@ -1,6 +1,6 @@
 id: SYS-REQ-060
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -36,14 +36,26 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:24.883513Z"
+        comment: TestTruncatedEscapeSequences covers an incomplete Unicode escape and trailing backslash. The error is distinct from success with a literal escaped backslash.
+        fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+        declarations_fingerprint: sha256:ab0a216fc46a6f9de1aad84b172e2a1abc3c5384d5524abf55e69c242dee9bf1
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The input predicate already names trailing backslashes and incomplete Unicode escapes. The outcome is still MalformedValueError for a truncated escape in the raw string body.
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:27:05.982978Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:24.890252Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
@@ -51,7 +63,14 @@ history:
           at: "2026-12-25T10:10:03.833381Z"
         - by: agent:setter
           at: "2026-12-25T10:27:05.982978Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:24.89209Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
@@ -101,6 +120,11 @@ lifecycle:
           to: review
           reason: Added explicit truncated-escape-sequence rejection requirement for ParseString.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:31Z"
           from: verification=not_started
           to: verification=passing

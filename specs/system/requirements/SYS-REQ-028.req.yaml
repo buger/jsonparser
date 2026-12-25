@@ -1,6 +1,6 @@
 id: SYS-REQ-028
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -36,14 +36,26 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:20.239751Z"
+        comment: ArrayEach handles a closing bracket before entering the element loop. The empty-array witnesses count callbacks and check the traversal result.
+        fingerprint: sha256:3158e2719cb91266ddcd7d9f93c3606070156d694efb7b5ff9572ed0c154005d
+        declarations_fingerprint: sha256:6c3f3a247ee5cc5c235c5077cd958998c5316cd71fd25e96f9c66467c9ab9a50
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: The callback-free empty-array contract was retained. The new hazard grade and callback evidence make the existing behavior observable.
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:42.703653Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.253828Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:16Z"
@@ -51,7 +63,14 @@ history:
           at: "2026-12-25T10:09:56.775063Z"
         - by: agent:setter
           at: "2026-12-25T10:26:42.703653Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.258128Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - empty_input
     - nil_safety
@@ -104,6 +123,11 @@ lifecycle:
           to: review
           reason: Added explicit empty-array behavior for ArrayEach.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:28Z"
           from: verification=not_started
           to: verification=passing

@@ -1,6 +1,6 @@
 id: SYS-REQ-052
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -36,14 +36,26 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:23.54136Z"
+        comment: TestArrayElementFailureStopsTraversal checks the returned error against the callback error and prevents a later element from being visited.
+        fingerprint: sha256:94b803ba41e45938a8ecf5e934ddce94d54d90450a7059bc76f4f4f9ab7c88aa
+        declarations_fingerprint: sha256:f45ed0e2670ce58cf0f35394869148c7081cd8ce25f86eab4b3d7bd8097209dc
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:27:09.457057Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:23.548758Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:19Z"
@@ -52,7 +64,14 @@ history:
         - by: agent:setter
           from: "2026-12-25T10:26:58.860847Z"
           at: "2026-12-25T10:27:09.457057Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:23.562402Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - callback_error_propagation
 obligation_hazards:
@@ -100,6 +119,11 @@ lifecycle:
           to: review
           reason: Added explicit callback-error propagation behavior for ArrayEach.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing

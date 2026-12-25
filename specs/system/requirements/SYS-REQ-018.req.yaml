@@ -36,18 +36,22 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:buger
+        reviewer: agent:lookup
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-07-26T15:21:06Z"
-        comment: 'Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work)'
-        fingerprint: sha256:10ddda2b1af92d494f6ca970ea7222deae9fffe5739c72eac8241af993ab1f5d
-        ai_generated: false
+        reviewed_at: "2026-12-25T10:40:11.749961Z"
+        comment: 'Verified the six root kinds directly. TestGetNoKeyPathReturnsRoot and the array witness also check complete containers while the keyed control resolves its member.'
+        fingerprint: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+        declarations_fingerprint: sha256:43e7936ca2c9bc360fa1ae99c2129621eab8dc28144423e31b952749f4d62f16
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
         motivation:
-            kind: unchanged
-            rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+            kind: chg
+            ref: CHG-261225-5SN3
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -57,17 +61,81 @@ verification:
               rationale: 'L3 strict sweep: obligation decomposition + verification-state alignment completed; requirement content and obligation intent unchanged'
               superseded_at: "2026-07-26T15:21:06Z"
               superseded_by: human:buger
+            - kind: unchanged
+              rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
+              superseded_at: "2026-12-25T10:38:14.395257Z"
+              superseded_by: agent:lookup
+            - kind: unchanged
+              rationale: The root token list and no-path guard are equivalent to the previous contract. This revision clarifies the wording and grades the associated hazard.
+              superseded_at: "2026-12-25T10:40:11.749961Z"
+              superseded_by: agent:lookup
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:33.281361Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:11.758606Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:54.27171Z"
         - by: agent:setter
           at: "2026-12-25T10:26:33.281361Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: verification.review.reviewer
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:38:14.395257Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:dbbe49ef3b233c1437e097ec1efc033a7bbd3f9c29931518ea056a9e6e2de2ef
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:lookup
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T10:38:14.404853Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:38:14.407172Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T10:40:11.749961Z"
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:11.770977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:11.770977Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - idempotency
     - nominal
@@ -142,4 +210,14 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role="lead_engineer" reviewer="human:buger" at=2026-07-26T14:36:40Z comment="Re-approved after obligation/verification-state alignment under L3 strict posture")'
           changed_by: human:buger
+        - date: "2026-12-25T10:38:14.395257Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T15:21:06Z comment: Final re-approval after L3 strict posture sweep (hazard+obligation+coverage work))'
+          changed_by: agent:lookup
+        - date: "2026-12-25T10:40:11.749961Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:38:14.395257Z comment: TestGetNoKeyPathReturnsRoot and the root witnesses cover the six JSON kinds, with empty and path-based reads separate.)'
+          changed_by: agent:lookup
 obligation_class: nominal

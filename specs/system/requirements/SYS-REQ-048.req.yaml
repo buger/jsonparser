@@ -1,6 +1,6 @@
 id: SYS-REQ-048
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -37,14 +37,26 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:22.720823Z"
+        comment: Reproduced the trailing-whitespace bug before 4465954. Rechecked numbers, booleans, strings and arrays followed by whitespace at EOF. Each preserved all bytes and returned found=false.
+        fingerprint: sha256:280ba667f4bb464661eebd857d134eac08413f10784ffa46772c197ffaba1417
+        declarations_fingerprint: sha256:a932dc33965a0a125292e5443fc697bb83fcc16befa5bab207d195d512319580
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:38:43.534725Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:22.727862Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:19Z"
@@ -54,7 +66,14 @@ history:
           at: "2026-12-25T10:26:55.481523Z"
         - by: agent:codex
           at: "2026-12-25T10:38:43.534725Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:22.740054Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
@@ -102,6 +121,11 @@ lifecycle:
           to: review
           reason: 'Added explicit Delete truncated-at-value-boundary requirement -- the exact PR #280 bug class.'
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:30Z"
           from: verification=not_started
           to: verification=passing

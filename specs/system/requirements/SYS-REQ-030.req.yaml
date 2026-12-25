@@ -1,6 +1,6 @@
 id: SYS-REQ-030
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -36,20 +36,39 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:20.677686Z"
+        comment: TestEmptyContainerCallbacks distinguishes a nested empty object from one containing an empty member name and a value.
+        fingerprint: sha256:33a9c286ac871504f7e786bb36069ce0438daed0f066276b59fc37955c9c879d
+        declarations_fingerprint: sha256:10100a6a779cbe52b3c141c677048ae0cb2e13b064d5ca0302e1c23d73f8d468
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:44.860414Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:20.684554Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:57.337496Z"
         - by: agent:setter
           at: "2026-12-25T10:26:44.860414Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:20.702854Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - empty_input
 obligation_hazards:
@@ -95,6 +114,11 @@ lifecycle:
           to: review
           reason: Added explicit empty-object behavior for ObjectEach.
           changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:28Z"
           from: verification=not_started
           to: verification=passing

@@ -1,6 +1,6 @@
 id: SYS-REQ-044
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -36,14 +36,26 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:22.143631Z"
+        comment: Reviewed tokenEnd call sites in Delete and value extraction. An exclusive end equal to the byte length is usable for slicing, and delimiter reads check the bound.
+        fingerprint: sha256:8424e17f31d68a0cd850427276b6d631fdb024fd608ac415bfb05770e98b366f
+        declarations_fingerprint: sha256:c84dc3ab6eb40af513a19aecea57ff24df4d6674c84c2b3eceb0e85ce411f3b5
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: unchanged
+            rationale: EOF is the same len(data) sentinel from tokenEnd. Bounds checking still permits an end offset for slicing and precludes dereferencing that offset.
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:52.269802Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:22.15065Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:18Z"
@@ -51,7 +63,14 @@ history:
           at: "2026-12-25T10:09:59.494979Z"
         - by: agent:setter
           at: "2026-12-25T10:26:52.269802Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:22.152599Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
@@ -99,6 +118,11 @@ lifecycle:
           to: review
           reason: Added explicit sentinel-value boundary requirement for tokenEnd callers.
           changed_by: agent:claude
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:29Z"
           from: verification=not_started
           to: verification=passing

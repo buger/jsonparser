@@ -1,6 +1,6 @@
 id: STK-REQ-001
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -29,14 +29,25 @@ verification:
     formalization_status: none
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:lookup
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-25T10:40:25.0798Z"
+        comment: Checked paths across different input buffers and TestLookupRecoveryIsLocal. A named hit may survive a prefix that rejects a bare root read.
+        fingerprint: sha256:f02319c72130dd45a5f120c98092e560ba59db8304cf39b2ef5914474cbd1f60
+        acceptance_fingerprint: sha256:3c95c35d1d6564b24967a5bbc3eb0c4b22ff5f6cf56880dbeb64c734b488aa1b
+        obligation_decisions_fingerprint: sha256:eab199ecd47d37fb99bc768806d194cf707894143cfef7772a8ddc4535464fdd
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261225-5SN3
 history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
-    last_modified_by: agent:scanner
-    last_modified_at: "2026-12-25T10:19:24.956058Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:40:25.095759Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:53Z"
@@ -46,7 +57,14 @@ history:
         - by: agent:scanner
           from: "2026-12-25T10:16:29.913278Z"
           at: "2026-12-25T10:19:24.956058Z"
-    ai_edited_since_review: true
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:lookup
+          at: "2026-12-25T10:40:25.108932Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - determinism
@@ -307,6 +325,11 @@ lifecycle:
           to: review
           reason: ""
           changed_by: human:cli
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
         - date: "2026-07-26T13:23:26Z"
           from: verification=not_started
           to: verification=passing
