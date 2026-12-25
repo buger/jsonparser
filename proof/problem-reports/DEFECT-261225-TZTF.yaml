@@ -37,7 +37,7 @@ history:
 root_cause:
     missing_requirement: true
     missing_test_partition: true
-    notes: The literal prefix was written into overlapping output before reading subsequent escape bytes.
+    notes: The decoder copied the literal prefix into overlapping output before reading later escape bytes.
 impact_analysis:
     affected_requirements:
         - SYS-REQ-014
