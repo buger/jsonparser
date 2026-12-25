@@ -105,46 +105,57 @@ func ArrayEachWildcard(data []byte, cb func(idx int, value []byte, vt ValueType,
 // may appear at any array position and may be repeated. If a wildcard matches
 // an empty array, data is returned unchanged. An element that does not
 // contain a later wildcard's array is skipped; a missing array before the
-// first wildcard is still an error.
+// first wildcard is still an error. Once a wildcard selects an array, writes
+// stay inside that array even if a later duplicate key has a matching suffix.
 //
 // SYS-REQ-113
 func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
-	if wildcardIndex(keys) == -1 {
+	wildcard := wildcardIndex(keys)
+	if wildcard == -1 {
 		return Set(data, setValue, keys...)
 	}
 
-	var paths [][]string
-	if err := expandWildcardPaths(data, nil, keys, &paths); err != nil {
+	var arrays []wildcardArray
+	if err := expandWildcardPaths(data, 0, keys, wildcard, &arrays); err != nil {
 		return nil, err
 	}
-
-	result := data
-	for _, path := range paths {
-		var err error
-		result, err = Set(result, setValue, path...)
-		if err != nil {
-			return nil, err
-		}
+	if len(arrays) == 0 {
+		return data, nil
 	}
-	return result, nil
+
+	// The last wildcard selects disjoint arrays in document order. Apply
+	// Set inside each one so a missing suffix cannot redirect the write
+	// to a later duplicate name. Keep all offsets relative to the input.
+	result := make([]byte, 0, len(data))
+	cursor := 0
+	for _, target := range arrays {
+		array := data[target.start:target.end]
+		path := make([]string, 1+len(target.suffix))
+		copy(path[1:], target.suffix)
+		for i := 0; i < target.count; i++ {
+			path[0] = "[" + strconv.Itoa(i) + "]"
+			var err error
+			array, err = Set(array, setValue, path...)
+			if err != nil {
+				return nil, err
+			}
+		}
+		result = append(result, data[cursor:target.start]...)
+		result = append(result, array...)
+		cursor = target.end
+	}
+	return append(result, data[cursor:]...), nil
+}
+
+type wildcardArray struct {
+	start, end, count int
+	suffix            []string
 }
 
 // SYS-REQ-113
-func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]string) error {
-	wildcard := wildcardIndex(remaining)
-	if wildcard == -1 {
-		path := make([]string, len(concrete)+len(remaining))
-		copy(path, concrete)
-		copy(path[len(concrete):], remaining)
-		*paths = append(*paths, path)
-		return nil
-	}
-
-	arrayPath := make([]string, len(concrete)+wildcard)
-	copy(arrayPath, concrete)
-	copy(arrayPath[len(concrete):], remaining[:wildcard])
-
-	array, valueType, _, err := Get(data, arrayPath...)
+func expandWildcardPaths(data []byte, base int, path []string, wildcard int, arrays *[]wildcardArray) error {
+	prefix, remaining := path[:wildcard], path[wildcard+1:]
+	array, valueType, start, end, err := internalGet(data, prefix...)
 	if err != nil {
 		return err
 	}
@@ -152,26 +163,46 @@ func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]s
 		return MalformedArrayError
 	}
 
-	index := 0
-	_, err = ArrayEachErr(array, func(_ []byte, _ ValueType, _ int, parseErr error) error {
-		if parseErr != nil {
+	before := len(*arrays)
+	next := wildcardIndex(remaining)
+	count, err := ArrayEachErr(array, func(value []byte, typ ValueType, offset int, parseErr error) error {
+		if parseErr != nil || next == -1 {
 			return parseErr
 		}
 
-		nextPath := make([]string, len(arrayPath)+1)
-		copy(nextPath, arrayPath)
-		nextPath[len(arrayPath)] = "[" + strconv.Itoa(index) + "]"
-		index++
-
-		// As in eachKeyWildcard: an element that does not hold the next array
-		// of the path contributes no concrete path, and must not cancel the
-		// elements after it.
-		if err := expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths); err != nil && err != KeyPathNotFoundError {
-			return err
+		// Descend through the selected element, just as EachKeyWildcard
+		// does. A string callback supplies unquoted bytes, never a subtree.
+		if next == 0 && typ != Array {
+			return MalformedArrayError
 		}
-		return nil
+		if typ != Array && typ != Object {
+			return nil
+		}
+		err := expandWildcardPaths(value, base+start+offset, remaining, next, arrays)
+		if err == KeyPathNotFoundError {
+			return nil
+		}
+		return err
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	if next == -1 && count > 0 {
+		*arrays = append(*arrays, wildcardArray{base + start, base + end, count, remaining})
+	}
+
+	// Reads may recover a value from an unfinished array. When a prefix
+	// indexes an enclosing array, retain Set's stricter mutation check
+	// before writing into a slice that no longer includes that ancestor.
+	if len(*arrays) > before {
+		for _, part := range prefix {
+			if len(part) > 0 && part[0] == '[' {
+				_, _, err = searchKeyLocation(DefaultConfig, data, prefix, true)
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // SYS-REQ-113
