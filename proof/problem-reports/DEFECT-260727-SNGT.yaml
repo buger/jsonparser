@@ -36,6 +36,16 @@ disposition:
         bytes of the lone-surrogate escape, matching encoding/json byte-for-byte.
         Valid surrogate pairs (e.g. \uD800\uDC00 -> U+10000) are unchanged.
 hardening:
+    sibling_sweep:
+        scope:
+        - escape.go
+        - parser.go
+        - escape_test.go
+        - control_char_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked lone high and low surrogates, following literals, non-surrogate escapes and valid pairs. ParseString results match encoding/json for those cases.
     strengthened_requirements:
         - SYS-REQ-014
     obligation: lone_surrogate_substitutes_replacement_char
@@ -86,15 +96,8 @@ root_cause:
     missing_test_partition: true
     missing_mcdc_variable: false
     notes: |
-        escape.go:decodeUnicodeEscape (root cause at escape.go:126 in the
-        pre-fix source) called decodeSingleUnicodeEscape(in[6:]) to read the low
-        surrogate WITHOUT first verifying in[6:8] == "\u". Because
-        decodeSingleUnicodeEscape assumes the "\u" prefix and reads hex at fixed
-        offsets [2:6], any literal bytes following a lone high surrogate were
-        misread as a low surrogate and a bogus non-BMP code point was synthesized.
-        Additionally the lone-low-surrogate and high-then-non-low-surrogate cases
-        returned a hard error instead of the U+FFFD substitution that
-        encoding/json (and RFC 8259/WHATWG interoperability) use.
+        decodeUnicodeEscape read a second code unit without checking for a Unicode escape prefix.
+        Six following bytes could supply hex digits and produce a spurious character. A lone surrogate should consume only its own escape and yield U+FFFD.
 history:
     - at: "2026-07-27T08:13:06Z"
       by: human:buger
@@ -103,3 +106,9 @@ history:
       by: human:buger
       action: dispositioned
       reason: Fixed in escape.go; regression tests + 60s fuzz re-run (0 crashes) verify.
+    - at: "2026-12-25T10:17:21Z"
+      by: agent:codex
+      action: enriched
+      detail: |
+        Checked regression evidence and recorded the scope of the original disposition.
+        Prior reviewer human:buger at 2026-07-27T08:20:00Z.

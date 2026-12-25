@@ -29,6 +29,17 @@ disposition:
         checks `data[nT] != '['` when no key path is provided, returning
         MalformedArrayError immediately WITHOUT invoking the callback.
 hardening:
+    sibling_sweep:
+        scope:
+        - parser.go
+        - aliases.go
+        - config.go
+        - array_each_err_test.go
+        - parser_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked the root and keyed guards in arrayEachConfig and arrayEachErr. Confirmed non-array input triggers no callback in the regression suite.
     strengthened_requirements:
         - SYS-REQ-029
     obligation: non_array_root_no_callback
@@ -57,11 +68,8 @@ root_cause:
     missing_test_partition: true
     missing_mcdc_variable: false
     notes: |
-        parser.go:ArrayEach lacked a root-token-type guard in the no-keys path.
-        The main loop unconditionally parsed the first token after the assumed
-        `[` as an array element; for object/number input, this misinterpreted
-        the first content byte as an element and invoked the callback with
-        bogus data before the structural-malformed check triggered.
+        ArrayEach skipped the first byte without checking for an opening bracket. It treated the next token as an element.
+        Object and scalar roots could trigger a callback before the error. A callback with side effects could act on an unrelated value.
 history:
     - at: "2026-07-27T06:31:30Z"
       by: human:buger
@@ -70,3 +78,9 @@ history:
       by: human:buger
       action: dispositioned
       reason: Fixed and covered by SYS-REQ-029 regression test.
+    - at: "2026-12-25T10:17:21Z"
+      by: agent:codex
+      action: enriched
+      detail: |
+        Checked regression evidence and recorded the scope of the original disposition.
+        Prior reviewer human:buger at 2026-07-27T06:50:00Z.
