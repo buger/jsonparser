@@ -42,14 +42,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:08.702206Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:25.953503Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
         - by: agent:codex
           at: "2026-12-25T10:11:08.702206Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:25.953503Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - determinism
+obligation_hazards:
+    - class: determinism
+      worst_case: GetInt at parser.go:1732, GetFloat at parser.go:1694 and GetBoolean at parser.go:1753. A prior error leaking into a later successful read could alter a retry result.
+      severity: medium
+      graded_fingerprint: sha256:94d199f3f54a40f474a25d4eeb4264fa59ef11c7793c87726a0725f3fbe30147
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:27.171051Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:94d199f3f54a40f474a25d4eeb4264fa59ef11c7793c87726a0725f3fbe30147
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestRepeatedTypedValues checks integer and boolean values, signed zero and classification errors.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:26.242727Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Compare the integer, boolean and exact floating-point bits across repeated successful calls.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:26.57455Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetInt at parser.go:1732, GetFloat at parser.go:1694 and GetBoolean at parser.go:1753. A failed typed lookup must not change the next successful conversion.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:26.905741Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A retry of a numeric measurement should preserve its sign bit and type.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:27.171051Z"
 verification_state: passing
 lifecycle:
     change_history:

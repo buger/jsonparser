@@ -40,26 +40,59 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:03.543371Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:25.357409Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
         - by: agent:codex
           at: "2026-12-25T10:11:03.543371Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:25.10079Z"
+          at: "2026-12-25T10:28:25.357409Z"
     ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: GetString on an empty []byte returns an empty string without surfacing KeyPathNotFoundError, masking missing data as a valid empty string and corrupting caller presence checks.
-      severity: low
+      worst_case: GetString at parser.go:1668 and Get lookup at parser.go:1292. Accepting an empty payload as an empty string can erase a label during import.
+      severity: medium
       graded_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
     - class: nil_safety
-      worst_case: GetString on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
-      severity: high
+      worst_case: GetString at parser.go:1668 and Get lookup at parser.go:1292. Reading the first byte of a nil document can interrupt the entire batch.
+      severity: medium
       graded_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:26.377957Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ef49c013858a470ecd1e44d09194476b41b94447745e049cfc9f52bbb6e80d22
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestEmptyTypedLookups checks nil and empty documents with and without keys.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:25.605788Z"
+        - category: property
+          disposition: reviewed
+          rationale: An empty result from a failed lookup differs from a successful empty string.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:25.857675Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: GetString at parser.go:1668 and Get lookup at parser.go:1292. Propagate missing-path and root-token errors before type checks.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:26.116842Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An absent document must not clear a stored title.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:26.377957Z"
 verification_state: passing
 lifecycle:
     change_history:

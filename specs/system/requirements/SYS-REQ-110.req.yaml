@@ -75,11 +75,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:12:59Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:12.832105Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:44.255575Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:11:12.832105Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:30:43.677297Z"
+          at: "2026-12-25T10:30:44.255575Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
@@ -93,17 +96,47 @@ obligation_delegations:
       delegated_at: "2026-07-26T18:09:59Z"
 obligation_hazards:
     - class: boundary
-      worst_case: Set on [len(array)] or beyond silently overwrites element 0 (or another existing element the caller did not address), destroying data and returning a mutated document with no error — silent corruption of unaddressed state.
+      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Overwriting the last element at the exact length boundary can lose an existing record.
       severity: high
       graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
     - class: nested_mutation
-      worst_case: Set on a beyond-length array index inside a nested container drives createInsertComponent to emit array scaffolding at the wrong offset; a regression overwrites a sibling element or builds malformed JSON, silently corrupting the nested structure.
-      severity: medium
-      graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
-    - class: element_type_partition
-      worst_case: Set on a beyond-length array index under a nested key whose existing array contains SCALAR first elements (numbers, strings, bools, nulls, nested arrays — anything where the first element byte is not '{') silently replaces the entire array with a single-element [value], destroying all existing data. The append-at-end code path's guard previously required data[subObjOff]=='{' , so only object-first-element arrays took the append branch; scalar arrays fell through to the replace-container branch. Fixed in DEFECT-260727-WWWY; regression test TestSetBeyondLengthScalarArrayPreservesElements_SYS110 locks all scalar element-type partitions.
+      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Replacing a nested array while handling a missing index could discard every existing entry.
       severity: high
       graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
+    - class: element_type_partition
+      worst_case: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Treating an array of scalars as an empty destination could silently replace the entire sequence.
+      severity: high
+      graded_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:45.390757Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5bea8fed39f7de0217d67747dbf957c4f677a53526a66f2193ea562f42fd24ae
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - nested_mutation
+            - element_type_partition
+          rationale: TestSetBeyondLengthScalarArrayPreservesElements_SYS110 checks the exact length, larger indexes and mixed first element types.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:44.563506Z"
+        - category: property
+          disposition: reviewed
+          rationale: Append once at the original length without padding or changing earlier elements.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:44.837432Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Set at parser.go:1004 and array append decisions at parser.go:1073 and parser.go:1141. Check both root and nested array branches independently of the first element type.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:45.109501Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Appending a new row must not discard historical entries.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:45.390757Z"
 verification_state: failing
 lifecycle:
     change_history:

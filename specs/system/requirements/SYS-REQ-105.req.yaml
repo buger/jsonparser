@@ -41,14 +41,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:11.729545Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:39.557696Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
           at: "2026-12-25T10:11:11.729545Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:39.557696Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - edge_case
+obligation_hazards:
+    - class: edge_case
+      worst_case: GetUnsafeString at parser.go:1655 and string slicing at parser.go:1310. Removing a joiner or decoding a literal escape could change a raw identifier comparison.
+      severity: medium
+      graded_fingerprint: sha256:aeeae550c7218bec3f5a8748bd19a4a9dcc7dc3dbdf4880a4f42851d083a2798
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:40.633122Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:aeeae550c7218bec3f5a8748bd19a4a9dcc7dc3dbdf4880a4f42851d083a2798
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+          rationale: TestUnicodeViews checks a byte order mark, a zero-width joiner and escaped Unicode in a raw value.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:39.827413Z"
+        - category: property
+          disposition: reviewed
+          rationale: Compare bytes before decoding to catch normalization or escape loss.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:40.098645Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetUnsafeString at parser.go:1655 and string slicing at parser.go:1310. Only the surrounding quotes may disappear when the selected token is a string.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:40.372397Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Raw Unicode fields may contain significant invisible separators.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:40.633122Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -41,21 +41,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:06.329329Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:39.703478Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:24Z"
         - by: agent:codex
           at: "2026-12-25T10:11:06.329329Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:28:39.703478Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
-      worst_case: ObjectEach on {"a":1 (unclosed object) recurses past EOF in findKeyStart; the value-offset read at data[i] panics with index-out-of-range on the truncated input.
-      severity: critical
+      worst_case: ObjectEach at parser.go:1532 and value dispatch at parser.go:1623. Emitting an incomplete nested object before checking its closing delimiter could publish partial settings.
+      severity: high
       graded_fingerprint: sha256:af1960511e4594ed0ca8ff5d235c6af5100afd7ba9c87263f9a35dd6826171a8
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:40.713807Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:af1960511e4594ed0ca8ff5d235c6af5100afd7ba9c87263f9a35dd6826171a8
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_structure
+          rationale: TestIteratorPrefixesAtEOF checks an object ending inside an array after a complete entry.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:39.946334Z"
+        - category: property
+          disposition: reviewed
+          rationale: Callbacks for earlier complete members must survive a later structural error.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:40.194194Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ObjectEach at parser.go:1532 and value dispatch at parser.go:1623. Require the nested block to close before delivering its member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:40.442741Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A partial configuration object must not appear fully processed.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:40.713807Z"
 verification_state: passing
 lifecycle:
     change_history:

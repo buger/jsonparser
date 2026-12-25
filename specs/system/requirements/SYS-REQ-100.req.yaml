@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:10.369741Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:32.742803Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
           at: "2026-12-25T10:11:10.369741Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:32.742803Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - idempotency
+obligation_hazards:
+    - class: idempotency
+      worst_case: Set at parser.go:1004 and the replacement copy at parser.go:1175. An unintended insertion on retry could leave conflicting values in the same object.
+      severity: medium
+      graded_fingerprint: sha256:d474a6ebbaa9d62a05a963789fce7b7a41910d57851fe55bdca9ae89e409ce99
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:33.803412Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d474a6ebbaa9d62a05a963789fce7b7a41910d57851fe55bdca9ae89e409ce99
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestIdempotentReplacement checks repeated replacement of an existing nested member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.022752Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - idempotency
+          rationale: Applying the same replacement to the previous result must be byte-idempotent.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.281688Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Set at parser.go:1004 and the replacement copy at parser.go:1175. A successful exact lookup bypasses the missing-member insertion path.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.539026Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Retrying a profile edit must not add a duplicate member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:33.803412Z"
 verification_state: passing
 lifecycle:
     change_history:

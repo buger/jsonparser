@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !raw_string_has_missing_low_surrogate | substitutes_replacement_for_missing_low_surrogate
-description: If no valid low surrogate escape follows a UTF-16 high surrogate escape, ParseString shall replace the lone high surrogate with U+FFFD. It shall continue decoding the remaining input as encoding/json does.
+description: For an otherwise valid string body, ParseString shall replace an unpaired UTF-16 high surrogate escape with U+FFFD. Decode the remaining bytes independently. A broken following escape still gives MalformedValueError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -50,12 +50,50 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:04.12693Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:11.780928Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:10:04.12693Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:23:35.202289Z"
+          at: "2026-12-25T10:28:11.780928Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_escape_sequence
+obligation_hazards:
+    - class: truncated_escape_sequence
+      worst_case: ParseString at parser.go:1785 and decodeUnicodeEscape at escape.go:129. Reading hex at a fixed offset past a lone high surrogate could replace part of a name with an unrelated code point.
+      severity: medium
+      graded_fingerprint: sha256:d0a717d26703c722e26675a0e5f7fc0f8d82c8a080ff57d6ac8caf6425762aed
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:12.710167Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d0a717d26703c722e26675a0e5f7fc0f8d82c8a080ff57d6ac8caf6425762aed
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          rationale: TestSurrogateRecovery checks a lone high surrogate followed by ordinary bytes.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:11.987176Z"
+        - category: property
+          disposition: reviewed
+          rationale: Replacing a lone high surrogate must preserve all following text.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:12.231717Z"
+        - category: structural
+          disposition: reviewed
+          rationale: ParseString at parser.go:1785 and decodeUnicodeEscape at escape.go:129. Consume six bytes on a missing partner and twelve only for a valid pair.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:12.468922Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Decoding a display name must not absorb the start of the surname into an invented character.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:12.710167Z"
 verification_state: passing
 lifecycle:
     change_history:

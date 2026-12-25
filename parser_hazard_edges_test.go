@@ -1,0 +1,236 @@
+package jsonparser
+
+import (
+	"math"
+	"strings"
+	"testing"
+)
+
+// Verifies: SYS-REQ-061, SYS-REQ-062
+// SYS-REQ-061:truncated_escape_sequence:nominal
+// SYS-REQ-061:truncated_escape_sequence:negative
+// SYS-REQ-062:truncated_escape_sequence:nominal
+// SYS-REQ-062:truncated_escape_sequence:negative
+func TestSurrogateRecovery(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{`\uD83D\uDE00`, "😀"},
+		{`\uD800`, "\uFFFD"},
+		{`\uD800xxDC00`, "\uFFFDxxDC00"},
+		{`\uD800\u0041`, "\uFFFDA"},
+		{`\uD800\uD83D\uDE00`, "\uFFFD😀"},
+		{`\uD800\uE000`, "\uFFFD\uE000"},
+	} {
+		if got, err := ParseString([]byte(tc.body)); err != nil || got != tc.want {
+			t.Errorf("ParseString(%q) = %q, %v, want %q", tc.body, got, err, tc.want)
+		}
+	}
+	if got, err := ParseString([]byte(`\uD800\u12`)); got != "" || err != MalformedValueError {
+		t.Fatalf("truncated suffix returned %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-064, SYS-REQ-065, SYS-REQ-066
+// SYS-REQ-064:empty_input:nominal
+// SYS-REQ-065:empty_input:nominal
+// SYS-REQ-066:empty_input:nominal
+// SYS-REQ-064:empty_input:negative
+// SYS-REQ-065:empty_input:negative
+// SYS-REQ-066:empty_input:negative
+func TestEmptyPrimitiveTokens(t *testing.T) {
+	if v, e := ParseInt([]byte("0")); v != 0 || e != nil {
+		t.Fatalf("integer zero: %d, %v", v, e)
+	}
+	if v, e := ParseFloat([]byte("-0.0")); !math.Signbit(v) || v != 0 || e != nil {
+		t.Fatalf("negative zero: %v, %v", v, e)
+	}
+	if v, e := ParseBoolean([]byte("false")); v || e != nil {
+		t.Fatalf("false: %v, %v", v, e)
+	}
+	for _, b := range [][]byte{nil, {}, []byte("0")[:0]} {
+		if v, e := ParseInt(b); v != 0 || e != MalformedValueError {
+			t.Errorf("empty integer: %d, %v", v, e)
+		}
+		if v, e := ParseFloat(b); v != 0 || e != MalformedValueError {
+			t.Errorf("empty float: %v, %v", v, e)
+		}
+		if v, e := ParseBoolean(b); v || e != MalformedValueError {
+			t.Errorf("empty boolean: %v, %v", v, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-069
+// SYS-REQ-069:nested_mutation:nominal
+func TestNestedLeafInsertion(t *testing.T) {
+	const src = `{"r":[{"k":1},{"s":2}],"z":3}`
+	input := []byte(src)
+	got, err := Set(input, []byte("4"), "r", "[1]", "k")
+	if err != nil || string(input) != src || string(got) != `{"r":[{"k":1},{"s":2,"k":4}],"z":3}` {
+		t.Fatalf("nested insertion returned %s, %v and left %q", got, err, input)
+	}
+}
+
+// Verifies: SYS-REQ-070, SYS-REQ-111
+// SYS-REQ-070:no_path_provided:nominal
+func TestSetPathRequired(t *testing.T) {
+	if got, err := Set([]byte("{}"), []byte("7")); got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("missing target returned %s, %v", got, err)
+	}
+	if got, err := Set([]byte("{}"), []byte("7"), ""); string(got) != `{"":7}` || err != nil {
+		t.Fatalf("empty member returned %s, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-072, SYS-REQ-075, SYS-REQ-080, SYS-REQ-082
+// SYS-REQ-075:malformed_input:negative
+// SYS-REQ-080:malformed_input:negative
+func TestTruncatedStringLayers(t *testing.T) {
+	if v, e := GetString([]byte(`{"a":"abc\u12"}`), "a"); v != "" || e != MalformedValueError {
+		t.Errorf("incomplete escape: %q, %v", v, e)
+	}
+	for _, tc := range []struct {
+		doc  string
+		want error
+	}{
+		{`{"a":"abc\`, MalformedStringError},
+		{`{"a":   `, MalformedJsonError},
+	} {
+		if v, e := GetString([]byte(tc.doc), "a"); v != "" || e != tc.want {
+			t.Errorf("GetString(%q) = %q, %v", tc.doc, v, e)
+		}
+		if v, e := GetUnsafeString([]byte(tc.doc), "a"); v != "" || e != tc.want {
+			t.Errorf("GetUnsafeString(%q) = %q, %v", tc.doc, v, e)
+		}
+	}
+	if v, e := GetInt([]byte(`{"r":{"a":tru}}`), "r", "a"); v != 0 || e != UnknownValueTypeError {
+		t.Fatalf("GetInt accepted partial literal: %v, %v", v, e)
+	}
+	if v, e := GetUnsafeString([]byte(`{"a":"ok","b":`), "a"); v != "ok" || e != nil {
+		t.Fatalf("lost complete value: %q, %v", v, e)
+	}
+}
+
+// Verifies: SYS-REQ-073, SYS-REQ-077
+func TestTypedMismatchPartitions(t *testing.T) {
+	for _, token := range []string{`"001"`, "1", "true", "null", "[]", "{}"} {
+		if token != "1" {
+			if v, e := GetInt([]byte(token)); v != 0 || e == nil || (e == NullValueError) != (token == "null") {
+				t.Errorf("GetInt(%s) = %d, %v", token, v, e)
+			}
+		}
+		if token != `"001"` {
+			if v, e := GetString([]byte(token)); v != "" || e == nil || (e == NullValueError) != (token == "null") {
+				t.Errorf("GetString(%s) = %q, %v", token, v, e)
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-074, SYS-REQ-078, SYS-REQ-081
+func TestEmptyTypedLookups(t *testing.T) {
+	for _, doc := range [][]byte{nil, {}, []byte("1")[:0]} {
+		for _, path := range [][]string{nil, {"a"}} {
+			want := MalformedJsonError
+			if len(path) > 0 {
+				want = KeyPathNotFoundError
+			}
+			if v, e := GetString(doc, path...); v != "" || e != want {
+				t.Errorf("GetString %v: %q, %v", path, v, e)
+			}
+			if v, e := GetUnsafeString(doc, path...); v != "" || e != want {
+				t.Errorf("GetUnsafeString %v: %q, %v", path, v, e)
+			}
+			if v, e := GetInt(doc, path...); v != 0 || e != want {
+				t.Errorf("GetInt %v: %d, %v", path, v, e)
+			}
+		}
+	}
+	if v, e := GetInt([]byte("0")); v != 0 || e != nil {
+		t.Errorf("valid integer zero: %d, %v", v, e)
+	}
+	if v, e := GetString([]byte(`""`)); v != "" || e != nil {
+		t.Errorf("valid empty string: %q, %v", v, e)
+	}
+	if v, e := GetUnsafeString([]byte(`""`)); v != "" || e != nil {
+		t.Errorf("valid empty raw string: %q, %v", v, e)
+	}
+}
+
+// Verifies: SYS-REQ-076, SYS-REQ-096
+// SYS-REQ-096:edge_case:nominal
+// SYS-REQ-096:edge_case:negative
+func TestIntegerSyntaxAndRange(t *testing.T) {
+	for _, tc := range []struct {
+		token string
+		v     int64
+		err   error
+	}{
+		{"9223372036854775807", 9223372036854775807, nil},
+		{"-9223372036854775808", -9223372036854775808, nil},
+		{"9223372036854775808", 0, OverflowIntegerError},
+		{"-9223372036854775809", 0, OverflowIntegerError},
+		{"1e40", 0, MalformedValueError},
+		{"1.25", 0, MalformedValueError},
+		{strings.Repeat("0", 100) + "17", 17, nil},
+		{strings.Repeat("9", 100), 0, OverflowIntegerError},
+	} {
+		if v, err := GetInt([]byte(tc.token)); v != tc.v || err != tc.err {
+			t.Errorf("GetInt(%s) = %v, %v, want %v, %v", tc.token, v, err, tc.v, tc.err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-079
+func TestPartialBooleans(t *testing.T) {
+	for _, token := range []string{"true", "false"} {
+		for i := 1; i < len(token); i++ {
+			if got, e := GetBoolean([]byte(token[:i])); got || e != UnknownValueTypeError {
+				t.Errorf("GetBoolean(%q) = %v, %v", token[:i], got, e)
+			}
+		}
+		if v, e := GetBoolean([]byte(token)); v != (token == "true") || e != nil {
+			t.Errorf("complete token %q = %v, %v", token, v, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-083, SYS-REQ-084
+func TestIteratorPrefixesAtEOF(t *testing.T) {
+	var array, object []string
+	_, ae := ArrayEach([]byte(`[1,true`), func(v []byte, typ ValueType, off int, err error) { array = append(array, string(v)) })
+	oe := ObjectEach([]byte(`{"a":1,"b":[true`), func(k, v []byte, typ ValueType, off int) error {
+		object = append(object, string(k)+"="+string(v))
+		return nil
+	})
+	if ae != MalformedArrayError || strings.Join(array, ",") != "1,true" {
+		t.Errorf("array prefix %q, %v", array, ae)
+	}
+	if oe != MalformedArrayError || strings.Join(object, ",") != "a=1" {
+		t.Errorf("object prefix %q, %v", object, oe)
+	}
+}
+
+// Verifies: SYS-REQ-085
+func TestEachKeyEOFCompletion(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		paths [][]string
+		want  int
+		err   error
+	}{
+		{`{"a":42`, [][]string{{"a"}}, 4, nil},
+		{`{"a":42`, [][]string{{"a"}, {"b"}}, -1, nil},
+		{`{"a":tru`, [][]string{{"a"}}, 4, UnknownValueTypeError},
+	} {
+		calls := 0
+		got := EachKey([]byte(tc.input), func(i int, v []byte, typ ValueType, e error) {
+			calls++
+			if i != 0 || e != tc.err || (e == nil && (typ != Number || string(v) != "42")) || (e != nil && v != nil) {
+				t.Fatalf("unexpected callback %d %q %v %v", i, v, typ, e)
+			}
+		}, tc.paths...)
+		if calls != 1 || got != tc.want {
+			t.Errorf("EachKey(%q, %v) returned %d and %d callbacks", tc.input, tc.paths, got, calls)
+		}
+	}
+}

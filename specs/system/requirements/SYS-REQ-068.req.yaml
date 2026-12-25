@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_path_points_beyond_eof | set_returns_error_for_path_beyond_eof
-description: If a path resolves beyond the available input, Set shall return an error without panicking or producing corrupt output.
+description: Set shall reject an unfinished parent or missing value encountered during path resolution. Return an error and no output. A complete array can still accept an index beyond its length.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,12 +41,50 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:02.205593Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:28:18.394048Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:11:02.205593Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:28:18.109632Z"
+          at: "2026-12-25T10:28:18.394048Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: Set at parser.go:1004 and lookupValue at parser.go:1289. Treating end of input as a missing key can splice new bytes into an unfinished member and corrupt stored configuration.
+      severity: high
+      graded_fingerprint: sha256:9f1b0c0860e2f190e8c7047151f0ffa9d66e7eac8c611aa4b71ff9a7e5d8b238
+hazard_review:
+    reviewed_at: "2026-12-25T10:28:19.363451Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9f1b0c0860e2f190e8c7047151f0ffa9d66e7eac8c611aa4b71ff9a7e5d8b238
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestSetMissingPathNeedsCompleteParent checks unfinished parents against complete containers.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:18.641324Z"
+        - category: property
+          disposition: reviewed
+          rationale: The caller must receive no partial output after failed path resolution.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:18.881907Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Set at parser.go:1004 and lookupValue at parser.go:1289. Propagate a failed prefix scan before constructing any insertion offsets.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:19.118901Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Updating a partial settings document must not return corrupted JSON as a successful write.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:28:19.363451Z"
 verification_state: passing
 lifecycle:
     change_history:

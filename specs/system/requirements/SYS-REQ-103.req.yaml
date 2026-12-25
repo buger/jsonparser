@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:11.190474Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:36.954657Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:51Z"
         - by: agent:codex
           at: "2026-12-25T10:11:11.190474Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:36.954657Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - determinism
+obligation_hazards:
+    - class: determinism
+      worst_case: GetUnsafeString at parser.go:1655 and bytesToString at bytes_unsafe.go:20. An intervening lookup changing a raw view would make repeated comparisons unreliable.
+      severity: medium
+      graded_fingerprint: sha256:24d510a97696bd7ab1c74cae4132fb0b756adc4b1b1628d34f926525c2dfdd62
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:37.990645Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:24d510a97696bd7ab1c74cae4132fb0b756adc4b1b1628d34f926525c2dfdd62
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestRepeatedStringViews checks raw escape text separated by a missing lookup.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.220966Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeated raw string views must return identical bytes while the source stays unchanged.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.472342Z"
+        - category: structural
+          disposition: reviewed
+          rationale: GetUnsafeString at parser.go:1655 and bytesToString at bytes_unsafe.go:20. The raw view can alias the caller buffer. Keep that buffer immutable throughout the comparison.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.733664Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Consumers comparing raw field spellings must see the same bytes on every read.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:37.990645Z"
 verification_state: passing
 lifecycle:
     change_history:

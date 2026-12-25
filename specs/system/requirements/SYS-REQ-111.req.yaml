@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_component_is_empty_string | (returns_not_found_for_empty_key_component & completes_without_panic_on_empty_key_component)
-description: For an empty path component, the parser shall avoid panics and treat the component as a literal object name, never an array index. For a missing empty name, the Get family shall return KeyPathNotFoundError, EachKey shall omit the callback and Delete shall preserve the input. For an object, Set shall accept an empty member name. For an incompatible container, Set shall return an error.
+description: An empty component names a literal object member and never selects an array index. Missing reads return KeyPathNotFoundError. EachKey skips missing names and Delete preserves the document. Set accepts empty names on objects and rejects them on non-object roots. Nested paths retain the usual container replacement rules.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -59,14 +59,17 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:12:04.386535Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:46.477619Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:11:33Z"
         - by: agent:codex
           from: "2026-12-25T10:11:57.252751Z"
           at: "2026-12-25T10:12:04.386535Z"
+        - by: agent:lookup
+          from: "2026-12-25T10:30:45.638051Z"
+          at: "2026-12-25T10:30:46.477619Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path
@@ -80,17 +83,48 @@ obligation_delegations:
       delegated_at: "2026-07-26T18:11:33Z"
 obligation_hazards:
     - class: missing_path
-      worst_case: 'An empty-string key component reaches an unguarded keys[i][0] / p[level][0] dereference and panics with runtime error: index out of range [0] with length 0 (the OSS-Fuzz 4649128545288192 / hazard-sweep class, DEFECT-260726-QS2V, KI-1), crashing the goroutine on caller-controlled input.'
+      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Resolving a missing empty name as an index could delete the first record.
       severity: high
-      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
+      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
     - class: nil_safety
-      worst_case: An empty-string key component flowing into searchKeys/EachKey/createInsertComponent on nil-or-zero-length internal slices triggers an unguarded index dereference, crashing the goroutine (the OSS-Fuzz 4649128545288192 panic class).
+      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Indexing a zero-length component could panic before an application can reject the lookup.
       severity: high
-      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
+      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
     - class: no_path_provided
-      worst_case: An empty-string key component is structurally a no-effective-path case; if the early guard regresses the keys[i][0] dereference panics with index-out-of-range on the empty component slice.
-      severity: high
-      graded_fingerprint: sha256:fc002c37bf12f67456eae1b7adcc8bdd687810729891f9cf752fbd3a16070769
+      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Treating an explicit empty name as no path could discard an intended update.
+      severity: medium
+      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:47.588751Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - missing_path
+            - no_path_provided
+          rationale: TestEmptyComponentContexts checks a literal empty member, an unresolved name, an array root and a nested container.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:46.749963Z"
+        - category: property
+          disposition: reviewed
+          rationale: Zero arguments and a single empty component must retain distinct meanings.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:47.021281Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Check component length before examining bracket syntax and preserve root coercion rules.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:47.300073Z"
+        - category: domain
+          disposition: reviewed
+          rationale: An empty property name can be a real field and must never select array element zero.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:47.588751Z"
 verification_state: passing
 lifecycle:
     change_history:

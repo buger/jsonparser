@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:06.87087Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:15.81107Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:16:13Z"
         - by: agent:codex
           at: "2026-12-25T10:11:06.87087Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:15.81107Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - determinism
+obligation_hazards:
+    - class: determinism
+      worst_case: Get at parser.go:1270 and searchKeyLocation at parser.go:453. Inconsistent duplicate selection could cause a retry to consume another record identifier.
+      severity: medium
+      graded_fingerprint: sha256:dd7b7f3f18bdcb92467615a4177240a7f03c0af881b5fdc06cb4faf09069037b
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:16.956285Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:dd7b7f3f18bdcb92467615a4177240a7f03c0af881b5fdc06cb4faf09069037b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestRepeatedLookupTuple checks a duplicate member across an unsuccessful lookup.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:16.106629Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same path and bytes must reproduce the value, type, end offset and error.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:16.368019Z"
+        - category: structural
+          disposition: reviewed
+          rationale: Get at parser.go:1270 and searchKeyLocation at parser.go:453. Compare the selected occurrence after scanning a shorter earlier array.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:16.648168Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Retries reading a record with duplicate fields must select the same member.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:16.956285Z"
 verification_state: passing
 lifecycle:
     change_history:

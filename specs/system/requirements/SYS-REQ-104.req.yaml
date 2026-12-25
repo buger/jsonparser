@@ -40,14 +40,51 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:11.45474Z"
+    last_modified_by: agent:lookup
+    last_modified_at: "2026-12-25T10:30:38.256881Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:51Z"
         - by: agent:codex
           at: "2026-12-25T10:11:11.45474Z"
+        - by: agent:lookup
+          at: "2026-12-25T10:30:38.256881Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nil_safety
+obligation_hazards:
+    - class: nil_safety
+      worst_case: GetUnsafeString at parser.go:1655 and the early error return at parser.go:1658. Passing nil through raw conversion could panic or present a false successful read.
+      severity: medium
+      graded_fingerprint: sha256:cdcf2bc2c74420ecccc82e71c5ffafa103b26b2d69be34bf7a0184be864c8bb5
+hazard_review:
+    reviewed_at: "2026-12-25T10:30:39.295617Z"
+    reviewed_by: agent:lookup
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:cdcf2bc2c74420ecccc82e71c5ffafa103b26b2d69be34bf7a0184be864c8bb5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          rationale: TestNilLookups checks nil input before conversion into a raw view.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:38.522141Z"
+        - category: property
+          disposition: reviewed
+          rationale: Return an empty string together with the lookup error on both root and keyed access.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:38.774702Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: GetUnsafeString at parser.go:1655 and the early error return at parser.go:1658. Avoid building a view from absent data in safe and unsafe builds.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:39.030758Z"
+        - category: domain
+          disposition: reviewed
+          rationale: A nil record requires an explicit absence signal before raw field comparison.
+          reviewed_by: agent:lookup
+          reviewed_at: "2026-12-25T10:30:39.295617Z"
 verification_state: passing
 lifecycle:
     change_history:
