@@ -302,7 +302,7 @@ func SetString(data []byte, val string, keys ...string) ([]byte, error) {
 	return Set(data, Escape(val), keys...)
 }
 
-// unescape unescapes the string contained in 'in' and returns it as a slice.
+// Unescape decodes a JSON string body. The input and output may overlap.
 // If 'in' contains no escaped characters:
 //
 //	Returns 'in'.
@@ -334,10 +334,12 @@ func unescapeConfig(config Config, in, out []byte) ([]byte, error) {
 		out = out[0:len(in)]
 	}
 
-	// Copy the first sequence of unescaped bytes to the output and obtain a buffer pointer (subslice)
-	copy(out, in[:firstBackslash])
-	in = in[firstBackslash:]
-	buf := out[firstBackslash:]
+	// A destination starting inside the input can overwrite an unread escape.
+	// Move the whole body with one overlap-safe copy, then decode in place.
+	// Each escape emits fewer bytes than it consumes, even for UTF-16 pairs.
+	copy(out, in)
+	in = out[firstBackslash:]
+	buf := in
 
 	// The loop always exits via break: either on error (MalformedStringEscapeError)
 	// or after copying the final non-escaped tail. The former `for len(in) > 0`
