@@ -19,7 +19,7 @@ variables:
     - name: input_is_incomplete_during_lookup
       type: bool
       direction: input
-      description: True when the input is truncated or incomplete before Get can complete the addressed lookup.
+      description: The lookup reaches an incomplete target and cannot return a complete value. When a malformed array prevents locating the candidate, the path can instead be absent.
     - name: returns_existing_path_lookup_result
       type: bool
       direction: output
@@ -376,7 +376,7 @@ variables:
     - name: returns_parsefloat_error
       type: bool
       direction: output
-      description: True when ParseFloat returns the documented malformed-value error for a malformed numeric token.
+      description: ParseFloat returns zero and MalformedValueError for invalid floating-point syntax.
     - name: raw_string_literal_is_well_formed
       type: bool
       direction: input
@@ -468,7 +468,7 @@ variables:
     - name: delete_returns_original_input_on_truncated_value
       type: bool
       direction: output
-      description: True when Delete returns the original byte payload unchanged for input truncated at a value boundary.
+      description: Delete and DeleteFound preserve the exact bytes when input ends before the next delimiter. DeleteFound also returns false.
     - name: delete_completes_without_panic_on_truncated_value
       type: bool
       direction: output

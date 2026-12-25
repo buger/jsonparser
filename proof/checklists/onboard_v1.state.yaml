@@ -1,0 +1,502 @@
+schema_version: 1
+adopted:
+    sources:
+        version: 1
+        builtin:
+            kind: builtin
+            path: builtin/onboard_v1.yaml
+            sha256: 86520418f0b45d99ba334691288cdf2e8a5ad9e659f15bcc66735bb63d57c11d
+    version: 1
+    effective_content_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+    policy:
+        id: onboard_v1
+        title: New project onboarding
+        steps:
+            - id: init
+              title: Init proof project and commands
+              description: |
+                Create proof.yaml and the project commands. When the project is a
+                subfolder of its repository and the code lives outside it, declare
+                that code in project.source_roots (proof help source-roots) instead of
+                moving the project to the repository root.
+              when: new_project
+              role: onboard
+              verify: test -f proof.yaml
+              stamp: confirm+verify
+              scope: repo
+              required_checks:
+                - validate_passes
+                - role_prompt_hygiene
+            - id: research
+              title: Component structure and stakeholder map
+              when: new_project
+              requires:
+                - init
+              role: onboard
+              stamp: confirm
+              scope: repo
+              notes_required: true
+            - id: skeleton
+              title: Four-layer STK/SYS/SW/INT breadth skeleton
+              when: new_project
+              requires:
+                - research
+              role: onboard
+              verify: test -d specs
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - l0_stakeholder_complete
+                - l1_system_complete
+                - l2_software_complete
+                - levels_connected
+            - id: traces-light
+              title: Light code↔spec graph (Implements/Documents)
+              when: both
+              requires:
+                - skeleton
+              role: onboard
+              stamp: confirm
+              scope: package
+              required_checks:
+                - annotation_validity
+                - orphan_code_clean
+            - id: variables
+              title: Variables named by requirements
+              when: both
+              requires:
+                - traces-light
+              role: onboard
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - variable_orphans_clean
+                - variables_declared
+                - variable_drift
+            - id: spec-review-1
+              title: Spec review — structure, ambiguity and behavioral completeness
+              description: |
+                Round one makes every requirement well-formed AND asks what the users of
+                each component see that no requirement states. The required checks prove
+                form (levels, wording, formalization); they cannot see a behavior nobody
+                wrote down, and MC/DC cannot see a behavior that has no decision in code.
+                Answer every question below with evidence: requirement IDs, file:line or
+                file:symbol, issue references, or quotations. "Yes" is not an answer. A
+                behavior with no requirement is a spec gap: author the requirement (or
+                record the gap with a reason) before you confirm.
+                A guarantee that checks nothing the component does is not a behavior
+                either: one whose formula names only inputs (the environment, not the
+                implementation, decides it), or one that a mutex, partition, range or
+                assumption already makes always true. Run
+                `proof audit --check spec_lint_guarantee_inputs_only --check
+                spec_lint_guarantee_entailed_by_constraints` and resolve each finding.
+              when: both
+              requires:
+                - variables
+              role: spec-review
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - spec_lint_decomposition_adds_refinement
+                - spec_lint_formalization_quality
+                - solver_modeling_opportunity
+                - under_modeled_requirements_clean
+              questions:
+                - id: opened
+                  ask: Which requirements did you open in this round, and which did you re-level, split or rewrite for ambiguity? State the denominator (opened / in scope).
+                  evidence: requirement IDs per outcome, plus the counts
+                - id: lifecycle-state
+                  ask: For each user-facing surface in scope (screen, dialog, prompt, input field, notification, CLI output), what must the user see after every lifecycle event it lives through — first show, resume from suspend, a display or monitor added or removed, device hotplug, focus lost and regained, restart or reload, theme or configuration change? Which requirement states each, and which are spec gaps?
+                  evidence: surface × event → requirement ID or new gap; "not applicable:" only when the project has no such surface or event
+                - id: first-frame
+                  ask: What does the user see on the first frame of each surface and while it loads or recovers (background, placeholder or prompt text, empty state, error state, the field after a failed attempt)? Name the requirement that forbids a blank, black, stale or flashing frame where one would be a defect.
+                  evidence: surface → requirement ID, or the gap you authored
+                - id: secret-input
+                  ask: 'For every input that takes a secret or sensitive value (password, PIN, token, passphrase): which requirements state that it is never shown in clear (including input-method preedit, failure, retry and focus-change paths), its maximum length, what happens beyond that bound, and when the value is cleared from the field and from memory?'
+                  evidence: input (file:symbol) → requirement IDs per property, or "not applicable:" with the reason
+                - id: declarative-behavior
+                  ask: Which user-visible behavior is set by declarative properties or configuration rather than by a branch in code — keyboard focus, echo/masking mode, input limits and validators, enabled or visible bindings, input-method hints, default selection, sort order, timeouts in markup or config? List each property with the requirement that states it. MC/DC cannot see these, so no later check will.
+                  evidence: property (file:line) → requirement ID, or the gap you authored
+            - id: spec-review-2
+              title: Spec review — deep pass with graph, issue tracker and user expectations
+              description: |
+                Round two uses the code↔spec graph and the project's own history of user
+                reports. Three things hide here: code that is traced but not specified (a
+                function linked only to a broad parent whose text never states what it
+                does), user expectations that only the issue tracker records, and
+                requirements that transcribe the current mechanism instead of the intent
+                — so they contradict what users expect and make the defect "conform".
+                Run `proof audit --check trace_bypasses_decomposition` for the first
+                question; it is advisory in this checklist version.
+                Answer every question with evidence (IDs, file:symbol, issue references,
+                quotations). Record the denominators, not just the findings.
+              when: both
+              requires:
+                - spec-review-1
+              role: spec-review
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - spec_lint_spec_conformance_review_grounded
+                - software_formalization_complete
+              questions:
+                - id: traced-not-specified
+                  ask: 'For each function that trace_bypasses_decomposition lists, and each file whose functions are owned only by a file-level annotation to a broad requirement: does the parent''s own text state what the function does? Record per function the child requirement it now links, the requirement you authored, or the parent sentence that governs it (quoted). Never move a link to the nearest plausible requirement.'
+                  evidence: file:symbol → requirement ID, or the quoted parent sentence
+                - id: issue-tracker
+                  ask: 'Mine the project''s issue tracker for the components in scope, open AND closed (bugs, feature requests, regressions, issues closed as duplicates). Give each in-scope issue one disposition: covered by a requirement that states the behavior the reporter expects, tracked by a known issue, out of scope (why), or spec gap (requirement authored or queued). What were the query, the number of issues read, the number in scope and the count per disposition?'
+                  evidence: the tracker query, the counts, and issue references (#N or URL) mapped to requirement / known-issue IDs; every spec gap listed
+                - id: expectation-conflict
+                  ask: 'Which requirements contradict a documented user expectation — an issue report, a code comment that states intent, a README or manual sentence, a maintainer reply — or prescribe the current mechanism instead of the intent (a rationale that cites code lines, text that restates an implementation step)? For each, what is the decision: keep (with the rationale a user would accept), amend (new text), or escalate as an intent question for the owner?'
+                  evidence: the quoted expectation, the requirement ID and its sentence, and the decision
+                - id: parent-child-conflict
+                  ask: Does any child requirement permit behavior that its parent or stakeholder requirement forbids (for example a cache that may serve stale data under a parent that forbids stale display)? Name each pair and the resolution.
+                  evidence: both requirement IDs with the conflicting sentences quoted, or the pairs you checked
+                - id: destructive-actions
+                  ask: Which user actions are destructive or irreversible (remove, delete, overwrite, uninstall, reset), and which requirements state how the user reaches them — default selection, ranking against non-destructive matches, confirmation, undo?
+                  evidence: action → requirement IDs, or the gap you authored; "not applicable:" when no such action exists
+            - id: surface-matrix
+              title: Surface coverage matrix for declared packages
+              when: both
+              requires:
+                - spec-review-1
+              role: surface-close
+              verify: test -d proof
+              stamp: confirm
+              scope: package
+            - id: ac-sweep
+              title: Acceptance criteria reviewed for in-scope STKs
+              when: both
+              requires:
+                - surface-matrix
+              role: ac-sweep
+              stamp: confirm
+              scope: package
+              required_checks:
+                - acceptance_criteria_witnessed
+                - acceptance_witness_quality
+            - id: hazard
+              title: Hazard review / catalog disposition for in-scope reqs
+              when: both
+              requires:
+                - ac-sweep
+              role: hazard-sweep
+              stamp: confirm
+              scope: package
+              required_checks:
+                - spec_lint_hazard_consequence
+            - id: defect-review
+              title: Defect-claim review sessions for specs in scope
+              description: |
+                Run defect-claim review sessions for the specs in verification scope:
+                stage one review cell per requirement with `proof claims plan --spec
+                <REQ-ID>`, dispatch the review backend with `proof claims run --session
+                <id>`, then record the review act with `proof claims finalize --session
+                <id>` and an outcome per claim with `proof claims disposition`. The
+                defect_review_current audit walks the whole lifecycle — no stamp, stale
+                fingerprints, unverified claims, unpromoted verified claims, unreasoned
+                dismissals — and each finding names the next command. The step applies
+                to EVERY project by default: defect-claim review is part of ordinary
+                onboarding, not an opt-in extra, so a brand-new project sees this step
+                pending rather than skipped. Ramp it to fit the project — set
+                `checks.defect_review_current.specs: [<REQ-ID>|<glob>]` to stage the
+                rollout over part of the corpus, or `checks.defect_review_current.severity:
+                info` to keep the audit findings visible but advisory. To decline the
+                default entirely, set `checks.defect_review_current.adopted: false`: the
+                step returns to self-skipping until the project records a real review.
+              when: claims_adopted
+              requires:
+                - spec-review-2
+              role: defect-reviewer
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - defect_review_current
+            - id: threat_surface_synthesis
+              title: Synthesize the project threat surface (vectors, oracle families, equivalence contracts)
+              description: |
+                Fill proof/surfaces/threat-surface.yaml and its companion narrative using the
+                12-question ladder: classify every public surface invalid-input posture, arm
+                relational oracle families only after writing their equivalence contracts in
+                docs/threat-surface.md, emit vectors for each attack path, and record na_reason
+                entries for every question that does not apply. See docs/help/topics/threat-surface.md.
+              when: both
+              requires:
+                - hazard
+              role: threat-analyst
+              stamp: confirm
+              scope: package
+              required_checks:
+                - spec_lint_threat_surface_present
+            - id: residual
+              title: Theme residual inventories dispositioned
+              when: both
+              requires:
+                - hazard
+                - threat_surface_synthesis
+              role: residual
+              stamp: confirm
+              scope: package
+              required_checks:
+                - residual_kill_hygiene
+            - id: annotations-heavy
+              title: MC/DC and obligation evidence annotations (in-scope)
+              when: both
+              requires:
+                - hazard
+              role: formal-proof
+              stamp: confirm
+              scope: package
+              required_checks:
+                - annotation_validity
+                - obligation_witness_grounded
+            - id: coverage
+              title: Coverage and witnesses measured / logged
+              when: both
+              requires:
+                - annotations-heavy
+                - ac-sweep
+              role: coverage
+              verify: proof audit --check orphan_code_clean --check orphan_tests_clean
+              stamp: confirm+verify
+              scope: package
+              required_checks:
+                - code_mcdc_measure
+            - id: history-mine
+              title: Mine recent commits into DEFECT/CHG and obligations
+              when: both
+              requires:
+                - coverage
+              role: history-mine
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - problem_reports_reviewed
+                - change_evidence_complete
+            - id: debt-standing
+              title: Debt hygiene; handoff to continuous pipeline
+              when: both
+              requires:
+                - coverage
+                - history-mine
+              role: pipeline
+              stamp: confirm
+              scope: repo
+              required_checks:
+                - known_issues_reviewed
+                - waivers_reviewed
+              questions:
+                - id: reproducer-validated
+                  ask: 'For each known issue with a reproducer: on which known-good variant (a fix PR head, or a commit of a patched copy) did the reproducer run and PASS, and where is that run recorded? A reproducer seen only failing detects the defect but may never recognise a fix (incomplete fixture, fake tool output unlike the real tool, a stub that never sends the healthy reply, a probe that builds its own expected value). Which reproducers did you have to correct so they pass on the fix? (proof audit --check known_issue_reproducer_validated lists them; advisory in this checklist version.)'
+                  evidence: known-issue ID → fix_validated_against commit and the evidence manifest, plus the reproducers you corrected
+    roles:
+        ac-sweep:
+            version: 1
+            name: ac-sweep
+            sources:
+                - kind: builtin
+                  path: builtin/ac-sweep.md
+                  sha256: 5f8f4e736360a00c1bd8386412748fec46dcbe0f1a836409523fbcee403d793b
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: fd763ea49b40aa40fec670b14125c8cd6998b0bd7f5153a070fa9b2e4b353e84
+        coverage:
+            version: 1
+            name: coverage
+            sources:
+                - kind: builtin
+                  path: builtin/coverage.md
+                  sha256: cbadc51665875e32855c7304fbfbeb8a78b0488e8e3262ec876662e25e761f55
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 40c9d424f78521339be26bdb2a0a79c17f72f2fc5d7d4a89f0646d2546029860
+        defect-reviewer:
+            version: 1
+            name: defect-reviewer
+            sources:
+                - kind: builtin
+                  path: builtin/defect-reviewer.md
+                  sha256: fad35125be2b1199a42253c899887bf3d2dcf630d099182d1be010ef24091058
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 711cc74828adf94073f6f4fb1d74f0209529056e2f0c926ea90f5becde0d57f0
+        formal-proof:
+            version: 1
+            name: formal-proof
+            sources:
+                - kind: builtin
+                  path: builtin/formal-proof.md
+                  sha256: 2ca7b7bf1c36d5de061adddc91e3a757101ff077c0f243536ce2d7622a539c4d
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 14138794251c454ab56153f01a51bc8f9f077e8e4de0e657e2b07742efc0c3ff
+        hazard-sweep:
+            version: 1
+            name: hazard-sweep
+            sources:
+                - kind: builtin
+                  path: builtin/hazard-sweep.md
+                  sha256: 0399f68be3d8842f8852ce20ba9651410c4c775c3e5c32dfa08e74e0d7212a40
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: dd61705cf15759d6b3ca14c7d48b56c1cb2dd1b66146909a1ccc894f72b2fd8b
+        history-mine:
+            version: 1
+            name: history-mine
+            sources:
+                - kind: builtin
+                  path: builtin/history-mine.md
+                  sha256: 552d456755784ea791f79f86a4eac38dc8378293881d7f1bd136ecd17dc3b657
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 4378e39a3db56b2f99a7815699d296bada96b71dceeab663d502780c3d8e8267
+        onboard:
+            version: 1
+            name: onboard
+            sources:
+                - kind: builtin
+                  path: builtin/onboard.md
+                  sha256: f96bd9f9194e03f1adc9e6f8b02ec1e52407ec98d79e142a564d0b10e33f37ac
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 53db1fb7aa4c17ad6e9a03cdb0fb7f8add34cba19598527c3519f4443b8b4e61
+        pipeline:
+            version: 1
+            name: pipeline
+            sources:
+                - kind: builtin
+                  path: builtin/pipeline.md
+                  sha256: 89547ed0554920fa186394ee09b836f481d4135a43c607d1a7dbf5125b7759a7
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: ff733dfd6e982904e72f595d472b80cb76ef6cd07cb02babaa37c5afd9ccdeee
+        residual:
+            version: 1
+            name: residual
+            sources:
+                - kind: builtin
+                  path: builtin/residual.md
+                  sha256: 18385f053913608425bf31a7787f621d12991b90145bb1678c5f0e93bb780217
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 364c150a3fe2ae0b7bab45e298af7746299ed59d36c4980d071f8a9ab11bc5ea
+        spec-review:
+            version: 1
+            name: spec-review
+            sources:
+                - kind: builtin
+                  path: builtin/spec-review.md
+                  sha256: e48740e1d828f558cfd911ac30cab43a1f5b0cedca4851a17581174687d67371
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 1aa9ecbeb44d05f4391724839e5fb24159e48cfc72b180482b20e68812329287
+        surface-close:
+            version: 1
+            name: surface-close
+            sources:
+                - kind: builtin
+                  path: builtin/surface-close.md
+                  sha256: e8b5d0911b54380f640c96761cebdcbc5b975f7b33fede9a5de06289a13d818b
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: b8a80f7c83d7ff2310071e4900b74621dc65fd29f74887712c51f234aba4343b
+        threat-analyst:
+            version: 1
+            name: threat-analyst
+            sources:
+                - kind: builtin
+                  path: builtin/threat-analyst.md
+                  sha256: 4098f31b69c6497741090f436593bbe3ee22fce655b2e63db42f05eb1286a220
+            composition: builtin
+            stance: owner
+            effective_agent_sha256: 683a0dcafe8f18ea8e5f73d224b6fa10282d0e8d4ce4e46bec7a8481388bfc43
+    step_contracts:
+        ac-sweep:
+            version: 1
+            sha256: c58ecb9488c275da0312c6df4895e62609b009c8faeace1667c57b81c34eb913
+        annotations-heavy:
+            version: 1
+            sha256: 91817a106f5c4c0a316dd7269501c787acde17c9c9075e50a50f80bf6a15b719
+        coverage:
+            version: 1
+            sha256: f512b12f85686bcea421ee8ed35bc456d7f1414d0feb5e2ca332ea5a2b2861a4
+        debt-standing:
+            version: 1
+            sha256: 9202e8978f78bf819eda65998edc5757633952863bbe2739a543967d22cee215
+        defect-review:
+            version: 1
+            sha256: 736c818e4fbb6605f9d177198b7feaf4871920d831c6d61d8c538a26010599ec
+        hazard:
+            version: 1
+            sha256: 7086e7c77964afda2a0837790555505b81aa59fc367380849f3481d6f1bb643f
+        history-mine:
+            version: 1
+            sha256: 3d538e45ab784b60cdc9ef4340506ba260aa1cfac45b15d49bbb176c7854b442
+        init:
+            version: 1
+            sha256: c84107caa1bb9f0f2f78b1b99887782b98d903bbad9f980bc7a6d8857db5d6c7
+        research:
+            version: 1
+            sha256: f1eeba618d85f459d73db160b160a1cf0d44c12f19e0e338de1bec1fac555190
+        residual:
+            version: 1
+            sha256: 3de8b8e2baa2b7f916dbf1473dbdbc7e7bb1e16780578a989dfceb50f11279f7
+        skeleton:
+            version: 1
+            sha256: a2273090b509a89f1eebaee9001eb3c62c034bf6b6c7fd950ace83587d9b63be
+        spec-review-1:
+            version: 1
+            sha256: 4d7da652d56cb9130fa57b9617a42e31eaea8819111d398c1863858298a6da98
+        spec-review-2:
+            version: 1
+            sha256: 3abfad5696af010bb7b7767bfff3d6558e0e326ec23fcae0d13c64c9e3b325e7
+        surface-matrix:
+            version: 1
+            sha256: d2f0a1b6fe0c0cf47c4327b725f7c456eb79d516b27e064d0243abe8b5e6d94b
+        threat_surface_synthesis:
+            version: 1
+            sha256: 2a9c75aac885686531a5d378d290ac2ed47c08e396139897f7aafe3fb022392f
+        traces-light:
+            version: 1
+            sha256: 7245fba9576a0a346535359552521ce37de1480848d4ee58f8e9f22dd4c2a83f
+        variables:
+            version: 1
+            sha256: 53e571fbb09670b9b46d109676f861c337583969a4e4407c5eaf480dabf97f61
+checklist: onboard_v1
+updated_at: "2026-12-25T10:39:17Z"
+steps:
+    traces-light:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 7245fba9576a0a346535359552521ce37de1480848d4ee58f8e9f22dd4c2a83f
+        status: confirmed
+        confirmed_at: "2026-12-25T10:39:17Z"
+        confirmed_by: agent:codex
+        scope_key: parser
+        check_results:
+            - id: annotation_validity
+              status: pass
+              at: "2026-12-25T10:39:17Z"
+            - id: orphan_code_clean
+              status: pass
+              at: "2026-12-25T10:39:17Z"
+    variables:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 53e571fbb09670b9b46d109676f861c337583969a4e4407c5eaf480dabf97f61
+        status: confirmed
+        confirmed_at: "2026-12-25T10:39:17Z"
+        confirmed_by: agent:codex
+        note: The 277 logical variables distinguish public observations, input partitions and failure paths. proof audit --check variable_orphans_clean validates formula ownership.
+        check_results:
+            - id: variable_orphans_clean
+              status: pass
+              at: "2026-12-25T10:39:17Z"
+            - id: variables_declared
+              status: pass
+              at: "2026-12-25T10:39:17Z"
+            - id: variable_drift
+              status: pass
+              at: "2026-12-25T10:39:17Z"
