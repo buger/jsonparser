@@ -733,7 +733,7 @@ var (
 // members have already been resolved by lookup. Expansion of [*] belongs
 // to SetWildcard, so Set treats a literal [*] like any other object key.
 //
-// SYS-REQ-009
+// SYS-REQ-009, SYS-REQ-022
 func isIndexComponent(key string) bool {
 	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
 		return false
@@ -1314,7 +1314,7 @@ func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int
 	return arrayEachConfig(DefaultConfig, data, cb, keys...)
 }
 
-// SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-055
+// SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-055, SYS-REQ-006, SYS-REQ-052, SYS-REQ-053
 func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	if len(data) == 0 {
 		return -1, MalformedObjectError
@@ -1429,7 +1429,7 @@ func ArrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 
 // arrayEachErr also returns ArrayEach's closing-bracket offset for use by
 // EachKeyErr while traversing array-index paths.
-// SYS-REQ-006, SYS-REQ-055
+// SYS-REQ-006, SYS-REQ-055, SYS-REQ-052, SYS-REQ-053
 func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (offset, count int, err error) {
 	if len(data) == 0 {
 		return -1, 0, MalformedObjectError

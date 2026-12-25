@@ -320,7 +320,7 @@ func Unescape(in, out []byte) ([]byte, error) {
 	return unescapeConfig(DefaultConfig, in, out)
 }
 
-// SYS-REQ-115
+// SYS-REQ-115, SYS-REQ-014
 func unescapeConfig(config Config, in, out []byte) ([]byte, error) {
 	firstBackslash := bytes.IndexByte(in, '\\')
 	if firstBackslash == -1 {
