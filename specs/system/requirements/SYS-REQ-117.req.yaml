@@ -159,9 +159,9 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:codex
 defect_review:
-    reviewed_at: "2026-12-25T11:27:34.062006Z"
-    session: CRS-261225-MK3M
-    fingerprint_sha: sha256:c35483944da3a1fe065f03862e859efa7442a11ad3a7299eeeb6f2f7190e45a3
+    reviewed_at: "2026-12-25T11:36:56.567993Z"
+    session: CRS-261225-4XG2
+    fingerprint_sha: sha256:b823d465e2d2b147846ab04a72da6fe16f5d1968ea46a4abf938a078722bde53
     via: agent-review
     counts:
         emitted: 30

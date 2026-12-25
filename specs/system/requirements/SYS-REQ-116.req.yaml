@@ -277,9 +277,9 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T13:58:53Z comment: v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116))'
           changed_by: agent:setter
 defect_review:
-    reviewed_at: "2026-12-25T11:27:33.593873Z"
-    session: CRS-261225-YRXH
-    fingerprint_sha: sha256:15644a440d8897e1ed95a0e605c50125897d5c1ac4d765d113ebae84e078d82f
+    reviewed_at: "2026-12-25T11:36:55.551828Z"
+    session: CRS-261225-BATY
+    fingerprint_sha: sha256:b35c9682fe26d2581c45f8fac6d11c3756b9068d3a26b368d26c37b4873858e6
     via: agent-review
     counts:
         emitted: 36

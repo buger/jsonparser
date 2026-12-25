@@ -337,9 +337,9 @@ lifecycle:
           reason: auto-derived [failing→passing] signals=3; known_issue:KI-3=none | known_issue:KI-4=none | tests_pass:test_status=passing
           changed_by: agent:codex
 defect_review:
-    reviewed_at: "2026-12-25T11:27:23.342795Z"
-    session: CRS-261225-NX6N
-    fingerprint_sha: sha256:0d7df49dc42435121be259748117018aaa93138c7479c8f626082cbb23f9f36e
+    reviewed_at: "2026-12-25T11:36:40.012185Z"
+    session: CRS-261225-Z7SC
+    fingerprint_sha: sha256:f0e67c420ad28ea60d8a162c2bd2792c5810544d78459c35426e1e035461430b
     via: agent-review
     counts:
         emitted: 30

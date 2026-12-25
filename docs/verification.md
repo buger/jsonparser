@@ -157,3 +157,11 @@ all candidate locations were unchanged. We carried forward the 3,339
 applicable decisions and recorded the recheck through the claims CLI.
 The other four sessions remained current. This was a trace recheck of the
 same cases. It added no new discovery pass.
+
+The orphan-code check then identified those same wrappers in the production
+build. They now live in `default_config_test.go`. The property annotations
+name the production functions exercised by the wrappers. A second incremental
+review compared all three helper bodies, checked that the public call paths
+still use the same implementations and verified every candidate location
+against the shifted source lines. Both rechecks retain the same candidate
+identities. Repeated decisions do not increase the number of distinct cases.

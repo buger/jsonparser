@@ -170,9 +170,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: negative_array_index
 defect_review:
-    reviewed_at: "2026-12-25T11:25:20.996668Z"
-    session: CRS-261225-T46J
-    fingerprint_sha: sha256:c52d3be47d27fea66b85bbbb967ade6c6c636d27ce195f7b0e6b35705da6ae79
+    reviewed_at: "2026-12-25T11:34:14.312284Z"
+    session: CRS-261225-N4DV
+    fingerprint_sha: sha256:9ecfd91fa55b27b57a279ac53e074b48b453ea96a2aed32d9acdf6bbb9ba7698
     via: agent-review
     counts:
         emitted: 29

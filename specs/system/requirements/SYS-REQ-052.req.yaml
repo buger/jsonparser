@@ -241,9 +241,9 @@ lifecycle:
           changed_by: agent:trace-verify
 obligation_class: callback_error_propagation
 defect_review:
-    reviewed_at: "2026-12-25T11:25:31.057139Z"
-    session: CRS-261225-YD9G
-    fingerprint_sha: sha256:c010fea57271eb6d06c55f6ea305329e604bb56dca247e17eda8b2d2cdf095b2
+    reviewed_at: "2026-12-25T11:34:21.065715Z"
+    session: CRS-261225-AWN5
+    fingerprint_sha: sha256:b16e218beb0f394148668487831f6865f63d227b3fa064d231eca15b4a67271b
     via: agent-review
     counts:
         emitted: 30

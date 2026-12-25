@@ -137,9 +137,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: truncated_at_value_boundary
 defect_review:
-    reviewed_at: "2026-12-25T11:26:34.411491Z"
-    session: CRS-261225-CR0B
-    fingerprint_sha: sha256:ee38f274a6d414c07480227f60c80111869a11ddeba9e4365e5ba94a638361f3
+    reviewed_at: "2026-12-25T11:35:33.221197Z"
+    session: CRS-261225-QB97
+    fingerprint_sha: sha256:e5c2dfe491b3b3268fda386861102ae5839d062a52c5b70e3a138cdf9b724a69
     via: agent-review
     counts:
         emitted: 29

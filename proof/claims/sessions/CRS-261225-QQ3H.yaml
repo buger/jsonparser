@@ -1,0 +1,23 @@
+id: CRS-261225-QQ3H
+spec_reqids:
+    - SYS-REQ-115
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-115
+      dir: .proof/defect-sessions/CRS-261225-QQ3H/cells/SYS-REQ-115
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:130fdf1f83e2c9ca10888bc98d8c2001b414a610530ba741fb12916548d1e833
+input_fingerprint:
+    spec_yaml_sha: sha256:485a4cd46bf006a6eba1ce4c30a2cc01fde8c9e0c864c405324a855b49354ba0
+    spec_projection: semantic-v3
+    code_fingerprints:
+        config.go: sha256:795f7e30dade96fd331dcfcab964bb43dbca4c21625270c162e4182b6d28ba6e
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        parser.go: sha256:763e66cb1f147b7509c3a97d78585ecd180b9f4839e668398e66afcc5058014b
+    claims_sha: sha256:977a30af7f4ca390ef79414b6174be573de87d6b43078014f7ff4328e80548f2
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-25T11:32:15Z"
+updated_at: "2026-12-25T11:36:40Z"

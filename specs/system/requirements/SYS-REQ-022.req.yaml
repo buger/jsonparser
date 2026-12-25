@@ -279,9 +279,9 @@ lifecycle:
           changed_by: agent:trace-verify
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-25T11:24:31.336112Z"
-    session: CRS-261225-51SZ
-    fingerprint_sha: sha256:18859fa1ad98b99583b339834a55d71c3ea17c39879b12650d8ad5483d25150d
+    reviewed_at: "2026-12-25T11:33:21.809996Z"
+    session: CRS-261225-MS1W
+    fingerprint_sha: sha256:55f1074c58ab5035564ea2b67ff36f1050fc885e6d7a143b62a5fc191179a147
     via: agent-review
     counts:
         emitted: 29
