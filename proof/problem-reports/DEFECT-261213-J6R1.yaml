@@ -10,15 +10,39 @@ classification:
     surface: error_handling
     severity: medium
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:codex
     next_action: Review the opt-in helpers and verify that existing callers retain the original return value and error identity.
     review_due: "2026-12-13"
+    requirements:
+        - SYS-REQ-004
+        - SYS-REQ-013
+        - SYS-REQ-037
+        - SYS-REQ-117
+    evidence:
+        verified_by:
+            - float_compatibility_test.go:TestFloatOverflowCompatibility
+            - float_compatibility_test.go:TestFloatLookupErrors
+            - parser_test.go:TestParseFloatOutOfRange
+            - parser_test.go:TestFloatConversionWithoutOverflow
+            - float_acceptance_test.go:TestFloatAccessFromDocument
+        requirement_mcdc_witnesses:
+            - requirement: SYS-REQ-117
+              witness: TestParseFloatOutOfRange
+            - requirement: SYS-REQ-117
+              witness: TestFloatConversionWithoutOverflow
+    regression_evidence: present
+    rationale: The compatibility test passes at 36a686d and fails on overflow at 6bde8e6. Both original APIs again preserve zero and MalformedValueError. Only the opt-in APIs report signed infinity and OverflowFloatError.
+    reviewer: agent:lookup
+    reviewed_at: "2026-12-25T10:15:04Z"
 history:
     - at: "2026-12-13T12:43:28Z"
       by: agent:codex
       action: created
-
+    - at: "2026-12-25T10:15:04Z"
+      by: agent:lookup
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-004,SYS-REQ-013,SYS-REQ-037,SYS-REQ-117; verified_by=float_compatibility_test.go:TestFloatOverflowCompatibility,float_compatibility_test.go:TestFloatLookupErrors,parser_test.go:TestParseFloatOutOfRange,parser_test.go:TestFloatConversionWithoutOverflow,float_acceptance_test.go:TestFloatAccessFromDocument; requirement_mcdc_witnesses=SYS-REQ-117=TestParseFloatOutOfRange,SYS-REQ-117=TestFloatConversionWithoutOverflow; regression_evidence=present'
 root_cause:
     missing_requirement: true
     missing_test_partition: true
@@ -29,6 +53,22 @@ impact_analysis:
 evidence:
     reproduction: "At 36a686d both helpers report MalformedValueError for 1e400. The legacy compatibility test also passes there and fails on the initial #297 integration at 6bde8e6. Opt-in tests cover both signs, finite values, invalid exponents and underflow."
 hardening:
+    sibling_sweep:
+        scope:
+        - bytes.go
+        - parser.go
+        - parser_test.go
+        - float_acceptance_test.go
+        - float_compatibility_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked raw and keyed conversions for both APIs. Verified both signs, finite values, malformed input, underflow, null and missing paths.
+    mcdc_witnesses:
+    -   requirement: SYS-REQ-117
+        witness: TestParseFloatOutOfRange
+    -   requirement: SYS-REQ-117
+        witness: TestFloatConversionWithoutOverflow
     new_requirements: [SYS-REQ-117]
     added_obligations:
         - requirement: SYS-REQ-117

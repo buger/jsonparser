@@ -10,6 +10,20 @@ classification:
     severity: high
     security_relevant: false
 hardening:
+    sibling_sweep:
+        scope:
+        - parser.go
+        - set_spec_test.go
+        - set_literal_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked both coercion directions at root and nested positions. Existing bracketed object names use replacement. A missing numeric index requests an array.
+    mcdc_witnesses:
+    -   requirement: SYS-REQ-009
+        witness: TestSetArrayIndexUnderObjectMalformedJSON_KI3
+    related_known_issues:
+    - KI-3
     strengthened_requirements:
         - SYS-REQ-009
     added_obligations:
@@ -18,38 +32,11 @@ hardening:
     regression_tests:
         - set_spec_test.go:TestSetArrayIndexUnderObjectMalformedJSON_KI3
 description: |
-    When `Set` is called with a key path that contains an array-index
-    component `[N]` whose parent in the addressed JSON is an OBJECT rather
-    than an array, the implementation emits **malformed JSON output** and
-    returns it with a **nil error**. The caller has no signal that the
-    returned bytes cannot be re-parsed by any JSON consumer.
+    Set used to emit invalid JSON when an object lacked the requested array index. It returned a nil error.
+    createInsertComponent inserted a bare value into the object. JSON requires a quoted member name before that value.
 
-    Reproducer (filed as KI-3, locked by tripwire
-    `set_spec_test.go:TestSetArrayIndexUnderObjectMalformedJSON_KI3`):
-
-      Set(`{"a":{"b":1}}`, `9`, "a", "[5]")     -> `{"a":{"b":1,9}}`   (INVALID)
-      Set(`{"a":{"b":1}}`, `9`, "a", "[0]", "x") -> `{"a":{"b":1,{"x":9}}}` (INVALID)
-      Set(`{"a":1}`,         `9`, "[0]")          -> `{"a":1,9}`         (INVALID)
-
-    Each output is rejected by `encoding/json.Unmarshal` with "invalid
-    character '9' looking for beginning of object key string" or similar.
-
-    Root cause: `createInsertComponent` (parser.go:756) with
-    `isIndex=true, comma=true, object=false` emits only `,<value>` (no
-    quoted object key), so the value is spliced into the object body where
-    JSON requires a `"key":value` pair. `Set` (parser.go:1018-1038) does
-    not reject the cross-type path before invoking
-    `createInsertComponent`. The symmetric case (object-key component under
-    an array parent) is handled by auto-vivification, so the bug is
-    specifically `[N]`-under-object.
-
-    Hazard class: this is the same family as PR #286 (silent data
-    corruption on underspecified `Set` partitions). The partition "path
-    component kind mismatches its parent container kind" was not covered
-    by SYS-REQ-009's fretish. The catalog obligation `malformed_input` is
-    now attached to SYS-REQ-009 so the audit enforces this failure mode
-    henceforth.
-
+    The test cases cover the root, a nested object and an object inside a new array.
+    SYS-REQ-009 now covers mismatched container types. Coercion replaces the mismatched container and preserves unrelated members.
 reproducer:
     - 'Set([]byte(`{"a":{"b":1}}`), []byte(`9`), "a", "[5]") -> `{"a":{"b":1,9}}` (invalid JSON), err=nil'
     - 'Set([]byte(`{"a":1}`), []byte(`9`), "[0]")            -> `{"a":1,9}`         (invalid JSON), err=nil'
@@ -100,3 +87,9 @@ history:
       by: human:buger
       action: enriched
       reason: Added repro, root-cause, fix-scope, and disposition during final hazard sweep.
+    - at: "2026-12-25T10:17:21Z"
+      by: agent:codex
+      action: enriched
+      detail: |
+        Checked regression evidence and recorded the scope of the original disposition.
+        Prior reviewer human:buger at 2026-07-26T19:40:00Z.

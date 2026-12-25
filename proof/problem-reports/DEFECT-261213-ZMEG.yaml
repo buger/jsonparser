@@ -10,15 +10,29 @@ classification:
     surface: test_harness
     severity: medium
 disposition:
-    status: open
+    status: covered_by_requirement
     owner: agent:codex
     next_action: Review the test-only oracle correction against SYS-REQ-110.
     review_due: "2026-12-13"
+    requirements:
+        - SYS-REQ-110
+        - SYS-REQ-009
+    evidence:
+        verified_by:
+            - reference_oracle_test.go:TestOracleSetPr286Regression
+            - parser_test.go:TestSetBeyondLengthScalarArrayPreservesElements_SYS110
+    regression_evidence: present
+    rationale: The 36a686d oracle failed on successful appends at requested indices 5 and 99. The revised oracle verifies the actual append position and all earlier elements in root and nested arrays.
+    reviewer: agent:lookup
+    reviewed_at: "2026-12-25T10:15:04Z"
 history:
     - at: "2026-12-13T12:43:28Z"
       by: agent:codex
       action: created
-
+    - at: "2026-12-25T10:15:04Z"
+      by: agent:lookup
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-110,SYS-REQ-009; verified_by=reference_oracle_test.go:TestOracleSetPr286Regression,parser_test.go:TestSetBeyondLengthScalarArrayPreservesElements_SYS110; regression_evidence=present'
 root_cause:
     missing_requirement: false
     missing_test_partition: true
@@ -29,6 +43,15 @@ impact_analysis:
 evidence:
     reproduction: "At 36a686d run go test -run TestOracleSetPr286Regression . The [5] and [99] lookups fail. The corrected test reads index 2 or 3 and checks all prior elements."
 hardening:
+    sibling_sweep:
+        scope:
+        - reference_oracle_test.go
+        - parser_test.go
+        - sys_req_110_111_witness_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Compared append and in-range replacement. Verified the oracle checks the actual append position and preserves the earlier elements at root and nested positions.
     regression_tests:
         - reference_oracle_test.go:TestOracleSetPr286Regression
         - parser_test.go:TestSetBeyondLengthScalarArrayPreservesElements_SYS110
