@@ -36,12 +36,12 @@ traces:
         - wildcard_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:26.360568Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:50:38.692129Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
             wildcard.go:ArrayEachWildcard: gosym1:e6970ef736165361811dfa1292d71c3c
@@ -57,6 +57,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The wildcard visitor skips missing inner branches and checks the real element type. The writer expands concrete paths. Sparse traversal and nested-array tests cover later matches, string payloads and consecutive indexes. TestPropertyCallbackStops exercises terminal wildcard cancellation.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:38.692129Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: README describes complete matches across sparse arrays. wildcard.go and aliases.go implement traversal. TestSparseWildcardPreservesTypesAndIndices checks nested arrays, gaps and output order.
           source: proof trace review
 verification:
     assurance_level: B
@@ -149,6 +154,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:26.376696Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:38.709574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:38.709574Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

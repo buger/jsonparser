@@ -30,12 +30,12 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:26.050199Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:50:37.763578Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
             parser.go:GetObjectLen: gosym1:b46586830a9936178aff71c7df2cd531
@@ -51,6 +51,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: GetArrayLen and GetObjectLen use containerStart, scanContainerLen and validJSONNumber. Confirmed missing and wrong-kind zero results, duplicate names, empty containers and incomplete exponents with the count witnesses and independent nested probes.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:37.763578Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: GetArrayLen and GetObjectLen share the scanner in parser.go. The examples in README and len_uint_test.go cover array sizes and object member counts. Joined-token tests in domain_partitions_test.go cover invalid numbers.
           source: proof trace review
 verification:
     assurance_level: B
@@ -143,6 +148,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:26.070749Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:37.800477Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:37.800477Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

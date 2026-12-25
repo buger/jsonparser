@@ -32,12 +32,12 @@ traces:
         - path_compiler_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:40:26.690248Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:50:39.492482Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:2d03fc6dec431768637756eb735a40476bccb62deaea93c83683bc52b42738a1
     reviewed_targets:
         documented_by:
-            README.md: file1:d542ec53e0aebcb89a1ddec80c52aaf2
+            README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             path_compiler.go:CompilePath: gosym1:406f45d61977512799c06dc7ec2cf4e7
             path_compiler.go:CompiledPath: gosym1:e6af5c020ddf9accec9f690d8c409b10
@@ -60,6 +60,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The parser and compiler link README path examples to direct component calls. ParsePath error cases cover quote and bracket grammar. TestPropertyCompiledPaths and TestCompiledPathSetCreatesBracketedKey cover equivalent operations and literal names.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T10:50:39.492482Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The README example compiles a path and looks up its parts. path_compiler.go handles quoting, selectors and copies. TestCompiledPathPartsReturnsCopy and TestParsePathErrors exercise the public result and sentinels.
           source: proof trace review
 verification:
     assurance_level: B
@@ -152,6 +157,20 @@ history:
           kind: review_stamp
           by: agent:setter
           at: "2026-12-25T10:40:26.706285Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:39.515669Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-25T10:50:39.515669Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
