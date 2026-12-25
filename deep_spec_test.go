@@ -343,17 +343,9 @@ func TestSetTruncatedInput(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Set(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				_, err := Set([]byte(tc.data), []byte(`"new"`), tc.keys...)
-				if err == nil {
-					t.Logf("Set(%q, %v) succeeded (may be valid path creation)", tc.data, tc.keys)
-				}
-			}()
+			if got, err := Set([]byte(tc.data), []byte(`"new"`), tc.keys...); err == nil || got != nil {
+				t.Fatalf("Set(%q, %v) yielded %q, %v", tc.data, tc.keys, got, err)
+			}
 		})
 	}
 }
