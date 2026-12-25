@@ -10,36 +10,56 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-031
+        - SYS-REQ-055
+        - SYS-REQ-112
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - domain_partitions_test.go:TestRejectJoinedArrayPrimitives
+    regression_evidence: present
+    rationale: Reproduced [1;2] as one successful numeric callback at 6e51cda. With 3c952db the unspaced, spaced and exponent forms fail before delivery. Replayed the seven invalid numeric cases across both array iterators, reader iteration, object iteration and array counting. Separate probes exercised malformed keywords and ordinary whitespace.
+    reviewer: agent:setter
+    reviewed_at: "2026-12-25T10:38:32Z"
 history:
     - at: "2026-12-25T10:37:30Z"
       by: agent:codex
       action: created
+    - at: "2026-12-25T10:38:32Z"
+      by: agent:setter
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-031,SYS-REQ-055,SYS-REQ-112,SYS-REQ-116; verified_by=domain_partitions_test.go:TestRejectJoinedArrayPrimitives; regression_evidence=present'
 root_cause:
-  missing_requirement: true
-  missing_test_partition: true
-  notes: The scanner used the first byte to classify a number. Without whitespace a semicolon stayed in the token and the delimiter check never saw it.
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The scanner used the first byte to classify a number. Without whitespace a semicolon stayed in the token and the delimiter check never saw it.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-031
-  - SYS-REQ-055
-  - SYS-REQ-112
-  - SYS-REQ-116
-  affected_code:
-  - parser.go
-  - reader_parser.go
+    affected_requirements:
+        - SYS-REQ-031
+        - SYS-REQ-055
+        - SYS-REQ-112
+        - SYS-REQ-116
+    affected_code:
+        - parser.go
+        - reader_parser.go
 evidence:
-  reproduction: At 6e51cda the input [1;2] yielded one number without error. The same failure affected object and reader callbacks.
+    reproduction: At 6e51cda the input [1;2] yielded one number without error. The same failure affected object and reader callbacks.
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - domain_partitions_test.go:TestRejectJoinedArrayPrimitives
-  sibling_sweep:
-    scope:
-    - parser.go
-    - reader_parser.go
-    - domain_partitions_test.go
-    checked_at: '2026-12-25'
-    reviewer: agent:codex
-    result: clean
-    notes: Checked both array variants, object iteration, array counts and streaming for seven joined or incomplete forms. All reject them before reporting a successful value.
+    strengthened_requirements:
+        - SYS-REQ-031
+        - SYS-REQ-055
+        - SYS-REQ-112
+        - SYS-REQ-116
+    regression_tests:
+        - domain_partitions_test.go:TestRejectJoinedArrayPrimitives
+    sibling_sweep:
+        scope:
+            - parser.go
+            - reader_parser.go
+            - domain_partitions_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked both array variants, object iteration, array counts and streaming for seven joined or incomplete forms. All reject them before reporting a successful value.
