@@ -11,33 +11,26 @@ import (
 // =============================================================================
 
 // Verifies: SYS-REQ-041 [malformed]
-// When JSON input is truncated at a value boundary (e.g. '{"a":1' no closing
-// brace), Get shall return an error or not-found and shall not panic.
+// A complete value at EOF can be read even when its parent is unfinished.
 func TestTruncatedAtValueBoundary(t *testing.T) {
-	cases := []struct {
-		name string
-		data string
-		keys []string
+	for _, tc := range []struct {
+		data, key, want string
+		kind            ValueType
 	}{
-		{name: "object no closing brace", data: `{"test":1`, keys: []string{"test"}},
-		{name: "value after colon missing", data: `{"test":`, keys: []string{"test"}},
-		{name: "nested object no close", data: `{"a":{"b":1}`, keys: []string{"a"}},
-		{name: "number at EOF", data: `{"x":12345`, keys: []string{"x"}},
+		{`{"test":1`, "test", "1", Number},
+		{`{"a":{"b":1}`, "a", `{"b":1}`, Object},
+		{`{"x":12345`, "x", "12345", Number},
+	} {
+		got, kind, end, err := Get([]byte(tc.data), tc.key)
+		if err != nil || string(got) != tc.want || kind != tc.kind || end != len(tc.data) {
+			t.Errorf("Get(%q, %q) = %q, %v, %d, %v", tc.data, tc.key, got, kind, end, err)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Fatalf("Get(%q, %v) panicked: %v", tc.data, tc.keys, r)
-					}
-				}()
-				_, _, _, err := Get([]byte(tc.data), tc.keys...)
-				// We accept any result as long as there's no panic.
-				// An error is expected for most, but a "best-effort" match is allowed per SYS-REQ-026.
-				_ = err
-			}()
-		})
+	for _, doc := range []string{`{"test":`, "{\"test\": \r\n\t"} {
+		got, kind, end, err := Get([]byte(doc), "test")
+		if got != nil || kind != NotExist || end != -1 || err != MalformedJsonError {
+			t.Errorf("Get(%q) = %q, %v, %d, %v, want missing value at EOF", doc, got, kind, end, err)
+		}
 	}
 }
 
@@ -351,18 +344,15 @@ func TestSetTruncatedInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-068 [boundary]
-// Set with path pointing beyond EOF shall return error, not panic.
+// A complete scalar does not provide a safe insertion point in an unfinished parent.
 func TestSetPathBeyondEOF(t *testing.T) {
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("Set with path beyond EOF panicked: %v", r)
-			}
-		}()
-		_, err := Set([]byte(`{"a":1`), []byte(`"v"`), "a", "deep", "path")
-		// We accept error or non-panic behavior
-		_ = err
-	}()
+	for _, doc := range []string{`{"a":1`, `{"a":`, `{"a":{"deep":`} {
+		data := []byte(doc)
+		got, err := Set(data, []byte(`"v"`), "a", "deep", "path")
+		if err == nil || got != nil || string(data) != doc {
+			t.Errorf("Set(%q) = %q, %v, input after call %q", doc, got, err, data)
+		}
+	}
 }
 
 // Verifies: SYS-REQ-069 [boundary]
@@ -687,13 +677,18 @@ func TestGetStringMalformedInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-072 [malformed]
-// GetString with truncated escape in value shall return error.
+// A short Unicode escape is malformed even when the token is complete.
 func TestGetStringTruncatedEscape(t *testing.T) {
-	// Value has a truncated unicode escape
-	_, err := GetString([]byte(`{"a":"hello\\uD800"}`), "a")
-	// The raw value from Get will contain the escape. ParseString should handle it.
-	// If the escape is invalid, we expect an error.
-	_ = err // Accept either error or success depending on how the parser handles this
+	for _, suffix := range []string{`\u`, `\uD`, `\uD8`, `\uD80`} {
+		doc := []byte(`{"a":"hello` + suffix + `"}`)
+		if got, err := GetString(doc, "a"); got != "" || err != MalformedValueError {
+			t.Errorf("GetString(%q) = %q, %v, want empty string and MalformedValueError", doc, got, err)
+		}
+	}
+	// An escaped backslash leaves the same text literal.
+	if got, err := GetString([]byte(`{"a":"hello\\uD800"}`), "a"); got != `hello\uD800` || err != nil {
+		t.Errorf("literal escape = %q, %v", got, err)
+	}
 }
 
 // Verifies: SYS-REQ-073 [boundary]
@@ -827,18 +822,22 @@ func TestGetUnsafeStringEmptyInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-082 [malformed]
-// GetUnsafeString on truncated-at-value-boundary input shall return error.
+// A complete selected token remains usable when only the parent is incomplete.
 func TestGetUnsafeStringTruncatedValue(t *testing.T) {
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("GetUnsafeString on truncated input panicked: %v", r)
-			}
-		}()
-		_, err := GetUnsafeString([]byte(`{"a":1`), "a")
-		// Accept error or best-effort result, as long as no panic
-		_ = err
-	}()
+	for _, tc := range []struct {
+		doc, want string
+		err       error
+	}{
+		{`{"a":`, "", MalformedJsonError},
+		{`{"a":"end\`, "", MalformedStringError},
+		{`{"a":1`, "1", nil},
+		{`{"a":"line\n"`, `line\n`, nil},
+	} {
+		got, err := GetUnsafeString([]byte(tc.doc), "a")
+		if err != tc.err || got != tc.want {
+			t.Errorf("GetUnsafeString(%q) = %q, %v, want %q, %v", tc.doc, got, err, tc.want, tc.err)
+		}
+	}
 }
 
 // =============================================================================
