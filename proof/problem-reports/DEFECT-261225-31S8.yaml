@@ -1,0 +1,55 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-31S8
+title: Set emits unescaped member names when creating paths
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/304
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:37Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: Path creation copied key bytes directly between quotes. Tests that replaced existing keys skipped the encoder. Maps also concealed duplicate members after escape decoding.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-009
+    affected_code:
+        - parser.go
+        - escape.go
+evidence:
+    reproduction: At 75b6d1e, creating a member containing a quote produces invalid JSON. A literal backslash followed by u0062 can also create a duplicate b member. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-009
+    added_obligations:
+        - requirement: SYS-REQ-009
+          obligation_class: input_domain
+    mcdc_witnesses:
+        - requirement: SYS-REQ-009
+          witness: TestSetLiteralKeyCreation
+    regression_tests:
+        - set_literal_test.go:TestSetLiteralKeyCreation
+        - set_spec_test.go:TestSetEscapesObjectKeys
+        - set_spec_test.go:TestSetEscapesNestedObjectKeys
+    sibling_sweep:
+        scope:
+            - parser.go
+            - escape.go
+            - set_literal_test.go
+            - set_spec_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Compared ordered tokens for root and nested insertion, SetString, escaped names, raw controls, Unicode, long names and unrelated siblings.

@@ -1,0 +1,49 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-4TXT
+title: ObjectEach accepts a trailing comma and misreports a missing brace
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/314
+classification:
+    surface: error_handling
+    severity: medium
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: 'Iteration reused the empty-object exit after a comma. At end of input after a member, it selected an array diagnostic. PR #306 identified that second error.'
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-031
+        - SYS-REQ-084
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 75b6d1e, ObjectEach accepts a closing brace after a comma. A missing closing brace after a complete member gives MalformedArrayError. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-031
+    regression_tests:
+        - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
+        - error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
+        - deep_spec_test.go:TestObjectEachTruncatedMidStructure
+    sibling_sweep:
+        scope:
+            - parser.go
+            - dead_code_audit_test.go
+            - error_diagnostics_test.go
+            - deep_spec_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Compared empty objects, complete members, trailing whitespace, missing braces, early callback errors and array diagnostics. The integer error contract stays unchanged.
