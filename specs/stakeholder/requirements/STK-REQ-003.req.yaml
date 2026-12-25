@@ -34,14 +34,17 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:33Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:06:12.238085Z"
+    last_modified_by: agent:scanner
+    last_modified_at: "2026-12-25T10:19:26.068917Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
         - by: agent:codex
           from: "2026-12-13T12:38:41.222547Z"
           at: "2026-12-25T10:06:12.238085Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:30.685539Z"
+          at: "2026-12-25T10:19:26.068917Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
@@ -95,39 +98,47 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.1.3,V5.5.3
 obligation_hazards:
     - class: boundary
-      worst_case: GetInt on int64.MaxInt64+1 silently wraps via parseInt overflow flag; if the overflow check regresses, GetInt returns a negative int64 instead of OverflowIntegerError.
+      worst_case: If GetUint64 wraps 18446744073709551616 to zero or GetInt wraps 9223372036854775808 to a negative value, a caller could silently reset a counter.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: determinism
-      worst_case: ParseFloat on the same numeric token must return the same float64 across calls; a regression in parseFloat rounding direction (architecture-dependent FPU) produces non-deterministic results.
+      worst_case: If GetFloat reuses the previous conversion error, reading an unchanged 1.5 after an overflowing field could spuriously fail.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: edge_case
-      worst_case: GetBoolean on a payload with value null returns NullValueError instead of (false,nil); callers treating the zero-value as absent silently misread null fields as boolean false.
+      worst_case: If GetBoolean treats null as false without an error, a caller could mistake a missing flag value for an explicit choice.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: empty_input
       worst_case: GetInt on a zero-length []byte flows through Get empty-input path; the data[offset] dereference in getType panics with index-out-of-range on the empty slice.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: input_domain
       worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
       severity: high
-      graded_fingerprint: sha256:50539c4d1f5f397d90798ada3a0daddf2dbab98d1cdcc8d7f139446ef7f3e24d
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: malformed_input
-      worst_case: GetInt on a token like 12x34 drives parseInt to ok=false; if the malformed check regresses, GetInt silently returns 12 (the partial parse) instead of MalformedValueError.
+      worst_case: If GetInt accepts only the prefix 12 of the token 12x34, a caller could store a partial count without detecting malformed input.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: nil_safety
       worst_case: GetBoolean(nil, ...) flows through Get nil-slice path; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: partial_literal
-      worst_case: GetBoolean on a truncated tru or fals token fails bytes.Equal against the literal; if the partial-literal recovery regresses the caller path panics on the empty value slice.
+      worst_case: If GetBoolean accepts tru at end of input, a truncated field could enable a flag despite an incomplete literal.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: type_mismatch
-      worst_case: GetInt on a JSON String value returns the documented not-a-number error; if the type check regresses, GetInt feeds raw quoted bytes to ParseInt which silently returns 0 instead of erroring.
+      worst_case: If GetInt ignores the string type of "42", a schema requiring a numeric field could silently accept text.
       severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
 stakeholder:
     persona: Go developers reading known scalar fields from dynamic JSON payloads
-    story: As a Go developer who knows the expected scalar type of a JSON field, I want typed helper accessors so that I can avoid manual byte parsing and get explicit errors on invalid access.
+    story: As a Go developer, I want typed scalar accessors that return explicit errors so I can avoid manual byte conversions.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can request an integer-valued field through a typed helper and receive the expected int64 result or an error when integer access is invalid.
+          text: GetInt returns the exact int64 for an integer field such as 42. It reports OverflowIntegerError above the int64 maximum and rejects missing or invalid fields.
           verification_method: test
           derived_reqs:
             - SYS-REQ-003
@@ -142,13 +153,20 @@ stakeholder:
             - SYS-REQ-004
             - SYS-REQ-117
         - id: AC-3
-          text: A caller can request a boolean field through a typed helper and receive the expected bool result or an error when boolean access is invalid.
+          text: GetBoolean returns the boolean value of a flag field. It reports an error for a missing flag, a number or a partial boolean literal.
           verification_method: test
           derived_reqs:
             - SYS-REQ-005
             - SYS-REQ-079
             - SYS-REQ-094
             - SYS-REQ-095
+            - SYS-REQ-096
+        - id: AC-004
+          text: GetUint64 reads 18446744073709551615 exactly even though GetInt reports OverflowIntegerError. GetUint64 reports OverflowIntegerError for 18446744073709551616 and MalformedValueError for -1.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-003
+            - SYS-REQ-076
             - SYS-REQ-096
 lifecycle:
     change_history:

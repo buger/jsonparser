@@ -35,14 +35,17 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:06:11.702122Z"
+    last_modified_by: agent:scanner
+    last_modified_at: "2026-12-25T10:19:24.956058Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:53Z"
         - by: agent:codex
           from: "2026-12-25T10:05:43.696816Z"
           at: "2026-12-25T10:06:11.702122Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:29.913278Z"
+          at: "2026-12-25T10:19:24.956058Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
@@ -140,58 +143,72 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.5.1,V5.5.3
 obligation_hazards:
     - class: boundary
-      worst_case: Value at exactly len(data) makes tokenEnd return len(data); an omitted bounds check slices data[offset:endOffset] past the buffer end and panics with index-out-of-range.
+      worst_case: At the last byte of a root number, mistaking the end offset for a delimiter index could overrun the slice and panic.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: determinism
-      worst_case: lastMatched state in searchKeys leaks across sibling object keys, so two Get calls on identical []byte can resolve to different value slices for the same path.
+      worst_case: If compiled lookup retains an array cursor, a second read of profiles[1].name on unchanged bytes could identify a different profile.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: edge_case
-      worst_case: Get on a bare scalar payload ("null"/"true") with no key path regresses the no-keys fast path to return an empty slice or wrong ValueType instead of the scalar bytes.
+      worst_case: If root extraction treats a bare null as a missing path, the caller cannot distinguish a present null from an absent field.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: empty_input
-      worst_case: Get on a zero-length []byte drives internalGet nextToken to -1; the subsequent data[offset] dereference in getType panics with index-out-of-range on the empty slice.
+      worst_case: If Get classifies the first token of a zero-length slice without checking its length, a caller can trigger an index panic.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: idempotency
-      worst_case: Returned value slice aliases the input buffer via value[:len(value):len(value)]; a caller mutating the buffer between calls sees the prior Get result silently change.
+      worst_case: If Get strips quotes by overwriting the input, repeating the same lookup can fail or return a different body.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: input_domain
-      worst_case: A non-JSON prefix can hide a successful named lookup. A caller could treat that result as proof that the whole payload parsed.
+      worst_case: If a root read skips a byte order mark, callers could accept an invalid numeric prefix. Successful named lookup alone cannot establish document validity.
       severity: high
-      graded_fingerprint: sha256:52812be0fa1003ea3c9d406653882461ec1db46d5cf82eda941b8ecbfc3e9a4e
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: malformed_input
-      worst_case: Adversarial JSON like {"a":,} drives searchKeys data[i] dereference on a delimiter with no following value, replicating the OSS-Fuzz Delete panic class on Get.
+      worst_case: If Get accepts a comma as the value in {"a":,}, a caller could process a missing token as an actual field.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: missing_path
-      worst_case: A stale valueFound from a prior sibling match in the same call leaves Get returning a wrong-key byte slice instead of KeyPathNotFoundError, silently corrupting downstream decoding.
+      worst_case: If an indexed lookup escapes its parent array, a missing contact can resolve to a real identifier from a sibling array.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: negative_array_index
-      worst_case: Path [-1] parses to aIdx=-1 via strconv.Atoi with no sign check; the curIdx match never fires and stale valueOffset arithmetic can panic on stale-offset dereference.
+      worst_case: If an array lookup treats [-1] as zero or wraps the index, it could expose the first element or panic on an invalid offset.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: nil_safety
-      worst_case: Get(nil) flows into searchKeys; nextToken on the nil slice returns -1 and getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
+      worst_case: A nil document gives Get no first byte. Attempting to classify it before checking the length could panic in the caller.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: sentinel_value_boundary
-      worst_case: When searchKeys/blockEnd/nextToken return the -1 sentinel for not-found, internalGet/ArrayEach dereference data[offset] without re-checking offset>=0 (the OSS-Fuzz Delete panic class).
+      worst_case: If lookup uses a missing-token sentinel of -1 as a byte index, a missing member can cause an index panic.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: truncated_at_value_boundary
-      worst_case: 'Payload like {"a": with no value drives nextToken to -1 on the remainder; the subsequent data[offset] dereference in getType panics with index-out-of-range.'
+      worst_case: 'If a document ends after the colon in {"a": and Get reads a value anyway, the read could panic past the end.'
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: truncated_mid_key
-      worst_case: Payload like {"key with no closing quote drives stringEnd to -1; if the break guard regresses, searchKeys continues and dereferences data[i] past len(data), crashing the process.
+      worst_case: If a stream ends halfway through a quoted member name, scanning for its colon past the available input could panic.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: truncated_mid_structure
-      worst_case: Payload like {"a":[1,2 with no matching close bracket drives blockEnd to -1; if the return-check regresses the unbounded loop dereferences past the buffer end, crashing the parser.
+      worst_case: If an array ends without its closing bracket, an unchecked end offset could return a partial value as complete or panic.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: type_mismatch
-      worst_case: Get on a JSON String where the caller expected Number returns quoted bytes; strconv.ParseInt on the quoted token silently returns 0 instead of an explicit type error.
+      worst_case: If Get labels the string "42" as a number, the raw body 42 could pass a numeric check on the wrong JSON type.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
 verification_state: passing
 stakeholder:
     persona: Go developers consuming dynamic JSON payloads
-    story: As a Go developer consuming unpredictable JSON APIs, I want to retrieve nested values by key path without predeclaring structs so that I can process payloads directly from byte slices.
+    story: As a Go developer, I want to read nested JSON values from byte slices without declaring structs for changing payloads.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can request a nested value by path from a JSON byte slice and receive the correct value, not-found result, or parsing error for the addressed input case.
+          text: Get returns the selected value and type for a nested path. For strings it strips quotes and retains escapes. A missing path gives KeyPathNotFoundError. An incomplete target string gives MalformedStringError.
           verification_method: test
           derived_reqs:
             - SYS-REQ-001
@@ -220,6 +237,15 @@ stakeholder:
             - SYS-REQ-089
             - SYS-REQ-114
             - SYS-REQ-115
+            - SYS-REQ-116
+        - id: AC-002
+          text: For a string inside an array, compiled lookup and ReaderParser return the same raw bytes and type as Get. A one-byte stream preserves the whole token.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-001
+            - SYS-REQ-021
+            - SYS-REQ-025
+            - SYS-REQ-114
             - SYS-REQ-116
 lifecycle:
     change_history:

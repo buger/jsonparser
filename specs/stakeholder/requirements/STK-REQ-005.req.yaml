@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Set and Delete are documented experimental APIs, so their mutation and malformed-input behavior still needs explicit contract coverage.
+rationale: The README identifies Set and Delete as experimental. Callers still need precise guarantees for valid edits, unusable paths and malformed input.
 tags:
     - mutation
     - decomposition
@@ -36,13 +36,16 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:06:12.791917Z"
+    last_modified_by: agent:scanner
+    last_modified_at: "2026-12-25T10:19:27.133073Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
         - by: agent:codex
           at: "2026-12-25T10:06:12.791917Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:31.336527Z"
+          at: "2026-12-25T10:19:27.133073Z"
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case
@@ -54,6 +57,7 @@ obligation_checklist:
     - missing_path
     - nested_mutation
     - nil_safety
+    - no_input_mutation
     - no_path_provided
     - nominal
     - sentinel_value_boundary
@@ -100,52 +104,68 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.1.3,V5.5.3
 obligation_hazards:
     - class: edge_case
-      worst_case: Set on a payload where the target path parent is an empty object must insert with comma=false; a regression inserts a leading comma, producing invalid JSON output downstream.
+      worst_case: If Set inserts a comma before the first member in an empty object, the caller receives invalid JSON after a successful edit.
       severity: medium
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: empty_input
-      worst_case: Set on a zero-length []byte drives internalGet to nextToken=-1; if the empty-input guard regresses the follow-on data[firstToken] dereference panics on the empty slice.
+      worst_case: If Set indexes a zero-length slice while looking for an opening delimiter, an empty request body could trigger a panic.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: error_propagation
-      worst_case: Set internalGet returns an error on malformed input; if the error check regresses Set continues with stale startOffset/endOffset=-1 and slices data[:-1] or panics on the negative offset.
+      worst_case: If Set ignores a failed path lookup in a truncated object, stale offsets could overwrite an unrelated member or panic during slicing.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: idempotency
-      worst_case: Delete applied twice to the same path must produce the same output as Delete once; a regression in the trailing-comma cleanup leaves a stray comma on the second call, corrupting the mutated payload.
+      worst_case: If Set creates a second occurrence when replacing an existing member, repeating the same edit could accumulate duplicate names and conflicting values.
       severity: medium
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: input_domain
-      worst_case: A key that contains a quote can create a second member and replace an unrelated setting in the next decoder.
+      worst_case: If Set copies quote or newline bytes from a new member name directly into JSON, one requested insertion could create a second field or invalidate the document.
       severity: high
-      graded_fingerprint: sha256:fe9072a2e646a7a503684a7324f30b2ae7c35596f7f8989dcf0fb23958433595
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: malformed_input
-      worst_case: Delete on adversarial JSON like {"a":,} drives findKeyStart/tokenEnd to stale offsets; if guards regress the data[endOffset+tokEnd] dereference panics (OSS-Fuzz 4649128545288192 class).
+      worst_case: If Delete trusts stale offsets after a missing value, the cleanup step could slice beyond the input or corrupt a neighboring member.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: missing_path
-      worst_case: Delete for a non-existent key must return the original payload unchanged; a regression in findKeyStart KeyPathNotFoundError handling leaves Delete mutating an arbitrary sibling position.
+      worst_case: If Delete continues from a missing member into the next sibling, removing an absent value could silently destroy an unrelated setting.
       severity: medium
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: nested_mutation
-      worst_case: Set on a deeply nested path (a.b.c.d) drives createInsertComponent to emit nested object scaffolding; a regression in calcAllocateSpace under-allocates the buffer and WriteToBuffer writes past the end.
+      worst_case: If Set chooses the wrong ancestor while creating a missing nested leaf, a write to one profile could erase all other profiles.
       severity: medium
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: nil_safety
-      worst_case: Delete(nil,...) drives internalGet to searchKeys nil-slice loop; the follow-on tokenEnd/findTokenStart/data[prevTok] dereference panics on the nil slice.
+      worst_case: If Delete probes a previous delimiter on nil input, the resulting negative index could panic instead of preserving the empty slice.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+    - class: no_input_mutation
+      worst_case: If Set appends a new field through spare input capacity, it can silently overwrite a neighboring record. Delete can likewise damage the original document by shifting bytes in place.
+      severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: no_path_provided
-      worst_case: Set/Delete with zero keys must return early; if the early-return guard regresses the next data[keys[lk-1][0]] dereference panics on the empty keys slice with index-out-of-range.
+      worst_case: If Set indexes the last path segment without first checking for any segments, a call without a path could panic.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: sentinel_value_boundary
-      worst_case: When internalGet/searchKeys return -1 sentinel for not-found, Delete tokenEnd/findTokenStart arithmetic dereferences data[endOffset+tokEnd] without bounds re-check (the OSS-Fuzz 4649128545288192 panic class).
+      worst_case: If Delete treats len(data) as a delimiter index, cleanup could read one byte beyond a truncated value and panic.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: truncated_at_value_boundary
-      worst_case: 'Delete on payload like {"a": with no value drives internalGet to error; if the error guard regresses Delete continues with stale offsets and the data[endOffset+tokEnd] dereference panics on the truncated slice.'
+      worst_case: If the document ends just after a colon, deleting the incomplete value could remove an earlier complete member or panic.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
     - class: truncated_mid_structure
-      worst_case: Delete on payload like {"a":[1,2 with no closing bracket drives blockEnd to -1; if the guard regresses the unguarded data[endOffset+tokEnd] dereference panics past the buffer end.
+      worst_case: If Delete assumes an unclosed child array ends at the parent boundary, a failed deletion could leave a partially rewritten document.
       severity: high
+      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
 verification_state: passing
 stakeholder:
     persona: Go developers mutating dynamic JSON payloads in-place
-    story: As a Go developer mutating JSON byte payloads, I want experimental helpers that update or delete addressed values with deterministic edge-case behavior so that I can transform payloads without writing my own low-level mutator.
+    story: As a Go developer, I want predictable JSON edits so I can change individual fields without writing a low-level byte mutator.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can update an existing addressed JSON value or create a supported missing addressed value through Set and receive the expected mutated payload, or a defined error when the requested mutation path is unusable.
+          text: Set replaces a selected value or creates a supported missing path. An index beyond the array appends one element and preserves existing entries. An unusable path gives an error.
           verification_method: test
           derived_reqs:
             - SYS-REQ-009
@@ -157,7 +177,7 @@ stakeholder:
             - SYS-REQ-111
             - SYS-REQ-115
         - id: AC-2
-          text: A caller can delete an addressed JSON value through Delete and receive either the expected mutated payload, the unchanged original payload for a missing addressed target in otherwise usable input, or the unchanged original payload for malformed, truncated, or otherwise unusable input, without process crash or panic.
+          text: Delete removes the requested member or array element and preserves unrelated entries. A missing target or input too malformed or truncated for safe removal leaves the original bytes unchanged. Neither case causes a panic.
           verification_method: test
           derived_reqs:
             - SYS-REQ-010
@@ -171,6 +191,15 @@ stakeholder:
             - SYS-REQ-056
             - SYS-REQ-100
             - SYS-REQ-101
+            - SYS-REQ-102
+        - id: AC-003
+          text: SetString stores a quoted multiline name as one member and encodes the value. DeleteFound reports removal only when that member exists. Both operations preserve the original storage, including bytes beyond the input slice.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-009
+            - SYS-REQ-010
+            - SYS-REQ-033
+            - SYS-REQ-034
             - SYS-REQ-102
 lifecycle:
     change_history:

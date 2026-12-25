@@ -34,13 +34,16 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:06:13.043002Z"
+    last_modified_by: agent:scanner
+    last_modified_at: "2026-12-25T10:19:27.711257Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:16Z"
         - by: agent:codex
           at: "2026-12-25T10:06:13.043002Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:31.634593Z"
+          at: "2026-12-25T10:19:27.711257Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism
@@ -92,33 +95,39 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.1.3,V5.5.3
 obligation_hazards:
     - class: determinism
-      worst_case: Two GetUnsafeString calls on identical input must return byte-identical Go strings via bytesToString; a regression in slice aliasing produces non-deterministic content if the input buffer is concurrently mutated.
+      worst_case: If raw string conversion retains a stale token length, two reads from the same unchanged buffer could return different byte sequences.
       severity: medium
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: edge_case
-      worst_case: GetUnsafeString on a payload with value empty-string must return the empty Go string; a regression in the String-strip path returns the surrounding quotes as part of the value.
+      worst_case: If GetUnsafeString includes the quotes around an empty string, a caller could treat an empty identifier as a nonempty value.
       severity: medium
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: empty_input
       worst_case: GetUnsafeString on a zero-length []byte flows through Get to internalGet to nextToken=-1; the follow-on data[offset] dereference in getType panics on the empty slice.
       severity: high
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: input_domain
-      worst_case: An application can compare a raw escape with a decoded byte and select a different identifier.
+      worst_case: If the raw view decodes a backslash escape or replaces a high byte, a bytewise identifier comparison could match a different key.
       severity: high
-      graded_fingerprint: sha256:70eb08d14391cc412710c3c505ebde7383606d366fda3e8a2f4aeb3f2c1e1cdc
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: malformed_input
-      worst_case: GetUnsafeString on adversarial JSON like {"k":} drives Get to searchKeys returning a stale offset; the follow-on data[offset] dereference panics (the OSS-Fuzz bug class on the unsafe path).
+      worst_case: If GetUnsafeString accepts an actual newline in a quoted token, a caller could emit more than one record while forwarding a single raw value.
       severity: high
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: nil_safety
-      worst_case: GetUnsafeString(nil,...) flows through Get to searchKeys nil-slice loop; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
+      worst_case: If GetUnsafeString maps a nil slice before checking the lookup error, an absent document could trigger a panic or a false empty result.
       severity: high
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
     - class: truncated_at_value_boundary
-      worst_case: Payload like {"k":"abc with no closing quote drives stringEnd to -1; if the guard regresses getType data[offset] dereference panics past the buffer end on the unsafe string path.
+      worst_case: If a string ends before its closing quote, returning its partial bytes as a successful raw view could publish an incomplete identifier.
       severity: high
+      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
 stakeholder:
     persona: Go developers reading JSON tokens with minimal allocations
-    story: As a Go developer reading JSON byte payloads, I want an unsafe helper that exposes addressed values as raw strings without unescaping so that I can avoid extra allocations when I explicitly accept the tradeoff.
+    story: As a Go developer, I want a raw string view so I can avoid decoding and copying when I control the input buffer.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can retrieve an addressed JSON value through GetUnsafeString and receive the raw bytes as a Go string without JSON unescaping, including the documented lookup-miss behavior from the underlying path lookup.
+          text: GetUnsafeString returns the unquoted string body with JSON escapes intact. A missing path gives KeyPathNotFoundError. The caller keeps the source bytes unchanged while using the string.
           verification_method: test
           derived_reqs:
             - SYS-REQ-011
@@ -127,6 +136,14 @@ stakeholder:
             - SYS-REQ-082
             - SYS-REQ-103
             - SYS-REQ-104
+            - SYS-REQ-105
+        - id: AC-002
+          text: GetUnsafeString preserves literal high bytes, including invalid UTF-8. It reports UnescapedControlCharacterError for a raw newline in the selected token and MalformedStringError for an unfinished string.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-011
+            - SYS-REQ-080
+            - SYS-REQ-082
             - SYS-REQ-105
 lifecycle:
     change_history:

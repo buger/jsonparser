@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall retrieve string values with JSON escapes and Unicode decoded into Go strings. GetString decodes escapes in a selected value. Reject raw control bytes. Preserve literal high bytes, including invalid UTF-8. Keep Unicode spaces and a BOM inside a string. Empty strings are valid. Decode long strings without truncation.
+description: Library users shall retrieve Go strings through GetString, which decodes JSON escapes and Unicode. GetString rejects raw control bytes. It preserves literal high bytes, including invalid UTF-8, Unicode spaces and a BOM inside a string. It accepts empty strings and decodes long strings without truncation.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -35,13 +35,16 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:09:09Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:06:11.976245Z"
+    last_modified_by: agent:scanner
+    last_modified_at: "2026-12-25T10:19:25.546781Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
         - by: agent:codex
           at: "2026-12-25T10:06:11.976245Z"
+        - by: agent:scanner
+          from: "2026-12-25T10:16:30.270764Z"
+          at: "2026-12-25T10:19:25.546781Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism
@@ -133,39 +136,47 @@ obligation_suppressions:
         - OWASP-ASVS-v4 V5.5.1,V5.5.3
 obligation_hazards:
     - class: determinism
-      worst_case: Two GetString calls on identical input must return byte-identical Go strings; a regression in the Unescape path (surrogate-pair handling diverging between stack and heap allocations) produces different decoded output.
+      worst_case: If decoding depends on leftover scratch bytes, two GetString calls on the same escape sequence can yield different names.
       severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: edge_case
-      worst_case: GetString on an empty JSON string value ("") regresses to returning NullValueError or an empty slice instead of the empty Go string, breaking the empty-string boundary.
+      worst_case: If an empty string produces NullValueError, a caller could replace an intentional empty name with a default.
       severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: empty_input
       worst_case: GetString on a zero-length []byte drives Get to internalGet to nextToken=-1; the follow-on getType dereference panics with index-out-of-range on the empty slice.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: encoding_safety
-      worst_case: Malformed UTF-8 inside a JSON string value (lone continuation byte) is passed through Unescape without normalization; the returned Go string contains invalid UTF-8, corrupting downstream string operations.
+      worst_case: If decoding replaces a literal invalid UTF-8 byte with U+FFFD, distinct byte identifiers could collapse to the same Go string.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: input_domain
-      worst_case: A decoder can confuse an escaped newline with a raw control or replace invalid UTF-8 and change an identifier.
+      worst_case: Confusing a raw newline with an escaped newline could let an invalid string through a validating field read or reject a legal message.
       severity: high
-      graded_fingerprint: sha256:47ec2ea0aa2629749984125c90fb47b266ef745e5f93c43f04cb9f3d787c0304
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: malformed_input
-      worst_case: Adversarial JSON like {"k":"\\q"} drives Unescape to MalformedStringEscapeError; if error propagation regresses, GetString returns a corrupt decoded string or panics on the bad escape offset.
+      worst_case: If GetString silently strips the backslash in an unknown escape such as \q, the caller could store a different name without an error.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: nil_safety
       worst_case: GetString(nil, ...) flows straight through Get to internalGet to searchKeys nil-slice loop; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: truncated_escape_sequence
       worst_case: Truncated \u escape at end of string ("abc\u31") drives Unescape hex-digit scan past the buffer end; if the bounds check regresses the parser reads past len(data) and panics with slice-bounds error.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: type_mismatch
-      worst_case: GetString on a JSON Number or Boolean returns the documented type error or silently coerces the raw bytes; callers expecting a string field read garbage from a numeric value.
+      worst_case: If GetString coerces a numeric identifier into text, a caller could silently accept a field of the wrong schema type.
       severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
 stakeholder:
     persona: Go developers reading string fields from dynamic JSON payloads
-    story: As a Go developer reading JSON string fields, I want escaped and Unicode content decoded into normal Go strings so that application code does not need to manually unescape payload bytes.
+    story: As a Go developer, I want GetString to decode JSON escapes and Unicode so I can use string fields directly.
     acceptance_criteria:
         - id: AC-1
-          text: A caller can request a string field and receive the correctly decoded Go string, including escaped and Unicode content, or an error when string access is invalid.
+          text: GetString decodes JSON escapes and Unicode in a string field. For example, Alice\n\u263A yields Alice, a newline and a smiling face. A missing key, invalid escape or non-string field gives an error.
           verification_method: test
           derived_reqs:
             - SYS-REQ-002
@@ -178,6 +189,13 @@ stakeholder:
             - SYS-REQ-092
             - SYS-REQ-093
             - SYS-REQ-115
+            - SYS-REQ-116
+        - id: AC-002
+          text: GetString and ReaderParser decode escaped newlines identically across input chunks. Both reject an actual newline inside the encoded string.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-002
+            - SYS-REQ-071
             - SYS-REQ-116
 lifecycle:
     change_history:
