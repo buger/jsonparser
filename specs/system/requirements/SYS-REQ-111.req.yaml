@@ -60,7 +60,7 @@ history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:44:40.88199Z"
+    last_modified_at: "2026-12-25T10:46:36.029951Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:11:33Z"
@@ -71,7 +71,8 @@ history:
           from: "2026-12-25T10:30:45.638051Z"
           at: "2026-12-25T10:30:46.477619Z"
         - by: agent:codex
-          at: "2026-12-25T10:44:40.88199Z"
+          from: "2026-12-25T10:44:40.88199Z"
+          at: "2026-12-25T10:46:36.029951Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path
@@ -85,22 +86,22 @@ obligation_delegations:
       delegated_at: "2026-07-26T18:11:33Z"
 obligation_hazards:
     - class: missing_path
-      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Resolving a missing empty name as an index could delete the first record.
+      worst_case: In parser.go, searchKeyLocation could interpret an empty name as array index zero. Delete could remove the first record when a caller asks for an absent field.
       severity: high
-      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
     - class: nil_safety
-      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Indexing a zero-length component could panic before an application can reject the lookup.
+      worst_case: Reading the first byte of an empty name before the length guard in parser.go isIndexComponent would panic on a valid path.
       severity: high
-      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
     - class: no_path_provided
-      worst_case: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Treating an explicit empty name as no path could discard an intended update.
+      worst_case: Conflating zero arguments with one empty name during Set root dispatch in parser.go could lose an intended insertion.
       severity: medium
-      graded_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
 hazard_review:
-    reviewed_at: "2026-12-25T10:30:47.588751Z"
-    reviewed_by: agent:lookup
+    reviewed_at: "2026-12-25T10:46:37.190553Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:909ce29302b33fea12cae7141bff0bdc5833065fd314425c88f6e766230fc17c
+    reviewed_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
     categories:
         - category: scenario
           disposition: reviewed
@@ -119,14 +120,14 @@ hazard_review:
           disposition: reviewed
           applied:
             - nil_safety
-          rationale: Path classification at parser.go:741 and Set root dispatch at parser.go:1054. Check component length before examining bracket syntax and preserve root coercion rules.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:47.300073Z"
+          rationale: parser.go isIndexComponent checks length before slicing brackets. Set distinguishes no arguments from a literal empty name during root dispatch.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:46:35.988223Z"
         - category: domain
           disposition: reviewed
-          rationale: An empty property name can be a real field and must never select array element zero.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:47.588751Z"
+          rationale: An empty string is a legal JSON name. Check both present and absent object names in EachKey and the rejection of that selector on an array root.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:46:37.190553Z"
 verification_state: passing
 lifecycle:
     change_history:
