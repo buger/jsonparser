@@ -1892,12 +1892,15 @@ func TestMCDC_SYS_REQ_053_Row2_InvariantViolation(t *testing.T) {
 	calls := 0
 	_, err := ArrayEach([]byte(`[1,{"x":`), func(value []byte, typ ValueType, offset int, err error) {
 		calls++
-		if string(value) != "1" || typ != Number || offset != 1 || err != nil {
-			t.Fatalf("unexpected element (%q, %v, %d, %v)", value, typ, offset, err)
+		if calls == 1 && string(value) == "1" && typ == Number && offset == 1 && err == nil {
+			return
+		}
+		if calls != 2 || value != nil || typ != Object || offset != 3 || err != MalformedObjectError {
+			t.Fatalf("unexpected callback %d (%q, %v, %d, %v)", calls, value, typ, offset, err)
 		}
 	})
-	if calls != 1 || !errors.Is(err, MalformedObjectError) {
-		t.Fatalf("expected one callback and MalformedObjectError, got %d and %v", calls, err)
+	if calls != 2 || !errors.Is(err, MalformedObjectError) {
+		t.Fatalf("expected one complete element and one error callback, got %d and %v", calls, err)
 	}
 }
 

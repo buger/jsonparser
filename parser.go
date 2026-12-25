@@ -582,56 +582,50 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 			// initially true for a root array). An object may have a literal
 			// key such as "[0]", so decide here, not at the preceding colon.
 			arraySkip := -1
-			if lastMatched && keyLevel == level && level >= 0 && level < lk && len(keys[level]) > 0 && keys[level][0] == '[' {
+			if lastMatched && keyLevel == level && level >= 0 && level < lk && isIndexComponent(keys[level]) {
 				keyLen := len(keys[level])
-				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
-				// so the former middle term `keys[level][0] != '['` was always false
-				// (dead code) and has been removed.
-				// guard: bounds-check on the same variable before the [keyLen-1] deref.
-				if len(keys[level]) >= 3 && keys[level][keyLen-1] == ']' {
-					if aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1]); err == nil {
-						var curIdx int
-						var valueFound []byte
-						var valueOffset int
-						curI := i
-						arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
-							// A failed scan reports the error position, not a token
-							// start. Never reconstruct a quoted span from that offset.
-							if curIdx == aIdx && err == nil {
-								valueFound = value
-								valueOffset = offset
-								if dataType == String {
-									valueOffset = valueOffset - 2
-									valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
-								}
+				if aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1]); err == nil {
+					var curIdx int
+					var valueFound []byte
+					var valueOffset int
+					curI := i
+					arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
+						// A failed scan reports the error position, not a token
+						// start. Never reconstruct a quoted span from that offset.
+						if curIdx == aIdx && err == nil {
+							valueFound = value
+							valueOffset = offset
+							if dataType == String {
+								valueOffset = valueOffset - 2
+								valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
 							}
-							curIdx += 1
-						})
+						}
+						curIdx += 1
+					})
 
-						if valueFound != nil {
-							// Reads can use a complete element of an unfinished array.
-							// Mutation needs every enclosing array to close. Only
-							// rescan on iteration errors, since even a closed array
-							// can fail iteration (for example, a trailing comma).
-							if arrayErr != nil && forMutation && blockEndConfig(config, data[i:], '[', ']') < 0 {
-								return -1, -1, MalformedArrayError
-							}
-							subIndex, parent, err := searchKeyLocation(config, valueFound, keys[level+1:], forMutation)
-							if err != nil && forMutation {
-								return -1, -1, err
-							}
-							if subIndex >= 0 {
-								if parent >= 0 {
-									parent += i + valueOffset
-								}
-								return i + valueOffset + subIndex, parent, nil
-							}
+					if valueFound != nil {
+						// Reads can use a complete element of an unfinished array.
+						// Mutation needs every enclosing array to close. Only
+						// rescan on iteration errors, since even a closed array
+						// can fail iteration (for example, a trailing comma).
+						if arrayErr != nil && forMutation && blockEndConfig(config, data[i:], '[', ']') < 0 {
+							return -1, -1, MalformedArrayError
 						}
-						if arrayErr == nil {
-							// The walk already stopped on the closing bracket,
-							// so the skip below needs no second pass.
-							arraySkip = arrayEnd + 1
+						subIndex, parent, err := searchKeyLocation(config, valueFound, keys[level+1:], forMutation)
+						if err != nil && forMutation {
+							return -1, -1, err
 						}
+						if subIndex >= 0 {
+							if parent >= 0 {
+								parent += i + valueOffset
+							}
+							return i + valueOffset + subIndex, parent, nil
+						}
+					}
+					if arrayErr == nil {
+						// The walk already stopped on the closing bracket,
+						// so the skip below needs no second pass.
+						arraySkip = arrayEnd + 1
 					}
 				}
 			}
@@ -1387,11 +1381,9 @@ func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType 
 		if t == Number && !validJSONNumber(v) {
 			return offset, MalformedArrayError
 		}
-		if o == 0 {
-			// When Get returns endOffset==0, it always means a parse error
-			// (no valid value found at the current position). The former
-			// e==nil/break branch was structurally unreachable because Get
-			// never returns endOffset==0 without an error.
+		// A token can fail at byte zero. The offset is relative to
+		// this element, so only a missing token has no callback.
+		if t == NotExist || (e != nil && (data[offset+o] == ']' || data[offset+o] == ',')) {
 			return offset, e
 		}
 
@@ -1490,7 +1482,7 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 		if t == Number && !validJSONNumber(v) {
 			return offset, count, MalformedArrayError
 		}
-		if o == 0 {
+		if t == NotExist || (parseErr != nil && (data[offset+o] == ']' || data[offset+o] == ',')) {
 			return offset, count, parseErr
 		}
 
@@ -1757,7 +1749,6 @@ func GetInt(data []byte, keys ...string) (val int64, err error) {
 }
 
 // GetBoolean returns the value retrieved by `Get`, cast to a bool if possible.
-// The offset is the same as in `Get`.
 // If key data type do not match, it will return error.
 // SYS-REQ-005, SYS-REQ-079, SYS-REQ-094, SYS-REQ-095
 func GetBoolean(data []byte, keys ...string) (val bool, err error) {
@@ -2169,6 +2160,9 @@ func validContainerPrimitive(value []byte) bool {
 
 // SYS-REQ-031, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
 func validJSONNumber(value []byte) bool {
+	if len(value) == 0 {
+		return false
+	}
 	i := 0
 	if value[i] == '-' {
 		i++

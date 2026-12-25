@@ -400,7 +400,7 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 
 // SYS-REQ-116
 func parseReaderArrayIndex(key string) (int, bool) {
-	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+	if !isIndexComponent(key) {
 		return 0, false
 	}
 	index, err := strconv.Atoi(key[1 : len(key)-1])

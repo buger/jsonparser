@@ -168,8 +168,8 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 
 			walked := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int32
-				var next []int32
+				var arrIdxHeads map[int]int
+				var next []int
 
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
@@ -179,7 +179,7 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 					}
 
 					indexComponent := p[level]
-					if len(indexComponent) < 3 || indexComponent[len(indexComponent)-1] != ']' {
+					if !isIndexComponent(indexComponent) {
 						continue
 					}
 					aIdx, err := strconv.Atoi(indexComponent[1 : len(indexComponent)-1])
@@ -187,12 +187,12 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 						continue
 					}
 					if next == nil {
-						arrIdxHeads = make(map[int]int32)
-						next = make([]int32, len(paths))
+						arrIdxHeads = make(map[int]int)
+						next = make([]int, len(paths))
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
-					arrIdxHeads[aIdx] = int32(pi) + 1
+					arrIdxHeads[aIdx] = pi + 1
 				}
 
 				if len(arrIdxHeads) > 0 {
@@ -206,7 +206,7 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 {{end -}}
 					{{.ArrayCall}}(data[i:], func(value []byte, dataType ValueType, offset int, err error){{if .ErrorCallback}} error{{end}} {
 						for link := arrIdxHeads[curIdx]; link != 0; link = next[link-1] {
-							pi := int(link) - 1
+							pi := link - 1
 							if pathFlags[pi] {
 								continue
 							}
