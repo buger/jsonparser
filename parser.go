@@ -94,7 +94,7 @@ func findTokenStart(data []byte, token byte) int {
 	return 0
 }
 
-// SYS-REQ-001, SYS-REQ-020, SYS-REQ-024
+// Tests call this wrapper with the default configuration.
 func findKeyStart(data []byte, key string) (int, error) {
 	return findKeyStartConfig(DefaultConfig, data, key)
 }
@@ -1175,7 +1175,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 	return value, nil
 }
 
-// SYS-REQ-001, SYS-REQ-027
+// Tests call this wrapper with the default configuration.
 func getType(data []byte, offset int) ([]byte, ValueType, int, error) {
 	return getTypeConfig(DefaultConfig, data, offset)
 }

@@ -5,6 +5,21 @@ project:
     # non-trivial level that obligates formalization, coverage, and hazard
     # review rather than informal inspection alone.
     assurance_target: L3
+    # Users enter through the exported Go API. The internal code generator
+    # is a separate build tool with its own main function.
+    components:
+        jsonparser:
+            language: go
+            paths: ["*.go", "go.mod"]
+            kind: library
+        generator:
+            language: go
+            paths: ["internal/eachkey/**"]
+            kind: application
+        benchmarks:
+            language: go
+            paths: ["benchmark/**"]
+            kind: library
     lint:
         exclude:
             # Generated third-party codecs used only as benchmark comparators.
