@@ -123,6 +123,8 @@ hardening:
             744,755,773,796) now carry the `len(...) > 0` guard pattern that
             already existed in Delete (parser.go:835). No further live instances
             of the unguarded-index anti-pattern remain in parser.go.
+affects:
+    - SYS-REQ-111
 history:
     - at: "2026-07-26T13:12:22Z"
       by: human:buger
@@ -145,3 +147,7 @@ history:
       by: agent:codex
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; known_issues=; regression_evidence=present'
+    - at: "2026-12-25T10:48:09.279001Z"
+      by: agent:independent
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-111'
