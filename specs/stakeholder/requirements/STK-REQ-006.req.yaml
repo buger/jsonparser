@@ -209,6 +209,7 @@ acceptance_review:
     templates_applied:
         - AC-NEG
     notes: Checked escaped spelling, literal high bytes, incomplete tokens and control errors. Sharing depends on build tags and requires stable storage.
+verification_state: passing
 stakeholder:
     persona: Go developers reading JSON tokens with minimal allocations
     story: As a Go developer, I want a raw string view so I can avoid decoding and copying when I control the input buffer.
@@ -244,3 +245,8 @@ lifecycle:
           to: approved
           reason: approval kept as a dated record when a later approval replaced the review stamp
           changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:55.662914Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=3; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-002=passing
+          changed_by: agent:codex

@@ -116,7 +116,15 @@ hazard_review:
           rationale: An empty numeric field must not reset a configured retry count.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:28:15.461673Z"
-verification_state: failing
+defect_review:
+    reviewed_at: "2026-12-25T11:06:50.718748Z"
+    session: CRS-261225-0RTN
+    fingerprint_sha: sha256:918b51cb94c39608e1c02a9916b403a1dd90d9e25752d26f6d2149192cd77aca
+    via: agent-review
+    counts:
+        emitted: 30
+        dismissed: 30
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-04-14T18:00:00Z"
@@ -134,12 +142,9 @@ lifecycle:
           to: verification=failing
           reason: auto-derived [passing→failing] signals=2; known_issue:KI-2=failing | tests_pass:test_status=passing
           changed_by: human:buger
+        - date: "2026-12-25T11:11:58.230881Z"
+          from: verification=failing
+          to: verification=passing
+          reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
+          changed_by: agent:codex
 obligation_class: empty_input
-defect_review:
-    reviewed_at: "2026-12-25T11:06:50.718748Z"
-    session: CRS-261225-0RTN
-    fingerprint_sha: sha256:918b51cb94c39608e1c02a9916b403a1dd90d9e25752d26f6d2149192cd77aca
-    via: agent-review
-    counts:
-        emitted: 30
-        dismissed: 30

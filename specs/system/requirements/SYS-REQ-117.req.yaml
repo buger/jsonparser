@@ -145,13 +145,6 @@ hazard_review:
           rationale: Compare both overflow signs with the legacy zero and malformed result. A malformed exponent cannot qualify as a range error.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:46.356991Z"
-lifecycle:
-    change_history:
-        - date: "2026-12-13T13:36:03.694469Z"
-          from: draft
-          to: review
-          reason: '[CHG-261213-QATF] Both the existing float contract and opt-in behavior are implemented and tested. The backward compatibility test also passes on master. Ready for review.'
-          changed_by: agent:codex
 defect_review:
     reviewed_at: "2026-12-25T11:07:45.265802Z"
     session: CRS-261225-VHDT
@@ -160,3 +153,16 @@ defect_review:
     counts:
         emitted: 30
         dismissed: 30
+verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-12-13T13:36:03.694469Z"
+          from: draft
+          to: review
+          reason: '[CHG-261213-QATF] Both the existing float contract and opt-in behavior are implemented and tested. The backward compatibility test also passes on master. Ready for review.'
+          changed_by: agent:codex
+        - date: "2026-12-25T11:11:59.37356Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
+          changed_by: agent:codex

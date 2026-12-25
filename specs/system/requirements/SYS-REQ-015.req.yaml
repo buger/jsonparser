@@ -203,7 +203,15 @@ hazard_review:
           rationale: Check zero, minimum and maximum int64. Distinguish invalid signs from range failures before consuming the result.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:13.91617Z"
-verification_state: failing
+defect_review:
+    reviewed_at: "2026-12-25T11:06:03.188001Z"
+    session: CRS-261225-E4P7
+    fingerprint_sha: sha256:14c40519c7b292a4cf9535b525ba3734baff912c2b92d81c33b200456c833ab9
+    via: agent-review
+    counts:
+        emitted: 31
+        dismissed: 31
+verification_state: passing
 lifecycle:
     change_history:
         - date: "2026-04-13T17:27:00Z"
@@ -236,12 +244,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-26T19:27:52Z comment: Re-approved after attaching malformed_input obligation (DEFECT-260726-3F95 / KI-2 hazard hardening). Tripwire TestParseInt_SignOnlyTripwire_KI2 locks the live failure mode.)'
           changed_by: agent:setter
+        - date: "2026-12-25T11:11:56.649167Z"
+          from: verification=failing
+          to: verification=passing
+          reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
+          changed_by: agent:codex
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-25T11:06:03.188001Z"
-    session: CRS-261225-E4P7
-    fingerprint_sha: sha256:14c40519c7b292a4cf9535b525ba3734baff912c2b92d81c33b200456c833ab9
-    via: agent-review
-    counts:
-        emitted: 31
-        dismissed: 31

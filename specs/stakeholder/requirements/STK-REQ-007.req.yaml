@@ -229,6 +229,7 @@ acceptance_review:
         - AC-NEG
         - AC-DUAL-EQ
     notes: Checked token syntax, exact integer range and both float overflow policies. Escape output goes to a separate JSON decoder as well as ParseString.
+verification_state: passing
 stakeholder:
     persona: Go developers converting raw JSON scalar tokens into typed values
     story: As a Go developer, I want to convert raw scalar tokens directly into Go values and identify malformed input by error.
@@ -297,3 +298,8 @@ lifecycle:
           to: approved
           reason: approval kept as a dated record when a later approval replaced the review stamp
           changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:56.145613Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=6; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-2=passing | acceptance_test:AC-3=passing | acceptance_test:AC-4=passing | acceptance_test:AC-005=passing
+          changed_by: agent:codex

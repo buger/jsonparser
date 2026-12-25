@@ -463,7 +463,7 @@ adopted:
             version: 1
             sha256: 53e571fbb09670b9b46d109676f861c337583969a4e4407c5eaf480dabf97f61
 checklist: onboard_v1
-updated_at: "2026-12-25T11:08:02Z"
+updated_at: "2026-12-25T11:12:05Z"
 steps:
     ac-sweep:
         provenance:
@@ -478,10 +478,10 @@ steps:
         check_results:
             - id: acceptance_criteria_witnessed
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: acceptance_witness_quality
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
     annotations-heavy:
         provenance:
             version: 1
@@ -495,10 +495,65 @@ steps:
         check_results:
             - id: annotation_validity
               status: pass
-              at: "2026-12-25T11:06:42Z"
+              at: "2026-12-25T11:12:03Z"
             - id: obligation_witness_grounded
               status: pass
-              at: "2026-12-25T11:06:42Z"
+              at: "2026-12-25T11:12:03Z"
+    coverage:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: f512b12f85686bcea421ee8ed35bc456d7f1414d0feb5e2ca332ea5a2b2861a4
+        status: confirmed
+        confirmed_at: "2026-12-25T11:11:59Z"
+        confirmed_by: agent:codex
+        note: The instrumented full suite linked 91.1% coverage, 2,760 passing tests including subtests and 117 system requirements. Checked all 447 spec MC/DC rows separately from the Go decision measurement. The native race suite and tinygo-tagged build both passed.
+        verify_result:
+            provenance:
+                version: 1
+                definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+                contract_sha256: f512b12f85686bcea421ee8ed35bc456d7f1414d0feb5e2ca332ea5a2b2861a4
+            exit_code: 0
+            passed: true
+            at: "2026-12-25T11:12:03Z"
+            output: |
+                info: 109 requirement file(s) still carry the legacy `obligation_class:` field. Run `proof migrate obligation-class` to upgrade (one-time, idempotent on re-run).
+
+                Requirements: 124 total
+                Refreshing trace index + annotations (124 requirements)…
+
+                  ━━━ IMPLEMENTATION ━━━
+                    ✓ orphan_code_clean              153/153 code functions traced  (0ms)
+                    ✓ orphan_tests_clean             1140 test functions scanned, 0 orphans  (0ms)
+
+                  Errors: 0  Warnings: 0
+
+                Help: proof help audit
+                  Cache: 2 hits / 0 fresh (computed in 695ms)
+        scope_key: parser
+        check_results:
+            - id: code_mcdc_measure
+              status: pass
+              at: "2026-12-25T11:12:03Z"
+    debt-standing:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 9202e8978f78bf819eda65998edc5757633952863bbe2739a543967d22cee215
+        status: confirmed
+        confirmed_at: "2026-12-25T11:12:02Z"
+        confirmed_by: agent:codex
+        note: Checked paired historical reproductions for KI-1 through KI-4. All four are fixed. CLI checks found no outstanding known issue work items or waivers requiring review.
+        check_results:
+            - id: known_issues_reviewed
+              status: pass
+              at: "2026-12-25T11:12:03Z"
+            - id: waivers_reviewed
+              status: pass
+              at: "2026-12-25T11:12:03Z"
+        answers:
+            - id: reproducer-validated
+              text: The four fixed checkouts reported known_issue_not_reproduced. Each uses the same proof/evidence/testdata/ki_regression_test.go overlay as its paired pre-fix revision. KI-1 used 753cda01d4a773fe1d55a23e62c13f80ffccbdbd in proof/evidence/ki-1-fix.yaml. KI-2 used 3005d5bc2717f808d39e03e86a9f59f39de7b7a0 in proof/evidence/ki-2-fix.yaml. KI-3 used f0958b571b3557d49b1fc1dda2bb1794afcc478a in proof/evidence/ki-3-fix.yaml. KI-4 used 3005d5bc2717f808d39e03e86a9f59f39de7b7a0 in proof/evidence/ki-4-fix.yaml. I reran the separate sign-only, container mismatch and root append manifests after implementation changes. The verdict tests remained unchanged. The CLI freshness fix distinguishes newer attachments from changes to the issue.
     defect-review:
         provenance:
             version: 1
@@ -511,7 +566,7 @@ steps:
         check_results:
             - id: defect_review_current
               status: pass
-              at: "2026-12-25T11:08:02Z"
+              at: "2026-12-25T11:12:03Z"
     hazard:
         provenance:
             version: 1
@@ -525,7 +580,23 @@ steps:
         check_results:
             - id: spec_lint_hazard_consequence
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
+    history-mine:
+        provenance:
+            version: 1
+            definition_sha256: 9fff9e227994c19e22e472723676a306cf3be8ac7d2e2469a70009996023f51d
+            contract_sha256: 3d538e45ab784b60cdc9ef4340506ba260aa1cfac45b15d49bbb176c7854b442
+        status: confirmed
+        confirmed_at: "2026-12-25T11:12:01Z"
+        confirmed_by: agent:codex
+        note: Read 141 issue reports and all ten open pull requests, replayed 12 PR cases, and checked December implementation changes against their regression tests. All 29 problem reports have independent dispositions. The 6955fbe compatibility analysis records the original alias and Config contracts.
+        check_results:
+            - id: problem_reports_reviewed
+              status: pass
+              at: "2026-12-25T11:12:03Z"
+            - id: change_evidence_complete
+              status: pass
+              at: "2026-12-25T11:12:03Z"
     residual:
         provenance:
             version: 1
@@ -539,7 +610,7 @@ steps:
         check_results:
             - id: residual_kill_hygiene
               status: pass
-              at: "2026-12-25T11:06:32Z"
+              at: "2026-12-25T11:12:03Z"
     spec-review-1:
         provenance:
             version: 1
@@ -552,16 +623,16 @@ steps:
         check_results:
             - id: spec_lint_decomposition_adds_refinement
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: spec_lint_formalization_quality
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: solver_modeling_opportunity
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: under_modeled_requirements_clean
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
         answers:
             - id: opened
               text: The team opened 124/124 requirements, STK-REQ-001 through STK-REQ-007 and SYS-REQ-001 through SYS-REQ-117. No splits or level changes. Compared with c3ae34c, 109 descriptions changed. All seven STK descriptions changed. The 102 SYS descriptions were 001–004, 006–011, 014, 016–024, 026–027, 029, 031, 033–035, 037–038, 040–058, 060–063 and 067–116. Formula changes covered 23 SYS requirements, 003, 006, 008–011, 014, 016–017, 029, 033–034, 042, 049, 052, 063, 099 and 111–116. These counts include refinements to scope and failure behavior. For example, SYS-REQ-111 separates empty object names from missing array selectors and SYS-REQ-072 distinguishes an incomplete token from a short escape in a closed token. Both guarantee checks for input-only and constraint-implied guarantees passed.
@@ -585,10 +656,10 @@ steps:
         check_results:
             - id: spec_lint_spec_conformance_review_grounded
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: software_formalization_complete
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
         answers:
             - id: traced-not-specified
               text: trace_bypasses_decomposition and orphan_code_clean checked 153/153 traced functions. Zero bypass findings. The 124-row proof trace matrix has one file-only implementation target, internal/eachkey/eachkey.go.tmpl. Its generated eachkey.go:EachKey links SYS-REQ-008 for matching, SYS-REQ-085 for EOF, SYS-REQ-097 for repetition, SYS-REQ-098 for nil and SYS-REQ-111 for empty names. eachkey.go:EachKeyErr links SYS-REQ-008 for callback cancellation and errors. No Go file depends solely on a broad file-level annotation. Checked parser.go:tokenEnd against SYS-REQ-044, parser.go:searchKeyLocation against SYS-REQ-016, SYS-REQ-022 and SYS-REQ-111, and escape.go:decodeUnicodeEscape against SYS-REQ-061 and SYS-REQ-062.
@@ -632,7 +703,7 @@ steps:
         check_results:
             - id: spec_lint_threat_surface_present
               status: pass
-              at: "2026-12-25T11:06:31Z"
+              at: "2026-12-25T11:12:03Z"
     traces-light:
         provenance:
             version: 1
@@ -645,10 +716,10 @@ steps:
         check_results:
             - id: annotation_validity
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: orphan_code_clean
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
     variables:
         provenance:
             version: 1
@@ -661,10 +732,10 @@ steps:
         check_results:
             - id: variable_orphans_clean
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: variables_declared
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"
             - id: variable_drift
               status: pass
-              at: "2026-12-25T10:54:25Z"
+              at: "2026-12-25T11:12:03Z"

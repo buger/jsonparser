@@ -220,6 +220,7 @@ acceptance_review:
     templates_applied:
         - AC-NEG
     notes: Compared signed, unsigned and floating limits, both overflow APIs and nonnumeric or missing fields. Tests require the exact error and overflow sign.
+verification_state: passing
 stakeholder:
     persona: Go developers reading known scalar fields from dynamic JSON payloads
     story: As a Go developer, I want typed scalar accessors that return explicit errors so I can avoid manual byte conversions.
@@ -267,3 +268,8 @@ lifecycle:
           to: approved
           reason: approval kept as a dated record when a later approval replaced the review stamp
           changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:54.665723Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=5; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-2=passing | acceptance_test:AC-3=passing | acceptance_test:AC-004=passing
+          changed_by: agent:codex

@@ -280,6 +280,7 @@ acceptance_review:
         - AC-NEG
         - AC-DUAL-EQ
     notes: Compared complete callback sequences, duplicate requests, empty containers, cancellation and spare capacity. Sparse matches stay ordered. The Get comparison uses unique names.
+verification_state: passing
 stakeholder:
     persona: Go developers traversing dynamic JSON structures
     story: As a Go developer, I want to traverse containers and read several paths in one scan without writing a custom JSON walker.
@@ -349,3 +350,8 @@ lifecycle:
           to: approved
           reason: approval kept as a dated record when a later approval replaced the review stamp
           changed_by: human:leonidbugaev
+        - date: "2026-12-25T11:11:55.154031Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=6; tests_pass:test_status=passing | acceptance_test:AC-1=passing | acceptance_test:AC-2=passing | acceptance_test:AC-3=passing | acceptance_test:AC-004=passing | acceptance_test:AC-005=passing
+          changed_by: agent:codex
