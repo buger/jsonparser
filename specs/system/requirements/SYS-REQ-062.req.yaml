@@ -51,13 +51,13 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:independent
+        reviewer: agent:final-high
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T10:48:49.594547Z"
-        comment: 'TestSurrogateRecovery confirms that decodeUnicodeEscape consumes six bytes for an invalid partner, preserving the next BMP rune or surrogate pair. Verified both sides of the low-surrogate interval.'
-        fingerprint: sha256:4d0f60588e1e6dde2e8486b65b15ad872f8c233607a94e043242753c9b54a867
+        reviewed_at: "2026-12-25T11:02:22.311976Z"
+        comment: 'A following U+0041 or U+E000 stays separate. A second high surrogate may pair with the next low one, as checked by TestSurrogateRecovery against decodeUnicodeEscape.'
+        fingerprint: sha256:faf84d103095bfc055bc5294932ee0c2e95278ecd688af5142a298d7062b8eb2
         declarations_fingerprint: sha256:c9093cbaca393053570853933a9d7ff5a66ec90123910503fc9316af47880ccf
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
@@ -69,8 +69,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:10.222008Z"
+    last_modified_by: agent:final-high
+    last_modified_at: "2026-12-25T11:02:22.324115Z"
     editors:
         - by: human:buger
           at: "2026-07-27T11:43:30Z"
@@ -138,6 +138,48 @@ history:
           at: "2026-12-25T10:48:49.632463Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:22.311976Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:faf84d103095bfc055bc5294932ee0c2e95278ecd688af5142a298d7062b8eb2
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:22.324115Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
@@ -196,4 +238,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T11:43:30Z comment: Surrogate-bug hardening: motivation linked to DEFECT-260727-SNGT)'
           changed_by: agent:independent
+        - date: "2026-12-25T11:02:22.311976Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:49.594547Z comment: TestSurrogateRecovery confirms that decodeUnicodeEscape consumes six bytes for an invalid partner, preserving the next BMP rune or surrogate pair. Verified both sides of the low-surrogate interval.)'
+          changed_by: agent:final-high
 obligation_class: truncated_escape_sequence

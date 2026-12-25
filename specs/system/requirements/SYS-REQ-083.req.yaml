@@ -27,8 +27,8 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:31.652119Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-25T11:02:23.867516Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:9b0c5cf012eafe838a3b1f683cf34b2223791dec527cdc9d4a09410eb9e9d220
     reviewed_targets:
         documented_by:
@@ -36,7 +36,7 @@ traces:
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
-            parser.go:arrayEachConfig: gosym1:849fec90c5e03d21d13979e7de7e5f01
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -44,6 +44,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked array iteration, its error-returning loop and aliases against README callback and return behavior. Tests distinguish empty and wrong-kind roots, invalid delimiters, incomplete values and joined numeric tokens.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:23.867516Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: TestIteratorPrefixesAtEOF checks values 1 and true before the closing delimiter fails. arrayEachConfig still returns MalformedArrayError to ArrayEach, while the EachArray alias intentionally has no return slot.
           source: proof trace review
 verification:
     assurance_level: E
@@ -80,6 +85,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:31.679094Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.891134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:23.891134Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

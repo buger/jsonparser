@@ -30,8 +30,8 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:50:37.763578Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-25T11:02:25.821188Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
@@ -43,7 +43,7 @@ traces:
             parser.go:isContainerWhitespace: gosym1:4da2def6c8b9bc345bef3c75fd8c3985
             parser.go:scanContainerLen: gosym1:e59cceb4de357bc9b7031a1f31351e74
             parser.go:validContainerPrimitive: gosym1:a57c3c51d14b2d2da942edd464361d73
-            parser.go:validJSONNumber: gosym1:0f8866bfd2cad120a5e3b8f9af0b7cbd
+            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -57,18 +57,23 @@ traces:
           method: inspection
           rationale: GetArrayLen and GetObjectLen share the scanner in parser.go. The examples in README and len_uint_test.go cover array sizes and object member counts. Joined-token tests in domain_partitions_test.go cover invalid numbers.
           source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:25.821188Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: The scanner checks direct primitives with validJSONNumber. TestContainerCountValidationScope, len_uint_test.go and the count witnesses cover nested structure, direct grammar, empty counts, duplicate names and wrong target types.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:setter
+        reviewer: agent:final-high
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T10:40:12.071376Z"
-        comment: 'Both count accessors now partition valid containers from errors. Verified zero with KeyPathNotFoundError for a missing or mistyped target, container-specific errors on incomplete exponents, and separate duplicate member counts. Checked the scanner against direct root and nested probes.'
-        fingerprint: sha256:7924301a18ddde25f40376110127708f886485ac28d1c8be576fa6a66178093a
+        reviewed_at: "2026-12-25T11:02:22.896729Z"
+        comment: 'TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.'
+        fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
         declarations_fingerprint: sha256:49ec3c5447bc402c4076c420b8c097e7dbdb5e42ba8a7cc657bbbc2c0d23f77c
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
@@ -85,8 +90,8 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:58:50.580056Z"
+    last_modified_by: agent:final-high
+    last_modified_at: "2026-12-25T11:02:22.913108Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:48.726586Z"
@@ -166,6 +171,62 @@ history:
           at: "2026-12-25T10:50:37.800477Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-25T11:02:22.896729Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:final-high
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-25T11:02:22.913108Z"
+          kind: approve
+          by: agent:final-high
+          at: "2026-12-25T11:02:22.916995Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.834399Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.834399Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -223,3 +284,8 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T08:49:36Z comment: v1.4.0 added in CHG-260728-RKTS: container length accessors, wildcard path support, JSONPath compiled paths. Traced via source-native // SYS-REQ-xxx annotations; obligation hazards graded; witnesses in len_uint_test.go, wildcard_test.go, path_compiler_test.go.)'
           changed_by: agent:setter
+        - date: "2026-12-25T11:02:22.896729Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.071376Z comment: Both count accessors now partition valid containers from errors. Verified zero with KeyPathNotFoundError for a missing or mistyped target, container-specific errors on incomplete exponents, and separate duplicate member counts. Checked the scanner against direct root and nested probes.)'
+          changed_by: agent:final-high

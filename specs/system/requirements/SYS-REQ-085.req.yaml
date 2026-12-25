@@ -26,15 +26,15 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:32.983453Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-25T11:02:24.290841Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
-            eachkey.go:EachKey: gosym1:941971067c9d81168c14b060027dfe01
-            internal/eachkey/eachkey.go.tmpl: file1:a3622258ec43d9bd05de96e7be31aa22
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked EachKey and its generator template against the README path and index convention. Tests exercise missing paths, escaped ancestors, large request sets, scalar EOF and strings containing array text.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:24.290841Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: Both the generated EachKey function and its template preserve the match count before the EOF exit. TestEachKeyEOFCompletion distinguishes full, incomplete and failed classifications.
           source: proof trace review
 verification:
     assurance_level: E
@@ -79,6 +84,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:33.010855Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:24.311524Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:24.311524Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

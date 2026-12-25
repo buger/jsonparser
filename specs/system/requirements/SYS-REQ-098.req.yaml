@@ -28,18 +28,18 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:33.660433Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-25T11:02:25.214952Z"
+    reviewed_by: agent:final-high
     reviewed_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
-            eachkey.go:EachKey: gosym1:941971067c9d81168c14b060027dfe01
-            internal/eachkey/eachkey.go.tmpl: file1:a3622258ec43d9bd05de96e7be31aa22
+            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
-            parser.go:arrayEachConfig: gosym1:849fec90c5e03d21d13979e7de7e5f01
+            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
             parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
@@ -48,6 +48,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared the callback contracts to traversal code and invariant tests for ordering and nil input. traversal_contract_test.go checks complete outer siblings and truncated nested structures.
+          source: proof trace review
+        - reviewed_at: "2026-12-25T11:02:25.214952Z"
+          reviewed_by: agent:final-high
+          method: inspection
+          rationale: TestNilTraversal asserts both iterator errors, no callbacks and the EachKey minus-one sentinel. Checked the opening-token guards and the empty generated scan in both source and template.
           source: proof trace review
 verification:
     assurance_level: E
@@ -84,6 +89,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:33.6833Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.250226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:final-high
+          kind: review_stamp
+          by: agent:final-high
+          at: "2026-12-25T11:02:25.250226Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
