@@ -497,6 +497,9 @@ func (rp *ReaderParser) scanString(retain bool) error {
 		}
 		rp.pos++
 
+		if b < 0x20 {
+			return UnescapedControlCharacterError
+		}
 		if escaped {
 			escaped = false
 			continue

@@ -2,6 +2,7 @@ package jsonparser
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -129,4 +130,32 @@ func TestEachKeyDescendsIntoArrayIndexAtEndOfPath(t *testing.T) {
 	if callbacks != 1 {
 		t.Fatalf("EachKey callback count = %d, want 1", callbacks)
 	}
+}
+
+// Verifies: SYS-REQ-007 [regression, issues #209 and #141]
+func TestObjectEachKeyDoesNotAliasInputBackingArray(t *testing.T) {
+	input, snapshot := inputWithSpareCapacity(`{"user":"alice","ro\u006ce":"guest"}`)
+
+	var pairs []string
+	err := ObjectEach(input, func(key, value []byte, dataType ValueType, offset int) error {
+		if got, want := cap(key), len(key); got != want {
+			t.Errorf("cap(key) for %q = %d, want %d", key, got, want)
+		}
+		if got, want := cap(value), len(value); got != want {
+			t.Errorf("cap(value) for %q = %d, want %d", key, got, want)
+		}
+
+		line := append(key, '=')
+		line = append(line, value...)
+		pairs = append(pairs, string(line))
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("ObjectEach returned error: %v", err)
+	}
+
+	if got, want := strings.Join(pairs, " "), "user=alice role=guest"; got != want {
+		t.Fatalf("ObjectEach pairs = %q, want %q", got, want)
+	}
+	assertBackingArrayUnchanged(t, input, snapshot)
 }
