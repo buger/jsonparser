@@ -40,14 +40,57 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:00.186298Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:54.366323Z"
     editors:
         - by: human:cli
           at: "2026-05-03T10:13:32Z"
         - by: agent:codex
           at: "2026-12-25T10:10:00.186298Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:54.366323Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: Using a negative block endpoint could consume a sibling as part of a broken container or panic when constructing the output slice.
+      severity: high
+      graded_fingerprint: sha256:15006a5b1311a3c9d2f293175fd2c6b1a0e267b6e13f919e7682a68e5cb38659
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:54.361478Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:15006a5b1311a3c9d2f293175fd2c6b1a0e267b6e13f919e7682a68e5cb38659
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestBlockEndSentinel checks absent closers. TestDeleteUnterminatedChild checks the mutation consequence of failing to isolate the child.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.361478Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An opened structure without a matching closer cannot provide a successful block extent for extraction or deletion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.600084Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Failure to locate a closer cannot justify deleting or rewriting a suffix of the input.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.863945Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: Brackets inside quoted text must remain data. A quoted bracket cannot close the surrounding container.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.144464Z"
 verification_state: passing
 lifecycle:
     change_history:

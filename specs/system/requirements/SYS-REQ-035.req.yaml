@@ -44,21 +44,57 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:57.85468Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:46.95472Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
         - by: agent:codex
           at: "2026-12-25T10:09:57.85468Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:46.95472Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: Delete on adversarial input like ,{"test":1{}} drives findTokenStart/tokenEnd to stale offsets; the unguarded data[prevTok] dereference (parser.go:907) panics with index-out-of-range — the OSS-Fuzz witness shape.
+      worst_case: Using an invalid predecessor offset could panic Delete or splice an unrelated member, losing evidence the caller needs to diagnose the damaged payload.
       severity: critical
       graded_fingerprint: sha256:7729d3f36fa0c59e99db2ec1a6a21736742779a9753bc95513f3046ecfaacba5
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:46.949285Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7729d3f36fa0c59e99db2ec1a6a21736742779a9753bc95513f3046ecfaacba5
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestDeleteUnterminatedChild and the malformed prefix cases exercise refusal to edit an unresolved byte range.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:46.949285Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: When a safe removal span cannot be established, returning the untouched document is the defined recovery action.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:47.17613Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Delete must preserve the original bytes, including whitespace and delimiters that re-encoding a malformed document could lose.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:47.433959Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:47.698104Z"
 verification_state: passing
 lifecycle:
     change_history:

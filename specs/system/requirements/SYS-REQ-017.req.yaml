@@ -4,8 +4,8 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !input_is_incomplete_during_lookup | returns_parse_error_for_incomplete_lookup
-description: If incomplete input interrupts a path lookup or root extraction, Get shall return a parse error and no successful result. This includes missing value tokens and incomplete strings, arrays and objects.
+fretish: the parser shall always satisfy lookup_finishes_without_panic & (!input_is_incomplete_during_lookup | returns_parse_error_for_incomplete_lookup)
+description: Get shall terminate without panic on finite input, including unmatched delimiters and extra tokens after the root. If incomplete input prevents extraction of the selected value or root, Get shall report a parse error without returning a successful result. Unrelated damage does not prohibit recovery of a complete selected value.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -18,6 +18,7 @@ tags:
     - get
     - edge-case
 variables:
+    - lookup_finishes_without_panic
     - input_is_incomplete_during_lookup
     - returns_parse_error_for_incomplete_lookup
 traces:
@@ -60,19 +61,54 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:09.758029Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:08.368506Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:09.758029Z"
+        - by: agent:setter
+          from: "2026-12-25T10:22:34.560817Z"
+          at: "2026-12-25T10:27:08.368506Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: 'Get on adversarial input like {"a": (no value token) drives nextToken to return -1; an unguarded data[i] dereference in the value classification step panics with index-out-of-range on network-reachable input.'
+      worst_case: A missing token after a colon could be treated as a found value. Indexing the absent byte could panic the goroutine parsing the document.
       severity: critical
-      graded_fingerprint: sha256:8b3f3bdfb82410f505bee8196fdc648b9c676f2c413acc7112a7bf2e1143421e
+      graded_fingerprint: sha256:097f174de744dea2bcb5176687a94bfc4461e29faa76b3ac54d56f12d0c481e7
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:08.363998Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:097f174de744dea2bcb5176687a94bfc4461e29faa76b3ac54d56f12d0c481e7
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestGetTruncatedReturnsError rejects a missing token and a cut string. Recovery of a different complete token belongs to SYS-REQ-026.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:08.363998Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An absent selected token cannot be recovered. TestGetRequirementSlices checks that a missing value never becomes successful data.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:08.597034Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Even a failed lookup must preserve the bytes so a caller can inspect the truncation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:08.870345Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The selected value is incomplete after a nonempty prefix. A nil input has no colon or opening delimiter and follows SYS-REQ-019.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.14147Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -41,12 +41,53 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:03.232155Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:03.794693Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:10:03.232155Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:03.794693Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - boundary
+obligation_hazards:
+    - class: boundary
+      worst_case: Rejecting MinInt64 as overflow or wrapping MaxInt64 would lose a valid signed endpoint and could reverse the sign of an imported quantity.
+      severity: high
+      graded_fingerprint: sha256:7af70f5525fffc5b1955377f2995a6e542d34be93966be41c602e672a23bd6cb
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:03.787465Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7af70f5525fffc5b1955377f2995a6e542d34be93966be41c602e672a23bd6cb
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          rationale: TestParseIntBoundaryValues compares the exact decimal spellings with both int64 endpoints, including the extra negative magnitude.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.787465Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: The parser receives a complete decimal token. No storage adapter or external numeric policy supplies a different range.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.047447Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Both endpoint spellings must yield their exact value under repeated conversion, independent of previous overflow errors.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.323802Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: The positive endpoint is 2^63 minus one. Exactly 2^63 is legal only for the negative endpoint.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:04.588239Z"
 verification_state: failing
 lifecycle:
     change_history:

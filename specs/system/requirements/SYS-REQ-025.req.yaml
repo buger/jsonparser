@@ -51,12 +51,55 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:55.991233Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:39.58643Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:55.991233Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:39.58643Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: Stripping escape bytes or retaining quotes could cause a second decode to reinterpret the string and change a forwarded payload.
+      severity: medium
+      graded_fingerprint: sha256:f928cba3c0714ae2cf23c5617066c0b4557c5188f37619926b1d6d55e58e245f
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:39.580509Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f928cba3c0714ae2cf23c5617066c0b4557c5188f37619926b1d6d55e58e245f
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestGetStringValueRaw checks the quote boundary. TestGetRequirementSlices distinguishes escaped content from its decoded value.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:39.580509Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - encoding_aware
+          rationale: The token is identified by JSON string grammar but returned as raw encoded bytes. GetString performs the separate decoding operation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:39.807406Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: The returned view cannot be obtained by rewriting delimiters in the caller's backing slice.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.063182Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: Escaped quotes must remain escaped in the raw body. Empty text still has two delimiters and a zero-length body.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.312776Z"
 verification_state: passing
 lifecycle:
     change_history:

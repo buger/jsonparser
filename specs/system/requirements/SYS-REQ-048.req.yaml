@@ -43,21 +43,55 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:00.687409Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:55.481523Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:19Z"
         - by: agent:codex
           at: "2026-12-25T10:10:00.687409Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:55.481523Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
     - class: truncated_at_value_boundary
-      worst_case: Delete on {"a":1 (the PR-truncation witness) drives internalGet to return stale offsets; the cleanup path slices data[:start] + data[end:] with end > len(data) and panics with slice-out-of-range.
+      worst_case: Splicing a scalar at the end of an unclosed object could remove its key without leaving a valid document. A lookahead for a trailing comma could also index beyond the buffer.
       severity: critical
       graded_fingerprint: sha256:2fb256e469546dad03152716414fb94e161b8335cb52b5fd3200f02cac948005
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:55.475783Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2fb256e469546dad03152716414fb94e161b8335cb52b5fd3200f02cac948005
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_at_value_boundary
+          rationale: TestDeleteTruncatedAtValueBoundary checks original bytes and found=false after a final number or bare colon.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.475783Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: A value that can be read at EOF still lacks a safe removal boundary. The mutation must decline that edit.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.706932Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Delete and DeleteFound must preserve all bytes, including the last digit, on the incomplete parent.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:55.975997Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An incomplete parent already contains a selected prefix. The risk is a one-past-end boundary, not integer conversion or decoding.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:56.249719Z"
 verification_state: passing
 lifecycle:
     change_history:

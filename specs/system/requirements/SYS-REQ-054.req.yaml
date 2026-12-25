@@ -40,12 +40,53 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:02.514959Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:01.384577Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:10:02.514959Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:01.384577Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_mid_element
+obligation_hazards:
+    - class: truncated_mid_element
+      worst_case: Emitting an object entry whose value is incomplete could pair a valid key with missing data. A caller could commit a partial field map if traversal also reports success.
+      severity: high
+      graded_fingerprint: sha256:a190b3929e006f85a4ed47a0b78dd86a77ae52c71f82a61bcd3837f401e08a08
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:01.377955Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:a190b3929e006f85a4ed47a0b78dd86a77ae52c71f82a61bcd3837f401e08a08
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_element
+          rationale: TestObjectEachTruncatedMidEntry covers a missing second value. TestIncompleteTraversalRejectsPartialValues checks that no incomplete member is delivered.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.377955Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An entry cannot be published between parsing its key and completing its value. A failure leaves only prior completed callbacks observable.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.642353Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - callback_error_propagation
+          rationale: objectEachConfig must return the failed value lookup before calling the member callback for the incomplete entry.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:01.930439Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The object already contains a key and colon. Missing value bytes do not make the buffer a nil input.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.221339Z"
 verification_state: passing
 lifecycle:
     change_history:

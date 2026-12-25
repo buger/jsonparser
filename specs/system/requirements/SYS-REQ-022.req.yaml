@@ -53,12 +53,55 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:55.438032Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:37.500283Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:55.438032Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:37.500283Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Treating a nonnumeric path as index zero could silently disclose or overwrite the first entry when a caller expected a miss.
+      severity: high
+      graded_fingerprint: sha256:ab3c345fc5a0784e038fc82deea67b035d214890a7d882951db7b7af52e09abc
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:37.495327Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:ab3c345fc5a0784e038fc82deea67b035d214890a7d882951db7b7af52e09abc
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestGetRequirementSlices checks the not-found error for an open bracket. TestGetMalformedArrayIndex covers nonnumeric content.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.495327Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Invalid array syntax must produce a missing result. A bracket-prefixed member of an object is instead a literal name.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.721174Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Malformed bracket syntax cannot depend on the number of array elements or an adjacent object key.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.977005Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: An index too large for the host integer cannot be wrapped into an in-bounds index.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:38.234129Z"
 verification_state: passing
 lifecycle:
     change_history:

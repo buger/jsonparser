@@ -52,12 +52,53 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:56.250436Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:40.615585Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:56.250436Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:40.615585Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Recovering across damage to the selected value could turn incomplete data into a successful lookup. Rejecting every damaged sibling would discard a complete target.
+      severity: high
+      graded_fingerprint: sha256:c04a06a3c63235cc80502df0c77e226d530ecd00a428a4680cc5ae4688234364
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:40.611149Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:c04a06a3c63235cc80502df0c77e226d530ecd00a428a4680cc5ae4688234364
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestGetBestEffortMalformed selects a before an invalid sibling. TestGetAndDeleteTruncatedArray separates recovery from safe removal.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.611149Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The recovery boundary is a complete selected token or established absence. A damaged selected token instead follows SYS-REQ-017.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:40.838456Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Best-effort lookup cannot repair the caller's malformed bytes in place.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.088402Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An unrelated malformed sibling does not require numeric conversion or text decoding. The issue is isolation of the selected byte span.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.34975Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -4,7 +4,7 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !array_callback_returns_error | array_callback_error_is_propagated
+fretish: the parser shall always satisfy !array_element_lookup_failed | (array_element_error_returned & array_iteration_stopped_at_error)
 description: If Get fails while reading an element during array traversal, ArrayEach shall stop iteration and return that error to the caller.
 formalization_strategy: fretish
 informal_verification:
@@ -18,8 +18,9 @@ tags:
     - callback
     - error-propagation
 variables:
-    - array_callback_returns_error
-    - array_callback_error_is_propagated
+    - array_element_lookup_failed
+    - array_element_error_returned
+    - array_iteration_stopped_at_error
 traces:
     satisfies:
         - STK-REQ-004
@@ -41,21 +42,56 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:01.89974Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:09.457057Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:19Z"
         - by: agent:codex
           at: "2026-12-25T10:10:01.89974Z"
+        - by: agent:setter
+          from: "2026-12-25T10:26:58.860847Z"
+          at: "2026-12-25T10:27:09.457057Z"
     ai_edited_since_review: true
 obligation_checklist:
     - callback_error_propagation
 obligation_hazards:
     - class: callback_error_propagation
-      worst_case: ArrayEach silently continues iteration after a Get error returns a stale (value,offset) pair; the next loop iteration dereferences data[offset] past EOF, panicking with index-out-of-range.
-      severity: critical
-      graded_fingerprint: sha256:34c6fab8b08f6c9517d5217070ff11561c29946f7b3b58602d5263fbaca7e1d9
+      worst_case: Continuing after an element error could deliver later callbacks after a caller abandoned an import. Suppressing the original error would also make partial results look complete.
+      severity: high
+      graded_fingerprint: sha256:9810a821bc2b0b85df91f910289cc7ce2af1b1af2cc6ec0ea4fa18ac73d5862f
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:09.452794Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9810a821bc2b0b85df91f910289cc7ce2af1b1af2cc6ec0ea4fa18ac73d5862f
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_element
+          rationale: TestArrayEachCallbackReceivesElementError checks element failure. TestArrayElementFailureStopsTraversal contrasts the delivered error with an invalid continuation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.452794Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: A failed element cannot be silently skipped while later elements are interpreted as an uninterrupted sequence.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.673796Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - callback_error_propagation
+          rationale: Return the element lookup error to the caller and stop immediately. The ordinary ArrayEach callback has no return value of its own.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:09.95066Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: This trigger requires traversal of a selected element. There is no callback result pointer or externally allocated buffer to release.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:10.235218Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !input_is_truncated_mid_structure | returns_error_for_truncated_mid_structure
-description: If input ends inside an incomplete structure, such as an unclosed object or array, Get shall return a parse error without panicking.
+fretish: the parser shall always satisfy !addressed_structure_is_unclosed | returns_error_for_truncated_mid_structure
+description: When the object or array addressed by Get is unclosed at end of input, Get shall return a parse error without panicking. A complete selected value inside an unclosed ancestor remains eligible for best-effort lookup.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -17,7 +17,7 @@ tags:
     - truncation
     - structure
 variables:
-    - input_is_truncated_mid_structure
+    - addressed_structure_is_unclosed
     - returns_error_for_truncated_mid_structure
 traces:
     satisfies:
@@ -40,21 +40,56 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:59.097614Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:51.170324Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:18Z"
         - by: agent:codex
           at: "2026-12-25T10:09:59.097614Z"
+        - by: agent:setter
+          from: "2026-12-25T10:20:43.607182Z"
+          at: "2026-12-25T10:26:51.170324Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
     - class: truncated_mid_structure
-      worst_case: Get on {"a":[1,2 (unclosed array) drives the recursion in findKeyStart past EOF; an unchecked data[i] dereference in the value-offset read panics with index-out-of-range.
-      severity: critical
-      graded_fingerprint: sha256:62b731e9542a87a50b01ba18c05bddbe34bcaa6eafb95cc67a6d31e2e899ab6d
+      worst_case: Returning an unclosed selected container as complete could expose a partial record. Applying the same rejection to a complete child would lose recoverable data.
+      severity: high
+      graded_fingerprint: sha256:5f342b07a5cecc8ed535a0f748ce134a214aa7ecbeeda0ae5d36763c5224f82b
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:51.164129Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5f342b07a5cecc8ed535a0f748ce134a214aa7ecbeeda0ae5d36763c5224f82b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_mid_structure
+          rationale: TestMCDC_SYS_REQ_042_Row2_InvariantViolation rejects the unclosed target. Row1_TriggerFalse accepts a closed selected array in an open parent.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.164129Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The closer must belong to the selected container. Missing ancestor delimiters alone do not invalidate a complete selected value.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.398555Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Incomplete structures must be rejected without inserting an artificial closer into the caller's bytes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.673944Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An opened target contains at least one byte. This is a missing-delimiter case rather than a nil or arithmetic conversion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:51.94096Z"
 verification_state: passing
 lifecycle:
     change_history:

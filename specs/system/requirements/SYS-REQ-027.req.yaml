@@ -60,19 +60,53 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:56.506807Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:41.649834Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:56.506807Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:41.649834Z"
     ai_edited_since_review: true
 obligation_checklist:
     - type_mismatch
 obligation_hazards:
     - class: type_mismatch
-      worst_case: Get on a leading-byte token that matches no classifier (e.g. ; at value position) returns a Number or String classification anyway, mis-routing the caller into the wrong typed accessor and producing wrong downstream values.
+      worst_case: Accepting an unknown leading token as a number could make a caller dispatch malformed bytes to a numeric handler as valid input.
       severity: medium
       graded_fingerprint: sha256:1c859b4a9d7fb06009921606804bf5173b1c4f45b9dfc809092c9a0b391143ea
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:41.645594Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:1c859b4a9d7fb06009921606804bf5173b1c4f45b9dfc809092c9a0b391143ea
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - type_mismatch
+          rationale: TestGetUnknownValueType rejects INVALID at a selected key. TestGetRequirementSlices checks the classification failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.645594Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An unrecognized token prefix must yield an explicit type error and cannot be treated as the JSON null literal.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:41.85735Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Classification of an invalid value must not change when the same token is addressed through a different path.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.11817Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An unclassifiable token has at least one byte. Conversion, overflow and nil handling are separate cases.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.383105Z"
 verification_state: passing
 lifecycle:
     change_history:

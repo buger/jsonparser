@@ -42,21 +42,57 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:58.66559Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:50.13743Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:18Z"
         - by: agent:codex
           at: "2026-12-25T10:09:58.66559Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:50.13743Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
 obligation_hazards:
     - class: boundary
-      worst_case: ParseInt on 99999999999999999999 silently wraps via strconv to a negative int64 (ignoring ErrRange), producing a wrong-sign value at the caller.
+      worst_case: Wrapping a decimal above MaxInt64 could turn a positive quantity negative. Discarding the overflow error would make the wrapped value look valid.
       severity: high
       graded_fingerprint: sha256:beb49e6979f8ff32ad5f060c0aa86ae52f6e19d850e42529aab13aa2c2e34a1e
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:50.132997Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:beb49e6979f8ff32ad5f060c0aa86ae52f6e19d850e42529aab13aa2c2e34a1e
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+          rationale: TestParseInt and TestOracleParseInt compare representable numbers with out-of-range decimal magnitudes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.132997Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An overlong magnitude must be rejected explicitly as overflow, distinct from malformed digits.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.348934Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same decimal magnitude must produce the same overflow sentinel across repeated calls and supported build variants.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.613597Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          rationale: The unsigned accumulator must detect overflow before the signed conversion, including values too large even for uint64.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:50.862239Z"
 verification_state: failing
 lifecycle:
     change_history:

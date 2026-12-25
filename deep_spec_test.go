@@ -65,7 +65,7 @@ func TestTruncatedMidStructure(t *testing.T) {
 				}()
 				_, _, _, err := Get([]byte(tc.data), tc.keys...)
 				if err == nil {
-					t.Logf("Get(%q, %v) returned no error (best-effort parse)", tc.data, tc.keys)
+					t.Fatalf("Get(%q, %v) returned no error", tc.data, tc.keys)
 				}
 			}()
 		})
@@ -435,7 +435,7 @@ func TestArrayEachTruncatedMidElement(t *testing.T) {
 				}()
 				_, err := ArrayEach([]byte(tc.data), func(value []byte, dataType ValueType, offset int, err error) {})
 				if err == nil {
-					t.Logf("ArrayEach(%q) returned no error (may have partial success)", tc.data)
+					t.Fatalf("ArrayEach(%q) returned no error", tc.data)
 				}
 			}()
 		})
@@ -490,7 +490,7 @@ func TestObjectEachTruncatedMidEntry(t *testing.T) {
 					return nil
 				})
 				if err == nil {
-					t.Logf("ObjectEach(%q) returned no error (partial parse may succeed)", tc.data)
+					t.Fatalf("ObjectEach(%q) returned no error (partial parse may succeed)", tc.data)
 				}
 			}()
 		})
@@ -521,6 +521,8 @@ func TestParseBooleanPartialLiterals(t *testing.T) {
 
 // Verifies: SYS-REQ-058 [boundary]
 // ParseInt at exact int64 boundary values shall return correct values.
+// SYS-REQ-058:boundary:nominal
+// SYS-REQ-059:boundary:nominal
 func TestParseIntBoundaryValues(t *testing.T) {
 	// int64 max: 9223372036854775807
 	maxVal, err := ParseInt([]byte("9223372036854775807"))
@@ -543,6 +545,7 @@ func TestParseIntBoundaryValues(t *testing.T) {
 
 // Verifies: SYS-REQ-059 [boundary]
 // ParseInt one beyond int64 range shall return OverflowIntegerError.
+// SYS-REQ-059:boundary:negative
 func TestParseIntOverflowBoundary(t *testing.T) {
 	// max + 1: 9223372036854775808
 	_, err := ParseInt([]byte("9223372036854775808"))
@@ -1008,6 +1011,7 @@ func TestGetTruncatedReturnsError(t *testing.T) {
 
 // Verifies: SYS-REQ-018 [boundary]
 // No key path returns root value.
+// SYS-REQ-018:nominal:nominal
 func TestGetNoKeyPathReturnsRoot(t *testing.T) {
 	data := []byte(`{"a":1}`)
 	val, dt, _, err := Get(data)
@@ -1035,6 +1039,7 @@ func TestGetEmptyInputWithPath(t *testing.T) {
 
 // Verifies: SYS-REQ-020 [boundary]
 // Object key resolved at correct scope.
+// SYS-REQ-020:nominal:nominal
 func TestGetObjectKeyScope(t *testing.T) {
 	data := []byte(`{"a":{"b":1},"b":2}`)
 	val, _, _, err := Get(data, "a", "b")
@@ -1048,6 +1053,7 @@ func TestGetObjectKeyScope(t *testing.T) {
 
 // Verifies: SYS-REQ-021 [boundary]
 // Valid in-bounds array index returns correct element.
+// SYS-REQ-021:nominal:nominal
 func TestGetArrayIndexInBounds(t *testing.T) {
 	data := []byte(`{"arr":[10,20,30]}`)
 	val, _, _, err := Get(data, "arr", "[1]")
@@ -1081,6 +1087,7 @@ func TestGetArrayIndexOutOfBounds(t *testing.T) {
 
 // Verifies: SYS-REQ-024 [boundary]
 // Escaped key in payload matches decoded path segment.
+// SYS-REQ-024:nominal:nominal
 func TestGetEscapedKey(t *testing.T) {
 	data := []byte(`{"a\nb":42}`)
 	val, _, _, err := Get(data, "a\nb")
@@ -1094,6 +1101,7 @@ func TestGetEscapedKey(t *testing.T) {
 
 // Verifies: SYS-REQ-025 [boundary]
 // String value returned without surrounding quotes and without unescaping.
+// SYS-REQ-025:nominal:nominal
 func TestGetStringValueRaw(t *testing.T) {
 	data := []byte(`{"a":"hello world"}`)
 	val, dt, _, err := Get(data, "a")
@@ -1147,7 +1155,7 @@ func TestDeleteNoPath(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-052 [malformed]
-// MCDC SYS-REQ-052: array_callback_returns_error=T, array_callback_error_is_propagated=T => TRUE
+// MCDC SYS-REQ-052: array_element_error_returned=T, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => TRUE
 func TestArrayEachCallbackReceivesElementError(t *testing.T) {
 	// Array where the second element is malformed — callback should receive the
 	// error for the malformed element instead of ArrayEach silently stopping.
@@ -1162,38 +1170,29 @@ func TestArrayEachCallbackReceivesElementError(t *testing.T) {
 	}
 	// The callback should have been called for element "1" (success) and then
 	// for the malformed "nope" element (with error).
-	if len(callbackErrors) < 2 {
-		t.Fatalf("expected callback to be called at least 2 times (including error element), got %d", len(callbackErrors))
+	if len(callbackErrors) != 2 {
+		t.Fatalf("expected callback to be called exactly 2 times (including error element), got %d", len(callbackErrors))
 	}
 	// First element should have no error
 	if callbackErrors[0] != nil {
 		t.Fatalf("first callback should have nil error, got %v", callbackErrors[0])
 	}
 	// Second element should have a non-nil error
-	if callbackErrors[1] == nil {
-		t.Fatal("second callback should have received the parse error for malformed element")
+	if callbackErrors[1] != err {
+		t.Fatalf("second callback error = %v, want returned error %v", callbackErrors[1], err)
 	}
 }
 
 // Verifies: SYS-REQ-052 [boundary]
-// MCDC SYS-REQ-052: array_callback_returns_error=T, array_callback_error_is_propagated=F => FALSE
+// MCDC SYS-REQ-052: array_element_error_returned=F, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => FALSE
 func TestArrayEachCallbackErrorNotSwallowed(t *testing.T) {
-	// When ArrayEach encounters a Get error on an element, the error must
-	// propagate — it cannot be swallowed. This test witnesses the FALSE row:
-	// if callback receives an error but it's somehow not propagated, the
-	// formula evaluates to FALSE (violation).
-	// In practice, the current implementation always propagates, so this
-	// witnesses the row by confirming propagation happens.
-	var sawError bool
-	_, err := ArrayEach([]byte(`[1, nope]`), func(value []byte, dataType ValueType, offset int, err error) {
-		if err != nil {
-			sawError = true
-		}
+	var received error
+	calls := 0
+	_, err := ArrayEach([]byte(`[1, nope, 2]`), func(_ []byte, _ ValueType, _ int, err error) {
+		calls++
+		received = err
 	})
-	if err == nil {
-		t.Fatal("expected ArrayEach to return error for malformed element")
-	}
-	if !sawError {
-		t.Fatal("callback should have received the error before ArrayEach returned it")
+	if calls != 2 || received == nil || err != received {
+		t.Fatalf("callbacks = %d, last error = %v, returned error = %v", calls, received, err)
 	}
 }

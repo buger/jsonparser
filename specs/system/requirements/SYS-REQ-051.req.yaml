@@ -40,12 +40,53 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:01.622744Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:58.990326Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:10:01.622744Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:58.990326Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_at_value_boundary
+obligation_hazards:
+    - class: truncated_at_value_boundary
+      worst_case: Creating a missing component in an unfinished parent could replace its final data byte with an insertion. A caller might persist the damaged result as a successful update.
+      severity: high
+      graded_fingerprint: sha256:33434e9046fd05e185bd0eb22f9ce9c07dc9d2036525ab6e51d8989775b45cb0
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:58.982588Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:33434e9046fd05e185bd0eb22f9ce9c07dc9d2036525ab6e51d8989775b45cb0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_at_value_boundary
+          rationale: TestMCDC_SYS_REQ_051_Row3_TruncatedError rejects a missing selected value. TestSetTruncatedInput supplies incomplete parent and child examples.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:58.982588Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: An incomplete required structure must fail insertion. A missing key in a complete parent remains eligible for creation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:59.245885Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - error_propagation
+          rationale: A failed value parse is distinct from a missing member. Set must not continue from parse-error offsets into path creation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:59.53899Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The truncated input includes a structural prefix. This duty governs the availability of the parent boundary before allocation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:59.851556Z"
 verification_state: passing
 lifecycle:
     change_history:

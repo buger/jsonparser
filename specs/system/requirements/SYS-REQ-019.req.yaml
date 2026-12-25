@@ -61,24 +61,60 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:54.667372Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:34.393621Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:54.667372Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:34.393621Z"
     ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: Get on a zero-length input with a path returns a stale value slice instead of KeyPathNotFoundError, mis-classifying empty input as a found path and leaking stale bytes.
-      severity: low
+      worst_case: Reporting a successful match for an empty document could cause a caller to treat a missing setting as an explicitly empty value.
+      severity: medium
       graded_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
     - class: nil_safety
-      worst_case: Get on nil data panics in nextToken at data[0] instead of returning NotExist with KeyPathNotFoundError, crashing the caller on a nil trust-boundary input.
+      worst_case: Reading a token from a nil slice could panic a caller that expected the missing-path result before inspecting its input.
       severity: high
       graded_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:34.389279Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f13d8e8fa0d71d78e5c9d021ccbe4a4d8f2d93bff52de782927afe16995431b4
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestGetRequirementSlices checks NotExist, offset -1 and KeyPathNotFoundError rather than accepting any error.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.389279Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - optional_state_absence_distinguished
+          rationale: An empty slice has no selected field. Its missing result must be distinguishable from a successful empty string or null token.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.59939Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Both a nil slice and a zero-length slice with a nonempty backing array require the same path-miss tuple.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:34.854567Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: TestGetNilSafety exercises a nil slice before any token can be indexed.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.127403Z"
 verification_state: passing
 lifecycle:
     change_history:
