@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !json_input_is_well_formed | key_path_is_provided | returns_root_value_without_key_path
-description: When the JSON input is well formed and no key path is provided, the parser shall return the closest complete root JSON value according to the API contract, including complete object, array, string, number, boolean, or null values.
+description: For well-formed JSON without a key path, Get shall return the nearest complete root value. The root can be an object, array, string, number, boolean or null.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Get has special root-extraction behavior when no key path is provided, so that contract should be modeled independently from addressed lookup.
+rationale: Callers can extract the root value without selecting an object member or array element.
 tags:
     - decomposition
     - get
@@ -60,14 +60,19 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T15:21:07Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:54.27171Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:54.27171Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - idempotency
 obligation_hazards:
     - class: idempotency
       worst_case: Get with no path returns different root slices across calls on identical input (e.g. trims surrounding whitespace inconsistently), corrupting downstream equality or hash invariants.
       severity: medium
+      graded_fingerprint: sha256:131bb46701eea2c2144713441a2442f2183802ab94d47c968a8ea26a40bb02fa
 verification_state: passing
 lifecycle:
     change_history:

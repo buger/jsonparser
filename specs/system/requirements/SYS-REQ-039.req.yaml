@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: Overflow is an externally visible ParseInt outcome and should be specified independently from valid integer parsing and malformed-token rejection.
+rationale: Callers need to distinguish integers outside the int64 range from malformed tokens and successful conversions.
 tags:
     - decomposition
     - parse
@@ -42,14 +42,21 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:58.66559Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:58.66559Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - boundary
 obligation_hazards:
     - class: boundary
       worst_case: ParseInt on 99999999999999999999 silently wraps via strconv to a negative int64 (ignoring ErrRange), producing a wrong-sign value at the caller.
       severity: high
+      graded_fingerprint: sha256:beb49e6979f8ff32ad5f060c0aa86ae52f6e19d850e42529aab13aa2c2e34a1e
 verification_state: failing
 lifecycle:
     change_history:

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !eachkey_tokenEnd_sentinel_reached | eachkey_handles_sentinel_safely
-description: When EachKey encounters a tokenEnd sentinel value (len(data)) during multi-path scanning, the parser shall treat it as an end-of-input condition and return -1 or error rather than using it as an unchecked array index.
+description: During a multi-path scan, EachKey shall treat len(data) from tokenEnd as end of input. At that sentinel, EachKey shall report failure through -1 or an error without indexing data at that position.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,14 +40,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:24Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:06.589996Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:24Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:06.589996Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
       worst_case: EachKeys uses the tokenEnd sentinel len(data) as an array index into data[] during multi-path scan (e.g. data[tokenEnd(offset)]), panicking with index-out-of-range instead of returning -1.
       severity: critical
+      graded_fingerprint: sha256:2efc64f4184d39d8658c53df3e15a2a8b32ca77b7c69f1d1c15f2323d8b451b4
 verification_state: passing
 lifecycle:
     change_history:

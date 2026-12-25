@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_called_without_path | set_returns_error_without_path
-description: When Set is called without any key path, the parser shall return KeyPathNotFoundError because Set requires at least one path segment to identify the mutation target.
+description: Without a key path, Set shall return KeyPathNotFoundError. A mutation target requires at least one path segment.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,14 +41,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:20Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:02.715608Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:20Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:02.715608Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - no_path_provided
 obligation_hazards:
     - class: no_path_provided
       worst_case: Set with no path returns a byte slice or panics in findKeyStart at data[0] instead of returning KeyPathNotFoundError, mutating the wrong memory or crashing on empty input.
       severity: low
+      graded_fingerprint: sha256:1f96748275537d47c246fdd11c2238713e7004e9c56248c40ee7936e42128d29
 verification_state: passing
 lifecycle:
     change_history:

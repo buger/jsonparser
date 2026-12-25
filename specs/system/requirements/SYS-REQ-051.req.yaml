@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !set_input_is_truncated | set_returns_error_for_truncated_input
-description: When Set is called on truncated JSON input where the path resolution encounters incomplete structural elements, the parser shall return an error rather than producing corrupt output or panicking.
+description: If Set encounters an incomplete structure while resolving a path in truncated input, it shall return an error without corrupting output or panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,12 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:01.622744Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:01.622744Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !tokenEnd_returns_len_data | caller_bounds_checks_tokenEnd_sentinel
-description: When internal helper tokenEnd returns len(data) as a sentinel value indicating no delimiter was found, all callers of tokenEnd shall treat this sentinel as an end-of-input condition and shall not use it as an unchecked array index that could exceed the valid data range.
+description: When tokenEnd returns len(data) because it found no delimiter, every caller shall treat that result as end of input. No caller shall use that sentinel as an unchecked byte index.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: 'The root cause of PR #280 was that tokenEnd returns len(data) as a sentinel, and Delete used data[endOffset+tokEnd] without checking whether endOffset+tokEnd >= len(data). This data constraint must be formalized.'
+rationale: 'PR #280 exposed a panic in Delete. It read data[endOffset+tokEnd] without checking whether the index reached or exceeded len(data).'
 tags:
     - sentinel
     - data-constraint
@@ -42,14 +42,21 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:18Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:59.494979Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:18Z"
+        - by: agent:codex
+          at: "2026-12-25T10:09:59.494979Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
       worst_case: A caller of tokenEnd uses the returned len(data) sentinel as data[end] rather than treating it as EOF (e.g. value classification peeks data[tokenEnd(...)] for the next delimiter), panicking with index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:4539e97bd1215f75250d7d8a9056fab913f43887381898eada48eab51e82a777
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,14 +5,14 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getstring_input_is_nil | getstring_returns_safe_result_for_nil
-description: When GetString is called with a nil byte slice as input, the parser shall return an empty string and an error or not-found result without panicking.
+description: For a nil input slice, GetString shall return an empty string and report a missing path or an error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
     evidence: ""
     verified: false
 component: parser
-rationale: Nil input must not cause a nil-pointer dereference. GetString delegates to Get, so nil safety must be preserved through the delegation chain.
+rationale: GetString delegates lookup to Get. Both functions must handle nil input without dereferencing a nil pointer.
 tags:
     - getstring
     - nil_safety
@@ -40,8 +40,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T13:17:39Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:08.202373Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T13:17:39Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:08.202373Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

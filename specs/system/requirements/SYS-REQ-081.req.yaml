@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_is_empty | returns_getunsafestring_error_for_empty
-description: When GetUnsafeString is called on empty input, the parser shall return the same not-found or error behavior as Get on empty input.
+description: For empty input, GetUnsafeString shall report the same missing-path result or error as Get.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:23Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:05.490898Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:23Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:05.490898Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
@@ -49,9 +55,11 @@ obligation_hazards:
     - class: empty_input
       worst_case: GetUnsafeString on an empty []byte returns a non-empty string from a stale buffer instead of the not-found result, leaking stale memory to the caller.
       severity: low
+      graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
     - class: nil_safety
       worst_case: GetUnsafeString on nil data panics in nextToken at data[0] instead of returning the not-found result, crashing the caller on a nil trust-boundary input.
       severity: high
+      graded_fingerprint: sha256:b826e28e1ade4a964deda49007a2a0027b830aaf9984d48bd544b039a1c8d8ac
 verification_state: passing
 lifecycle:
     change_history:

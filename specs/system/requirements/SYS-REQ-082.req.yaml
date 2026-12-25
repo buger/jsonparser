@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !getunsafestring_input_is_truncated_at_value_boundary | returns_getunsafestring_error_for_truncated_value
-description: When GetUnsafeString is called on input truncated at a value boundary, the parser shall propagate the error from Get without panicking.
+description: If input ends prematurely at a value boundary, GetUnsafeString shall propagate the Get error without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:23Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:11:05.756289Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:23Z"
+        - by: agent:codex
+          at: "2026-12-25T10:11:05.756289Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - edge_case
     - truncated_at_value_boundary
@@ -49,9 +55,11 @@ obligation_hazards:
     - class: edge_case
       worst_case: GetUnsafeString on a 1-byte truncated value returns a wrong-length raw slice that points past the value boundary, corrupting downstream byte math.
       severity: low
+      graded_fingerprint: sha256:125b7d6e9c675b3323992324854616bc25b2cba7e5d227cf6aee4295c49f1973
     - class: truncated_at_value_boundary
       worst_case: 'GetUnsafeString on {"a": (truncated value) propagates a stale offset from Get; the returned slice points past EOF and the caller''s bytes access traverses out-of-range memory.'
       severity: critical
+      graded_fingerprint: sha256:125b7d6e9c675b3323992324854616bc25b2cba7e5d227cf6aee4295c49f1973
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_segment_is_array_index | !array_index_segment_is_valid | !array_index_is_in_bounds | returns_value_from_in_bounds_array_index
-description: When the current path segment is a valid in-bounds array index, Get shall resolve the addressed array element and return it through the normal successful lookup contract.
+description: For a valid array index within bounds, Get shall return the selected element under the normal lookup contract.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -53,8 +53,12 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-26T12:44:03Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:09:55.179484Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:09:55.179484Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

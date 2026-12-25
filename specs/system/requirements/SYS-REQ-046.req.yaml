@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !blockEnd_returns_negative_one | caller_handles_blockEnd_sentinel
-description: When internal helper blockEnd returns -1 indicating no matching closing bracket or brace was found, all callers of blockEnd shall treat this as a malformed-structure condition and shall not proceed with normal value extraction.
+description: When blockEnd returns -1, every caller shall treat the structure as malformed and stop normal value extraction. A missing closing bracket or brace produces this sentinel.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,14 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-05-03T10:13:32Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:00.186298Z"
+    editors:
+        - by: human:cli
+          at: "2026-05-03T10:13:32Z"
+        - by: agent:codex
+          at: "2026-12-25T10:10:00.186298Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:

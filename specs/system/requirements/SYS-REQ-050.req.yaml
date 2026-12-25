@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_array_input_is_truncated | (delete_returns_original_input_on_truncated_array & delete_completes_without_panic_on_truncated_array)
-description: When Delete is called with an array-element path on input where the array is truncated (e.g., Delete([]byte(`{"a":[1,2`), "a", "[1]")), the parser shall return the original byte payload unchanged and shall not panic.
+description: When a path selects an element of a truncated array, Delete shall return the original bytes unchanged without panicking.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -42,8 +42,12 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:claude
-    last_modified_at: "2026-04-14T18:00:00Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:10:01.342648Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:10:01.342648Z"
+    ai_edited_since_review: true
 verification_state: passing
 lifecycle:
     change_history:
