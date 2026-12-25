@@ -62,13 +62,21 @@ func eachKeyWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, e
 			return nil
 		}
 
-		if err := eachKeyWildcard(value, cb, nextMatch, remaining); err != nil {
-			// This element does not contain the rest of the path, so it
-			// is not a match; skip it and keep fanning out over the
-			// remaining elements instead of aborting the whole walk.
-			if err == KeyPathNotFoundError {
-				return nil
-			}
+		// The callback receives unquoted string contents. Never interpret
+		// such bytes as a nested document, even when they look like JSON.
+		if remaining[0] == wildcardPathComponent && elementType != Array {
+			return MalformedArrayError
+		}
+		if elementType != Array && elementType != Object {
+			return nil
+		}
+
+		// An element that does not hold the rest of the path is simply not a
+		// match. Returning KeyPathNotFoundError from here would stop
+		// ArrayEachErr and hide every later element, so only real parse errors
+		// end the fan-out. A non-array at a wildcard position still reports
+		// MalformedArrayError.
+		if err := eachKeyWildcard(value, cb, nextMatch, remaining); err != nil && err != KeyPathNotFoundError {
 			return err
 		}
 		return nil
@@ -106,7 +114,7 @@ func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
 	}
 
 	var paths [][]string
-	if err := expandWildcardPaths(data, nil, keys, &paths, true); err != nil {
+	if err := expandWildcardPaths(data, nil, keys, &paths); err != nil {
 		return nil, err
 	}
 
@@ -122,7 +130,7 @@ func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
 }
 
 // SYS-REQ-113
-func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]string, top bool) error {
+func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]string) error {
 	wildcard := wildcardIndex(remaining)
 	if wildcard == -1 {
 		path := make([]string, len(concrete)+len(remaining))
@@ -138,12 +146,6 @@ func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]s
 
 	array, valueType, _, err := Get(data, arrayPath...)
 	if err != nil {
-		// Inside the fan-out, an element without this array simply
-		// contributes no concrete paths; only a missing array before
-		// the first wildcard is an error.
-		if !top && err == KeyPathNotFoundError {
-			return nil
-		}
 		return err
 	}
 	if valueType != Array {
@@ -161,7 +163,13 @@ func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]s
 		nextPath[len(arrayPath)] = "[" + strconv.Itoa(index) + "]"
 		index++
 
-		return expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths, false)
+		// As in eachKeyWildcard: an element that does not hold the next array
+		// of the path contributes no concrete path, and must not cancel the
+		// elements after it.
+		if err := expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths); err != nil && err != KeyPathNotFoundError {
+			return err
+		}
+		return nil
 	})
 	return err
 }

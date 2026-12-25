@@ -276,3 +276,38 @@ func TestSetWildcardSkipsMissingInnerArray(t *testing.T) {
 		t.Fatalf("SetWildcard() = %s, want %s", got, want)
 	}
 }
+
+// Verifies: SYS-REQ-113
+// SYS-REQ-113:malformed_input:negative
+func TestNestedWildcardRequiresActualArray(t *testing.T) {
+	for _, doc := range []string{`[[1],"[2]",[3]]`, `[[1], "",[3]]`, `[[1],null,[3]]`, `[[1],{},[3]]`} {
+		calls := 0
+		err := EachKeyWildcard([]byte(doc), func(idx int, value []byte, typ ValueType, err error) {
+			if idx != 0 || string(value) != "1" || typ != Number || err != nil {
+				t.Errorf("callback for %s = %d %q %v %v", doc, idx, value, typ, err)
+			}
+			calls++
+		}, "[*]", "[*]")
+		if err != MalformedArrayError || calls != 1 {
+			t.Errorf("EachKeyWildcard(%s) = %v, calls %d", doc, err, calls)
+		}
+		if _, err := SetWildcard([]byte(doc), []byte("9"), "[*]", "[*]"); err != MalformedArrayError {
+			t.Errorf("SetWildcard(%s) = %v", doc, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-113
+func TestSparseWildcardPreservesTypesAndIndices(t *testing.T) {
+	doc := []byte(`[{"a":[1]}, {}, "[2]", null, {"a":[]},{"a":[false,"v"]}]`)
+	var got []string
+	err := EachKeyWildcard(doc, func(idx int, value []byte, typ ValueType, err error) {
+		if idx != len(got) || err != nil {
+			t.Fatalf("callback index %d error %v", idx, err)
+		}
+		got = append(got, typ.String()+" "+string(value))
+	}, "[*]", "a", "[*]")
+	if err != nil || !reflect.DeepEqual(got, []string{"number 1", "boolean false", "string v"}) {
+		t.Fatalf("got %v, %v", got, err)
+	}
+}
