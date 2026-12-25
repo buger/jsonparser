@@ -1,0 +1,58 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-K8QA
+title: Set mistakes literal bracket names for array indexes
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/312
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:37Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: 'Insertion inferred an array from the first bracket alone. Issue #311 exposed this through a compiled path. Existing names and missing indexes need separate checks.'
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+        - SYS-REQ-114
+    affected_code:
+        - parser.go
+        - path_compiler.go
+evidence:
+    reproduction: At 75b6d1e, the compiled path in TestCompiledPathSetCreatesBracketedKey replaces the object with an array. A nested literal [*] also creates the wrong container. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-114
+    added_obligations:
+        - requirement: SYS-REQ-009
+          obligation_class: input_domain
+    mcdc_witnesses:
+        - requirement: SYS-REQ-009
+          witness: TestSetLiteralKeyCreation
+    regression_tests:
+        - path_compiler_test.go:TestCompiledPathSetCreatesBracketedKey
+        - set_literal_test.go:TestSetLiteralKeyCreation
+        - set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
+    sibling_sweep:
+        scope:
+            - parser.go
+            - path_compiler.go
+            - path_compiler_test.go
+            - set_literal_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked quoted compiled names, malformed bracket strings, literal numeric member replacement, and creation through real array indexes. Checked preservation of unrelated members.

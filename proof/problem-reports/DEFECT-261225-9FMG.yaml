@@ -1,0 +1,47 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-9FMG
+title: Wildcard expansion stops at sparse branches and treats string text as arrays
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/309
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: 'Both readers and writers treated missing branches as fatal. Recursive reads also lost the element type when Get stripped quotes. PR #313 describes the same sparse traversal failure.'
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-113
+    affected_code:
+        - wildcard.go
+evidence:
+    reproduction: At 75b6d1e, a missing middle field stops later matches. Nested wildcards on [[1],"[2]",[3]] report an extra value from the string. Missing inner arrays also stop writes. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-113
+    regression_tests:
+        - wildcard_test.go:TestEachKeyWildcardSkipsMissing
+        - wildcard_test.go:TestSetWildcardSkipsMissingInnerArray
+        - wildcard_test.go:TestNestedWildcardRequiresActualArray
+        - wildcard_test.go:TestSparseWildcardPreservesTypesAndIndices
+    sibling_sweep:
+        scope:
+            - wildcard.go
+            - wildcard_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked outer errors, sparse reads and writes, terminal field creation, empty arrays, callback indexes and types, and rejection of non-array wildcard targets.

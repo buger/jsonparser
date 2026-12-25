@@ -1,0 +1,48 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-3T1P
+title: Deletion changes complete elements inside unfinished arrays
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: deep_spec_test.go:TestDeleteTruncatedArrayInput
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: The array walk found the element before detecting the missing close. Deletion ignored that error. The prior regression test discarded the returned bytes.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-035
+        - SYS-REQ-050
+        - SYS-REQ-056
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 75b6d1e, deleting [0] from [1,2 yields [2. Removing a nested member inside an unfinished array also changes the input document. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-050
+    regression_tests:
+        - deep_spec_test.go:TestDeleteTruncatedArrayInput
+        - deep_spec_test.go:TestGetAndDeleteTruncatedArray
+        - deep_spec_test.go:TestDeleteClosedArrayWithTrailingComma
+    sibling_sweep:
+        scope:
+            - parser.go
+            - deep_spec_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Checked root and nested arrays, quoted brackets, mismatched delimiters, and nested members. Verified Get still reads a complete element and closed arrays retain trailing-comma cleanup.

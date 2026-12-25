@@ -1,0 +1,44 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-7KAA
+title: Appending to an ObjectEach callback key overwrites input bytes
+introduced_in: unknown
+source:
+    type: issue_tracker
+    reference: https://github.com/buger/jsonparser/pull/310
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+    owner: agent:lookup
+    next_action: Independently review the regression tests and the affected requirements before disposition.
+    review_due: "2026-12-25"
+history:
+    - at: "2026-12-25T10:19:38Z"
+      by: agent:lookup
+      action: created
+root_cause:
+    missing_requirement: true
+    missing_test_partition: true
+    notes: ObjectEach passed key slices with spare capacity. Appending to a raw key could overwrite the document. Unescaping also exposed unused scratch space.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-007
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 75b6d1e, TestObjectEachKeyDoesNotAliasInputBackingArray observes capacity 134 for the four-byte key user and capacity 64 for the decoded key role. The regression suite passes at 75c078e.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-007
+    regression_tests:
+        - v131_regression_test.go:TestObjectEachKeyDoesNotAliasInputBackingArray
+    sibling_sweep:
+        scope:
+            - parser.go
+            - v131_regression_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:lookup
+        result: clean
+        notes: Compared key and value capacities and checked the original backing array after appending to each key. Covered direct slices and decoded keys.
