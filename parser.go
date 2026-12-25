@@ -449,7 +449,7 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 // stopped at an incomplete token or container, Set needs the error to
 // avoid guessing where a new member belongs. Get still treats it as a miss.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
 func searchKeyLocation(config Config, data []byte, keys []string, forMutation bool) (int, int, error) {
 	objectStart := -1
 	keyLevel := 0
@@ -1320,7 +1320,7 @@ func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int
 	return arrayEachConfig(DefaultConfig, data, cb, keys...)
 }
 
-// SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115
+// SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-055
 func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	if len(data) == 0 {
 		return -1, MalformedObjectError
@@ -1437,7 +1437,7 @@ func ArrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 
 // arrayEachErr also returns ArrayEach's closing-bracket offset for use by
 // EachKeyErr while traversing array-index paths.
-// SYS-REQ-006
+// SYS-REQ-006, SYS-REQ-055
 func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (offset, count int, err error) {
 	if len(data) == 0 {
 		return -1, 0, MalformedObjectError
@@ -1536,7 +1536,7 @@ func ObjectEach(data []byte, callback func(key []byte, value []byte, dataType Va
 	return objectEachConfig(DefaultConfig, data, callback, keys...)
 }
 
-// SYS-REQ-084, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115
+// SYS-REQ-084, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-007, SYS-REQ-031
 func objectEachConfig(config Config, data []byte, callback func(key []byte, value []byte, dataType ValueType, offset int) error, keys ...string) (err error) {
 	offset := 0
 
@@ -1893,11 +1893,13 @@ func GetUint64(data []byte, keys ...string) (uint64, error) {
 		return 0, fmt.Errorf("Value is not a number: %s", string(v))
 	}
 
-	if n, ok, _ := parseInt(v); ok {
+	if n, ok, overflow := parseInt(v); ok {
 		if n < 0 {
 			return 0, MalformedValueError
 		}
 		return uint64(n), nil
+	} else if !overflow {
+		return 0, MalformedValueError
 	}
 
 	n, parseErr := strconv.ParseUint(string(v), 10, 64)

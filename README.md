@@ -217,7 +217,8 @@ still returns zero and `MalformedValueError`. A tiny number such as
 ```go
 func EachArray(data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string)
 ```
-`EachArray` calls the callback for each array element. Use `EachArrayErr` to
+`EachArray` calls the callback for each array element and discards the final
+offset and error. Use `ArrayEach` to check both return values. Use `EachArrayErr` to
 stop early or `EachArrayWildcard` for wildcard paths. The aliases `ArrayEach`,
 `ArrayEachErr` and `ArrayEachWildcard` remain available.
 
@@ -445,6 +446,11 @@ forbidden cases use a neighboring successful example. This count alone
 cannot establish that a failure is unreachable for every JSON input.
 The [evidence benchmark](proof/benchmarks/README.md) compares selected
 tests against historical defects and isolated changes to the parser.
+
+Scanner callers treat `tokenEnd` returning the input length as the end of
+the token. That position is outside the input. A result of `-1` from
+`stringEnd` or `blockEnd` marks an incomplete string or container. Callers
+must stop extracting that value before using the result as an index.
 
 Run `proof audit` for the current checkout. See the [verification workflow](docs/verification.md)
 for the regression suite, hazard review and defect review process.

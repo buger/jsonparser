@@ -21,7 +21,9 @@
   return `MalformedValueError` for these bytes. Escape sequences remain valid.
 - Number grammar and container counts have new regression tests (#305).
   Iterators now reject joined numeric tokens such as `[1;2]` before
-  reporting a successful value. Invalid integer syntax continues to return `MalformedValueError` (#306).
+  reporting a successful value. Invalid integer syntax returns
+  `MalformedValueError` (#306), including fractions and exponents that
+  follow an oversized digit sequence in `ParseInt`, `GetInt` and `GetUint64`.
 
 Thanks to @danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
 @waw666waw666 (#309), @Boulea7 (#311), @wangentong50-cmyk (#312),

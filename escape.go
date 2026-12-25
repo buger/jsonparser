@@ -125,7 +125,7 @@ func isUTF16EncodedRune(r rune) bool {
 	return 0xD800 <= r && r <= 0xDFFF
 }
 
-// SYS-REQ-115
+// SYS-REQ-061, SYS-REQ-062, SYS-REQ-115
 func decodeUnicodeEscape(in []byte) (rune, int) {
 	if r, ok := decodeSingleUnicodeEscape(in); !ok {
 		// Invalid Unicode escape

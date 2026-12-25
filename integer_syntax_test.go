@@ -22,3 +22,24 @@ func TestIntegerSyntaxAfterOverflow(t *testing.T) {
 		}
 	}
 }
+
+// SYS-REQ-003
+func TestUnsignedSyntaxAfterOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		token string
+		value uint64
+		err   error
+	}{
+		{"-0", 0, nil},
+		{"9223372036854775808", 1 << 63, nil},
+		{"18446744073709551615", 1<<64 - 1, nil},
+		{"18446744073709551616", 0, OverflowIntegerError},
+		{"18446744073709551616.0", 0, MalformedValueError},
+		{"999999999999999999999999e-24", 0, MalformedValueError},
+		{"-18446744073709551616", 0, MalformedValueError},
+	} {
+		if v, err := GetUint64([]byte(tc.token)); v != tc.value || err != tc.err {
+			t.Errorf("GetUint64(%s) = %v, %v, want %v, %v", tc.token, v, err, tc.value, tc.err)
+		}
+	}
+}
