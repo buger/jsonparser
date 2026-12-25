@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall retrieve string values with JSON escapes and Unicode decoded into Go strings.
+description: Library users shall retrieve string values with JSON escapes and Unicode decoded into Go strings. GetString decodes escapes in a selected value. Reject raw control bytes. Preserve literal high bytes, including invalid UTF-8. Keep Unicode spaces and a BOM inside a string. Empty strings are valid. Decode long strings without truncation.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -35,13 +35,20 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:09:09Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:53:52Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:06:11.976245Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:53:52Z"
+        - by: agent:codex
+          at: "2026-12-25T10:06:11.976245Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - determinism
     - edge_case
     - empty_input
     - encoding_safety
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -137,6 +144,10 @@ obligation_hazards:
     - class: encoding_safety
       worst_case: Malformed UTF-8 inside a JSON string value (lone continuation byte) is passed through Unescape without normalization; the returned Go string contains invalid UTF-8, corrupting downstream string operations.
       severity: high
+    - class: input_domain
+      worst_case: A decoder can confuse an escaped newline with a raw control or replace invalid UTF-8 and change an identifier.
+      severity: high
+      graded_fingerprint: sha256:47ec2ea0aa2629749984125c90fb47b266ef745e5f93c43f04cb9f3d787c0304
     - class: malformed_input
       worst_case: Adversarial JSON like {"k":"\\q"} drives Unescape to MalformedStringEscapeError; if error propagation regresses, GetString returns a corrupt decoded string or panics on the bad escape offset.
       severity: high

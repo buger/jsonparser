@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall retrieve values from JSON byte payloads by specifying a key path without predeclaring Go structs.
+description: Library users shall retrieve values from JSON byte payloads by specifying a key path without predeclaring Go structs. Root reads skip only space, tab, CR and LF. A BOM, Unicode separator or invalid byte before a root number gives UnknownValueTypeError. Named lookup can recover a field beyond that prefix. Empty input gives no value. Long tokens must retain their bytes.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -35,14 +35,22 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:53:53Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:06:11.702122Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:53:53Z"
+        - by: agent:codex
+          from: "2026-12-25T10:05:43.696816Z"
+          at: "2026-12-25T10:06:11.702122Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - boundary
     - determinism
     - edge_case
     - empty_input
     - idempotency
+    - input_domain
     - malformed_input
     - missing_path
     - negative_array_index
@@ -146,6 +154,10 @@ obligation_hazards:
     - class: idempotency
       worst_case: Returned value slice aliases the input buffer via value[:len(value):len(value)]; a caller mutating the buffer between calls sees the prior Get result silently change.
       severity: medium
+    - class: input_domain
+      worst_case: A non-JSON prefix can hide a successful named lookup. A caller could treat that result as proof that the whole payload parsed.
+      severity: high
+      graded_fingerprint: sha256:52812be0fa1003ea3c9d406653882461ec1db46d5cf82eda941b8ecbfc3e9a4e
     - class: malformed_input
       worst_case: Adversarial JSON like {"a":,} drives searchKeys data[i] dereference on a delimiter with no following value, replicating the OSS-Fuzz Delete panic class on Get.
       severity: high

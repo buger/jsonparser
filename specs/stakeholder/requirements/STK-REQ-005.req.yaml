@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall update or delete addressed JSON values in byte payloads through the experimental mutation helpers with deterministic edge-case behavior.
+description: Library users shall update or delete addressed JSON values in byte payloads through the experimental mutation helpers with deterministic edge-case behavior. Set takes decoded member names and an encoded replacement value. Quote literal key bytes and escape controls. Keep UTF-8 and long names intact. Preserve unrelated members across line breaks. A byte update does not validate the whole document.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -36,13 +36,20 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:54:17Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:06:12.791917Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:54:17Z"
+        - by: agent:codex
+          at: "2026-12-25T10:06:12.791917Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - edge_case
     - empty_input
     - error_propagation
     - idempotency
+    - input_domain
     - malformed_input
     - missing_path
     - nested_mutation
@@ -104,6 +111,10 @@ obligation_hazards:
     - class: idempotency
       worst_case: Delete applied twice to the same path must produce the same output as Delete once; a regression in the trailing-comma cleanup leaves a stray comma on the second call, corrupting the mutated payload.
       severity: medium
+    - class: input_domain
+      worst_case: A key that contains a quote can create a second member and replace an unrelated setting in the next decoder.
+      severity: high
+      graded_fingerprint: sha256:fe9072a2e646a7a503684a7324f30b2ae7c35596f7f8989dcf0fb23958433595
     - class: malformed_input
       worst_case: Delete on adversarial JSON like {"a":,} drives findKeyStart/tokenEnd to stale offsets; if guards regress the data[endOffset+tokEnd] dereference panics (OSS-Fuzz 4649128545288192 class).
       severity: high

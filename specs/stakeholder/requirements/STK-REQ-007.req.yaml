@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall parse raw JSON scalar tokens into Go boolean, integer, float, and decoded string values with deterministic error behavior on malformed input.
+description: Library users shall parse raw JSON scalar tokens into Go boolean, integer, float, and decoded string values with deterministic error behavior on malformed input. Raw helpers receive the token body without outer whitespace. ParseInt rejects a BOM, Unicode separators and empty tokens. ParseString preserves invalid UTF-8 bytes and decodes escapes. It rejects a trailing backslash and raw control bytes.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -37,13 +37,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-13T13:32:08.9447Z"
+    last_modified_at: "2026-12-25T10:06:13.292128Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
         - by: agent:codex
           from: "2026-12-13T12:38:40.855359Z"
-          at: "2026-12-13T13:32:08.9447Z"
+          at: "2026-12-25T10:06:13.292128Z"
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
@@ -51,6 +51,7 @@ obligation_checklist:
     - edge_case
     - empty_input
     - encoding_safety
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -111,6 +112,10 @@ obligation_hazards:
     - class: encoding_safety
       worst_case: ParseString on a JSON string containing invalid UTF-8 bytes passes them through Unescape; the returned Go string contains invalid UTF-8, corrupting downstream rendering and string operations.
       severity: high
+    - class: input_domain
+      worst_case: A raw token parser can accept a delimiter byte or a truncated escape and silently return a different scalar.
+      severity: high
+      graded_fingerprint: sha256:e99fc26cf2b82014742983bda23fee4b67db0ee2cfb50cca3391717c5535496d
     - class: malformed_input
       worst_case: ParseFloat on a token like 1.2.3 drives parseFloat to error; a regression in the malformed check returns 1.2 (the partial parse) instead of MalformedValueError, silently corrupting numeric output.
       severity: medium

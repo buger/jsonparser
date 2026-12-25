@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: ""
-description: Library users shall traverse arrays and objects and extract multiple key paths from one payload without manually walking the JSON structure.
+description: Library users shall traverse arrays and objects and extract multiple key paths from one payload without manually walking the JSON structure. Iterate across spaces, tabs, CR and LF between elements. Empty arrays give zero callbacks. Count long arrays without truncation. A non-JSON prefix before the root container gives an error.
 formalization_strategy: informal
 informal_verification:
     method: ""
@@ -37,13 +37,20 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:34Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T12:54:17Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:06:12.510673Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T12:54:17Z"
+        - by: agent:codex
+          at: "2026-12-25T10:06:12.510673Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - callback_error_propagation
     - determinism
     - edge_case
     - empty_input
+    - input_domain
     - malformed_input
     - nil_safety
     - nominal
@@ -141,6 +148,10 @@ obligation_hazards:
     - class: empty_input
       worst_case: ArrayEach on a zero-length []byte returns MalformedObjectError via the early guard; if the guard regresses nextToken returns -1 and the follow-on data[offset] dereference panics on the empty slice.
       severity: high
+    - class: input_domain
+      worst_case: An iterator can drop an element at a line break or count a Unicode separator as an empty member.
+      severity: high
+      graded_fingerprint: sha256:4b509323c38f8ed1f08978774ae39c6db33693aea956468ed791ead987335054
     - class: malformed_input
       worst_case: ArrayEach on adversarial JSON like [1,2,,] drives Get to a parse error mid-array; if the error-propagation guard regresses the loop continues past the malformed token and dereferences data[offset] past len(data).
       severity: high

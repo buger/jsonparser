@@ -1,0 +1,30 @@
+id: CHG-261225-5SN3
+type: fix
+title: Resolve JSON member names, iteration and strict token hazards
+intent: Preserve literal member names, match complete paths, and reject malformed tokens at the consuming API.
+problem: The old witnesses did not distinguish a missing escaped key from an existing one or a skipped array member from a missing path.
+requirements:
+    - SYS-REQ-001
+    - SYS-REQ-009
+    - SYS-REQ-016
+    - SYS-REQ-023
+    - SYS-REQ-031
+    - SYS-REQ-033
+    - SYS-REQ-038
+    - SYS-REQ-040
+    - SYS-REQ-071
+    - SYS-REQ-112
+    - SYS-REQ-113
+    - SYS-REQ-114
+    - SYS-REQ-115
+    - SYS-REQ-116
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: draft
+history:
+    - at: "2026-12-25T10:04:22Z"
+      by: agent:codex
+      action: created
