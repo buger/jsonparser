@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_value_is_number | !raw_number_token_is_integer_parseable | returns_getint_value
-description: "When GetInt addresses a JSON number token that is parseable as an int64 value, the parser shall return the corresponding int64 result. GetUint64 is the uint64-typed variant of GetInt: when the addressed JSON number token is parseable as a uint64 (non-negative, magnitude within uint64 range), GetUint64 returns the corresponding uint64 result, returning OverflowIntegerError when the magnitude exceeds uint64 range and MalformedValueError when the addressed value is not a non-negative integer."
+description: "When GetInt addresses a JSON number token that is parseable as an int64 value, the parser shall return the corresponding int64 result. GetUint64 is the uint64-typed variant of GetInt: when the addressed JSON number token is parseable as a uint64 (non-negative, magnitude within uint64 range), GetUint64 returns the corresponding uint64 result, returning OverflowIntegerError when the magnitude exceeds uint64 range and MalformedValueError when the addressed value is not a non-negative integer. Skip JSON whitespace before a root number. Reject a byte order mark or Unicode space before a root number. Return OverflowIntegerError for an integer outside the int64 range."
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,14 +40,25 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
-    last_modified_by: human:cli
-    last_modified_at: "2026-07-26T14:54:13Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:07:03.594789Z"
+    editors:
+        - by: human:cli
+          at: "2026-07-26T14:54:13Z"
+        - by: agent:codex
+          at: "2026-12-25T10:07:03.594789Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - determinism
+    - input_domain
 obligation_hazards:
     - class: determinism
       worst_case: GetInt returns a different int64 across calls on identical well-formed input, inverting downstream branching that relies on hash/equality invariants.
       severity: medium
+    - class: input_domain
+      worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
+      severity: high
+      graded_fingerprint: sha256:1ff26afbbc154b6d1834abd14a6e54f4dd9e85e815e08d08771c3a9e00fd9302
 verification_state: passing
 lifecycle:
     change_history:

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_array_is_well_formed | addressed_array_is_empty | array_callback_receives_elements_in_order
-description: When ArrayEach addresses a well-formed non-empty JSON array, the parser shall invoke the callback for each addressed array element in encounter order.
+description: When ArrayEach addresses a well-formed non-empty JSON array, the parser shall invoke the callback for each addressed array element in encounter order. Accept CR, LF, tab and space between elements. A long array must deliver every element in order. An empty array gives no callback.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -57,14 +57,23 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
-    last_modified_by: human:buger
-    last_modified_at: "2026-07-27T06:53:14Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:07:03.968009Z"
+    editors:
+        - by: agent:codex
+          at: "2026-12-25T10:07:03.968009Z"
+    ai_edited_since_review: true
 obligation_checklist:
     - determinism
+    - input_domain
 obligation_hazards:
     - class: determinism
       worst_case: ArrayEach invokes callbacks in non-deterministic encounter order on identical input, breaking caller-side slice-append or sum accumulation invariants.
       severity: medium
+    - class: input_domain
+      worst_case: An iterator can drop an element at a line break or count a Unicode separator as an empty member.
+      severity: high
+      graded_fingerprint: sha256:f345bdc2cccec5127e1f784b60a2808f24a3946337ea1f1c2e2e4bde660ab585
 verification_state: passing
 lifecycle:
     change_history:

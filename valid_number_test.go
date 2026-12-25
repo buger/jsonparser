@@ -7,6 +7,7 @@ import "testing"
 // are the rules that make it a JSON number rather than "something that starts
 // with a digit". The cases below are the grammar from RFC 8259 section 6,
 // including the ones a lenient parser would wave through.
+// Verifies: SYS-REQ-112
 func TestValidJSONNumber(t *testing.T) {
 	valid := []string{
 		"0", "-0", "1", "-1", "10", "-10", "1234567890",
@@ -37,6 +38,7 @@ func TestValidJSONNumber(t *testing.T) {
 // symmetric and is easy to "fix" into something that accepts a leading space
 // too. Empty and whitespace-only values are rejected rather than passed on to
 // validJSONNumber, which expects at least one byte.
+// Verifies: SYS-REQ-112
 func TestValidContainerPrimitive(t *testing.T) {
 	tests := []struct {
 		in   string
