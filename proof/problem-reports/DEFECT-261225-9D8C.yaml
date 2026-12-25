@@ -10,33 +10,49 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-113
+    evidence:
+        verified_by:
+            - wildcard_test.go:TestSetWildcardKeepsSelectedArray
+            - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
+            - wildcard_test.go:TestSetWildcardExpansionErrors
+    regression_evidence: present
+    rationale: TestSetWildcardKeepsSelectedArray failed on c3372e2 for absent inner arrays, missing fields, nested duplicate names and scalar coercion. The revised code changes only disjoint selected spans using source offsets. Verified full output, preserved input, unclosed ancestor rejection and expansion errors at 81332f5.
+    reviewer: agent:trace-verify
+    reviewed_at: "2026-12-25T11:01:04Z"
 history:
     - at: "2026-12-25T10:59:21Z"
       by: agent:codex
       action: created
+    - at: "2026-12-25T11:01:04Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-113; verified_by=wildcard_test.go:TestSetWildcardKeepsSelectedArray,wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor,wildcard_test.go:TestSetWildcardExpansionErrors; regression_evidence=present'
 root_cause:
-  missing_requirement: true
-  missing_test_partition: true
-  notes: Expansion searched again from the root for each concrete suffix. Another namesake could match the longer path and receive an unintended edit.
+    missing_requirement: true
+    missing_test_partition: true
+    notes: Expansion searched again from the root for each concrete suffix. Another namesake could match the longer path and receive an unintended edit.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-113
-  affected_code:
-  - wildcard.go
+    affected_requirements:
+        - SYS-REQ-113
+    affected_code:
+        - wildcard.go
 evidence:
-  reproduction: At c3372e2 a second a array received writes for the inner wildcard path that the selected first a array lacked.
+    reproduction: At c3372e2 a second a array received writes for the inner wildcard path that the selected first a array lacked.
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - wildcard_test.go:TestSetWildcardKeepsSelectedArray
-  - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
-  - wildcard_test.go:TestSetWildcardExpansionErrors
-  sibling_sweep:
-    scope:
-    - wildcard.go
-    - wildcard_test.go
-    checked_at: '2026-12-25'
-    reviewer: agent:codex
-    result: clean
-    notes: Checked missing fields, multiple wildcards, escaped duplicate names, an unfinished enclosing array and a scalar element. Compared complete output, including untouched duplicate members.
+    strengthened_requirements:
+        - SYS-REQ-113
+    regression_tests:
+        - wildcard_test.go:TestSetWildcardKeepsSelectedArray
+        - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
+        - wildcard_test.go:TestSetWildcardExpansionErrors
+    sibling_sweep:
+        scope:
+            - wildcard.go
+            - wildcard_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked missing fields, multiple wildcards, escaped duplicate names, an unfinished enclosing array and a scalar element. Compared complete output, including untouched duplicate members.

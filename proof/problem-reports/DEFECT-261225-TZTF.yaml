@@ -10,31 +10,45 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-014
+    evidence:
+        verified_by:
+            - escape_test.go:TestUnescapeOverlappingBuffers
+    regression_evidence: present
+    rationale: Replayed TestUnescapeOverlappingBuffers at c3372e2. Moving the destination forward one byte broke a newline escape after two literal bytes. At 81332f5 the full overlap-safe copy precedes in-place decoding, and the shift sweep checks the result bytes, returned buffer and invalid escape errors.
+    reviewer: agent:trace-verify
+    reviewed_at: "2026-12-25T11:01:03Z"
 history:
     - at: "2026-12-25T10:59:21Z"
       by: agent:codex
       action: created
+    - at: "2026-12-25T11:01:03Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-014; verified_by=escape_test.go:TestUnescapeOverlappingBuffers; regression_evidence=present'
 root_cause:
-  missing_requirement: true
-  missing_test_partition: true
-  notes: The literal prefix was written into overlapping output before reading subsequent escape bytes.
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The literal prefix was written into overlapping output before reading subsequent escape bytes.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-014
-  affected_code:
-  - escape.go
+    affected_requirements:
+        - SYS-REQ-014
+    affected_code:
+        - escape.go
 evidence:
-  reproduction: At c3372e2 with the destination shifted one byte forward, a two-byte literal prefix overwrote the first backslash.
+    reproduction: At c3372e2 with the destination shifted one byte forward, a two-byte literal prefix overwrote the first backslash.
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - escape_test.go:TestUnescapeOverlappingBuffers
-  sibling_sweep:
-    scope:
-    - escape.go
-    - escape_test.go
-    checked_at: '2026-12-25'
-    reviewer: agent:codex
-    result: clean
-    notes: Replayed positive and negative shifts, disjoint and same-storage output, invalid escapes and surrogate pair contraction.
+    strengthened_requirements:
+        - SYS-REQ-014
+    regression_tests:
+        - escape_test.go:TestUnescapeOverlappingBuffers
+    sibling_sweep:
+        scope:
+            - escape.go
+            - escape_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Replayed positive and negative shifts, disjoint and same-storage output, invalid escapes and surrogate pair contraction.

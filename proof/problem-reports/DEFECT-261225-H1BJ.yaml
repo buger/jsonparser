@@ -10,39 +10,60 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    evidence:
+        verified_by:
+            - selector_callback_test.go:TestIndexedErrorDelivery
+            - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+    regression_evidence: present
+    rationale: Replayed TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback at c3372e2. Both failed. Both pass at 81332f5 across the first element and positions following a comma. The scanner now distinguishes a failed Get at relative offset zero from a missing token. Count, position and the exact classification error are checked.
+    reviewer: agent:trace-verify
+    reviewed_at: "2026-12-25T11:01:03Z"
 history:
     - at: "2026-12-25T10:59:21Z"
       by: agent:codex
       action: created
+    - at: "2026-12-25T11:01:03Z"
+      by: agent:trace-verify
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-006,SYS-REQ-008,SYS-REQ-052,SYS-REQ-053; verified_by=selector_callback_test.go:TestIndexedErrorDelivery,selector_callback_test.go:TestMissingArrayElementHasNoCallback; regression_evidence=present'
 root_cause:
-  missing_requirement: true
-  missing_test_partition: true
-  notes: The iterator used relative offset zero as an early exit. The multi-key scanner depends on an error callback for a requested malformed token.
+    missing_requirement: true
+    missing_test_partition: true
+    notes: The iterator used relative offset zero as an early exit. The multi-key scanner depends on an error callback for a requested malformed token.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-006
-  - SYS-REQ-008
-  - SYS-REQ-052
-  - SYS-REQ-053
-  affected_code:
-  - parser.go
-  - eachkey.go
-  - internal/eachkey/eachkey.go.tmpl
+    affected_requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    affected_code:
+        - parser.go
+        - eachkey.go
+        - internal/eachkey/eachkey.go.tmpl
 evidence:
-  reproduction: At c3372e2 [1,tru] skipped error delivery while [1, tru] delivered the error. A failure on the first element was always skipped.
+    reproduction: At c3372e2 [1,tru] skipped error delivery while [1, tru] delivered the error. A failure on the first element was always skipped.
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - selector_callback_test.go:TestIndexedErrorDelivery
-  - selector_callback_test.go:TestMissingArrayElementHasNoCallback
-  sibling_sweep:
-    scope:
-    - parser.go
-    - eachkey.go
-    - internal/eachkey/eachkey.go.tmpl
-    - selector_callback_test.go
-    checked_at: '2026-12-25'
-    reviewer: agent:codex
-    result: clean
-    notes: Exercised both array variants and both multi-key variants with spaces, CRLF, tabs and no padding. Checked the distinction between an invalid token and a missing element.
+    strengthened_requirements:
+        - SYS-REQ-006
+        - SYS-REQ-008
+        - SYS-REQ-052
+        - SYS-REQ-053
+    regression_tests:
+        - selector_callback_test.go:TestIndexedErrorDelivery
+        - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+    sibling_sweep:
+        scope:
+            - parser.go
+            - eachkey.go
+            - internal/eachkey/eachkey.go.tmpl
+            - selector_callback_test.go
+        checked_at: '2026-12-25'
+        reviewer: agent:codex
+        result: clean
+        notes: Exercised both array variants and both multi-key variants with spaces, CRLF, tabs and no padding. Checked the distinction between an invalid token and a missing element.
