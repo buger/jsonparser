@@ -568,7 +568,7 @@ variables:
     - name: raw_string_has_missing_low_surrogate
       type: bool
       direction: input
-      description: True when ParseString encounters a UTF-16 high surrogate escape not followed by a valid low surrogate escape.
+      description: An otherwise valid string body contains a UTF-16 high surrogate escape without a matching low surrogate. A subsequent malformed escape instead makes the entire body invalid.
     - name: substitutes_replacement_for_missing_low_surrogate
       type: bool
       direction: output
@@ -667,7 +667,7 @@ variables:
     - name: returns_getstring_error_for_truncated_escape
       type: bool
       direction: output
-      description: True when GetString returns an error from ParseString for a truncated escape sequence.
+      description: GetString returns an empty string and MalformedValueError for a truncated Unicode escape inside a complete quoted token.
     - name: getstring_addressed_value_is_not_string
       type: bool
       direction: input
@@ -743,7 +743,7 @@ variables:
     - name: getunsafestring_input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when GetUnsafeString is called on input truncated at a value boundary.
+      description: End of input leaves the selected value incomplete or absent and Get returns an error. A complete earlier value remains readable even when the document ends prematurely.
     - name: returns_getunsafestring_error_for_truncated_value
       type: bool
       direction: output
