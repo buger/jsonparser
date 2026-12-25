@@ -129,3 +129,15 @@ func TestContainerCountValidationScope(t *testing.T) {
 		}
 	}
 }
+
+// SYS-REQ-008, SYS-REQ-055
+func TestIndexedNumberRejectedBeforeDelivery(t *testing.T) {
+	for _, tc := range []struct{ raw, key string }{{"[1e]", "[0]"}, {"[1, 1e]", "[1]"}, {"[1,1;2]", "[1]"}} {
+		cb := func(_ int, v []byte, _ ValueType, e error) { t.Fatalf("%s delivered %q, %v", tc.raw, v, e) }
+		EachKey([]byte(tc.raw), cb, []string{tc.key})
+		err := EachKeyErr([]byte(tc.raw), func(i int, v []byte, typ ValueType, e error) error { cb(i, v, typ, e); return nil }, []string{tc.key})
+		if err != nil {
+			t.Errorf("unexpected callback error %v", err)
+		}
+	}
+}

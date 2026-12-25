@@ -6,7 +6,7 @@ category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !multipath_requests_are_provided | (multipath_value_scan_failed & eachkey_malformed_input_returns_error) | (!multipath_value_scan_failed & eachkey_callback_receives_found_values & missing_multipath_request_does_not_emit_callback & eachkey_completes_requested_scan)
 description: |-
-    EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. Report a malformed selected value through the callback when the scan reaches it, including the first array element and an element immediately after a comma. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
+    EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. If Get fails on a selected token, report its error through the callback, including at the start of an array or immediately after a comma. An array grammar failure such as a joined number stops iteration before that token reaches the callback. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
 
     Handle more than 64 requests and escaped ancestor names. Invalid array selectors must not panic. Never interpret string contents as nested arrays.
 formalization_strategy: fretish
@@ -74,13 +74,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:58:47.871218Z"
+    last_modified_at: "2026-12-25T11:01:26.057109Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:19:41.31481Z"
-          at: "2026-12-25T10:58:47.871218Z"
+          at: "2026-12-25T11:01:26.057109Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -118,16 +118,16 @@ obligation_hazards:
     - class: api_consistency
       worst_case: A scan can skip a later field that a direct lookup resolves, giving an incomplete record.
       severity: medium
-      graded_fingerprint: sha256:4cc1da86c571194e7993cc913d6e4832c652dac35f00c825eb24a66de3f302b2
+      graded_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
     - class: edge_case
       worst_case: EachKey can report an earlier success and silently omit the error on a later malformed value. A string shaped like an array can also create a false match.
       severity: low
-      graded_fingerprint: sha256:4cc1da86c571194e7993cc913d6e4832c652dac35f00c825eb24a66de3f302b2
+      graded_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
 hazard_review:
-    reviewed_at: "2026-12-25T10:58:48.243326Z"
+    reviewed_at: "2026-12-25T11:01:26.381475Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:4cc1da86c571194e7993cc913d6e4832c652dac35f00c825eb24a66de3f302b2
+    reviewed_fingerprint: sha256:0ad008e84af894699b2e3d5e2ff975ee4ac471e4eb17f898b496ceadb8705670
     categories:
         - category: scenario
           disposition: reviewed
@@ -147,9 +147,9 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:05.060046Z"
         - category: domain
           disposition: reviewed
-          rationale: Compare both callback variants at the first and second positions with and without inter-token whitespace. Keep indexes in the same integer width as the path count.
+          rationale: Compare callback delivery on tru with rejection before delivery on 1e and 1;2, in the first and second array positions. Compare multi-key variants under whitespace changes and sparse or repeated requests.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:58:48.243326Z"
+          reviewed_at: "2026-12-25T11:01:26.381475Z"
 verification_state: passing
 lifecycle:
     change_history:

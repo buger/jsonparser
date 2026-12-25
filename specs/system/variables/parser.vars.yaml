@@ -71,7 +71,7 @@ variables:
     - name: path_segment_is_array_index
       type: bool
       direction: input
-      description: True when the current lookup path segment is interpreted as an array index.
+      description: The next path component addresses an array. Its syntax can be valid or invalid. The same spelling on an object is a literal name.
     - name: array_index_segment_is_valid
       type: bool
       direction: input
@@ -1187,7 +1187,7 @@ variables:
     - name: multipath_value_scan_failed
       type: bool
       direction: input
-      description: A located requested value has invalid syntax during an EachKey scan. A malformed key can prevent location entirely.
+      description: Get fails at a requested value token that the scanner locates. A missing token, a malformed key or an array grammar failure before element delivery can stop the scan before location.
     - name: traversal_preserves_outer_entries
       type: bool
       direction: output
