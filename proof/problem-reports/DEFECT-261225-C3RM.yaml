@@ -1,0 +1,46 @@
+change: CHG-261225-5SN3
+schema_version: 1
+id: DEFECT-261225-C3RM
+title: Oversized integer prefixes hide fractional or exponent syntax
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
+classification:
+    surface: data_integrity
+    severity: medium
+disposition:
+    status: open
+history:
+    - at: "2026-12-25T10:49:21Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: false
+  missing_test_partition: true
+  notes: Range failure short-circuited the digit scan. Unsigned conversion also retried invalid syntax with a range-first conversion. Tests isolated length and syntax instead of combining them.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-003
+  - SYS-REQ-040
+  - SYS-REQ-076
+  - SYS-REQ-109
+  affected_code:
+  - bytes.go
+  - parser.go
+evidence:
+  reproduction: At 7d4b350, GetInt and ParseInt returned OverflowIntegerError for 18446744073709551616.0. At 0988100 GetUint64 still returned that error for a fractional or exponent suffix.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
+  - integer_syntax_test.go:TestUnsignedSyntaxAfterOverflow
+  sibling_sweep:
+    scope:
+    - bytes.go
+    - parser.go
+    - integer_syntax_test.go
+    checked_at: '2026-12-25'
+    reviewer: agent:codex
+    result: clean
+    notes: At ff59cea both signed paths and the unsigned fallback distinguish malformed suffixes from oversized integers. Checked multiplication and addition overflow, both signs, negative zero, exact unsigned maximum and the next value.
