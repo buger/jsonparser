@@ -23,10 +23,7 @@
 //   4. NUMERIC-ORACLE   — Compare numbers with strconv, including the legacy
 //                        and opt-in float overflow contracts (SYS-REQ-117).
 //
-// The gates are HONEST: no t.Skip, no soft exceptions for known bugs. If a
-// gate fires, it is a real bug or a documented-open divergence (the latter
-// are excluded from the OUTPUT-VALIDITY gate via pathShapeMatchesRoot,
-// matching the convention in path_fuzz_test.go).
+// Output validity applies to every successful mutation of valid JSON.
 //
 // Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
@@ -996,10 +993,6 @@ func injectPathHazard(r *rand.Rand, path []string) []string {
 	}
 }
 
-// =============================================================================
-// Enhanced path-shape checker (catches nested D6 divergences)
-// =============================================================================
-
 // containerIs reports whether data's first non-whitespace byte equals open.
 // Used to check whether a JSON value is an object ('{') or array ('[').
 func containerIs(data []byte, open byte) bool {
@@ -1014,58 +1007,6 @@ func containerIs(data []byte, open byte) bool {
 		}
 	}
 	return false
-}
-
-// pathShapeMatchesData is a stricter version of pathShapeMatchesRoot that
-// also verifies container-type compatibility at EVERY nesting level, not
-// just the root. This catches the nested-D6 divergence: an array-index
-// path component ([N]) targeting a non-array value at depth > 0, or an
-// object-key component targeting a non-object value.
-//
-// Without this check, the OUTPUT-VALIDITY gate would fire false positives
-// on the documented-open nested-D6 divergence (where Set produces invalid
-// JSON like `{"co":1,42}` when [N] targets an object value).
-func pathShapeMatchesData(data []byte, path []string) bool {
-	// Delegate the root-level checks (empty key, special bytes, root D6)
-	// to the existing helper from path_fuzz_test.go.
-	if !pathShapeMatchesRoot(data, path) {
-		return false
-	}
-	if len(path) < 2 {
-		return true // root check is sufficient for single-component paths
-	}
-	// Walk the path, resolving each component and checking the container
-	// type at the next level. If the path doesn't fully resolve (Set would
-	// create intermediate structure), we conservatively allow it — the
-	// json.Valid post-condition will still catch real corruption.
-	current := data
-	for i := 0; i < len(path)-1; i++ {
-		comp := path[i]
-		isArrayIdx := len(comp) > 0 && comp[0] == '['
-		if isArrayIdx && !containerIs(current, '[') {
-			return false // nested D6: array-index on non-array value
-		}
-		if !isArrayIdx && !containerIs(current, '{') {
-			return false // nested D6: object-key on non-object value
-		}
-		val, _, _, err := Get(current, comp)
-		if err != nil {
-			// Path prefix doesn't resolve — Set would create structure.
-			// We can't check deeper levels; conservatively allow.
-			return true
-		}
-		current = val
-	}
-	// Check the last component against its resolved parent.
-	last := path[len(path)-1]
-	isLastArrayIdx := len(last) > 0 && last[0] == '['
-	if isLastArrayIdx && !containerIs(current, '[') {
-		return false
-	}
-	if !isLastArrayIdx && !containerIs(current, '{') {
-		return false
-	}
-	return true
 }
 
 // =============================================================================
@@ -1237,10 +1178,7 @@ func checkParseBooleanGate(t *testing.T, data []byte, path []string) {
 // given data + path, applying all four assertion gates.
 //
 // Panics are reported via t.Errorf (which the fuzz engine treats as a
-// failing input and minimizes). The gates are HONEST: no t.Skip, no soft
-// exceptions. If a gate fires, it is a real bug or a documented-open
-// divergence (the latter are excluded from OUTPUT-VALIDITY via
-// pathShapeMatchesRoot, matching path_fuzz_test.go's convention).
+// failing input and minimizes).
 func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 	t.Helper()
 
@@ -1356,44 +1294,15 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 			if err != nil {
 				return
 			}
-			// OUTPUT-VALIDITY: output must be valid JSON when input was
-			// valid and the path shape matches the container type at every
-			// nesting level. For malformed input or shape-mismatched paths
-			// (the documented D6/D10 divergences, including nested-D6 where
-			// [N] targets a non-array value at depth > 0), the parser's
-			// output is undefined and we only assert no-panic.
-			// pathShapeMatchesData is called inside the recover wrapper so
-			// any panic from its Get calls is caught by the NO-PANIC gate.
-			shapeOK := pathShapeMatchesData(data, path)
-			if dataValid && shapeOK && len(out) > 0 && !json.Valid(out) {
+			if dataValid && !json.Valid(out) {
 				t.Errorf("Set produced invalid JSON (OUTPUT-VALIDITY violation): "+
 					"data=%q path=%v setVal=%q out=%q",
 					data, path, setVal, out)
 				return
 			}
-			// ROUND-TRIP: Get(out, path) must return the set value.
-			// Only asserted for valid input + matching shape. Beyond-length
-			// array indices (SYS-REQ-110) append at end and may not resolve
-			// via Get at the same index, so we tolerate a Get error there.
-			if !dataValid || !shapeOK {
-				return
+			if dataValid {
+				checkSetReadback(t, out, path, setVal, Number)
 			}
-			got, _, _, gErr := Get(out, path...)
-			if gErr != nil {
-				return
-			}
-			if string(got) == string(setVal) {
-				return
-			}
-			// Allow numeric-equivalent representations (e.g. "42" vs "42.0").
-			if gf, gerr := strconv.ParseFloat(string(got), 64); gerr == nil {
-				if sf, serr := strconv.ParseFloat(string(setVal), 64); serr == nil && gf == sf {
-					return
-				}
-			}
-			t.Errorf("Set/Get round-trip mismatch (ROUND-TRIP violation): "+
-				"set %q, got %q (data=%q path=%v out=%q)",
-				setVal, got, data, path, out)
 		})
 	}
 
@@ -1404,8 +1313,7 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		dataCopy := make([]byte, len(data))
 		copy(dataCopy, data)
 		out := Delete(dataCopy, path...)
-		shapeOK := pathShapeMatchesData(data, path)
-		if dataValid && shapeOK && len(out) > 0 && !json.Valid(out) {
+		if dataValid && len(out) > 0 && !json.Valid(out) {
 			t.Errorf("Delete produced invalid JSON (OUTPUT-VALIDITY violation): "+
 				"data=%q path=%v out=%q",
 				data, path, out)
