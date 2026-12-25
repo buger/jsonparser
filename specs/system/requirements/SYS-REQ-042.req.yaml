@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_structure_is_unclosed | returns_error_for_truncated_mid_structure
-description: When the object or array addressed by Get is unclosed at end of input, Get shall return a parse error without panicking. A complete selected value inside an unclosed ancestor remains eligible for best-effort lookup.
+description: If input ends before the selected object or array closes, Get shall return a parse error without panic. A complete child of an unfinished container remains eligible for best-effort lookup.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -40,8 +40,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:51.170324Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:32:53.666658Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:18Z"
@@ -50,6 +50,8 @@ history:
         - by: agent:setter
           from: "2026-12-25T10:20:43.607182Z"
           at: "2026-12-25T10:26:51.170324Z"
+        - by: agent:codex
+          at: "2026-12-25T10:32:53.666658Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_mid_structure
@@ -57,12 +59,12 @@ obligation_hazards:
     - class: truncated_mid_structure
       worst_case: Returning an unclosed selected container as complete could expose a partial record. Applying the same rejection to a complete child would lose recoverable data.
       severity: high
-      graded_fingerprint: sha256:5f342b07a5cecc8ed535a0f748ce134a214aa7ecbeeda0ae5d36763c5224f82b
+      graded_fingerprint: sha256:12ee9f06aff1df568957e11ddafd87483270ce6e03f36106f68eb5a4550614c2
 hazard_review:
-    reviewed_at: "2026-12-25T10:26:51.164129Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:32:54.084714Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:5f342b07a5cecc8ed535a0f748ce134a214aa7ecbeeda0ae5d36763c5224f82b
+    reviewed_fingerprint: sha256:12ee9f06aff1df568957e11ddafd87483270ce6e03f36106f68eb5a4550614c2
     categories:
         - category: scenario
           disposition: reviewed
@@ -75,9 +77,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_recovers_or_errors_loudly
-          rationale: The closer must belong to the selected container. Missing ancestor delimiters alone do not invalidate a complete selected value.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:26:51.398555Z"
+          rationale: Check the closing delimiter of the selected value. A complete child can resolve even when a parent lacks its closing delimiter.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:32:54.084714Z"
         - category: property
           disposition: reviewed
           applied:

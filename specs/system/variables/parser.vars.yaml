@@ -92,7 +92,7 @@ variables:
     - name: array_index_is_out_of_bounds
       type: bool
       direction: input
-      description: True when the addressed array index exceeds the bounds of the addressed array.
+      description: No occurrence along the selected prefix has an element at this valid index that can satisfy the complete path. An unavailable index at the first duplicate alone is insufficient.
       data_constraint:
         domain: integer
         condition: index < 0 || index >= array_length
@@ -145,7 +145,7 @@ variables:
     - name: returns_oob_array_index_not_found
       type: bool
       direction: output
-      description: True when Get reports the defined not-found outcome for a valid but out-of-bounds array index.
+      description: Get returns nil, NotExist, offset -1 and KeyPathNotFoundError after exhausting matching parents. An unrelated array cannot contribute a result.
       properties:
         merge: last_wins
         commutative: true
@@ -265,7 +265,7 @@ variables:
     - name: malformed_object_input_returns_error
       type: bool
       direction: output
-      description: True when ObjectEach returns an error for malformed or unusable addressed object input.
+      description: ObjectEach reports MalformedObjectError on a trailing comma or missing closing brace after complete members. It retains earlier deliveries and emits no phantom callback. A raw control in a key gives UnescapedControlCharacterError.
     - name: object_callback_returns_error
       type: bool
       direction: input
@@ -412,7 +412,7 @@ variables:
     - name: input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when the JSON input is truncated at a value boundary where the value token ends at EOF with no closing delimiter (e.g., '{"a":1' with no closing brace).
+      description: Input ends after a colon or intervening whitespace before the selected value starts. A complete scalar at EOF is outside this partition.
     - name: returns_error_for_truncated_value_boundary
       type: bool
       direction: output
@@ -655,11 +655,11 @@ variables:
     - name: getstring_input_is_malformed
       type: bool
       direction: input
-      description: True when GetString is called on malformed input where the underlying Get call returns an error.
+      description: Get returns an input error, or decoding the complete selected string body fails on an invalid escape.
     - name: returns_getstring_error_for_malformed
       type: bool
       direction: output
-      description: True when GetString propagates the error from Get for malformed input.
+      description: GetString returns an empty string with the original lookup error or MalformedValueError for a decoding failure.
     - name: getstring_value_has_truncated_escape
       type: bool
       direction: input
@@ -835,7 +835,7 @@ variables:
     - name: getstring_handles_unicode_edges_safely
       type: bool
       direction: output
-      description: True when GetString handles Unicode edge cases correctly or returns a well-defined error.
+      description: GetString preserves literal bytes including Unicode separators and incomplete UTF-8. A lone escaped surrogate gives U+FFFD. Malformed hex escapes give MalformedValueError.
     - name: typed_getter_called_twice_with_same_input
       type: bool
       direction: input
