@@ -42,21 +42,57 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:03.833381Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:05.982978Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
         - by: agent:codex
           at: "2026-12-25T10:10:03.833381Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:05.982978Z"
     ai_edited_since_review: true
 obligation_checklist:
     - truncated_escape_sequence
 obligation_hazards:
     - class: truncated_escape_sequence
-      worst_case: ParseString on a token like \u00 (truncated unicode escape) reads 4 hex digits past EOF in the hex-decode loop, panicking with index-out-of-range or producing a corrupt rune.
-      severity: critical
+      worst_case: A short Unicode escape could consume nonexistent digits or produce an unintended rune. The caller could store a different string while believing the incomplete source was valid.
+      severity: high
       graded_fingerprint: sha256:1e31b11d1a67ad5aaebb1fcf654d440a588d45028a7da812198e6f061b19ce08
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:05.975879Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:1e31b11d1a67ad5aaebb1fcf654d440a588d45028a7da812198e6f061b19ce08
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_escape_sequence
+          rationale: TestTruncatedEscapeSequences checks a trailing backslash and incomplete Unicode digits. TestPropertyUnicodeEscapes includes a truncated low escape.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:05.975879Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - encoding_aware
+          rationale: The escape decoder needs four hex digits for each Unicode escape. An incomplete escape differs from a complete unpaired surrogate.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.195633Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same truncated sequence must be rejected whether it follows ASCII or a complete escape.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.451548Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: decodeSingleUnicodeEscape must check the available bytes before reading four digits. A partial escape must never become replacement text.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:06.705168Z"
 verification_state: passing
 lifecycle:
     change_history:

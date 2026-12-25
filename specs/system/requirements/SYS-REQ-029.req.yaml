@@ -4,7 +4,7 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy addressed_array_is_well_formed | malformed_array_input_returns_error
+fretish: the parser shall always satisfy !array_each_target_unusable | (array_each_returns_required_error & (!array_each_has_non_array_root | array_each_emits_no_callbacks))
 description: For a malformed or otherwise unusable target array, ArrayEach shall return an error. Without a path, ArrayEach shall return MalformedArrayError without callbacks for any object, number, string, boolean or null root. DEFECT-260727-ARR1 records a spurious callback before that error.
 formalization_strategy: fretish
 informal_verification:
@@ -18,8 +18,10 @@ tags:
     - arrayeach
     - edge-case
 variables:
-    - addressed_array_is_well_formed
-    - malformed_array_input_returns_error
+    - array_each_target_unusable
+    - array_each_has_non_array_root
+    - array_each_returns_required_error
+    - array_each_emits_no_callbacks
 traces:
     satisfies:
         - STK-REQ-004
@@ -55,25 +57,63 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:01.804411Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:43.754518Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:09:57.04151Z"
           at: "2026-12-25T10:11:01.804411Z"
+        - by: agent:setter
+          from: "2026-12-25T10:20:42.849351Z"
+          at: "2026-12-25T10:26:43.754518Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
     - non_array_root_no_callback
 obligation_hazards:
     - class: malformed_input
-      worst_case: ArrayEach on adversarial input like [1,{ drives nextToken past EOF; an unguarded i+1 increment in the iteration loop panics with index-out-of-range on network-reachable input.
-      severity: critical
-      graded_fingerprint: sha256:e0b97259d685bc723d79f6737e741dcc287e634ff5851742a7743ada658b21c6
+      worst_case: A bad root could be interpreted as an element before rejection. A callback might then commit a partial result even though traversal returned an error.
+      severity: high
+      graded_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
     - class: non_array_root_no_callback
-      worst_case: ArrayEach on a non-array root value (object, number, bool, null) without a key path invoked the callback ONCE with the first content token misinterpreted as an array element (e.g. an object key parsed as a string element), then returned MalformedArrayError. A caller performing side effects in the callback observed a spurious invocation on input that is not an array at all. Fixed in DEFECT-260727-ARR1; regression test TestArrayEachNonArrayRootNoCallback_SYS029 locks all non-array root type partitions.
+      worst_case: An application may write a record for the first object key before ArrayEach returns MalformedArrayError. Checking only the final error cannot undo that callback.
       severity: medium
-      graded_fingerprint: sha256:e0b97259d685bc723d79f6737e741dcc287e634ff5851742a7743ada658b21c6
+      graded_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:43.749955Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+            - non_array_root_no_callback
+          rationale: TestArrayEachNonArrayRootNoCallback_SYS029 checks all five non-array types. TestMCDC_SYS_REQ_029_Row3_UnclosedArray retains valid prior element visits.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.749955Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Do not enter the element loop on a non-array root. Return the specific MalformedArrayError sentinel so callers can distinguish misuse.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.991672Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The rejection and zero callback count are independent of the spelling and size of the non-array root.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:44.259596Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: With no token to inspect, the empty and nil branches must stop before looking at the opening byte or invoking the callback.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:44.531057Z"
 nominal_evidence_exemptions:
     - obligation_class: non_array_root_no_callback
       reason: 'SYS-REQ-029 models ONLY a failure/rejection outcome (malformed_array_input_returns_error); there is no valid-input success outcome to witness nominally. The non_array_root_no_callback obligation is a negative contract: the callback must NOT fire on non-array input. The adversarial witness TestArrayEachNonArrayRootNoCallback_SYS029 (annotated SYS-REQ-029:non_array_root_no_callback:negative) is the canonical evidence shape — a nominal witness would require a valid-input happy-path that does not exist in this requirement''s scope.'

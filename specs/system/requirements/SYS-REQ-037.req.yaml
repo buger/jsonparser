@@ -42,12 +42,55 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:58.408513Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:49.025358Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:58.408513Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:49.025358Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - malformed_input
+obligation_hazards:
+    - class: malformed_input
+      worst_case: Treating an incomplete exponent as zero could replace an invalid numeric setting with a legitimate looking zero.
+      severity: high
+      graded_fingerprint: sha256:d8ce3442fed235b4f98b866048266207a4d8be79112d77cd71b81cc6af24d233
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:49.020598Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:d8ce3442fed235b4f98b866048266207a4d8be79112d77cd71b81cc6af24d233
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestParseFloat checks invalid spellings. TestFloatConversionWithoutOverflow distinguishes a syntax error from range handling.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.020598Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: A failed numeric conversion must give MalformedValueError. Overflow of a valid number has separate behavior under SYS-REQ-117.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.31671Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: For malformed syntax, both range-aware and legacy conversion must agree on failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.574853Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: No bytes are a malformed floating token. TestParseHelperNilSafety checks the nil input before conversion.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:49.834519Z"
 verification_state: passing
 lifecycle:
     change_history:

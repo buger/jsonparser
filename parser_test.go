@@ -1696,7 +1696,6 @@ func TestArrayEach(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-029 [boundary]
-// MCDC SYS-REQ-029: addressed_array_is_well_formed=F, malformed_array_input_returns_error=T => TRUE
 func TestArrayEachWithWhiteSpace(t *testing.T) {
 	// Issue #159
 	count := 0
@@ -2618,7 +2617,8 @@ func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-029 [malformed_input]
+// Verifies: SYS-REQ-029
+// MCDC SYS-REQ-029: array_each_emits_no_callbacks=T, array_each_has_non_array_root=T, array_each_returns_required_error=T, array_each_target_unusable=T => TRUE
 // SYS-REQ-029:malformed_input:negative
 // SYS-REQ-029:non_array_root_no_callback:negative
 //
@@ -2635,6 +2635,7 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 	}{
 		{"object_root", `{"a":1,"b":2}`},
 		{"number_root", `12345`},
+		{"string_root", `"[1]"`},
 		{"bool_root", `true`},
 		{"null_root", `null`},
 	}
@@ -2644,8 +2645,8 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 			_, err := ArrayEach([]byte(c.data), func(v []byte, vt ValueType, o int, e error) {
 				callbacks++
 			})
-			if err == nil {
-				t.Fatalf("ArrayEach(%s) expected error, got nil", c.data)
+			if err != MalformedArrayError {
+				t.Fatalf("ArrayEach(%s) error = %v, want MalformedArrayError", c.data, err)
 			}
 			if callbacks != 0 {
 				t.Fatalf("ArrayEach(%s) emitted %d callback(s) before erroring — non-array root must not invoke callback", c.data, callbacks)

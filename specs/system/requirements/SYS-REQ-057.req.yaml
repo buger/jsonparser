@@ -41,21 +41,55 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:02.859627Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:27:02.603898Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
         - by: agent:codex
           at: "2026-12-25T10:10:02.859627Z"
+        - by: agent:setter
+          at: "2026-12-25T10:27:02.603898Z"
     ai_edited_since_review: true
 obligation_checklist:
     - partial_literal
 obligation_hazards:
     - class: partial_literal
-      worst_case: ParseBoolean on a 3-byte tru over-reads 4 bytes past EOF checking for the true/false literal, panicking with index-out-of-range on a buffer that is exactly 3 bytes long.
+      worst_case: Accepting tru or fals could silently activate a setting from an incomplete token. Reading the missing suffix without checking length could panic the caller.
       severity: critical
       graded_fingerprint: sha256:3a2646b0a7586c286c2c9b75ceb0b67ff12e0cceb6889a57c25a331d0fe55455
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:02.595398Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3a2646b0a7586c286c2c9b75ceb0b67ff12e0cceb6889a57c25a331d0fe55455
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - partial_literal
+          rationale: TestParseBooleanPartialLiterals exercises shortened true and false spellings against MalformedValueError.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.595398Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Prefix matching is insufficient. The entire literal must be present before returning a boolean success.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:02.863911Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same token prefix cannot alternate between a false value and an error depending on bytes beyond its slice.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.161531Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: These prefixes contain at least one letter. Empty boolean input is the separate SYS-REQ-066 partition.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:27:03.450912Z"
 verification_state: passing
 lifecycle:
     change_history:

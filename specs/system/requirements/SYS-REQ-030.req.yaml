@@ -42,12 +42,51 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:57.337496Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:44.860414Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:57.337496Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:44.860414Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - empty_input
+obligation_hazards:
+    - class: empty_input
+      worst_case: An unexpected entry callback on an empty object could synthesize a configuration field with no source key.
+      severity: medium
+      graded_fingerprint: sha256:9c63c1b006d8f72a942d7a42afca715531d47107b4027db0f4dc484cfad9c196
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:44.855492Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:9c63c1b006d8f72a942d7a42afca715531d47107b4027db0f4dc484cfad9c196
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestObjectEach checks object traversal. TestEmptyContainerCallbacks contrasts an empty object with a single empty-name member.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:44.855492Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: There is no member to decode or dispatch. A closed empty object produces a zero-entry traversal without external work.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:45.080942Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: An object with only interior JSON whitespace must also yield zero entries across repeated reads.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:45.337893Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: An empty object is a non-nil slice containing structural delimiters. The nil-input rejection follows SYS-REQ-098.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:45.598226Z"
 verification_state: passing
 lifecycle:
     change_history:

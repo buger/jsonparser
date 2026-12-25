@@ -42,12 +42,53 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:10:01.342648Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:57.824482Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:10:01.342648Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:57.824482Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - truncated_at_value_boundary
+obligation_hazards:
+    - class: truncated_at_value_boundary
+      worst_case: Removing an early complete element from an unfinished array could silently discard records and leave a dangling delimiter. Nested deletion could also corrupt a complete neighboring object.
+      severity: high
+      graded_fingerprint: sha256:7321096cec2d4dc28e22000b397ab928bcd252e936b17c4ea7ab06c5266dd221
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:57.817632Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:7321096cec2d4dc28e22000b397ab928bcd252e936b17c4ea7ab06c5266dd221
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - truncated_at_value_boundary
+          rationale: TestGetAndDeleteTruncatedArray and TestDeleteTruncatedArrayInput distinguish a readable item from an array safe to modify.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:57.817632Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: searchKeyLocation requires the array closer for deletion even when the requested element precedes the truncation.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:58.067598Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: A successful read cannot authorize a splice. TestDeleteClosedArrayWithTrailingComma checks the nearby closed case separately.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:58.359635Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The array prefix is present. Input absence and magnitude overflow do not determine whether the array closes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:58.651752Z"
 verification_state: passing
 lifecycle:
     change_history:

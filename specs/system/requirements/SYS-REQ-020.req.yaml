@@ -52,12 +52,52 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:54.925023Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:35.434926Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:54.925023Z"
+        - by: agent:setter
+          from: "2026-12-25T10:23:39.174814Z"
+          at: "2026-12-25T10:26:35.434926Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: A scope leak could return an unrelated sibling amount while reporting success, displaying data from a different record.
+      severity: high
+      graded_fingerprint: sha256:2350a46ab0845c55d6891aaae1a64a5b3256fb63bb78220fd57d630d7cd8f523
+hazard_review:
+    reviewed_at: "2026-12-25T10:23:39.169231Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:2350a46ab0845c55d6891aaae1a64a5b3256fb63bb78220fd57d630d7cd8f523
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestGetObjectKeyScope resolves the nested b against a same-name root sibling. The selected ancestor determines the search region.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.430485Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: JSON member names do not select filesystem paths or database statements. The operation resolves an existing object member in memory.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.645098Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+          rationale: TestScopedMutationTreeOracle checks that the member read is the same member targeted by updates and removals.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:35.90091Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: The input is an existing object scope. There is no nil or numeric conversion boundary in the scope comparison.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:36.157004Z"
 verification_state: passing
 lifecycle:
     change_history:

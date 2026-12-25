@@ -42,21 +42,55 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:59.494979Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:52.269802Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:18Z"
         - by: agent:codex
           at: "2026-12-25T10:09:59.494979Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:52.269802Z"
     ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
 obligation_hazards:
     - class: sentinel_value_boundary
-      worst_case: A caller of tokenEnd uses the returned len(data) sentinel as data[end] rather than treating it as EOF (e.g. value classification peeks data[tokenEnd(...)] for the next delimiter), panicking with index-out-of-range.
+      worst_case: Reading data[len(data)] after the last digit could panic an otherwise successful root-number read or redirect a deletion past the end of its input.
       severity: high
       graded_fingerprint: sha256:4539e97bd1215f75250d7d8a9056fab913f43887381898eada48eab51e82a777
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:52.265141Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:4539e97bd1215f75250d7d8a9056fab913f43887381898eada48eab51e82a777
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestTokenEndSentinel checks the one-past-end result and TestRemoval2_TokenEnd_NoDelimiter exercises a delimiter-free token.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:52.265141Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: The sentinel is a Go slice endpoint within one scan. It does not designate optional persisted data or involve unsafe pointer arithmetic.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:52.486311Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same delimiter-free suffix must report its exact length regardless of the position of that suffix in an outer document.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:52.744304Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: TestRemoval2_TokenEnd_EmptyInput verifies the zero-length endpoint. No byte at that position is readable.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:52.997974Z"
 verification_state: passing
 lifecycle:
     change_history:

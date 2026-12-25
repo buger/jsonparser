@@ -242,10 +242,6 @@ variables:
       type: bool
       direction: output
       description: True when ArrayEach emits no callbacks for a well-formed empty addressed array.
-    - name: malformed_array_input_returns_error
-      type: bool
-      direction: output
-      description: True when ArrayEach returns an error for malformed or unusable array input.
     - name: addressed_object_is_well_formed
       type: bool
       direction: input
@@ -421,14 +417,10 @@ variables:
       type: bool
       direction: output
       description: True when Get returns a parse-related error or not-found result for input truncated at a value boundary, without panicking.
-    - name: input_is_truncated_mid_structure
-      type: bool
-      direction: input
-      description: True when the JSON input is truncated in the middle of a structural element where an object or array is opened but never closed.
     - name: returns_error_for_truncated_mid_structure
       type: bool
       direction: output
-      description: True when Get returns a parse-related error for input truncated mid-structure, without panicking.
+      description: True when Get returns a parse error without panicking on an incomplete addressed object or array.
     - name: input_is_truncated_mid_key
       type: bool
       direction: input
@@ -481,14 +473,10 @@ variables:
       type: bool
       direction: output
       description: True when Delete completes without panicking on input truncated at a value boundary.
-    - name: delete_discards_internalGet_error
-      type: bool
-      direction: input
-      description: True when Delete discards an error returned by internalGet (assigns to underscore) instead of using it to short-circuit.
     - name: delete_propagates_internalGet_error
       type: bool
       direction: output
-      description: True when Delete uses an error returned by internalGet to short-circuit to the safe fallback path.
+      description: True when Delete returns the original bytes unchanged on lookup failure before using either returned offset.
     - name: delete_array_input_is_truncated
       type: bool
       direction: input
@@ -509,14 +497,6 @@ variables:
       type: bool
       direction: output
       description: True when Set returns an error for truncated input rather than producing corrupt output or panicking.
-    - name: array_callback_returns_error
-      type: bool
-      direction: input
-      description: True when the Get call for an array element within ArrayEach returns an error.
-    - name: array_callback_error_is_propagated
-      type: bool
-      direction: output
-      description: True when ArrayEach propagates the element-level Get error to the caller.
     - name: array_is_truncated_mid_element
       type: bool
       direction: input
@@ -1220,6 +1200,46 @@ variables:
       type: bool
       direction: output
       description: For a well-formed deep input, ArrayEach and ObjectEach emit complete immediate members in order with the correct type and raw bytes.
+    - name: array_each_has_non_array_root
+      type: bool
+      direction: input
+      description: True when ArrayEach receives no path and the root value is an object, number, string, boolean or null.
+    - name: array_each_emits_no_callbacks
+      type: bool
+      direction: output
+      description: True when ArrayEach invokes no element callback before returning, including on an error path.
+    - name: addressed_structure_is_unclosed
+      type: bool
+      direction: input
+      description: True when Get reaches an addressed object or array, including a root requested without keys, and the input ends before that structure closes. An unclosed ancestor alone does not set this flag.
+    - name: delete_value_lookup_failed
+      type: bool
+      direction: input
+      description: True when the internal value lookup for the path selected by Delete returns an error, regardless of how the caller handles that result.
+    - name: array_each_target_unusable
+      type: bool
+      direction: input
+      description: True when ArrayEach cannot traverse the requested array because its input is missing, malformed, of the wrong type or otherwise unusable. Includes a non-array root without a path.
+    - name: array_each_returns_required_error
+      type: bool
+      direction: output
+      description: True when ArrayEach returns MalformedArrayError for a non-array root without a path, or returns a non-nil error on another unusable array input.
+    - name: lookup_finishes_without_panic
+      type: bool
+      direction: output
+      description: True when Get on the supplied finite input and path terminates normally, including error returns, without panicking or looping forever.
+    - name: array_element_lookup_failed
+      type: bool
+      direction: input
+      description: True when Get reports an error while reading the current element for ArrayEach.
+    - name: array_element_error_returned
+      type: bool
+      direction: output
+      description: True when ArrayEach returns the same error that the failed element lookup produced.
+    - name: array_iteration_stopped_at_error
+      type: bool
+      direction: output
+      description: True when ArrayEach stops at the failed element and issues no callbacks for subsequent elements.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

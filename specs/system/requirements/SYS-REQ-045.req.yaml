@@ -40,12 +40,55 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:59.784902Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:53.307322Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:59.784902Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:53.307322Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - sentinel_value_boundary
+obligation_hazards:
+    - class: sentinel_value_boundary
+      worst_case: Using a negative string endpoint as a length could panic the parser or return a prefix of an unterminated string as a complete value.
+      severity: high
+      graded_fingerprint: sha256:3518012dd9cce28f05e584ad9ea226cfddff53f776dce96120eead1f811069df
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:53.302813Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:3518012dd9cce28f05e584ad9ea226cfddff53f776dce96120eead1f811069df
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - sentinel_value_boundary
+          rationale: TestStringEndSentinel and TestStringEnd_FastPathEquivalence_Cases check missing quotes and escapes on both scan paths.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.302813Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: The negative result terminates value extraction. An escaped quote alone cannot close a string.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.533963Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Fast and fallback scans must agree on a missing closing quote, even across a long run of backslashes.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:53.786252Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+          rationale: The escape state determines whether a quote is data or a terminator. A trailing escape cannot manufacture a closing delimiter.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:54.044703Z"
 verification_state: passing
 lifecycle:
     change_history:

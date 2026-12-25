@@ -53,12 +53,51 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:55.179484Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:36.460964Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:55.179484Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:36.460964Z"
     ai_edited_since_review: true
+obligation_checklist:
+    - nominal
+obligation_hazards:
+    - class: nominal
+      worst_case: An off-by-one index could return an adjacent record or direct a subsequent update to the wrong element despite a successful lookup.
+      severity: high
+      graded_fingerprint: sha256:5ee58232f621be6e5b644dc431a7e3d30dff42abd8e90e5251b072806290dbb8
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:36.456384Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:5ee58232f621be6e5b644dc431a7e3d30dff42abd8e90e5251b072806290dbb8
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+          rationale: TestGetArrayIndexInBounds returns 20 from the second slot. TestArrayIndexLookupContinuesPastDuplicateMember checks a later complete match.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:36.456384Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: Array indexing addresses a byte slice already in memory. It neither constructs a query nor loads an external resource.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:36.681841Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+          rationale: The selected element must agree with traversal at the same index, including duplicate parents where an earlier array lacks that element.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:36.941526Z"
+        - category: structural
+          disposition: not_applicable
+          rationale: By hypothesis this index fits the addressed array. Out-of-range and malformed numbers are outside this successful selection.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:37.195862Z"
 verification_state: passing
 lifecycle:
     change_history:

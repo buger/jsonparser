@@ -42,26 +42,60 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:56.775063Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:42.703653Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:16Z"
         - by: agent:codex
           at: "2026-12-25T10:09:56.775063Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:42.703653Z"
     ai_edited_since_review: true
 obligation_checklist:
     - empty_input
     - nil_safety
 obligation_hazards:
     - class: empty_input
-      worst_case: ArrayEach on [] emits one spurious callback with a stale element slice, misleading the caller to process a phantom element from a stale buffer.
-      severity: low
+      worst_case: An empty array could emit a phantom element and trigger one unintended action in a caller's callback.
+      severity: medium
       graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
     - class: nil_safety
-      worst_case: ArrayEach on nil data panics in nextToken at data[0] instead of returning without invoking the callback, crashing the caller on a nil trust-boundary input.
+      worst_case: Trying to enter the array loop with a nil buffer could panic or invoke the callback without an element, before the caller can observe an error.
       severity: high
       graded_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:42.699236Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:908e484d0b7de2f6dc79644b7485f4c426459f74d32e6b3a73cd6c811e963af0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - empty_input
+          rationale: TestArrayEachEmpty counts callbacks for a closed empty array, including the branch that encounters the closing bracket immediately.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.699236Z"
+        - category: domain
+          disposition: not_applicable
+          rationale: No element is deserialized, allocated from an input count or passed to untrusted code when the empty array is handled correctly.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:42.915225Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeated traversal with harmless JSON whitespace inside the brackets must always yield zero callbacks.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.185272Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: An empty array and a nil buffer both require zero callback invocations. TestTraversalNilSafety distinguishes the nil input failure.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:43.443644Z"
 verification_state: passing
 lifecycle:
     change_history:

@@ -42,21 +42,57 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:09:58.15336Z"
+    last_modified_by: agent:setter
+    last_modified_at: "2026-12-25T10:26:48.007925Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
         - by: agent:codex
           at: "2026-12-25T10:09:58.15336Z"
+        - by: agent:setter
+          at: "2026-12-25T10:26:48.007925Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
-      worst_case: ParseBoolean on adversarial input like truN over-reads past the literal check and returns true, misclassifying malformed input as a valid boolean and corrupting downstream control flow.
+      worst_case: Accepting truN as true or an arbitrary token as false could silently change a caller's boolean control decision.
       severity: high
       graded_fingerprint: sha256:18ce2aafccb4dedcdd5cb09ea71ca13e85119fb25a12e280700be9a4c1507410
+hazard_review:
+    reviewed_at: "2026-12-25T10:26:48.002981Z"
+    reviewed_by: agent:setter
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:18ce2aafccb4dedcdd5cb09ea71ca13e85119fb25a12e280700be9a4c1507410
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+          rationale: TestParseBoolean compares complete literals with invalid spellings and the documented error sentinel.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.002981Z"
+        - category: domain
+          disposition: reviewed
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: Only the exact lowercase boolean tokens succeed. A malformed token must produce MalformedValueError, including when the returned value is false.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.214559Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: The same invalid token must lead to the same error regardless of prior successful calls.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.465213Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Zero input bytes cannot match a boolean literal. TestParseHelperNilSafety checks the empty token error.
+          reviewed_by: agent:setter
+          reviewed_at: "2026-12-25T10:26:48.718011Z"
 verification_state: passing
 lifecycle:
     change_history:
