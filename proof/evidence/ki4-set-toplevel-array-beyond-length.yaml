@@ -10,13 +10,13 @@ command: go test -v -run TestSetTopLevelArrayAppend_KI4 -count=1 ./...
 command_source: manifest
 status: pass
 observed_result: fix_confirmed
-generator_version: 0.1.0-dev+g918b24934306
-executed_at: "2026-12-25T10:39:36Z"
+generator_version: 0.1.0-dev+gf66bffaae8d3
+executed_at: "2026-12-25T11:02:24Z"
 input_set:
     - parser_test.go
     - parser.go
 freshness_hashes:
-    parser.go: sha256:d974820c11674e31d68555a8465595e80c110c70c2e9d884b69707fa2b27997f
+    parser.go: sha256:5f7e2207abed43ce59fb6a5a508bd431bea172af196449b30a1da9f73cea5c4a
     parser_test.go: sha256:5cd22610151888c4609d38d4b35f40b33d608d5a621950cc336f2c1f32b25bca
 known_issues:
     - KI-4

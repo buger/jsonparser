@@ -13,13 +13,13 @@ command: go test -v -run TestParseIntSignOnly_KI2 -count=1 ./...
 command_source: manifest
 status: pass
 observed_result: fix_confirmed
-generator_version: 0.1.0-dev+g918b24934306
-executed_at: "2026-12-25T10:39:35Z"
+generator_version: 0.1.0-dev+gf66bffaae8d3
+executed_at: "2026-12-25T11:02:22Z"
 input_set:
     - parser_test.go
     - bytes.go
 freshness_hashes:
-    bytes.go: sha256:883a5e8cb0be50c13f00cf8a6061ca7a9fa157efbc502a7fc9688d76e14f4a0f
+    bytes.go: sha256:824ee3447a96ca5a52d1d05b8a5de8b74ed3e76723b3d2852bb66f253a75f385
     parser_test.go: sha256:5cd22610151888c4609d38d4b35f40b33d608d5a621950cc336f2c1f32b25bca
 known_issues:
     - KI-2
