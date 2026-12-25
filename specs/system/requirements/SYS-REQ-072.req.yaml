@@ -12,7 +12,7 @@ informal_verification:
     evidence: ""
     verified: false
 component: parser
-rationale: GetString calls ParseString for unescaping. Truncated escape sequences must surface as errors through GetString.
+rationale: Get classifies the selected token before GetString decodes its contents. A missing closing quote fails during lookup. A short Unicode escape inside a complete string reaches decodeString, which returns an empty string and MalformedValueError.
 tags:
     - getstring
     - escape
@@ -54,8 +54,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:28:22.580021Z"
+    last_modified_by: agent:independent
+    last_modified_at: "2026-12-25T10:50:40.581158Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
@@ -64,6 +64,8 @@ history:
         - by: agent:lookup
           from: "2026-12-25T10:28:22.284004Z"
           at: "2026-12-25T10:28:22.580021Z"
+        - by: agent:independent
+          at: "2026-12-25T10:50:40.581158Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
