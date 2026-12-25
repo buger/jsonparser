@@ -1396,7 +1396,6 @@ func runDeleteTests(t *testing.T, testKind string, tests []DeleteTest, runner fu
 }
 
 // Verifies: SYS-REQ-010 [example]
-// MCDC SYS-REQ-010: delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
 // Verifies: SYS-REQ-033 [example]
 // Verifies: SYS-REQ-034 [example]
 func TestDelete(t *testing.T) {
@@ -1594,10 +1593,6 @@ func TestGetUnsafeString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-003 [example]
-// MCDC SYS-REQ-003: addressed_value_is_number=F, raw_number_token_is_integer_parseable=T, returns_getint_value=F => TRUE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=T, returns_getint_value=F => FALSE
-// MCDC SYS-REQ-003: addressed_value_is_number=T, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
 func TestGetInt(t *testing.T) {
 	runGetTests(t, "GetInt()", getIntTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {

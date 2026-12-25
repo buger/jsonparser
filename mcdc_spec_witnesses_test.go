@@ -83,7 +83,6 @@ func TestMCDC_SYS_REQ_002_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-003
-// MCDC SYS-REQ-003: addressed_value_is_number=F, raw_number_token_is_integer_parseable=T, returns_getint_value=F => TRUE [no-action: GetInt returns 0 and non-nil error, no value emitted]
 func TestMCDC_SYS_REQ_003_Row1_TriggerFalse(t *testing.T) {
 	// Addressed value is NOT a number (it is a string) even though a
 	// well-formed number-like token exists in the payload. GetInt must not
@@ -3583,49 +3582,5 @@ func TestMCDC_SYS_REQ_109_Row2_InvariantViolation(t *testing.T) {
 	}
 	if v != -9223372036854775808 {
 		t.Fatalf("expected int64 min, got %d", v)
-	}
-}
-
-// -----------------------------------------------------------------------------
-// SYS-REQ-112 (GetArrayLen / GetObjectLen)
-// -----------------------------------------------------------------------------
-
-// Verifies: SYS-REQ-112
-// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, returns_container_element_count=F => TRUE [no-action: GetArrayLen returns 0 and non-nil error, no count emitted]
-func TestMCDC_SYS_REQ_112_Row1_TriggerFalse(t *testing.T) {
-	got, err := GetArrayLen([]byte(`{"values":1}`), "values")
-	if err == nil {
-		t.Fatal("expected error when GetArrayLen targets non-array, got nil")
-	}
-	if got != 0 {
-		t.Fatalf("expected zero (no count action), got %d", got)
-	}
-}
-
-// Verifies: SYS-REQ-112
-// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, returns_container_element_count=F => FALSE
-func TestMCDC_SYS_REQ_112_Row2_InvariantViolation(t *testing.T) {
-	// Invariant-violation row: addressed value IS a valid array but the
-	// function fails to return a count. Logically unreachable in correct code;
-	// the test below drives the positive path and asserts the count IS emitted
-	// so any regression that breaks the count surfaces here.
-	got, err := GetArrayLen([]byte(`[1,2,3]`))
-	if err != nil {
-		t.Fatalf("GetArrayLen returned error: %v", err)
-	}
-	if got != 3 {
-		t.Fatalf("expected count 3, got %d", got)
-	}
-}
-
-// Verifies: SYS-REQ-112
-// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, returns_container_element_count=T => TRUE
-func TestMCDC_SYS_REQ_112_Row3_Nominal(t *testing.T) {
-	got, err := GetObjectLen([]byte(`{"a":1,"b":2,"c":3}`))
-	if err != nil {
-		t.Fatalf("GetObjectLen returned error: %v", err)
-	}
-	if got != 3 {
-		t.Fatalf("expected count 3, got %d", got)
 	}
 }

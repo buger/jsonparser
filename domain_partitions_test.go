@@ -134,3 +134,153 @@ func TestStandardEscapePartitions(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=F, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE [no-action: a missing number returns zero and KeyPathNotFoundError]
+func TestMCDC_SYS_REQ_003_Missing(t *testing.T) {
+	if n, e := GetInt([]byte(`{}`), "n"); n != 0 || e != KeyPathNotFoundError {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=F, returns_getint_value=F => FALSE
+func TestMCDC_SYS_REQ_003_Fraction(t *testing.T) {
+	if v, e := GetInt([]byte("3.5")); v != 0 || e != MalformedValueError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
+func TestMCDC_SYS_REQ_003_UnsignedMaximum(t *testing.T) {
+	if v, e := GetUint64([]byte("18446744073709551615")); v != ^uint64(0) || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE
+func TestMCDC_SYS_REQ_003_SignedRange(t *testing.T) {
+	if v, e := GetInt([]byte("9223372036854775808")); v != 0 || e != OverflowIntegerError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=F, returns_getint_value=T => FALSE
+func TestMCDC_SYS_REQ_003_UnsignedNegative(t *testing.T) {
+	if v, e := GetUint64([]byte("-1")); v != 0 || e != MalformedValueError {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=T, returns_getint_value=F => FALSE
+func TestMCDC_SYS_REQ_003_NegativeZero(t *testing.T) {
+	if v, e := GetUint64([]byte("-0")); v != 0 || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=T, raw_number_token_is_integer_parseable=T, returns_getint_value=T => FALSE
+func TestMCDC_SYS_REQ_003_MinimumSigned(t *testing.T) {
+	if v, e := GetInt([]byte("-9223372036854775808")); v != math.MinInt64 || e != nil {
+		t.Fatal(v, e)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=F, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => FALSE
+func TestMCDC_SYS_REQ_010_NoFalseHit(t *testing.T) {
+	doc := []byte(`{"a":1}`)
+	if v, ok := DeleteFound(doc, "b"); ok || string(v) != `{"a":1}` {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=F, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => FALSE
+func TestMCDC_SYS_REQ_010_NoWriteThrough(t *testing.T) {
+	doc := []byte(`[1,2]`)
+	v, ok := DeleteFound(doc, "[0]")
+	if !ok || string(v) != "[2]" || string(doc) != "[1,2]" {
+		t.Fatal(v, ok, doc)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=F, delete_returns_empty_document_without_path=F => FALSE
+func TestMCDC_SYS_REQ_010_ClearRoot(t *testing.T) {
+	if v := Delete([]byte(`{"a":0}`)); len(v) != 0 || cap(v) != 0 {
+		t.Fatal(v)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
+func TestMCDC_SYS_REQ_010_RootFound(t *testing.T) {
+	doc := []byte(`[1]`)
+	v, ok := DeleteFound(doc)
+	if !ok || len(v) != 0 || string(doc) != "[1]" {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+func TestMCDC_SYS_REQ_010_MemberFound(t *testing.T) {
+	v, ok := DeleteFound([]byte(`{"k":null}`), "k")
+	if !ok || string(v) != "{}" {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-010
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=T => TRUE
+func TestMCDC_SYS_REQ_010_NoOpEmptyDocument(t *testing.T) {
+	if v, ok := DeleteFound([]byte{}, "missing"); ok || len(v) != 0 {
+		t.Fatal(v, ok)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, container_count_reports_error=F, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_WrongKind(t *testing.T) {
+	if n, e := GetObjectLen([]byte("[]")); n != 0 || e != KeyPathNotFoundError {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, container_count_reports_error=T, returns_container_element_count=F => TRUE
+func TestMCDC_SYS_REQ_112_RejectExponent(t *testing.T) {
+	if n, e := GetArrayLen([]byte("[1e]")); e != MalformedArrayError || n != 0 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_EmptyObject(t *testing.T) {
+	if n, e := GetObjectLen([]byte("{}")); e != nil || n != 0 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
+func TestMCDC_SYS_REQ_112_DuplicateNames(t *testing.T) {
+	if n, e := GetObjectLen([]byte(`{"a":1,"a":null}`)); e != nil || n != 2 {
+		t.Fatal(n, e)
+	}
+}
+
+// Verifies: SYS-REQ-112
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=T, returns_container_element_count=F => FALSE
+func TestMCDC_SYS_REQ_112_MixedArray(t *testing.T) {
+	if n, e := GetArrayLen([]byte(`[1e3,null,false,[]]`)); e != nil || n != 4 {
+		t.Fatal(n, e)
+	}
+}

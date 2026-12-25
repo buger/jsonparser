@@ -11,7 +11,7 @@ import (
 // the API on that input partition and reject the faulty observation.
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=F, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => TRUE [no-action: missing path returns no raw bytes and KeyPathNotFoundError]
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=F, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => TRUE [no-action: missing path returns no raw bytes and KeyPathNotFoundError]
 func TestMCDC_SYS_REQ_011_MissingRawBody(t *testing.T) {
 	if v, e := GetUnsafeString([]byte(`{}`), "absent"); v != "" || e != KeyPathNotFoundError {
 		t.Fatal(v, e)
@@ -19,7 +19,8 @@ func TestMCDC_SYS_REQ_011_MissingRawBody(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=T, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => FALSE
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=F, raw_view_reports_control=F, returns_unsafe_string_view=F => FALSE
+// SYS-REQ-011:nominal:nominal
 func TestMCDC_SYS_REQ_011_KeepEscapeSpelling(t *testing.T) {
 	if v, e := GetUnsafeString([]byte(`"x\u000a"`)); e != nil || v != `x\u000a` {
 		t.Fatal(v, e)
@@ -27,7 +28,7 @@ func TestMCDC_SYS_REQ_011_KeepEscapeSpelling(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=T, raw_view_has_control=F, raw_view_reports_control=T, returns_unsafe_string_view=F => FALSE
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=F, raw_view_reports_control=T, returns_unsafe_string_view=F => FALSE
 func TestMCDC_SYS_REQ_011_EscapedControlIsData(t *testing.T) {
 	if v, e := GetUnsafeString([]byte(`{"a":"\t"}`), "a"); e != nil || v != `\t` {
 		t.Fatal(v, e)
@@ -35,7 +36,7 @@ func TestMCDC_SYS_REQ_011_EscapedControlIsData(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=T, raw_view_has_control=T, raw_view_reports_control=F, returns_unsafe_string_view=F => FALSE
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=T, raw_view_reports_control=F, returns_unsafe_string_view=F => FALSE
 func TestMCDC_SYS_REQ_011_RejectEmbeddedNul(t *testing.T) {
 	if _, e := GetUnsafeString([]byte("\"a\x00b\"")); e != UnescapedControlCharacterError {
 		t.Fatal(e)
@@ -43,7 +44,7 @@ func TestMCDC_SYS_REQ_011_RejectEmbeddedNul(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=T, raw_view_has_control=T, raw_view_reports_control=T, returns_unsafe_string_view=F => TRUE
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=T, raw_view_reports_control=T, returns_unsafe_string_view=F => TRUE
 func TestMCDC_SYS_REQ_011_RejectRawTab(t *testing.T) {
 	if v, e := GetUnsafeString([]byte("\"\t\"")); v != "" || e != UnescapedControlCharacterError {
 		t.Fatal(v, e)
@@ -51,7 +52,7 @@ func TestMCDC_SYS_REQ_011_RejectRawTab(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011
-// MCDC SYS-REQ-011: addressed_value_is_string=T, raw_view_has_control=T, raw_view_reports_control=T, returns_unsafe_string_view=T => FALSE
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=T, raw_view_reports_control=T, returns_unsafe_string_view=T => FALSE
 func TestMCDC_SYS_REQ_011_NoPartialView(t *testing.T) {
 	if v, e := GetUnsafeString([]byte("{\"a\":\"longprefix\nend\"}"), "a"); len(v) != 0 || e != UnescapedControlCharacterError {
 		t.Fatal(v, e)

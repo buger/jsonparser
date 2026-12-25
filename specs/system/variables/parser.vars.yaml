@@ -205,11 +205,11 @@ variables:
     - name: raw_number_token_is_integer_parseable
       type: bool
       direction: input
-      description: True when the addressed JSON number token can be parsed as an int64 value.
+      description: The selected integer lies in the range of the requested signed or unsigned getter. Negative zero represents zero for both.
     - name: returns_getint_value
       type: bool
       direction: output
-      description: True when GetInt returns the addressed value as an int64.
+      description: GetInt returns the precise signed int64 result or GetUint64 returns the precise unsigned uint64 result for the requested conversion.
     - name: raw_number_token_is_float_parseable
       type: bool
       direction: input
@@ -524,11 +524,11 @@ variables:
     - name: delete_input_is_truncated_mid_structure
       type: bool
       direction: input
-      description: True when Delete is called on input truncated mid-structure with unclosed nested objects or arrays.
+      description: The selected value or a containing array lacks a closing delimiter and deletion cannot isolate a complete span.
     - name: delete_returns_original_input_on_truncated_structure
       type: bool
       direction: output
-      description: True when Delete returns the original byte payload unchanged for mid-structure truncated input.
+      description: Delete and DeleteFound preserve the original bytes and DeleteFound returns false for an incomplete selected span.
     - name: delete_completes_without_panic_on_truncated_structure
       type: bool
       direction: output
@@ -576,7 +576,7 @@ variables:
     - name: raw_string_has_invalid_low_surrogate
       type: bool
       direction: input
-      description: True when ParseString encounters a UTF-16 high surrogate followed by a unicode escape whose value is below the low surrogate range.
+      description: An escaped high surrogate is followed by a complete Unicode escape whose code unit lies outside U+DC00 through U+DFFF, including U+E000.
     - name: substitutes_replacement_for_invalid_low_surrogate
       type: bool
       direction: output
@@ -1067,7 +1067,7 @@ variables:
     - name: addressed_container_is_array_or_object
       type: bool
       direction: input
-      description: True when the value addressed by the GetArrayLen/GetObjectLen key path is a JSON array (GetArrayLen) or object (GetObjectLen) container rather than a scalar or missing path.
+      description: A complete requested container exists, has the expected array or object type and passes the counting scanner, including primitive token grammar.
     - name: returns_container_element_count
       type: bool
       direction: output
@@ -1079,7 +1079,7 @@ variables:
     - name: wildcard_path_resolves_to_every_matched_element
       type: bool
       direction: output
-      description: The caller observes every complete match once in order or the exact concrete Set updates. Sparse branches do not stop expansion.
+      description: Report every complete match in order or perform the exact concrete updates. Missing inner branches do not stop expansion. An explicit callback error stops iteration at that match.
       properties:
         merge: last_wins
         commutative: true
@@ -1248,6 +1248,26 @@ variables:
       type: bool
       direction: output
       description: The iterator stops, includes the stopping callback in its count, translates io.EOF to success and otherwise returns the exact error.
+    - name: raw_view_addresses_quoted_token
+      type: bool
+      direction: input
+      description: The lookup reaches the opening and closing quotes of the requested string. Its raw body can contain an illegal control. An unresolvable enclosing container is outside this partition.
+    - name: integer_getter_reports_error
+      type: bool
+      direction: output
+      description: On a numeric token outside the requested integer domain, return zero with OverflowIntegerError for excess magnitude or MalformedValueError for an invalid sign or syntax.
+    - name: container_count_reports_error
+      type: bool
+      direction: output
+      description: Return zero and KeyPathNotFoundError for a miss or type mismatch. Use the container error for an invalid primitive in a located container.
+    - name: delete_found_matches_removal
+      type: bool
+      direction: output
+      description: DeleteFound returns true exactly when it removes the requested target. Deleting the root counts as removal. A failed deletion preserves every input byte.
+    - name: delete_leaves_source_intact
+      type: bool
+      direction: output
+      description: Both deletion helpers leave the source bytes and backing storage outside the input length unchanged.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

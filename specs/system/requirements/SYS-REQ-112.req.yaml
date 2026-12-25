@@ -4,8 +4,8 @@ status: approved
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !addressed_container_is_array_or_object | returns_container_element_count
-description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Reject malformed primitive tokens, including incomplete exponents. Return KeyPathNotFoundError for a missing path. Return MalformedArrayError or MalformedObjectError for a wrong target type.
+fretish: the parser shall always satisfy (addressed_container_is_array_or_object & returns_container_element_count & !container_count_reports_error) | (!addressed_container_is_array_or_object & !returns_container_element_count & container_count_reports_error)
+description: GetArrayLen and GetObjectLen shall count array elements and object members respectively. Count duplicate names separately. Return zero for empty containers. Return zero and KeyPathNotFoundError for a missing path or the wrong target type. Reject malformed primitive tokens, including incomplete exponents, with the corresponding container error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -22,6 +22,7 @@ tags:
 variables:
     - addressed_container_is_array_or_object
     - returns_container_element_count
+    - container_count_reports_error
 traces:
     satisfies:
         - STK-REQ-004
@@ -53,10 +54,11 @@ history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:13:48.726586Z"
+    last_modified_at: "2026-12-25T10:35:30.53809Z"
     editors:
         - by: agent:codex
-          at: "2026-12-25T10:13:48.726586Z"
+          from: "2026-12-25T10:13:48.726586Z"
+          at: "2026-12-25T10:35:30.53809Z"
     ai_edited_since_review: true
 obligation_checklist:
     - nominal
@@ -66,20 +68,20 @@ obligation_hazards:
     - class: nominal
       worst_case: GetArrayLen/GetObjectLen return a count that does not match the actual number of elements/pairs in the addressed container, silently corrupting downstream length-based branching.
       severity: medium
-      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
     - class: boundary
       worst_case: An empty addressed array ([]) or object ({}) drives a regression in scanContainerLen that double-counts the closing delimiter or panics on the empty body, inverting the zero-vs-nonzero branch downstream.
       severity: medium
-      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
     - class: malformed_input
-      worst_case: A non-container addressed value (scalar, mismatched bracket) or a missing path returns a silent zero count or a wrong error type (e.g. nil instead of MalformedArrayError / KeyPathNotFoundError), hiding the lookup failure from the caller.
+      worst_case: A missing or wrong-kind target can give a silent zero and appear empty. A malformed number can also increase the count of an invalid container.
       severity: high
-      graded_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+      graded_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
 hazard_review:
-    reviewed_at: "2026-12-25T10:29:38.244689Z"
+    reviewed_at: "2026-12-25T10:35:30.527558Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:11a0465393ac269633f958e7ee8505445c25428769c4d69f6cafd7ff7346966a
+    reviewed_fingerprint: sha256:2620dc9b0576223ea95e26b0f2fbbc597b620d162137fabf23e97a3dbd82049b
     categories:
         - category: scenario
           disposition: reviewed
@@ -99,7 +101,7 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:38.01202Z"
         - category: domain
           disposition: reviewed
-          rationale: Count ordered object entries and array elements without callbacks. Reject malformed primitives and distinguish an empty container from a missing target.
+          rationale: Check missing and wrong-type targets separately from malformed container contents. Count duplicate names separately.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:38.244689Z"
+          reviewed_at: "2026-12-25T10:35:30.527558Z"
 verification_state: passing
