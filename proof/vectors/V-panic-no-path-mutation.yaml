@@ -1,6 +1,6 @@
 id: V-panic-no-path-mutation
 title: Empty key-path panic sweep in Set and Delete mutation helpers
-description: Hunt for panics when Set or Delete is called with zero key-path segments. The early-return guard must fire; if it regresses the next data[keys[lk-1][0]] dereference panics on the empty keys slice with index-out-of-range. Covered by FuzzSetNative, FuzzDeleteNative in fuzz_native_test.go and no-path regression tests in empty_key_path_test.go.
+description: Call Set and Delete without any path segments. Check that neither operation reads past the empty slice. Replay FuzzSetNative and FuzzDeleteNative along with the explicit empty-path tests.
 priority: P0
 status: closed-null
 related_obligation_classes:

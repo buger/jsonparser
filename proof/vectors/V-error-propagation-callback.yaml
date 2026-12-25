@@ -1,6 +1,6 @@
 id: V-error-propagation-callback
 title: Callback and internal error propagation sweep in traversal and mutation
-description: Hunt for cases where ArrayEach/ObjectEach/EachKey swallow a callback-returned error and continue iterating on stale offset state (callback_error_propagation), and where Set/Delete discard an internalGet error and proceed with invalid offsets causing data[:-1] or negative-index panics (error_propagation). Covered by FuzzSetNative, FuzzDeleteNative, FuzzArrayEachNative in fuzz_native_test.go and error-propagation regression tests in deep_spec_test.go.
+description: Check callback cancellation in ObjectEach, ArrayEachErr and EachKeyErr. A stop error must prevent later callbacks. Check mutation lookup failures before any slice operation. Replay the native fuzz targets and TestDeleteErrorPropagation.
 priority: P0
 status: closed-null
 related_obligation_classes:

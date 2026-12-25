@@ -1,6 +1,6 @@
 id: V-panic-truncation-all-boundaries
 title: Truncated-JSON panic sweep across value, key, structure, element, and escape boundaries
-description: 'Hunt for panics on truncated JSON at every structural boundary: value-boundary (e.g. {"a": with no value), mid-key (e.g. {"key with no close), mid-structure (e.g. {"a":[1,2 with no close), mid-element (e.g. [1,"abc with no close string), and truncated escape (e.g. abc\u31 with insufficient hex digits). Each drives a nextToken/stringEnd/blockEnd to -1 whose subsequent data[offset] dereference can panic. Covered by FuzzGetNative, FuzzDeleteNative, FuzzParseStringNative in fuzz_native_test.go and truncation regression tests in deep_spec_test.go.'
+description: Truncate input before a value, inside a key or string, inside nested containers and within Unicode escapes. Check each incomplete target for errors. Keep completed sibling reads separate from incomplete targets.
 priority: P0
 status: closed-null
 related_obligation_classes:

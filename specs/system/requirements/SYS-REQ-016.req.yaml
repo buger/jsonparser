@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !json_input_is_well_formed | !key_path_is_provided | addressed_path_exists | (returns_missing_path_result_for_well_formed_lookup & missing_lookup_returns_nil_value)
-description: If no complete path exists in valid JSON, Get shall return nil, NotExist, offset -1 and KeyPathNotFoundError. Apply each selector within its prefix. A sibling array cannot supply a missing element. Check later duplicate names before reporting a miss.
+description: If no complete path exists in valid JSON, Get shall return nil, NotExist, offset -1 and KeyPathNotFoundError. Apply each selector within its prefix. A sibling array cannot supply a missing element. Check later duplicate names before reporting a miss. An array element that fails token scanning has no usable location. Return a miss regardless of preceding whitespace.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -67,13 +67,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:36.894318Z"
+    last_modified_at: "2026-12-25T10:23:33.263095Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:58:57Z"
         - by: agent:codex
           from: "2026-12-14T03:50:37.147803Z"
-          at: "2026-12-25T10:19:36.894318Z"
+          at: "2026-12-25T10:23:33.263095Z"
     ai_edited_since_review: true
 obligation_checklist:
     - missing_path

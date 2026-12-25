@@ -4,8 +4,11 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !multipath_requests_are_provided | eachkey_callback_receives_found_values | missing_multipath_request_does_not_emit_callback | eachkey_malformed_input_returns_error | eachkey_completes_requested_scan
-description: EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. Report malformed values through the callback when the scan reaches them. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
+fretish: the parser shall always satisfy !multipath_requests_are_provided | (multipath_value_scan_failed & eachkey_malformed_input_returns_error) | (!multipath_value_scan_failed & eachkey_callback_receives_found_values & missing_multipath_request_does_not_emit_callback & eachkey_completes_requested_scan)
+description: |-
+    EachKey shall report matching paths and omit missing ones. On valid objects with unique names, each result shall match Get for that path. Report malformed values through the callback when the scan reaches them. A malformed key can terminate the scan before a match. EachKeyErr shall stop gracefully on io.EOF and return other callback errors.
+
+    Handle more than 64 requests and escaped ancestor names. Invalid array selectors must not panic. Never interpret string contents as nested arrays.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -16,9 +19,10 @@ rationale: EachKey is the documented single-pass multi-path lookup helper and ne
 tags: []
 variables:
     - multipath_requests_are_provided
+    - multipath_value_scan_failed
+    - eachkey_malformed_input_returns_error
     - eachkey_callback_receives_found_values
     - missing_multipath_request_does_not_emit_callback
-    - eachkey_malformed_input_returns_error
     - eachkey_completes_requested_scan
 traces:
     satisfies:
@@ -44,13 +48,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:43.139953Z"
+    last_modified_at: "2026-12-25T10:26:00.048061Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:19:41.31481Z"
-          at: "2026-12-25T10:19:43.139953Z"
+          at: "2026-12-25T10:26:00.048061Z"
     ai_edited_since_review: true
 obligation_checklist:
     - api_consistency

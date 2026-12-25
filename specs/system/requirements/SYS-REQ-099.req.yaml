@@ -4,8 +4,8 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !traversal_input_is_deeply_nested | traversal_handles_deep_nesting_safely
-description: For JSON with at least 64 nesting levels, ArrayEach and ObjectEach shall traverse correctly or return a parse error without panic or stack overflow.
+fretish: the parser shall always satisfy !traversal_input_is_deeply_nested | (traversal_handles_deep_nesting_safely & (!json_input_is_well_formed | traversal_preserves_outer_entries))
+description: At nesting depths of 64 or more, ArrayEach and ObjectEach shall complete without panic or stack overflow. On valid input deliver each outer entry intact and in order. A truncated container can produce a parse error.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -21,6 +21,8 @@ tags:
 variables:
     - traversal_input_is_deeply_nested
     - traversal_handles_deep_nesting_safely
+    - json_input_is_well_formed
+    - traversal_preserves_outer_entries
 traces:
     satisfies:
         - STK-REQ-004
@@ -43,12 +45,13 @@ history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:11:10.094672Z"
+    last_modified_at: "2026-12-25T10:23:35.283996Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
-          at: "2026-12-25T10:11:10.094672Z"
+          from: "2026-12-25T10:11:10.094672Z"
+          at: "2026-12-25T10:23:35.283996Z"
     ai_edited_since_review: true
 verification_state: passing
 lifecycle:

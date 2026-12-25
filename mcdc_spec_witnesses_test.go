@@ -208,7 +208,6 @@ func TestMCDC_SYS_REQ_007_Row4_EmptyObject(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-008
-// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=F => TRUE [no-action: callback counter == 0, EachKey returns immediately because no paths are provided]
 func TestMCDC_SYS_REQ_008_Row1_TriggerFalse(t *testing.T) {
 	// EachKey with no paths exercises the antecedent-false branch
 	// (multipath_requests_are_provided = F).
@@ -3289,7 +3288,6 @@ func TestMCDC_SYS_REQ_098_Row2_InvariantViolation(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-099
-// MCDC SYS-REQ-099: traversal_handles_deep_nesting_safely=F, traversal_input_is_deeply_nested=F => TRUE [no-action: shallow input does not invoke the deep-nesting action]
 func TestMCDC_SYS_REQ_099_Row1_TriggerFalse(t *testing.T) {
 	calls := 0
 	if _, err := ArrayEach([]byte(`[1,2,3]`), func(value []byte, dataType ValueType, offset int, err error) {
@@ -3300,11 +3298,10 @@ func TestMCDC_SYS_REQ_099_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-099
-// MCDC SYS-REQ-099: traversal_handles_deep_nesting_safely=F, traversal_input_is_deeply_nested=T => FALSE
 func TestMCDC_SYS_REQ_099_Row2_InvariantViolation(t *testing.T) {
 	// ArrayEach on a deeply nested array must complete without panic.
 	calls := 0
-	_, err := ArrayEach([]byte(`[[[[[[[[[[1]]]]]]]]]]`), func(value []byte, dataType ValueType, offset int, err error) {
+	_, err := ArrayEach([]byte(`[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]`), func(value []byte, dataType ValueType, offset int, err error) {
 		calls++
 	})
 	if err != nil {

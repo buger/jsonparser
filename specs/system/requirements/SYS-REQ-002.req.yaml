@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !addressed_value_is_string | !raw_string_token_is_well_formed | returns_getstring_decoded_value
-description: GetString shall decode a well-formed string at the selected path. Preserve high bytes and a byte order mark in the body. Decode escaped controls. Return UnescapedControlCharacterError for a raw control in the selected string.
+description: GetString shall decode a well-formed string at the selected path. Preserve high bytes and a byte order mark in the body. Decode escaped controls. Return UnescapedControlCharacterError for a raw control in a directly located string.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -41,13 +41,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:34.663136Z"
+    last_modified_at: "2026-12-25T10:23:33.654084Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:07:03.178071Z"
-          at: "2026-12-25T10:19:34.663136Z"
+          at: "2026-12-25T10:23:33.654084Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism

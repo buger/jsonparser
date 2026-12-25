@@ -9,6 +9,8 @@ description: |-
     ArrayEach shall visit each element of a valid array once in encounter order. Accept CR, LF, tab and space between elements. Visit every element of long arrays. Empty arrays give no callbacks.
 
     ArrayEachErr and EachArrayErr stop at the first callback error and count that element. Treat io.EOF as a graceful stop. Return any other callback error.
+
+    EachArray follows ArrayEach. Callback values have capacity equal to their length.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -61,11 +63,11 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:19:41.025399Z"
+    last_modified_at: "2026-12-25T10:25:59.646267Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:07:03.968009Z"
-          at: "2026-12-25T10:19:41.025399Z"
+          at: "2026-12-25T10:25:59.646267Z"
     ai_edited_since_review: true
 obligation_checklist:
     - determinism
