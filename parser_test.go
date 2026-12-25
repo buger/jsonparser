@@ -135,11 +135,11 @@ var deleteTests = []DeleteTest{
 		path: []string{"[0]"},
 		data: `[]`,
 	},
-	{ // This test deletes the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
+	{ // The existing whitespace scan reached EOF without a delimiter.
 		desc: `malformed with trailing whitespace`,
 		json: `{"a":1 `,
 		path: []string{"a"},
-		data: `{ `,
+		data: `{"a":1 `,
 	},
 	{ // This test dels the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
 		desc: "malformed 'colon chain', delete b",

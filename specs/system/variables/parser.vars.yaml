@@ -368,7 +368,7 @@ variables:
     - name: raw_float_token_is_well_formed
       type: bool
       direction: input
-      description: True when ParseFloat receives a well-formed floating-point number token.
+      description: The raw token has valid strconv.ParseFloat syntax, independent of whether it is a valid JSON number or overflows float64.
     - name: returns_parsefloat_value
       type: bool
       direction: output
@@ -464,7 +464,7 @@ variables:
     - name: delete_input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: True when Delete is called on input truncated at a value boundary where tokenEnd would return len(data) as a sentinel.
+      description: Input ends before the delimiter of a selected member. Intervening JSON whitespace does not close the member.
     - name: delete_returns_original_input_on_truncated_value
       type: bool
       direction: output
@@ -1219,7 +1219,7 @@ variables:
     - name: array_each_target_unusable
       type: bool
       direction: input
-      description: True when ArrayEach cannot traverse the requested array because its input is missing, malformed, of the wrong type or otherwise unusable. Includes a non-array root without a path.
+      description: The target is missing, the wrong type, incomplete or has a broken separator. Raw strings need no escape decoding during iteration.
     - name: array_each_returns_required_error
       type: bool
       direction: output

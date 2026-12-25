@@ -1,6 +1,7 @@
 package jsonparser
 
 import (
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
@@ -321,6 +322,45 @@ func TestRejectJoinedArrayPrimitives(t *testing.T) {
 		obj := []byte(`{"k":` + pair + `}`)
 		if e := ObjectEach(obj, func(_, v []byte, _ ValueType, _ int) error { t.Errorf("ObjectEach accepted %q", v); return nil }); e != MalformedObjectError {
 			t.Error(pair, e)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-048
+// SYS-REQ-048:truncated_at_value_boundary:negative
+func TestDeleteRequiresDelimiterAfterWhitespace(t *testing.T) {
+	for _, v := range []string{"1", "false", "null", `"a"`, "[]", "{}"} {
+		for _, ws := range []string{"", " ", "\r\n\t", "   "} {
+			input := `{"keep":1,"a":` + v + ws
+			doc := []byte(input)
+			if got, found := DeleteFound(doc, "a"); found || string(got) != input || string(doc) != input {
+				t.Errorf("DeleteFound(%q) = %q, %v", input, got, found)
+			}
+			if got := Delete(doc, "a"); string(got) != input {
+				t.Errorf("Delete(%q) = %q", input, got)
+			}
+			if got, found := DeleteFound([]byte(input+"}"), "a"); !found || !json.Valid(got) {
+				t.Fatalf("valid object: %q %v", got, found)
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-037, SYS-REQ-013
+func TestFloatTokenAndDocumentGrammars(t *testing.T) {
+	for _, s := range []string{"NaN", "+1", "0x1p0", "Inf"} {
+		v, e := ParseFloat([]byte(s))
+		ref, err := strconv.ParseFloat(s, 64)
+		if e != nil || err != nil || v != ref && !(math.IsNaN(v) && math.IsNaN(ref)) {
+			t.Fatal(s, v, e)
+		}
+		if _, e := GetArrayLen([]byte("[" + s + "]")); e != MalformedArrayError {
+			t.Fatal(s, e)
+		}
+	}
+	for _, s := range []string{"+", "NaNx", "3.2e"} {
+		if v, e := ParseFloat([]byte(s)); v != 0 || e != MalformedValueError {
+			t.Fatal(s, v, e)
 		}
 	}
 }

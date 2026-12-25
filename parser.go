@@ -908,7 +908,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			return data, false
 		}
 
-		// guard: tokenEnd sentinel may return -1 on truncated input; bounds-check before deref.
+		// tokenEnd stops at the first delimiter or the end of the slice.
 		idx := endOffset + tokEnd
 		// Scan forward from idx through any JSON whitespace to find the next
 		// real token. The original check only matched a single ' ' byte
@@ -919,14 +919,12 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		for nextTokIdx < len(data) && isJSONWhitespace(data[nextTokIdx]) {
 			nextTokIdx++
 		}
-		if len(data) > idx && data[idx] == ',' {
-			endOffset += tokEnd + 1
-		} else if len(data) > nextTokIdx && data[nextTokIdx] == ',' {
-			// Symmetric with the array-branch case below: when the bytes
-			// after the deleted element are "<ws>+," (one or more JSON
-			// whitespace bytes then a comma), advance endOffset past all
-			// of them so the trailing comma is removed with the element.
-			endOffset += nextTokIdx - idx + tokEnd + 1
+		if nextTokIdx == len(data) {
+			// Whitespace alone cannot close the selected member.
+			return data, false
+		}
+		if data[nextTokIdx] == ',' {
+			endOffset = nextTokIdx + 1
 		} else if len(data) > idx && data[idx] == '}' && data[tokStart] == ',' {
 			keyOffset = tokStart
 		}
@@ -939,7 +937,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			return data, false
 		}
 
-		// guard: tokenEnd sentinel may return -1 on truncated input; bounds-check before deref.
+		// tokenEnd stops at the first delimiter or the end of the slice.
 		idx := endOffset + tokEnd
 		// Scan forward from idx through any JSON whitespace to find the next
 		// real token (mirrors the object-branch cleanup above). The original

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy raw_float_token_is_well_formed | returns_parsefloat_error
-description: When ParseFloat receives a malformed numeric token, the parser shall return the documented malformed-value error.
+description: ParseFloat shall return zero and MalformedValueError on syntax that strconv.ParseFloat rejects. As a raw conversion helper it accepts a leading plus, NaN and Inf. JSON container counting uses a narrower number grammar.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -42,13 +42,15 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:49.025358Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:38:43.071357Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:58.408513Z"
         - by: agent:setter
           at: "2026-12-25T10:26:49.025358Z"
+        - by: agent:codex
+          at: "2026-12-25T10:38:43.071357Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
@@ -56,12 +58,12 @@ obligation_hazards:
     - class: malformed_input
       worst_case: Treating an incomplete exponent as zero could replace an invalid numeric setting with a legitimate looking zero.
       severity: high
-      graded_fingerprint: sha256:d8ce3442fed235b4f98b866048266207a4d8be79112d77cd71b81cc6af24d233
+      graded_fingerprint: sha256:f167329c5e6278295ea472c14ec91826463471f634416f052043058792fefa4c
 hazard_review:
-    reviewed_at: "2026-12-25T10:26:49.020598Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:38:43.283863Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:d8ce3442fed235b4f98b866048266207a4d8be79112d77cd71b81cc6af24d233
+    reviewed_fingerprint: sha256:f167329c5e6278295ea472c14ec91826463471f634416f052043058792fefa4c
     categories:
         - category: scenario
           disposition: reviewed
@@ -74,9 +76,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_recovers_or_errors_loudly
-          rationale: A failed numeric conversion must give MalformedValueError. Overflow of a valid number has separate behavior under SYS-REQ-117.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:26:49.31671Z"
+          rationale: A malformed exponent must fail conversion. Conversion success alone cannot establish JSON grammar.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:38:43.283863Z"
         - category: property
           disposition: reviewed
           applied:

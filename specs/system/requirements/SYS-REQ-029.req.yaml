@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !array_each_target_unusable | (array_each_returns_required_error & (!array_each_has_non_array_root | array_each_emits_no_callbacks))
-description: For a malformed or otherwise unusable target array, ArrayEach shall return an error. Without a path, ArrayEach shall return MalformedArrayError without callbacks for any object, number, string, boolean or null root. DEFECT-260727-ARR1 records a spurious callback before that error.
+description: ArrayEach shall return an error for a missing target, wrong type, incomplete value or invalid array separator. A non-array root gives MalformedArrayError before any callback. String callbacks expose raw bytes. Escape decoding belongs to ParseString.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -57,8 +57,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:26:43.754518Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-25T10:38:42.526179Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:09:57.04151Z"
@@ -66,6 +66,8 @@ history:
         - by: agent:setter
           from: "2026-12-25T10:20:42.849351Z"
           at: "2026-12-25T10:26:43.754518Z"
+        - by: agent:codex
+          at: "2026-12-25T10:38:42.526179Z"
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
@@ -74,16 +76,16 @@ obligation_hazards:
     - class: malformed_input
       worst_case: A bad root could be interpreted as an element before rejection. A callback might then commit a partial result even though traversal returned an error.
       severity: high
-      graded_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
+      graded_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
     - class: non_array_root_no_callback
       worst_case: An application may write a record for the first object key before ArrayEach returns MalformedArrayError. Checking only the final error cannot undo that callback.
       severity: medium
-      graded_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
+      graded_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
 hazard_review:
-    reviewed_at: "2026-12-25T10:26:43.749955Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-25T10:38:42.806239Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:5e98d6e13bb1b2fa13415728beb3a6ceaf4e527a47cd5667af4148c097254858
+    reviewed_fingerprint: sha256:9f94d3cfbb6f4f4537ad1d2607a1b41e8feb4aa9919e73a8c64a0c57af977ccc
     categories:
         - category: scenario
           disposition: reviewed
@@ -97,9 +99,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_recovers_or_errors_loudly
-          rationale: Do not enter the element loop on a non-array root. Return the specific MalformedArrayError sentinel so callers can distinguish misuse.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:26:43.991672Z"
+          rationale: Check type before callbacks. Do not infer successful escape decoding from a raw string callback.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:38:42.806239Z"
         - category: property
           disposition: reviewed
           applied:
