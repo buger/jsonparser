@@ -1047,7 +1047,7 @@ variables:
     - name: path_component_is_empty_string
       type: bool
       direction: input
-      description: True when any caller-supplied key path component is the empty string (the empty partition of path_component_length, length == 0). An empty-string component is neither a valid object key nor the [ array-index marker.
+      description: A supplied component has length zero. Objects can have an empty member name. Only an unresolved read fails for this reason. An empty name is never an array selector.
       data_constraint:
         domain: integer
         condition: path_component_length == 0
@@ -1071,7 +1071,7 @@ variables:
     - name: returns_not_found_for_empty_key_component
       type: bool
       direction: output
-      description: True when the parser treats an empty-string key path component as an unresolvable path, returning KeyPathNotFoundError for the Get family and Delete (and EachKey omitting the callback) or a defined error/document for Set.
+      description: An unresolved empty member gives KeyPathNotFoundError for Get. Delete keeps the input and EachKey omits the callback. Object lookup can match an existing empty name and Set can create one.
       properties:
         merge: last_wins
         commutative: true

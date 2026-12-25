@@ -1,0 +1,33 @@
+schema_version: 1
+surfaces:
+  - id: parser.byte_domain
+    kind: parser
+    description: Keep member names and addressed values distinct across lookup, iteration, streaming and mutation.
+    location:
+      paths: [parser.go, wildcard.go, reader_parser.go, escape.go, path_compiler.go, config.go]
+    detect:
+      method: declared
+    disposition:
+      status: reviewed
+      reason: TestLookupRecoveryIsLocal, TestStringControlWordBoundaries and TestSetLiteralKeyCreation check the boundary between raw bytes, decoded strings and ordered members.
+      ref: CHG-261225-5SN3
+    error_posture: recover
+    boundaries: [parse, model, serialize, reparse]
+    equivalence_contract:
+      version: 1
+      projection: Ordered members with multiplicity, ordered array elements, raw numeric lexemes and explicit scalar types.
+      normalization: Ignore insignificant JSON whitespace and equivalent string escapes only for decoded comparisons on valid Unicode.
+      exclusions: Preserve exact bytes for raw slices, failed deletes and untouched siblings. Check error identity, offsets, callback order and count separately.
+    ladder:
+      L1: {scope: domain_parameterized, answer: Root reads skip JSON whitespace. Named reads can recover a complete field in an invalid document. Check the selected value and its error independently.}
+      L2: {scope: domain_parameterized, answer: Compare parsed path parts with direct calls. Reparse Set and Delete output. Stream a document in multiple chunk sizes.}
+      L3: {scope: universal, answer: No panic or loop on finite input. Keep slices in bounds. Stop callbacks on cancellation. Never delete a different occurrence.}
+      L4: {scope: domain_parameterized, answer: Use equivalence contract version 1. Select the first complete path in document order. Do not compare duplicate keys through a map.}
+      L5: {scope: domain_parameterized, answer: Use encoding/json.Decoder.Token with UseNumber for valid documents. Use explicit byte expectations for malformed or non-Unicode data.}
+      L6: {scope: domain_parameterized, answer: RFC 8259 tokens cover valid inputs. Test permissive lookup and opt-in Config syntax separately from strict token parsing.}
+      L7: {scope: domain_parameterized, answer: Escape then decode a string. Insert JSON whitespace between tokens. Split a reader inside an escape. Compare wildcard paths to ordered concrete matches.}
+      L8: {scope: domain_parameterized, answer: Chain reads and mutations against an independent ordered model. Check reader progress through short reads and final data with EOF. Copy borrowed slices before reuse.}
+      L9: {scope: universal, answer: Save minimized regressions in Go tests. Record open defects in proof/known-issues. Link class fixes to proof/problem-reports and review changed contracts.}
+      L10: {scope: domain_parameterized, answer: Test safe and unsafe byte conversions and run Go race tests. Check integer limits on supported word sizes. No locale or clock dependencies.}
+      L11: {scope: domain_parameterized, answer: Probe empty and long tokens plus word boundaries and nested containers. Reader chunk size does not limit the captured value. Check no-progress termination.}
+      L12: {scope: domain_parameterized, answer: Exact allocation counts and human-readable error text are implementation details. Track allocations by benchmark and compare public error values by identity.}

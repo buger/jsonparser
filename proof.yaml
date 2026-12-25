@@ -5,6 +5,14 @@ project:
     # non-trivial level that obligates formalization, coverage, and hazard
     # review rather than informal inspection alone.
     assurance_target: L3
+    lint:
+        exclude:
+            # Generated third-party codecs used only as benchmark comparators.
+            - benchmark/benchmark_codecgen.go
+            - benchmark/benchmark_easyjson.go
+            - benchmark/benchmark_ffjson.go
+            # Test driver that counts fuzz artifacts, outside the library API.
+            - run_fuzz_campaign.sh
     specs:
         - path: specs/stakeholder
           prefix: STK-REQ
