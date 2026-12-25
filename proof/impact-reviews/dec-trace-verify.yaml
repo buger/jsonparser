@@ -1,6 +1,6 @@
 schema_version: 1
 branch: dec-trace-verify
-generated_at: "2026-12-25T10:51:06Z"
+generated_at: "2026-12-25T10:51:37Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -361,6 +361,48 @@ reviews:
       approval_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
       artifact_fingerprint: behavior1:cbc0c849fc3e0119722548c5c4d18d03ab70e7012e707e87278f33aeb80dea5a
       reviewed_at: "2026-12-25T10:50:53.179741Z"
+    - requirement: SYS-REQ-061
+      artifact: specs/system/requirements/SYS-REQ-061.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:trace-verify
+      reason: The missing-low predicate applies to an otherwise valid body. Substitution is still the sole obligation in that implication. A damaged following escape is outside this predicate and covered by SYS-REQ-038 and SYS-REQ-060. TestSurrogateRecovery checks both cases.
+      base: origin/master
+      requirement_fingerprint: sha256:e211f5ec298d76314638131c12188240e4b2049fb0cab1327c7bd98c2f1d50c9
+      approval_fingerprint: sha256:e57923dc6e672595c73d7cbb03fbcc8ba6b074946b8b07a78174cff6dc35e820
+      artifact_fingerprint: sha256:e57923dc6e672595c73d7cbb03fbcc8ba6b074946b8b07a78174cff6dc35e820
+      reviewed_at: "2026-12-25T10:51:35.126553Z"
+    - requirement: SYS-REQ-072
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261225-BCXS
+      reviewer: agent:trace-verify
+      reason: GetString now shares decodeString with ParseString after Get has checked raw control bytes. A complete quoted token with a short Unicode escape still fails during decoding, and a missing final quote fails in Get. TestTruncatedStringLayers pins the two separate error sentinels.
+      base: origin/master
+      requirement_fingerprint: sha256:e5719da4a2d96cca8696d4159f34d892988cb075407be91eb2892c1b12a899b5
+      approval_fingerprint: sha256:bcef84e086056fb0d3a2d2a7053799394c7e0eec2935463778b1dc01e89acc04
+      artifact_fingerprint: behavior1:cbc0c849fc3e0119722548c5c4d18d03ab70e7012e707e87278f33aeb80dea5a
+      reviewed_at: "2026-12-25T10:51:37.626245Z"
+    - requirement: SYS-REQ-072
+      artifact: specs/system/requirements/SYS-REQ-072.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:trace-verify
+      reason: The guard requires a complete token with fewer than four hex digits after an escape. The result predicate specifies empty output and MalformedValueError from decodeString. Earlier missing-quote failures belong to SYS-REQ-071. TestTruncatedStringLayers asserts both causes independently.
+      base: origin/master
+      requirement_fingerprint: sha256:e5719da4a2d96cca8696d4159f34d892988cb075407be91eb2892c1b12a899b5
+      approval_fingerprint: sha256:bcef84e086056fb0d3a2d2a7053799394c7e0eec2935463778b1dc01e89acc04
+      artifact_fingerprint: sha256:bcef84e086056fb0d3a2d2a7053799394c7e0eec2935463778b1dc01e89acc04
+      reviewed_at: "2026-12-25T10:51:35.893095Z"
+    - requirement: SYS-REQ-082
+      artifact: specs/system/requirements/SYS-REQ-082.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:trace-verify
+      reason: The input predicate requires the selected token to fail lookup at EOF. The result still propagates that lookup error. GetUnsafeString returns the empty string on this path, and TestTruncatedStringLayers also distinguishes a complete token before damage elsewhere.
+      base: origin/master
+      requirement_fingerprint: sha256:af267e89b6633081c79cada1bd494ef936b897560a9d136c9d8810eeca3a3710
+      approval_fingerprint: sha256:4654545c2fee9c98e8d36347ba315306b6249e33e007bef3da6bb819d5d08c4d
+      artifact_fingerprint: sha256:4654545c2fee9c98e8d36347ba315306b6249e33e007bef3da6bb819d5d08c4d
+      reviewed_at: "2026-12-25T10:51:36.648293Z"
     - requirement: SYS-REQ-109
       artifact: bytes.go
       decision: no-authored-change
