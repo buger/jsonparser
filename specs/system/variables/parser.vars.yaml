@@ -771,7 +771,7 @@ variables:
     - name: eachkey_handles_sentinel_safely
       type: bool
       direction: output
-      description: At EOF a complete match can return its normal offset. An unfinished search without a match returns -1 without indexing outside the slice.
+      description: EachKey stops at the end of input without indexing beyond the slice. It reports partial matches and classification errors through the callback. It returns -1 if paths remain outstanding and the normal match offset if the final token completes all requests.
     - name: get_called_twice_with_same_input
       type: bool
       direction: input
@@ -875,7 +875,7 @@ variables:
     - name: traversal_returns_safe_result_for_nil
       type: bool
       direction: output
-      description: True when traversal returns error without invoking callbacks and without panicking for nil input.
+      description: On nil input, ArrayEach and ObjectEach return an error and EachKey returns -1. None panics or calls the callback.
     - name: traversal_input_is_deeply_nested
       type: bool
       direction: input
@@ -887,7 +887,7 @@ variables:
     - name: set_applied_twice_with_same_args
       type: bool
       direction: input
-      description: True when Set is called twice on the same input with the same value and key path.
+      description: Set replaces an existing key, then receives the first output as its input with the same path and replacement value.
     - name: set_second_call_produces_same_result
       type: bool
       direction: output
@@ -907,7 +907,7 @@ variables:
     - name: mutation_handles_unicode_keys_safely
       type: bool
       direction: output
-      description: True when Set or Delete correctly resolves Unicode key paths or returns well-defined error.
+      description: Set and Delete match Unicode key paths and perform the requested update without panicking. On failure Set returns a defined error and Delete preserves the original bytes, including on a missing path.
     - name: getunsafestring_called_twice_with_same_input
       type: bool
       direction: input
@@ -915,7 +915,7 @@ variables:
     - name: getunsafestring_returns_identical_results
       type: bool
       direction: output
-      description: True when GetUnsafeString returns identical raw string values on both calls.
+      description: Both GetUnsafeString calls return identical raw strings and identical errors.
     - name: getunsafestring_input_is_nil
       type: bool
       direction: input
