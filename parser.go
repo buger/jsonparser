@@ -411,6 +411,18 @@ func searchKeys(data []byte, keys ...string) int {
 
 // SYS-REQ-115
 func searchKeysConfig(config Config, data []byte, keys ...string) int {
+	offset, _ := searchKeyLocation(config, data, keys)
+	return offset
+}
+
+// searchKeyLocation returns the value offset and the opening brace of its
+// immediate object parent. An indexed array element has no object parent
+// (-1). Carry the chosen location back through indexed arrays so deletion
+// never resolves a shorter path against an earlier duplicate member.
+//
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-115
+func searchKeyLocation(config Config, data []byte, keys []string) (int, int) {
+	objectStart := -1
 	keyLevel := 0
 	level := 0
 	i := 0
@@ -419,7 +431,7 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 	lastMatched := true
 
 	if lk == 0 {
-		return 0
+		return 0, -1
 	}
 
 	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
@@ -458,14 +470,14 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 
 			strEnd, keyEscaped := stringEndConfig(config, data[i:], quote)
 			if strEnd == -1 {
-				return -1
+				return -1, -1
 			}
 			i += strEnd
 			keyEnd := i - 1
 
 			valueOffset := nextTokenConfig(config, data[i:])
 			if valueOffset == -1 {
-				return -1
+				return -1, -1
 			}
 
 			i += valueOffset
@@ -473,7 +485,7 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 			// if string is a key
 			if data[i] == ':' {
 				if level < 1 {
-					return -1
+					return -1, -1
 				}
 
 				key := data[keyBegin:keyEnd]
@@ -484,7 +496,7 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 				if !keyEscaped {
 					keyUnesc = key
 				} else if ku, err := unescapeConfig(config, key, stackbuf[:]); err != nil {
-					return -1
+					return -1, -1
 				} else {
 					keyUnesc = ku
 				}
@@ -498,14 +510,14 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 							keyLevel++
 							// If we found all keys in path
 							if keyLevel == lk {
-								return i + 1
+								return i + 1, objectStart
 							}
 						}
 					} else {
 						lastMatched = false
 					}
 				} else {
-					return -1
+					return -1, -1
 				}
 			} else {
 				i--
@@ -517,11 +529,14 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 			if !lastMatched {
 				end := blockEndConfig(config, data[i:], '{', '}')
 				if end == -1 {
-					return -1
+					return -1, -1
 				}
 				i += end - 1
 			} else {
 				level++
+				if level == lk {
+					objectStart = i
+				}
 			}
 		case '}':
 			level--
@@ -533,60 +548,70 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 			// siblings. Only index a matched member's array (lastMatched is
 			// initially true for a root array). An object may have a literal
 			// key such as "[0]", so decide here, not at the preceding colon.
-			if lastMatched && keyLevel == level && len(keys[level]) > 0 && keys[level][0] == '[' {
+			arraySkip := -1
+			if lastMatched && keyLevel == level && level >= 0 && level < lk && len(keys[level]) > 0 && keys[level][0] == '[' {
 				keyLen := len(keys[level])
 				// Note: keys[level][0] == '[' is guaranteed by the outer if-guard,
 				// so the former middle term `keys[level][0] != '['` was always false
 				// (dead code) and has been removed.
 				// guard: bounds-check on the same variable before the [keyLen-1] deref.
-				if len(keys[level]) < 3 || keys[level][keyLen-1] != ']' {
-					return -1
-				}
-				aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1])
-				if err != nil {
-					return -1
-				}
-				var curIdx int
-				var valueFound []byte
-				var valueOffset int
-				curI := i
-				arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
-					if curIdx == aIdx {
-						valueFound = value
-						valueOffset = offset
-						if dataType == String {
-							valueOffset = valueOffset - 2
-							valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
+				if len(keys[level]) >= 3 && keys[level][keyLen-1] == ']' {
+					if aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1]); err == nil {
+						var curIdx int
+						var valueFound []byte
+						var valueOffset int
+						curI := i
+						arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
+							if curIdx == aIdx {
+								valueFound = value
+								valueOffset = offset
+								if dataType == String {
+									valueOffset = valueOffset - 2
+									valueFound = data[curI+valueOffset : curI+valueOffset+len(value)+2]
+								}
+							}
+							curIdx += 1
+						})
+
+						if valueFound != nil {
+							if subIndex, parent := searchKeyLocation(config, valueFound, keys[level+1:]); subIndex >= 0 {
+								if parent >= 0 {
+									parent += i + valueOffset
+								}
+								return i + valueOffset + subIndex, parent
+							}
+						}
+						if arrayErr == nil {
+							// The walk already stopped on the closing bracket,
+							// so the skip below needs no second pass.
+							arraySkip = arrayEnd + 1
 						}
 					}
-					curIdx += 1
-				})
-
-				if valueFound == nil {
-					return -1
-				} else {
-					subIndex := searchKeysConfig(config, valueFound, keys[level+1:]...)
-					if subIndex < 0 {
-						return -1
-					}
-					return i + valueOffset + subIndex
-				}
-			} else {
-				// Do not search for keys inside arrays
-				if arraySkip := blockEndConfig(config, data[i:], '[', ']'); arraySkip == -1 {
-					return -1
-				} else {
-					i += arraySkip - 1
 				}
 			}
+
+			// Either the path does not address this array, or it does and the
+			// index (or the rest of the path under it) is not in it. Both cases
+			// skip the array and carry on scanning: returning -1 here abandons
+			// the whole document, so a later member of the same name that does
+			// satisfy the path is never reached, even though ReaderParser.Get
+			// and EachKey both resolve it. Keys are still never searched for
+			// inside the array itself.
+			if arraySkip == -1 {
+				arraySkip = blockEndConfig(config, data[i:], '[', ']')
+			}
+			if arraySkip == -1 {
+				return -1, -1
+			}
+			i += arraySkip - 1
 		case ':': // If encountered, JSON data is malformed
-			return -1
+			return -1, -1
 		}
 
 		i++
 	}
 
-	return -1
+	return -1, -1
 }
 
 // SYS-REQ-008
@@ -791,44 +816,29 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	var keyOffset, endOffset int
-	var err error
-	arrayElement := false
-	leaf := keys[lk-1]
-	if len(leaf) > 0 && leaf[0] == '[' {
-		// Resolve the full path as Get does. With duplicate member names,
-		// the first parent alone may be a scalar and a later one an array.
-		_, _, keyOffset, endOffset, err = internalGetConfig(config, data, keys...)
-		if err != nil {
-			return data, false
-		}
-		// A literal member such as "[0]" has a colon before its value.
-		// An array element instead follows the opening bracket or a comma.
-		prev := lastToken(data[:keyOffset])
-		arrayElement = prev >= 0 && (data[prev] == '[' || data[prev] == ',')
+	offset, parentStart := searchKeyLocation(config, data, keys)
+	if offset < 0 {
+		return data, false
 	}
-	if !arrayElement {
-		startOffset := 0
-		endOffset = len(data)
-		if lk > 1 {
-			_, _, startOffset, endOffset, err = internalGetConfig(config, data, keys[:lk-1]...)
-			if err != nil {
-				return data, false
-			}
-		}
-		parent := data[startOffset:endOffset]
-		keyOffset, err = findKeyStartConfig(config, parent, leaf)
-		if err == KeyPathNotFoundError {
-			// problem parsing the data
+	_, _, start, end, err := internalGetConfig(config, data[offset:])
+	if err != nil {
+		return data, false
+	}
+	keyOffset, endOffset := offset+start, offset+end
+	if parentStart >= 0 {
+		// A bracketed name is still an object key when the matching
+		// container is an object. Keep the nested truncation check.
+		if lk == 1 {
+			// Keep the root scanner's handling of malformed prefixes.
+			parentStart = 0
+		} else if blockEndConfig(config, data[parentStart:], '{', '}') < 0 {
 			return data, false
 		}
-		keyOffset += startOffset
-		var subEndOffset int
-		_, _, _, subEndOffset, err = internalGetConfig(config, parent, leaf)
+		key, err := findKeyStartConfig(config, data[parentStart:offset], keys[lk-1])
 		if err != nil {
 			return data, false
 		}
-		endOffset = startOffset + subEndOffset
+		keyOffset = parentStart + key
 		tokEnd := tokenEnd(data[endOffset:])
 		tokStart := findTokenStart(data[:keyOffset], ","[0])
 

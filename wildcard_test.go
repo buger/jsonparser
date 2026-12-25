@@ -195,3 +195,119 @@ func TestSetWildcard(t *testing.T) {
 		}
 	})
 }
+
+// Verifies: SYS-REQ-113 (wildcard path support)
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+// SYS-REQ-113:boundary:nominal
+//
+// An element that does not contain the rest of the path is not a match, so
+// it must be skipped rather than aborting the fan-out before later
+// elements that do match are reported.
+func TestEachKeyWildcardSkipsMissing(t *testing.T) {
+	t.Run("missing key in middle element", func(t *testing.T) {
+		data := []byte(`{"items":[{"id":1},{"name":"x"},{"id":3}]}`)
+		var values []string
+		err := EachKeyWildcard(data, func(_ int, value []byte, _ ValueType, err error) {
+			if err != nil {
+				t.Fatalf("callback error = %v, want nil", err)
+			}
+			values = append(values, string(value))
+		}, "items", "[*]", "id")
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if want := []string{"1", "3"}; !reflect.DeepEqual(values, want) {
+			t.Fatalf("values = %q, want %q", values, want)
+		}
+	})
+
+	t.Run("missing inner array in middle element", func(t *testing.T) {
+		data := []byte(`{"groups":[{"items":[{"id":1}]},{"name":"x"},{"items":[{"id":2},{"id":3}]}]}`)
+		var values []string
+		err := EachKeyWildcard(data, func(_ int, value []byte, _ ValueType, err error) {
+			if err != nil {
+				t.Fatalf("callback error = %v, want nil", err)
+			}
+			values = append(values, string(value))
+		}, "groups", "[*]", "items", "[*]", "id")
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if want := []string{"1", "2", "3"}; !reflect.DeepEqual(values, want) {
+			t.Fatalf("values = %q, want %q", values, want)
+		}
+	})
+
+	t.Run("no element matches", func(t *testing.T) {
+		data := []byte(`{"items":[{"name":"x"},{"name":"y"}]}`)
+		calls := 0
+		err := EachKeyWildcard(data, func(_ int, _ []byte, _ ValueType, _ error) {
+			calls++
+		}, "items", "[*]", "id")
+		if err != nil {
+			t.Fatalf("EachKeyWildcard() error = %v, want nil", err)
+		}
+		if calls != 0 {
+			t.Fatalf("callback calls = %d, want 0", calls)
+		}
+	})
+
+	t.Run("missing array before wildcard still errors", func(t *testing.T) {
+		err := EachKeyWildcard([]byte(`{}`), func(_ int, _ []byte, _ ValueType, _ error) {
+			t.Fatal("callback called for missing array")
+		}, "items", "[*]", "id")
+		if !errors.Is(err, KeyPathNotFoundError) {
+			t.Fatalf("EachKeyWildcard() error = %v, want %v", err, KeyPathNotFoundError)
+		}
+	})
+}
+
+// Verifies: SYS-REQ-113 (wildcard path support)
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+// SYS-REQ-113:boundary:nominal
+func TestSetWildcardSkipsMissingInnerArray(t *testing.T) {
+	data := []byte(`{"groups":[{"items":[{"flag":false}]},{"name":"x"},{"items":[{"flag":false}]}]}`)
+	got, err := SetWildcard(data, []byte(`true`), "groups", "[*]", "items", "[*]", "flag")
+	if err != nil {
+		t.Fatalf("SetWildcard() error = %v, want nil", err)
+	}
+	want := `{"groups":[{"items":[{"flag":true}]},{"name":"x"},{"items":[{"flag":true}]}]}`
+	if string(got) != want {
+		t.Fatalf("SetWildcard() = %s, want %s", got, want)
+	}
+}
+
+// Verifies: SYS-REQ-113
+// SYS-REQ-113:malformed_input:negative
+func TestNestedWildcardRequiresActualArray(t *testing.T) {
+	for _, doc := range []string{`[[1],"[2]",[3]]`, `[[1], "",[3]]`, `[[1],null,[3]]`, `[[1],{},[3]]`} {
+		calls := 0
+		err := EachKeyWildcard([]byte(doc), func(idx int, value []byte, typ ValueType, err error) {
+			if idx != 0 || string(value) != "1" || typ != Number || err != nil {
+				t.Errorf("callback for %s = %d %q %v %v", doc, idx, value, typ, err)
+			}
+			calls++
+		}, "[*]", "[*]")
+		if err != MalformedArrayError || calls != 1 {
+			t.Errorf("EachKeyWildcard(%s) = %v, calls %d", doc, err, calls)
+		}
+		if _, err := SetWildcard([]byte(doc), []byte("9"), "[*]", "[*]"); err != MalformedArrayError {
+			t.Errorf("SetWildcard(%s) = %v", doc, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-113
+func TestSparseWildcardPreservesTypesAndIndices(t *testing.T) {
+	doc := []byte(`[{"a":[1]}, {}, "[2]", null, {"a":[]},{"a":[false,"v"]}]`)
+	var got []string
+	err := EachKeyWildcard(doc, func(idx int, value []byte, typ ValueType, err error) {
+		if idx != len(got) || err != nil {
+			t.Fatalf("callback index %d error %v", idx, err)
+		}
+		got = append(got, typ.String()+" "+string(value))
+	}, "[*]", "a", "[*]")
+	if err != nil || !reflect.DeepEqual(got, []string{"number 1", "boolean false", "string v"}) {
+		t.Fatalf("got %v, %v", got, err)
+	}
+}

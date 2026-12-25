@@ -7,7 +7,9 @@ const wildcardPathComponent = "[*]"
 // EachKeyWildcard resolves a path that may contain [*] components. A wildcard
 // requires an array at that position and fans out over its elements before
 // resolving the rest of the path. Multiple wildcards produce one callback for
-// every matching combination, in document order.
+// every matching combination, in document order. An element that does not
+// contain the rest of the path is not a match and is skipped; a missing
+// array before the first wildcard is still an error.
 //
 // idx is the zero-based order in which matches are reported.
 //
@@ -60,7 +62,24 @@ func eachKeyWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, e
 			return nil
 		}
 
-		return eachKeyWildcard(value, cb, nextMatch, remaining)
+		// The callback receives unquoted string contents. Never interpret
+		// such bytes as a nested document, even when they look like JSON.
+		if remaining[0] == wildcardPathComponent && elementType != Array {
+			return MalformedArrayError
+		}
+		if elementType != Array && elementType != Object {
+			return nil
+		}
+
+		// An element that does not hold the rest of the path is simply not a
+		// match. Returning KeyPathNotFoundError from here would stop
+		// ArrayEachErr and hide every later element, so only real parse errors
+		// end the fan-out. A non-array at a wildcard position still reports
+		// MalformedArrayError.
+		if err := eachKeyWildcard(value, cb, nextMatch, remaining); err != nil && err != KeyPathNotFoundError {
+			return err
+		}
+		return nil
 	})
 	return err
 }
@@ -84,7 +103,9 @@ func ArrayEachWildcard(data []byte, cb func(idx int, value []byte, vt ValueType,
 
 // SetWildcard applies Set to every concrete path matched by [*]. Wildcards
 // may appear at any array position and may be repeated. If a wildcard matches
-// an empty array, data is returned unchanged.
+// an empty array, data is returned unchanged. An element that does not
+// contain a later wildcard's array is skipped; a missing array before the
+// first wildcard is still an error.
 //
 // SYS-REQ-113
 func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
@@ -142,7 +163,13 @@ func expandWildcardPaths(data []byte, concrete, remaining []string, paths *[][]s
 		nextPath[len(arrayPath)] = "[" + strconv.Itoa(index) + "]"
 		index++
 
-		return expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths)
+		// As in eachKeyWildcard: an element that does not hold the next array
+		// of the path contributes no concrete path, and must not cancel the
+		// elements after it.
+		if err := expandWildcardPaths(data, nextPath, remaining[wildcard+1:], paths); err != nil && err != KeyPathNotFoundError {
+			return err
+		}
+		return nil
 	})
 	return err
 }
