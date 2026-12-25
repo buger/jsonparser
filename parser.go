@@ -94,11 +94,6 @@ func findTokenStart(data []byte, token byte) int {
 	return 0
 }
 
-// Tests call this wrapper with the default configuration.
-func findKeyStart(data []byte, key string) (int, error) {
-	return findKeyStartConfig(DefaultConfig, data, key)
-}
-
 // SYS-REQ-033, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
 func findKeyStartConfig(config Config, data []byte, key string) (int, error) {
 	i := nextTokenConfig(config, data)
@@ -1173,11 +1168,6 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		copy(value[newEndOffset:], endComponent)
 	}
 	return value, nil
-}
-
-// Tests call this wrapper with the default configuration.
-func getType(data []byte, offset int) ([]byte, ValueType, int, error) {
-	return getTypeConfig(DefaultConfig, data, offset)
 }
 
 // SYS-REQ-001, SYS-REQ-027, SYS-REQ-115

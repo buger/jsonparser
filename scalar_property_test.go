@@ -30,7 +30,7 @@ func TestPropertyByteViews(t *testing.T) {
 
 // Verifies: SYS-REQ-014, SYS-REQ-038, SYS-REQ-060, SYS-REQ-061, SYS-REQ-062, SYS-REQ-108 [property]
 // reqproof:proptest escape.combineUTF16Surrogates, escape.isUTF16EncodedRune, escape.h2I, escape.decodeSingleUnicodeEscape, escape.decodeUnicodeEscape
-// reqproof:proptest escape.unescapeToUTF8, escape.unescapeToUTF8Config, escape.Unescape, escape.unescapeConfig, parser.decodeString
+// reqproof:proptest escape.unescapeToUTF8Config, escape.Unescape, escape.unescapeConfig, parser.decodeString
 func TestPropertyUnicodeEscapes(t *testing.T) {
 	r := newRNG(jsonSeed + 52)
 	for i := 0; i < 1024; i++ {

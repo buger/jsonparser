@@ -613,7 +613,7 @@ func TestPropertySearchKeysDeterminism(t *testing.T) {
 // Property: findKeyStart is deterministic on arbitrary bytes
 // ---------------------------------------------------------------------------
 //
-// reqproof:proptest findKeyStart
+// reqproof:proptest parser.findKeyStartConfig
 // Verifies: SYS-REQ-001 [property]
 func TestPropertyFindKeyStartDeterminism(t *testing.T) {
 	r := newRNG(jsonSeed + 8)
@@ -702,7 +702,7 @@ func TestPropertyTokenHelpersNoCrash(t *testing.T) {
 // Property: getType classifies JSON values consistently with encoding/json
 // ---------------------------------------------------------------------------
 //
-// reqproof:proptest getType
+// reqproof:proptest parser.getTypeConfig
 // Verifies: SYS-REQ-001 [property]
 func TestPropertyGetTypeClassification(t *testing.T) {
 	r := newRNG(jsonSeed + 10)

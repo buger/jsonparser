@@ -180,14 +180,9 @@ var backslashCharEscapeTable = [...]byte{
 	't':  '\t',
 }
 
-// unescapeToUTF8 unescapes the single escape sequence starting at 'in' into 'out' and returns
+// unescapeToUTF8Config unescapes the single escape sequence starting at 'in' into 'out' and returns
 // how many characters were consumed from 'in' and emitted into 'out'.
 // If a valid escape sequence does not appear as a prefix of 'in', (-1, -1) to signal the error.
-// Tests call this wrapper with the default configuration.
-func unescapeToUTF8(in, out []byte) (inLen int, outLen int) {
-	return unescapeToUTF8Config(DefaultConfig, in, out)
-}
-
 // SYS-REQ-115, SYS-REQ-014, SYS-REQ-060, SYS-REQ-063, SYS-REQ-108
 func unescapeToUTF8Config(config Config, in, out []byte) (inLen int, outLen int) {
 	if len(in) < 2 || in[0] != '\\' {
