@@ -186,6 +186,11 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 								continue
 							}
 
+							// ArrayEach strips string quotes. Only containers
+							// can hold another path component.
+							if err != nil || (dataType != Object && dataType != Array) {
+								continue
+							}
 							of := searchKeys(value, p[level:]...)
 							if of == -1 {
 								continue
@@ -419,6 +424,11 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 								continue
 							}
 
+							// ArrayEach strips string quotes. Only containers
+							// can hold another path component.
+							if err != nil || (dataType != Object && dataType != Array) {
+								continue
+							}
 							of := searchKeys(value, p[level:]...)
 							if of == -1 {
 								continue

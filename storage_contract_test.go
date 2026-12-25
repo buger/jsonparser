@@ -67,3 +67,33 @@ func TestDeleteKeepsStorageAcrossArrayRemoval(t *testing.T) {
 	}
 	assertBackingArrayUnchanged(t, doc, snapshot)
 }
+
+// Verifies: SYS-REQ-008, SYS-REQ-113
+// SYS-REQ-008:api_consistency:negative
+func TestEachKeyDoesNotReparseArrayStrings(t *testing.T) {
+	doc := []byte(`["[1]",[2],"[false]",null]`)
+	paths := [][]string{{"[0]", "[0]"}, {"[1]", "[0]"}, {"[2]", "[0]"}, {"[3]", "[0]"}, {"[0]"}}
+	for _, withErr := range []bool{false, true} {
+		var mask int
+		check := func(i int, v []byte, k ValueType, e error) {
+			if i != 1 && i != 4 || mask&(1<<i) != 0 {
+				t.Fatalf("callback for missing or repeated path %d: %q", i, v)
+			}
+			mask |= 1 << i
+			want, kind, _, err := Get(doc, paths[i]...)
+			if e != nil || err != nil || kind != k || !bytes.Equal(want, v) {
+				t.Fatal(i, v, k, e, err)
+			}
+		}
+		if withErr {
+			if err := EachKeyErr(doc, func(i int, v []byte, k ValueType, e error) error { check(i, v, k, e); return nil }, paths...); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			EachKey(doc, check, paths...)
+		}
+		if mask != 1<<1|1<<4 {
+			t.Fatal(mask)
+		}
+	}
+}
