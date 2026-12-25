@@ -133,6 +133,52 @@ obligation_hazards:
       worst_case: If GetInt ignores the string type of "42", a schema requiring a numeric field could silently accept text.
       severity: medium
       graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:45.987344Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - partial_literal
+            - type_mismatch
+          rationale: Counter wrap, invalid numeric prefixes, truncated boolean and missing values must not map to valid scalar results.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.291341Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeat reads must not retain earlier conversion errors. Legacy float overflow and range-aware overflow deliberately expose different outcomes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.521491Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Nil safety applies before conversion. Signed and unsigned boundary failures have concrete witnesses including overflow beyond each maximum.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.752881Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Numeric conversion on input bytes does not enforce application schema. Check JSON whitespace and range contracts before interpreting zero values.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:45.987344Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:45.067857Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+    notes: Compared signed, unsigned and floating limits, both overflow APIs and nonnumeric or missing fields. Tests require the exact error and overflow sign.
 stakeholder:
     persona: Go developers reading known scalar fields from dynamic JSON payloads
     story: As a Go developer, I want typed scalar accessors that return explicit errors so I can avoid manual byte conversions.

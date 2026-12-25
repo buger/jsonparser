@@ -140,6 +140,54 @@ obligation_hazards:
       worst_case: ParseString on a token ending in a truncated u-escape like abc\u31 drives Unescape hex-digit scan past the token end; if the bounds check regresses the parser reads past len(b) and panics.
       severity: high
       graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:50.541662Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - partial_literal
+            - truncated_escape_sequence
+          rationale: No partial literals or partial numeric parses. Preserve legacy overflow results and report malformed escape syntax.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:49.806301Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Conversion depends only on the token. Standard decoder comparison checks JSON transport independently of the parser escape implementation.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:50.048219Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+            - nil_safety
+          rationale: Distinguish empty body and nil numeric tokens. Control characters, quotes and Unicode must survive the wire round trip without creating extra syntax.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:50.298677Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Caller extracts the token. No path search or document validation. Historical encoding suppression text conflates invalid UTF-8 with invalid JSON escapes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:50.541662Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:49.571493Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+        - AC-DUAL-EQ
+    notes: Checked token syntax, exact integer range and both float overflow policies. Escape output goes to a separate JSON decoder as well as ParseString.
 stakeholder:
     persona: Go developers converting raw JSON scalar tokens into typed values
     story: As a Go developer, I want to convert raw scalar tokens directly into Go values and identify malformed input by error.

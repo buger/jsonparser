@@ -171,6 +171,53 @@ obligation_hazards:
       worst_case: If GetString coerces a numeric identifier into text, a caller could silently accept a field of the wrong schema type.
       severity: medium
       graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:44.884575Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - truncated_escape_sequence
+            - type_mismatch
+          rationale: Preserve valid empty strings, fail on non-string or incomplete escape, and distinguish raw control bytes from legal encodings.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:44.19573Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Identical payloads give identical string bytes. The byte and reader surfaces reject malformed tokens, though the exact error can differ for a malformed parent.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:44.42878Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - encoding_safety
+            - nil_safety
+          rationale: Nil safety and Unicode handling include pass-through of literal invalid UTF-8. Decoding replaces unpaired escaped surrogates while preserving raw high bytes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:44.657171Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Historical encoding_aware and malformed_recovers_or_errors_loudly suppressions cite outdated error names. Current SYS-038, 071 and 092 and input_domain tests govern.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:44.884575Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:43.964995Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+        - AC-DUAL-EQ
+    notes: Checked the newline and Unicode escape against the expected text. Direct and streamed access reject a raw newline. Lookup can fail before value decoding in a malformed parent.
 stakeholder:
     persona: Go developers reading string fields from dynamic JSON payloads
     story: As a Go developer, I want GetString to decode JSON escapes and Unicode so I can use string fields directly.

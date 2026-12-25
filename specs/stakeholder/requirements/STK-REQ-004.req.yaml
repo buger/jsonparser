@@ -188,6 +188,57 @@ obligation_hazards:
       worst_case: If an object ends after its last complete member without a closing brace, ObjectEach could signal successful completion of an incomplete import.
       severity: high
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:47.101525Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - sentinel_value_boundary
+            - truncated_at_value_boundary
+            - truncated_mid_element
+            - truncated_mid_structure
+          rationale: Report malformed containers, avoid phantom entries and preserve empty iteration. Object member export must not damage following input.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.406799Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - api_consistency
+            - callback_error_propagation
+            - determinism
+          rationale: Callback errors stop traversal. EachKey and Get agree on valid distinct names. No duplicate-key precedence claim. Skipping missing paths must not hide later matches.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.636769Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Check missing positions and end markers before indexing. A callback can append to a capped key or value but cannot safely mutate the borrowed bytes.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:46.869173Z"
+        - category: domain
+          disposition: reviewed
+          rationale: No persistent cursor or application-side callback effects belong to the parser. The library controls callback ordering, slices and errors.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:47.101525Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:46.179329Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-EMPTY
+        - AC-NEG
+        - AC-DUAL-EQ
+    notes: Compared complete callback sequences, duplicate requests, empty containers, cancellation and spare capacity. Sparse matches stay ordered. The Get comparison uses unique names.
 stakeholder:
     persona: Go developers traversing dynamic JSON structures
     story: As a Go developer, I want to traverse containers and read several paths in one scan without writing a custom JSON walker.

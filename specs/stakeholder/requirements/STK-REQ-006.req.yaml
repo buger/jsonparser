@@ -99,31 +99,75 @@ obligation_hazards:
     - class: determinism
       worst_case: If raw string conversion retains a stale token length, two reads from the same unchanged buffer could return different byte sequences.
       severity: medium
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: edge_case
       worst_case: If GetUnsafeString includes the quotes around an empty string, a caller could treat an empty identifier as a nonempty value.
       severity: medium
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: empty_input
       worst_case: GetUnsafeString on a zero-length []byte flows through Get to internalGet to nextToken=-1; the follow-on data[offset] dereference in getType panics on the empty slice.
       severity: high
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: input_domain
       worst_case: If the raw view decodes a backslash escape or replaces a high byte, a bytewise identifier comparison could match a different key.
       severity: high
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: malformed_input
       worst_case: If GetUnsafeString accepts an actual newline in a quoted token, a caller could emit more than one record while forwarding a single raw value.
       severity: high
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: nil_safety
       worst_case: If GetUnsafeString maps a nil slice before checking the lookup error, an absent document could trigger a panic or a false empty result.
       severity: high
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: truncated_at_value_boundary
       worst_case: If a string ends before its closing quote, returning its partial bytes as a successful raw view could publish an incomplete identifier.
       severity: high
-      graded_fingerprint: sha256:32e7fd01397313e70aefb82d4887ad176c2fd5d4f9afbb0cf3513e7ac248765a
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:49.371579Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - nominal
+            - truncated_at_value_boundary
+          rationale: Quoted empty strings are valid. The raw token may contain high bytes and escaped controls. Its boundaries still require checking.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:48.646959Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+          rationale: Repeatability assumes unchanged source storage. The caller must not reuse the backing bytes during the lifetime of the raw view.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:48.887437Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Nil and empty slices must report lookup failure before constructing an unsafe string. The borrower owns no copy.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:49.124871Z"
+        - category: domain
+          disposition: reviewed
+          rationale: No export or durable retention. Raw string mapping is not Unicode validation or decoding. Do not infer allocated storage ownership.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:49.371579Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:48.404353Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+    notes: Checked escaped spelling, literal high bytes, incomplete tokens and control errors. Sharing depends on build tags and requires stable storage.
 stakeholder:
     persona: Go developers reading JSON tokens with minimal allocations
     story: As a Go developer, I want a raw string view so I can avoid decoding and copying when I control the input buffer.

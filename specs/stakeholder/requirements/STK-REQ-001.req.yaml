@@ -202,6 +202,59 @@ obligation_hazards:
       worst_case: If Get labels the string "42" as a number, the raw body 42 could pass a numeric check on the wrong JSON type.
       severity: medium
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:43.718713Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - missing_path
+            - negative_array_index
+            - nominal
+            - sentinel_value_boundary
+            - truncated_at_value_boundary
+            - truncated_mid_key
+            - truncated_mid_structure
+            - type_mismatch
+          rationale: Missing sibling lookup, index misuse and EOF handling can cross record boundaries or panic. Root reads check JSON whitespace and named recovery stays local.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:43.022938Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - determinism
+            - idempotency
+          rationale: Read-only identical requests must not change input or retain cursors. A successful lookup certifies the selected value only.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:43.25812Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: Check nil and empty input before dereferencing token or offset. No caller-owned struct allocation or filesystem access.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:43.488044Z"
+        - category: domain
+          disposition: reviewed
+          rationale: The consumer selects input size limits. Literal empty member names have a different reader path. Do not infer universal stream parity from a valid indexed fixture.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:43.718713Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:42.789277Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+        - AC-DUAL-EQ
+    notes: Checked missing and unfinished target errors, escaped bodies and offsets. Compiled and one-byte reader fixtures agree on complete paths. Reader position and empty-name behavior remain separate.
 verification_state: passing
 stakeholder:
     persona: Go developers consuming dynamic JSON payloads

@@ -159,6 +159,57 @@ obligation_hazards:
       worst_case: If Delete assumes an unclosed child array ends at the parent boundary, a failed deletion could leave a partially rewritten document.
       severity: high
       graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+hazard_review:
+    reviewed_at: "2026-12-25T10:27:48.217713Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - edge_case
+            - empty_input
+            - input_domain
+            - malformed_input
+            - missing_path
+            - nested_mutation
+            - no_path_provided
+            - nominal
+            - sentinel_value_boundary
+            - truncated_at_value_boundary
+            - truncated_mid_structure
+          rationale: Appended indices preserve earlier elements. Missing paths, absent delimiters and malformed input must not delete an unrelated member.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:47.530386Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - error_propagation
+            - idempotency
+            - no_input_mutation
+          rationale: Idempotence concerns repeating Set on the same existing key, not deleting a shifted array index twice. Shared input capacity must survive edits.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:47.759255Z"
+        - category: structural
+          disposition: reviewed
+          applied:
+            - nil_safety
+          rationale: No path or nil input cannot justify negative byte offsets. The adjacent-record canary detects a write beyond the visible slice.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:47.988603Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Set accepts an encoded value while SetString quotes text. The caller owns payload validation. Separator injection through names must not add object members.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-25T10:27:48.217713Z"
+acceptance_review:
+    reviewed_at: "2026-12-25T10:27:47.289981Z"
+    reviewed_by: agent:codex
+    disposition: reviewed
+    templates_applied:
+        - AC-NEG
+    notes: Checked embedded quotes and line breaks against an independent decoder. The adjacent record stays intact. DeleteFound distinguishes a successful removal from a missing path.
 verification_state: passing
 stakeholder:
     persona: Go developers mutating dynamic JSON payloads in-place
