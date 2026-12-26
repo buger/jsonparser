@@ -321,15 +321,28 @@ func TestMCDC_SYS_REQ_006_OffsetWithoutReordering(t *testing.T) {
 	// A callback can deliver the expected bytes in order even when the
 	// offset points at the wrong occurrence. Check both identical values.
 	data := []byte(`["x", "x"]`)
-	var offsets []int
-	_, err := ArrayEach(data, func(v []byte, k ValueType, offset int, err error) {
-		if err != nil || k != String || string(v) != "x" {
-			t.Fatalf("callback %q %v %v", v, k, err)
+	for _, stopOnError := range []bool{false, true} {
+		calls := 0
+		check := func(v []byte, k ValueType, offset int, err error) {
+			want := 3 + 5*calls
+			if calls >= 2 || err != nil || k != String || string(v) != "x" || offset != want || &v[0] != &data[want-1] {
+				t.Fatalf("callback %d: %q %v at %d, err %v", calls, v, k, offset, err)
+			}
+			calls++
 		}
-		offsets = append(offsets, offset)
-	})
-	if err != nil || len(offsets) != 2 || offsets[0] != 3 || offsets[1] != 8 {
-		t.Fatalf("offsets %v, err %v", offsets, err)
+		var err error
+		if stopOnError {
+			var count int
+			count, err = ArrayEachErr(data, func(v []byte, k ValueType, offset int, e error) error { check(v, k, offset, e); return nil })
+			if count != 2 {
+				t.Fatalf("count %d", count)
+			}
+		} else {
+			_, err = ArrayEach(data, check)
+		}
+		if err != nil || calls != 2 {
+			t.Fatal(err, calls)
+		}
 	}
 }
 

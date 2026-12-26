@@ -307,6 +307,10 @@ func TestReaderParserEmptyKey(t *testing.T) {
 		{`{"a":0,"":{"b":"x"}}`, []string{"", "b"}},
 		{`{"a":{"":[7,8]}}`, []string{"a", "", "[1]"}},
 		{`{"":{"":true}}`, []string{"", ""}},
+		{`[{"":1}]`, []string{"[0]", ""}},
+		{`{"\"":0,"":1}`, []string{""}},
+		{`{"":""}`, []string{""}},
+		{`{"":null}`, []string{""}},
 		{`{"a":1}`, []string{""}},
 		{`{"a":1}`, []string{"a", ""}},
 		{`[1,2]`, []string{""}},
@@ -316,7 +320,7 @@ func TestReaderParserEmptyKey(t *testing.T) {
 	for _, tt := range tests {
 		want, wantType, _, wantErr := Get([]byte(tt.data), tt.keys...)
 		got, gotType, err := NewReaderParser(iotest.OneByteReader(strings.NewReader(tt.data))).Get(tt.keys...)
-		if string(got) != string(want) || gotType != wantType || err != wantErr {
+		if (got == nil) != (want == nil) || !bytes.Equal(got, want) || gotType != wantType || err != wantErr {
 			t.Errorf("Get(%q) in %s = %q, %v, %v; package-level Get returns %q, %v, %v",
 				tt.keys, tt.data, got, gotType, err, want, wantType, wantErr)
 		}
@@ -339,6 +343,12 @@ func TestReaderEmptyNameIsNotTheRoot(t *testing.T) {
 	}
 	if got, err := NewReaderParser(strings.NewReader(`{'':'x'}`), Lenient).GetString(""); err != nil || got != "x" {
 		t.Fatalf("single quotes = %q, %v", got, err)
+	}
+	if got, err := NewReaderParser(strings.NewReader(`{"":null}`)).GetString(""); got != "" || err != NullValueError {
+		t.Fatalf("null = %q, %v", got, err)
+	}
+	if got, err := NewReaderParser(strings.NewReader(`{"":""}`)).GetString(""); got != "" || err != nil {
+		t.Fatalf("empty string = %q, %v", got, err)
 	}
 	if _, _, err := NewReaderParser(iotest.ErrReader(io.ErrUnexpectedEOF)).Get(""); err != io.ErrUnexpectedEOF {
 		t.Fatalf("empty name must not hide transport error: %v", err)

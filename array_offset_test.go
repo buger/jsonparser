@@ -26,8 +26,9 @@ func TestArrayCallbackByteOffsets(t *testing.T) {
 		{"$", "", "", nil},
 		{"$.groups[0].items", ` {"name":"é","groups":[{"items": `, `}]} `, []string{"groups", "[0]", "items"}},
 	} {
-		data := []byte(tc.prefix + array + tc.suffix)
-		closeAt := len(tc.prefix) + len(array) - 1
+		spaced := strings.ReplaceAll(array, ", ", ",\r\n\t ")
+		data := []byte(tc.prefix + spaced + tc.suffix)
+		closeAt := len(tc.prefix) + len(spaced) - 1
 		compiled, err := CompilePath(tc.path)
 		if err != nil {
 			t.Fatal(err)
@@ -89,6 +90,8 @@ func TestArrayCallbackByteOffsets(t *testing.T) {
 			checkResult(count, err, len(elements))
 			count, err = EachArrayErr(data, visit, tc.keys...)
 			checkResult(count, err, len(elements))
+			count, err = ArrayEachWildcard(data, indexed, tc.keys...)
+			checkResult(count, err, len(elements))
 			count, err = ArrayEachWildcard(data, indexed, wildcard...)
 			checkResult(count, err, len(elements))
 			count, err = EachArrayWildcard(data, indexed, wildcard...)
@@ -106,6 +109,7 @@ func TestArrayOffsetIndexedStringLookup(t *testing.T) {
 		tokens []string
 	}{
 		{Config{}, []string{`""`, `"雪\"x"`, `"[]"`}},
+		{Config{AllowUnknownEscapes: true}, []string{`"a\q"`, `"b\z"`}},
 		{Config{AllowSingleQuotes: true}, []string{`''`, `'雪\'x'`, `'[]'`}},
 	} {
 		const prefix = `{"groups":[{"items":[ `
@@ -170,5 +174,57 @@ func TestArrayOffsetMalformedString(t *testing.T) {
 		if err != tc.want || n != 1 || calls != 1 {
 			t.Fatalf("ArrayEachErr(%q): %d, %v after %d calls", data, n, err, calls)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-052, SYS-REQ-113, SYS-REQ-114
+func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
+	path, err := CompilePath("$.a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prefix = "{\"a\":[1,\r\n\t"
+	for _, tc := range []struct {
+		token string
+		want  error
+	}{
+		{`"unfinished`, MalformedStringError},
+		{"\"one\ntwo\"]}", UnescapedControlCharacterError},
+		{`tru]}`, UnknownValueTypeError},
+	} {
+		data := []byte(prefix + tc.token)
+		calls := 0
+		check := func(v []byte, k ValueType, off int, e error) {
+			calls++
+			if calls == 1 && string(v) == "1" && k == Number && off == 6 && e == nil {
+				return
+			}
+			if calls != 2 || v != nil || e != tc.want || off != len(prefix) {
+				t.Fatalf("%q callback %d: %q, %v, %d, %v", data, calls, v, k, off, e)
+			}
+		}
+		if _, e := path.ArrayEach(data, check); e != tc.want || calls != 2 {
+			t.Fatalf("compiled %q: %v, %d", data, e, calls)
+		}
+		calls = 0
+		n, e := ArrayEachWildcard(data, func(index int, v []byte, k ValueType, off int, e error) error {
+			if index != calls {
+				t.Fatal(index, calls)
+			}
+			check(v, k, off, e)
+			return nil
+		}, "a", "[*]")
+		if e != tc.want || n != 2 || calls != 2 {
+			t.Fatalf("wildcard %q: %v, %d, %d", data, e, n, calls)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-006
+func TestArrayEmptyClosingOffset(t *testing.T) {
+	data := []byte(" [\r\n\t ] ")
+	end, err := ArrayEach(data, func([]byte, ValueType, int, error) { t.Fatal("unexpected empty-array callback") })
+	if err != nil || end != bytes.IndexByte(data, ']') {
+		t.Fatal(end, err)
 	}
 }

@@ -24,6 +24,8 @@ func TestReaderGetTruncationAndReadFailure(t *testing.T) {
 		{`{`, "x", MalformedObjectError},
 		{`{"x" `, "x", MalformedJsonError},
 		{`{"x": `, "x", MalformedJsonError},
+		{`{"":`, "", MalformedJsonError},
+		{`{"a":`, "", MalformedJsonError},
 		{`{"a": `, "x", MalformedJsonError},
 		{`{"a":"v" `, "x", MalformedObjectError},
 		{`{"a":0, `, "x", MalformedObjectError},

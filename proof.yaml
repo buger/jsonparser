@@ -211,7 +211,8 @@ project:
         mcdc_coverage: {}
         proof_complexity_clean:
             max_formalized_requirements: 120
-            max_variables: 280
+            # #317 models byte position independently of callback order.
+            max_variables: 281
             max_guarantees: 120
         evidence_diversity:
             min_classes:

@@ -238,7 +238,8 @@ start := offset
 if dataType == jsonparser.String {
     start--
 }
-raw := data[start : start+len(value)] // Same bytes as value, including any escapes.
+end := start + len(value)
+raw := data[start:end:end] // Same bytes as value, including any escapes.
 ```
 
 This convention applies to the array callback aliases and wildcard variants.
