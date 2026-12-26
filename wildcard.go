@@ -84,9 +84,10 @@ func eachKeyWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, e
 	return err
 }
 
-// ArrayEachWildcard iterates over an array addressed by keys. A terminal [*]
-// component is accepted as an explicit request for all elements; without it,
-// the function behaves like ArrayEachErr.
+// ArrayEachWildcard works like [ArrayEachErr] and accepts an optional
+// terminal [*] to select all elements. The callback receives a zero-based
+// element index. Its byte offset follows [ArrayEach], including the string
+// offset convention.
 // SYS-REQ-113
 func ArrayEachWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, offset int, err error) error, keys ...string) (int, error) {
 	if len(keys) > 0 && keys[len(keys)-1] == wildcardPathComponent {

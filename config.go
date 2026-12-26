@@ -75,6 +75,8 @@ func (c Config) Delete(data []byte, keys ...string) []byte {
 }
 
 // ArrayEach iterates over the addressed array using c's parsing options.
+// Callback offsets follow [ArrayEach]. For both single- and double-quoted
+// strings, a successful callback reports the opening quote's index plus two.
 // SYS-REQ-115
 func (c Config) ArrayEach(data []byte, cb func([]byte, ValueType, int, error), keys ...string) (int, error) {
 	return arrayEachConfig(c, data, cb, keys...)

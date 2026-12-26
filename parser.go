@@ -1359,7 +1359,27 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 }
 
 // SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-099
-// ArrayEach is used when iterating arrays, accepts a callback function with the same return arguments as `Get`.
+// ArrayEach calls cb for each element of the array at keys. On success it
+// returns the byte index of the closing bracket in data.
+//
+// Callback offsets are zero-based byte positions in data, even for nested
+// arrays. On success, offset marks the start of the element except for
+// strings. For compatibility, a string's offset is the opening quote's
+// index plus two. The raw contents start at offset-1 and retain escapes.
+// For an empty string, offset is just past the closing quote.
+// For example, in [12, "x"] the callback offsets are 1 and 7.
+//
+// After checking that err is nil, recover the callback value from data.
+//
+//	start := offset
+//	if dataType == String {
+//		start--
+//	}
+//	end := start + len(value)
+//	raw := data[start:end:end]
+//
+// If cb receives a parse error, offset marks the malformed token's start.
+// Do not adjust it for strings.
 func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	return arrayEachConfig(DefaultConfig, data, cb, keys...)
 }
@@ -1470,7 +1490,8 @@ func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType 
 // ArrayEachErr is used when iterating arrays and allows the callback to stop
 // iteration by returning an error. io.EOF stops iteration without returning an
 // error. The returned count includes the element whose callback stopped the
-// iteration.
+// iteration. Callback offsets follow [ArrayEach], including the adjustment
+// for successful string values.
 // SYS-REQ-006
 func ArrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset int, err error) error, keys ...string) (count int, err error) {
 	_, count, err = arrayEachErr(data, cb, keys...)

@@ -204,7 +204,8 @@ func (c CompiledPath) Delete(data []byte) []byte {
 	return Delete(data, c.parts...)
 }
 
-// ArrayEach iterates over the array at the compiled path.
+// ArrayEach iterates over the array at the compiled path. Callback offsets
+// follow [ArrayEach] and refer to the original data.
 // SYS-REQ-114
 func (c CompiledPath) ArrayEach(data []byte, cb func([]byte, ValueType, int, error)) (int, error) {
 	return ArrayEach(data, cb, c.parts...)
