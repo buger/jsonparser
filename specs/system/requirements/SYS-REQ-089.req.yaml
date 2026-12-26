@@ -182,3 +182,4 @@ defect_review:
     via: agent-review
     counts:
         emitted: 2
+        verified: 1

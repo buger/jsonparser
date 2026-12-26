@@ -215,3 +215,37 @@ func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 		})
 	}
 }
+
+// Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-016, SYS-REQ-033, SYS-REQ-116
+func TestDuplicateMemberRestoresOnlyEnclosingPath(t *testing.T) {
+	// A map would erase the duplicates. Keep the original byte layout in
+	// the oracle and vary the member that ends the unsuccessful first path.
+	for _, prefix := range []string{`"[0]"`, `"\u005b0]"`} {
+		for _, leaf := range []string{"0", "false", "null", `""`, `"x"`, "[]", "{}"} {
+			for _, sibling := range []string{"", `,"other":[{"c":8}]`} {
+				left := `{"root":{"a":{` + prefix + ":" + leaf + "}" + sibling
+				path := []string{"root", "a", "[0]", "c"}
+				absent := []byte(left + `}}`)
+				if _, _, _, err := Get(absent, path...); err != KeyPathNotFoundError {
+					t.Fatalf("%s: incomplete path returned %v", absent, err)
+				}
+				before := left + `,"\u0061":[{`
+				after := `}],"a":[{"c":3}]}}`
+				doc := []byte(before + `"c":2` + after)
+				wantEnd := len(before) + len(`"c":2`)
+				if v, k, end, err := Get(doc, path...); err != nil || string(v) != "2" || k != Number || end != wantEnd {
+					t.Fatalf("%s: got %q, %v, %d, %v, want 2 at end %d", doc, v, k, end, err, wantEnd)
+				}
+				if v, k, err := NewReaderParser(bytes.NewReader(doc), Config{MaxBufferSize: 1}).Get(path...); err != nil || k != Number || string(v) != "2" {
+					t.Fatalf("%s: stream got %q, %v, %v", doc, v, k, err)
+				}
+				if out, err := Set(doc, []byte("4"), path...); err != nil || string(out) != before+`"c":4`+after {
+					t.Fatalf("%s: replacement %q, %v", doc, out, err)
+				}
+				if out, found := DeleteFound(doc, path...); !found || string(out) != before+after {
+					t.Fatalf("%s: deletion %q, %t", doc, out, found)
+				}
+			}
+		}
+	}
+}
