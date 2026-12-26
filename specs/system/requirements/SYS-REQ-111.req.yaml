@@ -343,10 +343,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=human:leonidbugaev at=2026-07-26T17:48:48Z comment: Added hazard gradings for no_path_provided + nil_safety obligation classes.)'
           changed_by: agent:independent
 defect_review:
-    reviewed_at: "2026-12-26T06:27:42.042697Z"
-    session: CRS-261226-H05E
-    fingerprint_sha: sha256:4eeee8dd4a280eafa19761607a3ceb13870cccffbb9d98ef9a449a257724b828
+    reviewed_at: "2026-12-26T07:09:05.021291Z"
+    session: CRS-261226-N5SA
+    fingerprint_sha: sha256:9bf5814a5f6937f6564919f9c345fc781c8a5347f2923281a0b4b45fd462d815
     via: agent-review
     counts:
-        emitted: 48
-        dismissed: 48
+        emitted: 60
+        dismissed: 60

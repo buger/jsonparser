@@ -330,10 +330,10 @@ lifecycle:
           changed_by: agent:trace-verify
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T06:23:48.806077Z"
-    session: CRS-261226-M9E1
-    fingerprint_sha: sha256:6f45f0a3b641c8d0fdb594012e1e9ecd91c01d35eebae37304554cef36d080a7
+    reviewed_at: "2026-12-26T07:00:55.215649Z"
+    session: CRS-261226-7C6B
+    fingerprint_sha: sha256:39dc6059b1c00136c7818a1fbd0f0ce230691c4e10a83d6f21e043c3a94a8bab
     via: agent-review
     counts:
-        emitted: 43
-        dismissed: 43
+        emitted: 55
+        dismissed: 55

@@ -195,10 +195,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: idempotency
 defect_review:
-    reviewed_at: "2026-12-26T06:26:11.942279Z"
-    session: CRS-261226-KRDQ
-    fingerprint_sha: sha256:ec801f2e59197bac31758bf033ef552873a70ba35270bb6c93da18fb314a3d05
+    reviewed_at: "2026-12-26T07:06:46.622168Z"
+    session: CRS-261226-JZ4S
+    fingerprint_sha: sha256:84b8180bc146c460da324b6c082d93af0a1cc7a27095a999db06cadc84dd06bb
     via: agent-review
     counts:
-        emitted: 36
-        dismissed: 36
+        emitted: 48
+        dismissed: 48

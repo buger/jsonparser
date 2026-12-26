@@ -220,10 +220,10 @@ lifecycle:
           changed_by: agent:lookup
 obligation_class: type_mismatch
 defect_review:
-    reviewed_at: "2026-12-26T06:24:14.345866Z"
-    session: CRS-261226-4NZD
-    fingerprint_sha: sha256:ced34bdbd787761796210f02441729e2f69133210a2d3fb08bf09fcf3398ac3c
+    reviewed_at: "2026-12-26T07:01:40.96128Z"
+    session: CRS-261226-SZK7
+    fingerprint_sha: sha256:9af48d70d5e6a6858a485140f19dfaff1e618fa0ee7d9e36f531b1f25582f1fb
     via: agent-review
     counts:
-        emitted: 36
-        dismissed: 36
+        emitted: 48
+        dismissed: 48

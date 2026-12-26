@@ -1,0 +1,22 @@
+id: CRS-261226-JKMB
+spec_reqids:
+    - SYS-REQ-055
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-055
+      dir: .proof/defect-sessions/CRS-261226-JKMB/cells/SYS-REQ-055
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:24ab0c39c9df00aa89a70c3fe6a7f86599678df4d009ed0f3be2962d5fc83d5e
+input_fingerprint:
+    spec_yaml_sha: sha256:44aa675a9dcd51271e1887a2136ed530523e33470fcf7ec35f6b167cfe138fd7
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:f73e2addca295fd63074fd4d3ef925fe652664bfd040ed717e1ea1bd6c1b029b
+        parser.go: sha256:1b2377045b5452de8dfa32252e9f8a4fcbfd580024219388eddf1564fa1e22f3
+    claims_sha: sha256:a0241f85f716ab3b3adaecb6f0814817a11a64164591d1dbe6fd1327cb307f0c
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:54:20Z"
+updated_at: "2026-12-26T07:03:26Z"

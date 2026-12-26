@@ -297,10 +297,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: missing_path
 defect_review:
-    reviewed_at: "2026-12-26T06:23:54.069521Z"
-    session: CRS-261226-59NC
-    fingerprint_sha: sha256:4b14ad918f8179bfded57ba52520ceb3c88f0ae47fdf5253c7a39f93d541c5ac
+    reviewed_at: "2026-12-26T07:00:52.193211Z"
+    session: CRS-261226-KJZB
+    fingerprint_sha: sha256:8276224a33521646bcefde36a089bb51e848151d29c2f82f8cb5bdca2c445552
     via: agent-review
     counts:
-        emitted: 36
-        dismissed: 36
+        emitted: 48
+        dismissed: 48
