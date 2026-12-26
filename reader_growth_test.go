@@ -122,3 +122,18 @@ func TestReaderParserGrowthReadError(t *testing.T) {
 type readerGrowthError struct{ err error }
 
 func (r readerGrowthError) Read([]byte) (int, error) { return 0, r.err }
+
+// Verifies: SYS-REQ-111, SYS-REQ-116
+func TestReaderParserComparesWholeNameBeforeSkipping(t *testing.T) {
+	// Compare through the common prefix and across the final escape, even
+	// when each read supplies just one byte. Then select the empty name.
+	prefix := strings.Repeat("a", 2048)
+	doc := `{"` + prefix + `\u0062":1,"":2,"` + prefix + `c":3}`
+	for _, tc := range []struct{ key, want string }{{prefix + "b", "1"}, {"", "2"}, {prefix + "c", "3"}} {
+		rp := NewReaderParser(strings.NewReader(doc), Config{MaxBufferSize: 1})
+		got, kind, err := rp.Get(tc.key)
+		if err != nil || kind != Number || string(got) != tc.want {
+			t.Fatalf("key length %d: got %q, %v, %v", len(tc.key), got, kind, err)
+		}
+	}
+}

@@ -16,9 +16,9 @@ const (
 // one operation per stream: call Get, GetString, or ArrayEach after creating
 // the parser. ReaderParser is not safe for concurrent use.
 //
-// The sliding window is bounded by Config.MaxBufferSize while skipping input.
-// A returned value (or one ArrayEach element) may exceed that size because its
-// complete byte slice must remain available to the caller.
+// Config.MaxBufferSize limits individual reads. The parser retains the
+// complete member name during comparison, including names that do not match.
+// A name, returned value or ArrayEach element can exceed the read window.
 // Documents: SYS-REQ-116
 type ReaderParser struct {
 	reader   io.Reader

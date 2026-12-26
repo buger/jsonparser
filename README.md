@@ -116,9 +116,10 @@ err := parser.ArrayEach(func(value []byte, valueType jsonparser.ValueType, err e
 
 By default, the parser reads in 64 KiB chunks and discards completed prefixes. Its default
 sliding-window target is 64 MiB. Customize it with
-`jsonparser.Config{MaxBufferSize: size}`. A single returned value or array
-element may exceed that target because its complete bytes are supplied to the
-caller. Create a new `ReaderParser` for each lookup or array traversal.
+`jsonparser.Config{MaxBufferSize: size}`. The parser retains a complete member
+name while comparing it, even if the name does not match. A name, returned
+value, or array element can therefore exceed the read window. Create a new
+`ReaderParser` for each lookup or array traversal.
 `Get()` reads the root. `Get("")` selects the member with an empty name.
 For example, `GetString("packages", "", "name")` reads the root package name
 in `{"packages":{"":{"name":"demo"}}}`.
