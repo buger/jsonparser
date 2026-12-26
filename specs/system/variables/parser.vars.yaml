@@ -589,18 +589,10 @@ variables:
       type: bool
       direction: output
       description: True when ParseString returns MalformedValueError for a string ending with a lone backslash.
-    - name: parseint_input_is_empty
-      type: bool
-      direction: input
-      description: True when ParseInt receives an empty byte slice.
     - name: returns_parseint_malformed_for_empty
       type: bool
       direction: output
       description: True when ParseInt returns MalformedValueError for an empty byte slice.
-    - name: parsefloat_input_is_empty
-      type: bool
-      direction: input
-      description: True when ParseFloat receives an empty byte slice.
     - name: returns_parsefloat_malformed_for_empty
       type: bool
       direction: output
@@ -1277,6 +1269,23 @@ variables:
       type: bool
       direction: output
       description: Set returns a non-nil byte slice, including an empty or partial result.
+    - name: numeric_token_is_empty
+      type: bool
+      direction: input
+      description: The raw numeric token passed to ParseInt or ParseFloat has length zero. Both nil and non-nil empty byte slices qualify. The digit zero is a nonempty token.
+    - name: set_called_without_path
+      type: bool
+      direction: input
+      description: Set receives no key-path segments. A single empty member name still supplies one segment.
+      proof_auxiliary: true
+      proof_auxiliary_reason: The zero-count partition complements set_path_is_provided over nonnegative path segment counts. SYS-REQ-070 tests this case using the negative branch of the same path predicate as SYS-REQ-009.
+      data_constraint:
+        domain: integer
+        condition: set_path_segment_count == 0
+        parameters:
+            - name: set_path_segment_count
+              type: int
+              constraint: '>= 0'
 domain:
     mutex:
         - name: path_segment_kind

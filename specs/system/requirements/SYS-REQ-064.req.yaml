@@ -4,7 +4,7 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !parseint_input_is_empty | returns_parseint_malformed_for_empty
+fretish: the parser shall always satisfy !numeric_token_is_empty | returns_parseint_malformed_for_empty
 description: When ParseInt receives an empty byte slice, the parser shall return MalformedValueError because an empty token is not a valid integer representation.
 formalization_strategy: fretish
 informal_verification:
@@ -19,7 +19,7 @@ tags:
     - empty
     - boundary
 variables:
-    - parseint_input_is_empty
+    - numeric_token_is_empty
     - returns_parseint_malformed_for_empty
 traces:
     satisfies:
@@ -71,8 +71,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:10.625628Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T13:18:59.646165Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
@@ -80,6 +80,8 @@ history:
           at: "2026-12-25T10:28:14.487711Z"
         - by: agent:independent
           at: "2026-12-25T11:00:10.625628Z"
+        - by: agent:codex
+          at: "2026-12-26T13:18:59.646165Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -144,35 +146,43 @@ obligation_hazards:
     - class: empty_input
       worst_case: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Accepting an empty integer token as zero could silently disable retries.
       severity: medium
-      graded_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+      graded_fingerprint: sha256:5f0ad0e839d73e4d0f7baf1e67e6aab8ef03e6bc5f71895faf80ba6157cc0e5e
 hazard_review:
-    reviewed_at: "2026-12-25T10:28:15.461673Z"
-    reviewed_by: agent:lookup
+    reviewed_at: "2026-12-26T13:19:32.931149Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:8245112bbfaa3a08847511e7b3a21717e4dea8203fe404bcad0aeacfec2da82d
+    reviewed_fingerprint: sha256:5f0ad0e839d73e4d0f7baf1e67e6aab8ef03e6bc5f71895faf80ba6157cc0e5e
     categories:
         - category: property
           disposition: reviewed
-          rationale: Only an explicit zero may return zero with a nil error.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:14.968844Z"
+          rationale: The integer conversion must reject every empty representation with zero and MalformedValueError. The separate result predicate prevents one numeric conversion from satisfying the other.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:19:32.328031Z"
         - category: scenario
           disposition: reviewed
           applied:
             - empty_input
-          rationale: TestEmptyPrimitiveTokens checks empty input versus the digit zero.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:14.726252Z"
+          rationale: TestEmptyPrimitiveTokens sends nil, an empty slice and a zero-length view to ParseInt. The numeric token is empty exactly when its byte count is zero. Check nonempty 42 separately.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:19:32.030908Z"
         - category: structural
           disposition: reviewed
-          rationale: ParseInt in parser.go relies on the initial length guard in parseInt in bytes.go. Check length before reading a sign or iterating over digits.
-          reviewed_by: agent:independent
-          reviewed_at: "2026-12-25T11:00:10.613407Z"
+          rationale: The integer parser checks length before it reads a sign or digit. Preserve the error through ParseInt and distinguish an absent field from the digit zero.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:19:32.630874Z"
         - category: domain
           disposition: reviewed
-          rationale: An empty numeric field must not reset a configured retry count.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:15.461673Z"
+          rationale: A missing retry count must remain distinguishable from a configured zero. Observe the integer result and its error together.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:19:32.931149Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:40:42.217743Z"
+    session: CRS-261226-JM25
+    fingerprint_sha: sha256:f5c213592e9b3b0d4a567f479bf02399bba5d77cd3b200d1f484cf37cd5b555e
+    via: agent-review
+    counts:
+        emitted: 54
+        dismissed: 54
 verification_state: passing
 lifecycle:
     change_history:
@@ -197,11 +207,3 @@ lifecycle:
           reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
           changed_by: agent:codex
 obligation_class: empty_input
-defect_review:
-    reviewed_at: "2026-12-26T08:40:42.217743Z"
-    session: CRS-261226-JM25
-    fingerprint_sha: sha256:f5c213592e9b3b0d4a567f479bf02399bba5d77cd3b200d1f484cf37cd5b555e
-    via: agent-review
-    counts:
-        emitted: 54
-        dismissed: 54

@@ -2220,7 +2220,7 @@ func TestMCDC_SYS_REQ_060_Row3_TruncatedEscapeError(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-065
-// MCDC SYS-REQ-065: parsefloat_input_is_empty=F, returns_parsefloat_malformed_for_empty=F => TRUE [no-action: non-empty input does not invoke the empty-malformed action]
+// MCDC SYS-REQ-065: numeric_token_is_empty=F, returns_parsefloat_malformed_for_empty=F => TRUE [no-action: non-empty input does not invoke the empty-malformed action]
 func TestMCDC_SYS_REQ_065_Row1_TriggerFalse(t *testing.T) {
 	v, err := ParseFloat([]byte(`3.14`))
 	if err != nil {
@@ -2232,7 +2232,7 @@ func TestMCDC_SYS_REQ_065_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-065
-// MCDC SYS-REQ-065: parsefloat_input_is_empty=T, returns_parsefloat_malformed_for_empty=F => FALSE
+// MCDC SYS-REQ-065: numeric_token_is_empty=T, returns_parsefloat_malformed_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_065_Row2_InvariantViolation(t *testing.T) {
 	value, err := ParseFloat(nil)
 	if value != 0 || !errors.Is(err, MalformedValueError) {
@@ -2241,7 +2241,7 @@ func TestMCDC_SYS_REQ_065_Row2_InvariantViolation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-065
-// MCDC SYS-REQ-065: parsefloat_input_is_empty=T, returns_parsefloat_malformed_for_empty=T => TRUE
+// MCDC SYS-REQ-065: numeric_token_is_empty=T, returns_parsefloat_malformed_for_empty=T => TRUE
 func TestMCDC_SYS_REQ_065_Row3_EmptyMalformed(t *testing.T) {
 	if _, err := ParseFloat([]byte(``)); err == nil {
 		t.Fatal("expected malformed error on empty input, got nil")
@@ -3070,7 +3070,7 @@ func TestMCDC_SYS_REQ_062_Row3_InvalidLowSurrogateReplacement(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-064
-// MCDC SYS-REQ-064: parseint_input_is_empty=F, returns_parseint_malformed_for_empty=F => TRUE [no-action: non-empty input does not invoke the empty-malformed action]
+// MCDC SYS-REQ-064: numeric_token_is_empty=F, returns_parseint_malformed_for_empty=F => TRUE [no-action: non-empty input does not invoke the empty-malformed action]
 func TestMCDC_SYS_REQ_064_Row1_TriggerFalse(t *testing.T) {
 	v, err := ParseInt([]byte(`42`))
 	if err != nil {
@@ -3082,7 +3082,7 @@ func TestMCDC_SYS_REQ_064_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-064
-// MCDC SYS-REQ-064: parseint_input_is_empty=T, returns_parseint_malformed_for_empty=F => FALSE
+// MCDC SYS-REQ-064: numeric_token_is_empty=T, returns_parseint_malformed_for_empty=F => FALSE
 func TestMCDC_SYS_REQ_064_Row2_InvariantViolation(t *testing.T) {
 	value, err := ParseInt(nil)
 	if value != 0 || !errors.Is(err, MalformedValueError) {
@@ -3091,7 +3091,7 @@ func TestMCDC_SYS_REQ_064_Row2_InvariantViolation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-064
-// MCDC SYS-REQ-064: parseint_input_is_empty=T, returns_parseint_malformed_for_empty=T => TRUE
+// MCDC SYS-REQ-064: numeric_token_is_empty=T, returns_parseint_malformed_for_empty=T => TRUE
 func TestMCDC_SYS_REQ_064_Row3_EmptyMalformed(t *testing.T) {
 	if _, err := ParseInt([]byte(``)); err == nil {
 		t.Fatal("expected malformed error on empty input, got nil")
