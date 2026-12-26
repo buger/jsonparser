@@ -202,3 +202,24 @@ func TestTransportQuotedMessage(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: STK-REQ-005
+// STK-REQ-005:AC-004:acceptance
+func TestAppendToEventLog(t *testing.T) {
+	const original = `{"events":["start"],"seq":7}`
+	doc := []byte(original)
+	out, err := jp.Append(doc, []byte(`"done"`), "events")
+	var log struct {
+		Events []string
+		Seq    int
+	}
+	if err != nil || json.Unmarshal(out, &log) != nil || !reflect.DeepEqual(log.Events, []string{"start", "done"}) || log.Seq != 7 || string(doc) != original {
+		t.Fatalf("append event = %s, %v, input %s", out, err, doc)
+	}
+	for _, broken := range []string{`{"events":["start"`, `{"events":["start",]}`} {
+		doc := []byte(broken)
+		if out, err := jp.Append(doc, []byte(`"done"`), "events"); out != nil || err != jp.MalformedArrayError || string(doc) != broken {
+			t.Errorf("partial log = %s, %v, input %s", out, err, doc)
+		}
+	}
+}

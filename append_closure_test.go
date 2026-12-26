@@ -145,8 +145,7 @@ func TestMutationStopsAtDamagedDuplicate(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-118 [boundary], STK-REQ-005
-// STK-REQ-005:AC-004:acceptance
+// Verifies: SYS-REQ-118 [boundary]
 // SYS-REQ-118:malformed_input:nominal
 // SYS-REQ-118:malformed_input:negative
 // SYS-REQ-118:boundary:nominal
