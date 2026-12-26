@@ -383,10 +383,10 @@ lifecycle:
           changed_by: agent:setter
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T07:00:04.216018Z"
-    session: CRS-261226-FT8G
-    fingerprint_sha: sha256:9a450869a73f391be80719e75475ccddf6567b9cc10fd5e6389a68aecf158325
+    reviewed_at: "2026-12-26T07:14:58.009412Z"
+    session: CRS-261226-HKSE
+    fingerprint_sha: sha256:c97914e22a1a601ba6e9fb57ec1ff02ece461d996a23975565f8ada88aab8e10
     via: agent-review
     counts:
-        emitted: 54
-        dismissed: 54
+        emitted: 57
+        dismissed: 57

@@ -188,10 +188,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: determinism
 defect_review:
-    reviewed_at: "2026-12-26T07:06:46.368274Z"
-    session: CRS-261226-54RB
-    fingerprint_sha: sha256:884ec01ade8abac743642090f1a302a47a1126b499a62a546739cde73f2a5ee9
+    reviewed_at: "2026-12-26T07:21:21.368072Z"
+    session: CRS-261226-ET0C
+    fingerprint_sha: sha256:aa063023810eb965add4ceac71bc37679d71f5baa2fc5bbe91bacc75334a4ede
     via: agent-review
     counts:
-        emitted: 48
-        dismissed: 48
+        emitted: 51
+        dismissed: 51

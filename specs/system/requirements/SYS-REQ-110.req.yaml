@@ -447,10 +447,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.552441Z comment: The digit-only path test still permits equal and larger indexes. Root and nested Set append without overwriting existing mixed values. Rechecked the root and nested regression paths against setConfig.)'
           changed_by: agent:distribution26
 defect_review:
-    reviewed_at: "2026-12-26T07:08:57.273392Z"
-    session: CRS-261226-986J
-    fingerprint_sha: sha256:268b54ed7614289c430f439ec71212c2a4bfc6441af5de259d1f87ddc38eaad8
+    reviewed_at: "2026-12-26T07:23:01.567096Z"
+    session: CRS-261226-1Z1Y
+    fingerprint_sha: sha256:4b6c15aa0e8149d6c9a535f0d50a06ee5c755364b78e56ae3b26476f8f8153ce
     via: agent-review
     counts:
-        emitted: 53
-        dismissed: 53
+        emitted: 56
+        dismissed: 56

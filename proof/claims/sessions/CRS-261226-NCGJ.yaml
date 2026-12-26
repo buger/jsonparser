@@ -1,0 +1,23 @@
+id: CRS-261226-NCGJ
+spec_reqids:
+    - SYS-REQ-115
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-115
+      dir: .proof/defect-sessions/CRS-261226-NCGJ/cells/SYS-REQ-115
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:7cad8b6098e77fcf5616dceabb147f1413bba622621350aced61aaf77fc94941
+input_fingerprint:
+    spec_yaml_sha: sha256:485a4cd46bf006a6eba1ce4c30a2cc01fde8c9e0c864c405324a855b49354ba0
+    spec_projection: semantic-v3
+    code_fingerprints:
+        config.go: sha256:02ba4c146084a4b52e85008cac72da952e0f395b461a2bb90044009ccf2d3f68
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        parser.go: sha256:748325ae0a9360574b3c976869f61e74fffe25fb20aa5236424512becada5a06
+    claims_sha: sha256:9792e28f9a9873722987d6da4804d4f8010fd18223c9fec5593b1c9c0bf87f48
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T07:13:45Z"
+updated_at: "2026-12-26T07:22:52Z"

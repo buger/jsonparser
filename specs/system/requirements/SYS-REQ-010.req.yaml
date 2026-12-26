@@ -281,10 +281,10 @@ lifecycle:
           changed_by: agent:setter
 obligation_class: empty_input
 defect_review:
-    reviewed_at: "2026-12-26T07:00:31.628815Z"
-    session: CRS-261226-GHJR
-    fingerprint_sha: sha256:acd8bcdb5795e472e0329de40e28775d6684acc32a6cf5e1f696bc8865d815d0
+    reviewed_at: "2026-12-26T07:15:38.866865Z"
+    session: CRS-261226-RXKW
+    fingerprint_sha: sha256:ea56d37f2105a484827366fcfed19702f1f96051685c8ad59a79f917527ddbc6
     via: agent-review
     counts:
-        emitted: 49
-        dismissed: 49
+        emitted: 52
+        dismissed: 52

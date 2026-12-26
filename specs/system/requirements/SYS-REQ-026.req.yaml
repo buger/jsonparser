@@ -202,10 +202,10 @@ lifecycle:
           changed_by: agent:lookup
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T07:01:39.767782Z"
-    session: CRS-261226-PEA5
-    fingerprint_sha: sha256:5f38128cb3e622429d0d371dc19dbc059343b3ebccc2962cf88dd80e01e373cd
+    reviewed_at: "2026-12-26T07:17:09.741293Z"
+    session: CRS-261226-XY8K
+    fingerprint_sha: sha256:59d30b67428a59db3c8bb286d9a9bcae18c9a6b9bb44acf3b8e4047f35222644
     via: agent-review
     counts:
-        emitted: 48
-        dismissed: 48
+        emitted: 51
+        dismissed: 51

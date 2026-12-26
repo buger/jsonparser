@@ -249,10 +249,10 @@ lifecycle:
           changed_by: agent:lookup
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T07:01:10.527362Z"
-    session: CRS-261226-Z104
-    fingerprint_sha: sha256:e5f54aa493302083f47b661c8159307a2fa4c5b3bd24c55c3c5f8625231affc8
+    reviewed_at: "2026-12-26T07:16:24.343592Z"
+    session: CRS-261226-CC2H
+    fingerprint_sha: sha256:de40705c4b99d9a49f5dc5e55a0e0f7563f80c1aa9cad223c07f4daf829b5d0c
     via: agent-review
     counts:
-        emitted: 48
-        dismissed: 48
+        emitted: 51
+        dismissed: 51

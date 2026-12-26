@@ -462,10 +462,10 @@ lifecycle:
           changed_by: agent:distribution26
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T06:59:26.258382Z"
-    session: CRS-261226-DXAE
-    fingerprint_sha: sha256:443da750565964bf3c381f89282a3994280f8d10b91aecc74bee6bf709412766
+    reviewed_at: "2026-12-26T07:15:42.942724Z"
+    session: CRS-261226-37VP
+    fingerprint_sha: sha256:a36fcd51d952d2352206edcfe4032eef916c4246f6d2805c70e6ccddbdb13162
     via: agent-review
     counts:
-        emitted: 64
-        dismissed: 64
+        emitted: 67
+        dismissed: 67

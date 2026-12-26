@@ -184,10 +184,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: boundary
 defect_review:
-    reviewed_at: "2026-12-26T07:03:54.192838Z"
-    session: CRS-261226-FAXS
-    fingerprint_sha: sha256:7a3dba2b622982ec8462fa1267e380209411f8bf5da88dde3080766642c61790
+    reviewed_at: "2026-12-26T07:19:47.636789Z"
+    session: CRS-261226-D879
+    fingerprint_sha: sha256:cf9fb3fa52d07c1bdabb5ea4ad7aaa2e8cd34712f983fdee9b4be25706237b90
     via: agent-review
     counts:
-        emitted: 49
-        dismissed: 49
+        emitted: 52
+        dismissed: 52

@@ -160,10 +160,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: empty_input
 defect_review:
-    reviewed_at: "2026-12-26T07:04:18.695482Z"
-    session: CRS-261226-BZSE
-    fingerprint_sha: sha256:931fabbeab295f7247d3a3943a1920c560fb1dac7db2a03bcd9c00f87c084232
+    reviewed_at: "2026-12-26T07:20:03.240233Z"
+    session: CRS-261226-PVTQ
+    fingerprint_sha: sha256:a954230c30be7617a4c0bbd8e475e31b0dad1daa29e23f4e945cf726fbb3d783
     via: agent-review
     counts:
-        emitted: 49
-        dismissed: 49
+        emitted: 52
+        dismissed: 52

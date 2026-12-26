@@ -308,14 +308,6 @@ hazard_review:
           rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:47.698104Z"
-defect_review:
-    reviewed_at: "2026-12-26T06:59:21.211797Z"
-    session: CRS-261226-WHVD
-    fingerprint_sha: sha256:37dcfe8823fec58706ec10ff15e0aff01d12dcfb747272adad23c5975e7a72b7
-    via: agent-review
-    counts:
-        emitted: 48
-        dismissed: 48
 verification_state: passing
 lifecycle:
     change_history:
@@ -351,3 +343,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:58:55.291264Z comment: I reproduced deletion from an open parent. TestDeleteRequiresClosedParent and TestEditStaysInFirstRoot now confirm the unchanged input and false flag. The predicate covers unsafe splices. It does not require validation of every unrelated sibling.)'
           changed_by: agent:distribution26
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T07:17:55.287139Z"
+    session: CRS-261226-YW5J
+    fingerprint_sha: sha256:ce02a7dd5ec79ea61d6e30cb018c0403d54e8f190e9956cfc0626340f60f8ad1
+    via: agent-review
+    counts:
+        emitted: 51
+        dismissed: 51
