@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy addressed_object_is_well_formed | malformed_object_input_returns_error
-description: ObjectEach shall reject malformed member syntax in the addressed object. If input ends after the opening brace and optional whitespace, return MalformedJsonError without a callback. Return MalformedObjectError for a trailing comma, an invalid numeric member or end of input after a complete member. Keep earlier callbacks and never emit a phantom member. Reject raw controls in keys with UnescapedControlCharacterError and invalid key escapes with MalformedStringEscapeError. Deliver quoted values as raw string bodies with escapes intact. ParseString checks those escapes when decoding.
+description: |-
+    ObjectEach shall reject malformed member syntax in the addressed object. If input ends after the opening brace and optional whitespace, return MalformedJsonError without a callback. Return MalformedObjectError for a trailing comma, an invalid numeric member or end of input after a complete member.
+
+    Keep earlier callbacks and never emit a phantom member. Reject raw controls in keys with UnescapedControlCharacterError and invalid key escapes with MalformedStringEscapeError. Deliver quoted values as raw string bodies with escapes intact. ParseString checks those escapes when decoding.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -85,9 +88,9 @@ verification:
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-26T16:14:25.086601Z"
-        comment: I checked the member grammar and output predicate against objectEachConfig and validJSONNumber. TestRawMemberValidation observes one raw string before an invalid exponent and zero deliveries for a bad key. TestObjectEachErrorByMemberProgress distinguishes EOF errors before and after a member. Both Go configurations passed.
-        fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
+        reviewed_at: "2026-12-26T16:19:37.587121Z"
+        comment: The paragraph break retains the reviewed syntax and delivery clauses. I checked the hazard rationale and reran TestObjectEachErrorByMemberProgress, TestRawMemberValidation and TestRawMemberDecodingIsSeparate. They preserve the two EOF outcomes, invalid key rejection, raw string delivery and the callback count at an invalid exponent.
+        fingerprint: sha256:19c87d14353ff4689420f2707a713497422a22ed31a46b15c2dbdb111543a5c4
         declarations_fingerprint: sha256:4e2276c500acb0842d21c4cb959259fb3e978d509e2edbb442000a31fefef66f
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
@@ -100,11 +103,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:workflow_coverage
-    last_modified_at: "2026-12-26T16:14:25.102525Z"
+    last_modified_at: "2026-12-26T16:19:37.601893Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:42.789207Z"
-          at: "2026-12-26T16:11:50.921581Z"
+          at: "2026-12-26T16:18:53.377656Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -211,6 +214,41 @@ history:
           at: "2026-12-26T16:14:25.127497Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T16:19:37.587121Z"
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:19:37.602922Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:19c87d14353ff4689420f2707a713497422a22ed31a46b15c2dbdb111543a5c4
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:19:37.602922Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:19:37.602922Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:workflow_coverage
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:19:37.602922Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T16:19:37.601893Z"
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:19:37.602922Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
     - malformed_recovers_or_errors_loudly
@@ -224,7 +262,7 @@ obligation_hazards:
       severity: medium
       graded_fingerprint: sha256:def89befb0b4446744d242556f99a54a303b8dad63676a9f1d8e60cf96ca6d96
 hazard_review:
-    reviewed_at: "2026-12-26T16:11:50.913568Z"
+    reviewed_at: "2026-12-26T16:18:59.265608Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
     reviewed_fingerprint: sha256:def89befb0b4446744d242556f99a54a303b8dad63676a9f1d8e60cf96ca6d96
@@ -233,9 +271,9 @@ hazard_review:
           disposition: reviewed
           applied:
             - malformed_input
-          rationale: TestRawMemberValidation checks callback order at an incomplete exponent, rejection of invalid keys and separate string conversion. TestObjectEachErrorByMemberProgress covers delimiter and truncation errors.
+          rationale: The paragraph break separates member delivery from initial syntax errors. The RawMemberValidation and ObjectEachErrorByMemberProgress tests continue to exercise key, value and separator failures.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-26T16:11:50.913568Z"
+          reviewed_at: "2026-12-26T16:18:59.265608Z"
         - category: property
           disposition: reviewed
           reviewed_by: agent:codex
@@ -277,4 +315,15 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-26T16:14:25.086601Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: agent:workflow_coverage
+          actor_source: env
+        - date: "2026-12-26T16:19:37.587121Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:workflow_coverage at=2026-12-26T16:14:25.086601Z comment: I checked the member grammar and output predicate against objectEachConfig and validJSONNumber. TestRawMemberValidation observes one raw string before an invalid exponent and zero deliveries for a bad key. TestObjectEachErrorByMemberProgress distinguishes EOF errors before and after a member. Both Go configurations passed.)'
+          changed_by: agent:workflow_coverage
 obligation_class: malformed_input

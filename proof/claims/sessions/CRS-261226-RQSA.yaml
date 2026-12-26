@@ -1,0 +1,19 @@
+id: CRS-261226-RQSA
+spec_reqids:
+    - SYS-REQ-031
+state: abandoned
+backend: grok
+cells:
+    - req_id: SYS-REQ-031
+      dir: .proof/defect-sessions/CRS-261226-RQSA/cells/SYS-REQ-031
+      status: planned
+input_fingerprint:
+    spec_yaml_sha: sha256:e8d79dabfd65174d09b1186709b23341b30bbe27f63c427aa15f4bb55e358a6b
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:468a253dec5c9bc469a2c9bd03881ff8039b0325a7583d15ef25e458f6fea89c
+        parser.go: sha256:52c21da41af17eb1d6646822b9e24c55e58a23f8cd19b2492e29d291180714f4
+    claims_sha: sha256:641360c09fc871fcd06b669f5ba4bf2cbd8c52258c5157752d91ef81c68c5108
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T16:17:06Z"
+updated_at: "2026-12-26T16:19:59Z"

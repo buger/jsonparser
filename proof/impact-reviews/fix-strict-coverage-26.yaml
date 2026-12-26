@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-strict-coverage-26
-generated_at: "2026-12-26T16:14:34Z"
+generated_at: "2026-12-26T16:19:38Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -192,12 +192,12 @@ reviews:
       artifact: specs/system/requirements/SYS-REQ-031.req.yaml
       decision: no-formalization-change
       reviewer: agent:workflow_coverage
-      reason: The rule remains malformed member syntax implies an iteration error. The input covers decoded keys, delimiters and numeric tokens while leaving quoted value escapes raw. The output names progress-dependent errors and prior callbacks. TestRawMemberValidation and TestObjectEachErrorByMemberProgress check those cases. Successful raw delivery is separately exercised in TestRawMemberDecodingIsSeparate.
+      reason: The two paragraphs retain the same trigger and error predicate. The line break separates input syntax from callback and key handling without changing the conditions. The three targeted tests still distinguish EOF by progress and preserve earlier deliveries.
       base: origin/master
       requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
-      approval_fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
-      artifact_fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
-      reviewed_at: "2026-12-26T16:14:34.030086Z"
+      approval_fingerprint: sha256:19c87d14353ff4689420f2707a713497422a22ed31a46b15c2dbdb111543a5c4
+      artifact_fingerprint: sha256:19c87d14353ff4689420f2707a713497422a22ed31a46b15c2dbdb111543a5c4
+      reviewed_at: "2026-12-26T16:19:38.158021Z"
     - requirement: SYS-REQ-033
       artifact: parser.go
       decision: no-authored-change
