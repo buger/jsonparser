@@ -144,33 +144,23 @@ project:
                     - '{include_paths}'
                 format: sarif
                 include_paths:
-                    - parser.go
+                    - aliases.go
+                    - append.go
                     - bytes.go
                     - bytes_safe.go
                     - bytes_unsafe.go
+                    - config.go
+                    - eachkey.go
                     - escape.go
                     - fuzz.go
+                    - internal/eachkey/main.go
+                    - parser.go
+                    - path_compiler.go
+                    - reader_parser.go
+                    - wildcard.go
                 exclude_paths:
                     - '*_test.go'
                     - benchmark/**
-                # `go.parameter-boundary.degenerate` anchors the
-                # parameter_boundary_safe catalog class, DEFINED as a
-                # Solidity-style governance / operator setter whose value
-                # is later consumed in slippage / throttle / timelock
-                # arithmetic or truncated by a narrowing cast. This
-                # project is a pure-function Go JSON parser library: the
-                # only "setters" it exposes are top-level exported
-                # functions taking byte slices, none consumed in
-                # protection arithmetic and none cast to a narrower type.
-                # The class's applies_when is never satisfied here, so
-                # the project can neither satisfy nor violate it. The
-                # honest record is "rule does not apply", not "83
-                # requirement-owners each adjudicated and excused the
-                # same site". Rule entries use the ProviderRuleID form
-                # (hyphenated), matching how reqforge disables the same
-                # rule for the same reason.
-                disabled_rules:
-                    - go.parameter-boundary.degenerate
                 fail_if_missing: false
                 timeout_seconds: 120
     tools:
@@ -181,7 +171,7 @@ project:
         solver_latency_clean:
             threshold: 360
         coverage_threshold:
-            threshold: 80
+            threshold: 100
             auto_link: true
             report_path: .proof/coverage/unit.coverprofile
             format: go-cover
