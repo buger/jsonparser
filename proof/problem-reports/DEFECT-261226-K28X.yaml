@@ -1,0 +1,62 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-K28X
+title: Deletion accepts a wrong or missing separator after a complete value
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-010
+        - SYS-REQ-048
+        - SYS-REQ-056
+    evidence:
+        verified_by:
+            - delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+            - delete_boundary_test.go:TestDeleteFinalPaddedMember
+    regression_evidence: present
+    rationale: I reproduced all six unauthorized removals on d6abdb0 and 1127a17. On 8628cbf deletion checks the immediately following comma or matching close after JSON whitespace. Both regression tests pass. I also exercised 192 combinations of scalar and composite values, whitespace, first and last members, missing and crossed closes. Rejected input and spare capacity were unchanged.
+    reviewer: agent:distribution26
+    reviewed_at: "2026-12-26T06:18:10Z"
+history:
+    - at: "2026-12-26T06:16:32Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T06:18:10Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-010,SYS-REQ-048,SYS-REQ-056; verified_by=delete_boundary_test.go:TestDeleteRequiresMemberDelimiter,delete_boundary_test.go:TestDeleteFinalPaddedMember; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: Deletion searched for a token boundary after the selected span and allowed any byte other than an end of input. It could skip extra bytes or accept a close belonging to the wrong container.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-010
+        - SYS-REQ-048
+        - SYS-REQ-056
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: At 1127a17 DeleteFound removed a value before a stray bracket or the next member without a comma. TestDeleteRequiresMemberDelimiter failed for all six documents.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-010
+        - SYS-REQ-048
+        - SYS-REQ-056
+    regression_tests:
+        - delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+        - delete_boundary_test.go:TestDeleteFinalPaddedMember
+    sibling_sweep:
+        scope:
+            - parser.go
+            - delete_boundary_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked both kinds of close, an absent comma after scalar and composite values, the last member after padding, and truncated input. An edit now requires a comma or the expected close after JSON whitespace.

@@ -22,9 +22,9 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:19.788674Z"
-    reviewed_by: agent:trace-verify
-    reviewed_fingerprint: sha256:707137feb5017e590a497463d777bc47a7a8425d2a0130b00c1208dcf686369e
+    reviewed_at: "2026-12-26T06:17:23.183412Z"
+    reviewed_by: agent:distribution26
+    reviewed_fingerprint: sha256:8988033e872d6e302a22dca7c30fb8df9c846bb61c0499d8d3471e8c79a3e039
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
@@ -34,30 +34,40 @@ traces:
           method: inspection
           rationale: Checked README traversal and mutation rules against acceptance tests for key capacity, sparse matches and updates to decoded names. TestExportObjectFields also asserts that callback appends preserve the document.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:23.183412Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: Checked the stakeholder edit criteria, the new AC-004 link to SYS-REQ-118, the array extension and rejection branches in Append, and exact-output checks for empty, nested and damaged arrays. TestAppendBoundaryContract also mutates successful results and checks the source allocation and spare capacity.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: none
     review:
         status: approved
-        reviewer: agent:lookup
+        reviewer: agent:distribution26
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T10:40:25.961683Z"
-        comment: TestEditNamedSetting and TestSetPreservesLineBreaksAndNames check decoded member names, sibling data and formatting. The backing-storage cases guard against overwriting adjacent records.
+        reviewed_at: "2026-12-26T06:15:46.337313Z"
+        comment: Independently reviewed AC-004 against the existing-array contract and TestAppendBoundaryContract. The witness compares exact bytes, rejects incomplete and trailing-comma targets and verifies spare capacity even after mutating the result. The acceptance cases exercise the named boundaries. They do not attest full validation of arbitrary malformed JSON.
         fingerprint: sha256:f988406d097dee1a6adea8cff5779e7e7a0a677d635825a1652c49ee156d39b3
-        acceptance_fingerprint: sha256:ad638c89c6b31f9ebcfa89ecf54a3b2362567640bbfaa4c764e5d9ac40ce335e
+        acceptance_fingerprint: sha256:c80d9286a1421d0461982fe7416b060ee999a8d5e8b5651fa396ccdb4c1fff62
         obligation_decisions_fingerprint: sha256:f0ea372146fbfd9300acc9c0b4ff8f7d5383adea90462545265e8c742430d06a
         ai_generated: true
         actor_source: env
         motivation:
             kind: chg
-            ref: CHG-261225-5SN3
+            ref: CHG-261226-KNNW
+        motivation_history:
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-26T06:15:46.337313Z"
+              superseded_by: agent:distribution26
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:25.968822Z"
+    last_modified_by: agent:distribution26
+    last_modified_at: "2026-12-26T06:15:46.359994Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -66,6 +76,9 @@ history:
         - by: agent:scanner
           from: "2026-12-25T10:16:31.336527Z"
           at: "2026-12-25T10:19:27.133073Z"
+        - by: agent:codex
+          from: "2026-12-26T06:13:01.026556Z"
+          at: "2026-12-26T06:13:01.380796Z"
     decisions:
         - field: status
           value: approved
@@ -86,6 +99,55 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:19.804753Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:distribution26
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:46.371652Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T06:15:46.337313Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:46.371652Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:46.371652Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:distribution26
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:46.371652Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T06:15:46.359994Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:46.371652Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:17:23.219237Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:17:23.219237Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
@@ -147,64 +209,64 @@ obligation_hazards:
     - class: edge_case
       worst_case: If Set inserts a comma before the first member in an empty object, the caller receives invalid JSON after a successful edit.
       severity: medium
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: empty_input
       worst_case: If Set indexes a zero-length slice while looking for an opening delimiter, an empty request body could trigger a panic.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: error_propagation
       worst_case: If Set ignores a failed path lookup in a truncated object, stale offsets could overwrite an unrelated member or panic during slicing.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: idempotency
       worst_case: If Set creates a second occurrence when replacing an existing member, repeating the same edit could accumulate duplicate names and conflicting values.
       severity: medium
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: input_domain
       worst_case: If Set copies quote or newline bytes from a new member name directly into JSON, one requested insertion could create a second field or invalidate the document.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: malformed_input
       worst_case: If Delete trusts stale offsets after a missing value, the cleanup step could slice beyond the input or corrupt a neighboring member.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: missing_path
       worst_case: If Delete continues from a missing member into the next sibling, removing an absent value could silently destroy an unrelated setting.
       severity: medium
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: nested_mutation
       worst_case: If Set chooses the wrong ancestor while creating a missing nested leaf, a write to one profile could erase all other profiles.
       severity: medium
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: nil_safety
       worst_case: If Delete probes a previous delimiter on nil input, the resulting negative index could panic instead of preserving the empty slice.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: no_input_mutation
       worst_case: If Set appends a new field through spare input capacity, it can silently overwrite a neighboring record. Delete can likewise damage the original document by shifting bytes in place.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: no_path_provided
       worst_case: If Set indexes the last path segment without first checking for any segments, a call without a path could panic.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: sentinel_value_boundary
       worst_case: If Delete treats len(data) as a delimiter index, cleanup could read one byte beyond a truncated value and panic.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: truncated_at_value_boundary
       worst_case: If the document ends just after a colon, deleting the incomplete value could remove an earlier complete member or panic.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: truncated_mid_structure
       worst_case: If Delete assumes an unclosed child array ends at the parent boundary, a failed deletion could leave a partially rewritten document.
       severity: high
-      graded_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
 hazard_review:
-    reviewed_at: "2026-12-25T10:27:48.217713Z"
+    reviewed_at: "2026-12-26T06:14:55.184826Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:af2206ca3d9f6355350967c5e8756f202b2ec18c6713da02411c6b7d25c17252
+    reviewed_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     categories:
         - category: scenario
           disposition: reviewed
@@ -220,9 +282,9 @@ hazard_review:
             - sentinel_value_boundary
             - truncated_at_value_boundary
             - truncated_mid_structure
-          rationale: Appended indices preserve earlier elements. Missing paths, absent delimiters and malformed input must not delete an unrelated member.
+          rationale: Preserve prior elements on append. Exercise missing paths, broken delimiters and a trailing comma. Keep the old record unchanged when an edit fails.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:47.530386Z"
+          reviewed_at: "2026-12-26T06:14:55.184826Z"
         - category: property
           disposition: reviewed
           applied:
@@ -245,12 +307,12 @@ hazard_review:
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:27:48.217713Z"
 acceptance_review:
-    reviewed_at: "2026-12-25T10:27:47.289981Z"
+    reviewed_at: "2026-12-26T06:14:05.662969Z"
     reviewed_by: agent:codex
     disposition: reviewed
     templates_applied:
         - AC-NEG
-    notes: Checked embedded quotes and line breaks against an independent decoder. The adjacent record stays intact. DeleteFound distinguishes a successful removal from a missing path.
+    notes: Checked creation, replacement and deletion with escaped names, missing targets and incomplete parents. TestAppendBoundaryContract checks exact results, backing storage and errors for existing arrays.
 verification_state: passing
 stakeholder:
     persona: Go developers mutating dynamic JSON payloads in-place
@@ -293,6 +355,11 @@ stakeholder:
             - SYS-REQ-033
             - SYS-REQ-034
             - SYS-REQ-102
+        - id: AC-004
+          text: Append adds one element to an existing array and preserves the input. An unfinished array or a final comma in the target gives an error and no output.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-118
 lifecycle:
     change_history:
         - date: "2026-04-13T17:16:45Z"
@@ -315,3 +382,14 @@ lifecycle:
           to: verification=passing
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
+        - date: "2026-12-25T10:40:25.961683Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: agent:lookup
+          actor_source: env
+        - date: "2026-12-26T06:15:46.337313Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:25.961683Z comment: TestEditNamedSetting and TestSetPreservesLineBreaksAndNames check decoded member names, sibling data and formatting. The backing-storage cases guard against overwriting adjacent records.)'
+          changed_by: agent:distribution26

@@ -1,54 +1,524 @@
 schema_version: 1
 branch: fix-parser-coverage-26
-generated_at: "2026-12-26T05:54:08Z"
+generated_at: "2026-12-26T06:18:48Z"
 reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646529Z"
+    - requirement: SYS-REQ-003
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
+      approval_fingerprint: sha256:c11a897fe11e70bf6bb1d914eb10daa49ff8841053d9ef65fd7f80b9b45335a4
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646531Z"
+    - requirement: SYS-REQ-008
+      artifact: eachkey.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The reverse pass links each unmatched path once to a single requested index. Both generated callbacks iterate each array index once. Removing that redundant guard preserves deterministic callback order, duplicate selectors, empty names, terminal scalars and nil behavior. The generator stability and callback tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:63c535ead13147d43ab1c68eb80fe5be319c83ff69d5abaeb25b92e64c532400
+      reviewed_at: "2026-12-26T06:10:59.069481Z"
     - requirement: SYS-REQ-008
       artifact: internal/eachkey/main.go
       decision: no-authored-change
       reviewer: agent:distribution26
-      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      reason: I checked the generator again after the scanner template and property annotation edits. The two callback variants are still generated from one linked template, formatted before publication and exercised by the stability and failure tests. No exported signature or matching rule changed.
       base: origin/master
       requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
       approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
-      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
-      reviewed_at: "2026-12-26T05:54:08.345877Z"
+      artifact_fingerprint: behavior1:58a1dcf763f795aca5d95f234bf01e0ff4f0452974aae2919a9a95f1f54572a3
+      reviewed_at: "2026-12-26T06:12:49.59417Z"
+    - requirement: SYS-REQ-009
+      artifact: append.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The original Set rules govern creation when a path is missing. For existing arrays the explicit SYS-REQ-118 contract now governs exact extension, complete target boundaries and rejection with no input mutation. TestAppendBoundaryContract confirms successful and rejected outcomes with spare capacity. The append.go change adds the corresponding requirement link.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:c26ebc256da77007e8555fc92591cfdd606cbe35dbdd0d9a983a9af3aef59afc
+      artifact_fingerprint: behavior1:85c5b86ee4b42675c4e8c54a2625114854fc475cfdab2a242b6baa8c7745eddf
+      reviewed_at: "2026-12-26T06:15:28.964207Z"
+    - requirement: SYS-REQ-009
+      artifact: specs/system/requirements/SYS-REQ-009.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: The existing formula governs Set updates, missing paths and preservation of unrelated values. Reusing a final separator is part of returning an updated document for supported path creation. The existing-array Append guard now has its own predicate in SYS-REQ-118 and acceptance witness in TestAppendBoundaryContract.
+      base: origin/master
+      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
+      approval_fingerprint: sha256:c26ebc256da77007e8555fc92591cfdd606cbe35dbdd0d9a983a9af3aef59afc
+      artifact_fingerprint: sha256:c26ebc256da77007e8555fc92591cfdd606cbe35dbdd0d9a983a9af3aef59afc
+      reviewed_at: "2026-12-26T06:14:47.451911Z"
+    - requirement: SYS-REQ-013
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ec6ed90e4e8f6890b9ded4852ada7ef7773f3461384e19525875745f0e2f3f8d
+      approval_fingerprint: sha256:c75d83dfd0697b97c6d59c6ad2950398b2aa23a06462758f15abad03a227231f
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646532Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646532Z"
+    - requirement: SYS-REQ-020
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646532Z"
+    - requirement: SYS-REQ-021
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646532Z"
+    - requirement: SYS-REQ-022
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646533Z"
+    - requirement: SYS-REQ-023
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646533Z"
+    - requirement: SYS-REQ-024
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646533Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646534Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646534Z"
+    - requirement: SYS-REQ-037
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:c459ed21e9de228ac073149be2648d495b975381bbdeaff5b19c3afe777d10fe
+      approval_fingerprint: sha256:06e723d96f2ec4011ddb5304660296c07af9ddd5c03494a822297ab14a9b3a00
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646534Z"
+    - requirement: SYS-REQ-047
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646535Z"
+    - requirement: SYS-REQ-048
+      artifact: specs/system/requirements/SYS-REQ-048.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: The clarified value-boundary input includes a missing comma or wrong immediate close after whitespace as well as EOF. The Boolean implication still requires intact input, false DeleteFound and no panic. I replayed all six negative cases and tested padded valid closes.
+      base: origin/master
+      requirement_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
+      approval_fingerprint: sha256:b2a072637361efdd47002e63c7d4f3e4010da74b6d4f0d6fdd5eda9c09331cd3
+      artifact_fingerprint: sha256:b2a072637361efdd47002e63c7d4f3e4010da74b6d4f0d6fdd5eda9c09331cd3
+      reviewed_at: "2026-12-26T06:18:11.287158Z"
+    - requirement: SYS-REQ-050
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646535Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646535Z"
+    - requirement: SYS-REQ-051
+      artifact: specs/system/requirements/SYS-REQ-051.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: The truncated-input predicate is scoped to incomplete structures encountered during resolution. Delimiter order determines whether a selected container or indexed ancestor is complete. A later unfinished object member remains outside that traversal. The same error implication applies.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      artifact_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      reviewed_at: "2026-12-26T06:13:46.797226Z"
+    - requirement: SYS-REQ-056
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646536Z"
+    - requirement: SYS-REQ-056
+      artifact: specs/system/requirements/SYS-REQ-056.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: Rechecked the updated rationale and selected-span lookup. A misplaced bracket in an indexed ancestor prevents safe removal just like a missing close. The existing Boolean outcomes already require a false result, byte preservation and no panic, including configured quotes.
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      artifact_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      reviewed_at: "2026-12-26T06:18:47.377548Z"
+    - requirement: SYS-REQ-065
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:3a5cca59af6a6226904971d5624bc346782595bc4476cc283294ffb2d6922150
+      approval_fingerprint: sha256:d6767b30e18a29dcda0966b1debf8a3afdea22d31c92e1adfa641996a3b84964
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646536Z"
+    - requirement: SYS-REQ-068
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646536Z"
+    - requirement: SYS-REQ-068
+      artifact: specs/system/requirements/SYS-REQ-068.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: The revised rationale distinguishes a failed scan from a missing key. The EOF input already names the situation where the parent cannot be bounded safely. The longest existing parent loop propagates the scan error and only creates a child at an established span.
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      artifact_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      reviewed_at: "2026-12-26T06:18:48.08384Z"
+    - requirement: SYS-REQ-069
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
+      approval_fingerprint: sha256:1bc5cbf6a398cfb1cc8f69a4542d0334163744340162cf5cfcd27e529b4ababb
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646537Z"
+    - requirement: SYS-REQ-070
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
+      approval_fingerprint: sha256:3203d2d52078f36679e46b19aee9656e74e467f49e31400d9bb745fe3b52551b
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646537Z"
+    - requirement: SYS-REQ-085
+      artifact: eachkey.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The reverse pass links each unmatched path once to a single requested index. Both generated callbacks iterate each array index once. Removing that redundant guard preserves deterministic callback order, duplicate selectors, empty names, terminal scalars and nil behavior. The generator stability and callback tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
+      approval_fingerprint: sha256:6c9d03711d12aa60148f48ff8972ef5c26f33ff812a75d180e5d6a96e50cb4b2
+      artifact_fingerprint: behavior1:63c535ead13147d43ab1c68eb80fe5be319c83ff69d5abaeb25b92e64c532400
+      reviewed_at: "2026-12-26T06:10:59.069483Z"
     - requirement: SYS-REQ-085
       artifact: internal/eachkey/main.go
       decision: no-authored-change
       reviewer: agent:distribution26
-      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      reason: I checked the generator again after the scanner template and property annotation edits. The two callback variants are still generated from one linked template, formatted before publication and exercised by the stability and failure tests. No exported signature or matching rule changed.
       base: origin/master
       requirement_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
       approval_fingerprint: sha256:6c9d03711d12aa60148f48ff8972ef5c26f33ff812a75d180e5d6a96e50cb4b2
-      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
-      reviewed_at: "2026-12-26T05:54:08.345879Z"
+      artifact_fingerprint: behavior1:58a1dcf763f795aca5d95f234bf01e0ff4f0452974aae2919a9a95f1f54572a3
+      reviewed_at: "2026-12-26T06:12:49.594171Z"
+    - requirement: SYS-REQ-086
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:1802dc1ab1cf040c23065d762a6625bd758713ca2feca430a6bfb8cbb362b537
+      approval_fingerprint: sha256:b113ca5010c1265a890e260c741ad8536016b79595f73e60cc54cc1ee2c3503a
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646537Z"
+    - requirement: SYS-REQ-087
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
+      approval_fingerprint: sha256:3d7063a54a5be1f8771afc2d2e2d54f88a0ad0964d0c8b2482d462a8dcae8028
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646538Z"
+    - requirement: SYS-REQ-088
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
+      approval_fingerprint: sha256:a4c7afad31586fbca83cb2135af1344ffa0eaf03b39e5be7a8f1eaf9af83676f
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646538Z"
+    - requirement: SYS-REQ-097
+      artifact: eachkey.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The reverse pass links each unmatched path once to a single requested index. Both generated callbacks iterate each array index once. Removing that redundant guard preserves deterministic callback order, duplicate selectors, empty names, terminal scalars and nil behavior. The generator stability and callback tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:63c535ead13147d43ab1c68eb80fe5be319c83ff69d5abaeb25b92e64c532400
+      reviewed_at: "2026-12-26T06:10:59.069483Z"
     - requirement: SYS-REQ-097
       artifact: internal/eachkey/main.go
       decision: no-authored-change
       reviewer: agent:distribution26
-      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      reason: I checked the generator again after the scanner template and property annotation edits. The two callback variants are still generated from one linked template, formatted before publication and exercised by the stability and failure tests. No exported signature or matching rule changed.
       base: origin/master
       requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
       approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
-      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
-      reviewed_at: "2026-12-26T05:54:08.345879Z"
+      artifact_fingerprint: behavior1:58a1dcf763f795aca5d95f234bf01e0ff4f0452974aae2919a9a95f1f54572a3
+      reviewed_at: "2026-12-26T06:12:49.594171Z"
+    - requirement: SYS-REQ-098
+      artifact: eachkey.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The reverse pass links each unmatched path once to a single requested index. Both generated callbacks iterate each array index once. Removing that redundant guard preserves deterministic callback order, duplicate selectors, empty names, terminal scalars and nil behavior. The generator stability and callback tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:63c535ead13147d43ab1c68eb80fe5be319c83ff69d5abaeb25b92e64c532400
+      reviewed_at: "2026-12-26T06:10:59.069483Z"
     - requirement: SYS-REQ-098
       artifact: internal/eachkey/main.go
       decision: no-authored-change
       reviewer: agent:distribution26
-      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      reason: I checked the generator again after the scanner template and property annotation edits. The two callback variants are still generated from one linked template, formatted before publication and exercised by the stability and failure tests. No exported signature or matching rule changed.
       base: origin/master
       requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
       approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
-      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
-      reviewed_at: "2026-12-26T05:54:08.345879Z"
+      artifact_fingerprint: behavior1:58a1dcf763f795aca5d95f234bf01e0ff4f0452974aae2919a9a95f1f54572a3
+      reviewed_at: "2026-12-26T06:12:49.594171Z"
+    - requirement: SYS-REQ-100
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
+      approval_fingerprint: sha256:9987d66ff117501c653e49a80f4056905381f09cb7b6db606990f178469f3dea
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646538Z"
+    - requirement: SYS-REQ-101
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
+      approval_fingerprint: sha256:8571cce733e4951690e98313a9d908fc7abaf9ab7ada7c4123cfd929bb86f58c
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646539Z"
+    - requirement: SYS-REQ-102
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
+      approval_fingerprint: sha256:52e71c4d48b65ec5fa664ab85524958b5f3c4084a901b68c9c36faf30d95582b
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646539Z"
+    - requirement: SYS-REQ-110
+      artifact: append.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The original Set rules govern creation when a path is missing. For existing arrays the explicit SYS-REQ-118 contract now governs exact extension, complete target boundaries and rejection with no input mutation. TestAppendBoundaryContract confirms successful and rejected outcomes with spare capacity. The append.go change adds the corresponding requirement link.
+      base: origin/master
+      requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
+      approval_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
+      artifact_fingerprint: behavior1:85c5b86ee4b42675c4e8c54a2625114854fc475cfdab2a242b6baa8c7745eddf
+      reviewed_at: "2026-12-26T06:15:28.964208Z"
+    - requirement: SYS-REQ-110
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
+      approval_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646539Z"
+    - requirement: SYS-REQ-110
+      artifact: specs/system/requirements/SYS-REQ-110.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:distribution26
+      reason: The nested separator hazard describes a way insertion could violate the existing append-at-original-length guarantee. No index boundary or append result changed. The regression matrix includes scalar and composite arrays, final commas, empty interiors and spare input capacity.
+      base: origin/master
+      requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
+      approval_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
+      artifact_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
+      reviewed_at: "2026-12-26T06:13:47.550717Z"
+    - requirement: SYS-REQ-111
+      artifact: eachkey.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The reverse pass links each unmatched path once to a single requested index. Both generated callbacks iterate each array index once. Removing that redundant guard preserves deterministic callback order, duplicate selectors, empty names, terminal scalars and nil behavior. The generator stability and callback tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:63c535ead13147d43ab1c68eb80fe5be319c83ff69d5abaeb25b92e64c532400
+      reviewed_at: "2026-12-26T06:10:59.069483Z"
     - requirement: SYS-REQ-111
       artifact: internal/eachkey/main.go
       decision: no-authored-change
       reviewer: agent:distribution26
-      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      reason: I checked the generator again after the scanner template and property annotation edits. The two callback variants are still generated from one linked template, formatted before publication and exercised by the stability and failure tests. No exported signature or matching rule changed.
       base: origin/master
       requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
       approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
-      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
-      reviewed_at: "2026-12-26T05:54:08.345879Z"
+      artifact_fingerprint: behavior1:58a1dcf763f795aca5d95f234bf01e0ff4f0452974aae2919a9a95f1f54572a3
+      reviewed_at: "2026-12-26T06:12:49.594171Z"
+    - requirement: SYS-REQ-111
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.646539Z"
+    - requirement: SYS-REQ-112
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
+      approval_fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.64654Z"
+    - requirement: SYS-REQ-114
+      artifact: path_compiler.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The initial empty-path check and explicit trailing-dot rejection ensure each iteration starts on a byte. All successful switch arms consume one key or reach the bracket parser. Quoted keys, decoded escapes, indexes, wildcard syntax and malformed paths retain their existing outcomes. Path boundary tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:2d03fc6dec431768637756eb735a40476bccb62deaea93c83683bc52b42738a1
+      approval_fingerprint: sha256:3805eb1b1ab5cc033da48bfb4867f05f25a874f719b665ab5deeb3f1bb87a8d9
+      artifact_fingerprint: behavior1:677b719b5f8918b4587bbad416af24a8de11f0d5ded3d5502b679b958a654764
+      reviewed_at: "2026-12-26T06:10:59.918974Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.64654Z"
+    - requirement: SYS-REQ-116
+      artifact: reader_parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Reader iteration consumes the same bytes and propagates the same EOF and transport errors. skipWhitespace returns its peeked byte, index syntax is unsigned, and the default and configured buffer limits stay positive. The Config and ReaderParser declaration edits only identify documentation. Stream boundary and default tests pass.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+      artifact_fingerprint: behavior1:7781d624d13ea1fc756aa4176f294eacf2ba9beb221ef01c92a3b543d2993df2
+      reviewed_at: "2026-12-26T06:10:57.997155Z"
+    - requirement: SYS-REQ-117
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: I compared both scanner paths, strconv conversions and container states. Reads preserve partial and deterministic lookup semantics. Replayed crossed delimiters, malformed siblings and duplicate names. On 8628cbf Set searches for the longest usable parent. Deletion now checks the immediate comma or matching close after JSON whitespace. The 64 insertion and 192 deletion probes preserved source buffers and valid outputs.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b38cddd7cbabb7a3243d834580ef5b74e6ea4f046545eb96e858bba714d60e
+      approval_fingerprint: sha256:1b444102f24cd5f12fd9c61cd706a003d85991ede7cd180e7f01104c343b4703
+      artifact_fingerprint: behavior1:1f29c12966adf782cefff5fc4ccdcfab0055c89ebebc9e0c47594f6014771fc4
+      reviewed_at: "2026-12-26T06:17:22.64654Z"
+    - requirement: SYS-REQ-118
+      artifact: append.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: The original Set rules govern creation when a path is missing. For existing arrays the explicit SYS-REQ-118 contract now governs exact extension, complete target boundaries and rejection with no input mutation. TestAppendBoundaryContract confirms successful and rejected outcomes with spare capacity. The append.go change adds the corresponding requirement link.
+      base: origin/master
+      requirement_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
+      approval_fingerprint: sha256:315c4311ef14e7c65c4377b95be2e27ac2d4763f89855c48d985c3284a921663
+      artifact_fingerprint: behavior1:85c5b86ee4b42675c4e8c54a2625114854fc475cfdab2a242b6baa8c7745eddf
+      reviewed_at: "2026-12-26T06:15:28.964208Z"

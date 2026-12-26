@@ -1,0 +1,154 @@
+id: SYS-REQ-118
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the parser shall always satisfy (append_target_damaged & append_rejects_edit & !append_extends_array) | (!append_target_damaged & !append_rejects_edit & append_extends_array)
+description: For an existing array and a valid encoded value, Append shall add one element at the original length. Keep earlier elements, surrounding bytes and the input allocation intact. Require a valid prefix up to the first array on the path. Reject an unfinished target or indexed ancestor, crossed array delimiters and a final comma in the target. Return MalformedArrayError with no output and preserve the input on these failures.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: STK-REQ-005
+component: parser
+rationale: A successful read of an early element cannot establish the closing boundary for an edit. Missing paths use the creation rule in SYS-REQ-009.
+tags:
+    - append
+    - array
+    - mutation
+variables:
+    - append_target_damaged
+    - append_rejects_edit
+    - append_extends_array
+traces:
+    satisfies:
+        - STK-REQ-005
+    reviewed_at: "2026-12-26T06:17:23.266254Z"
+    reviewed_by: agent:distribution26
+    reviewed_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
+    reviewed_targets:
+        implemented_by:
+            append.go:Append: gosym1:62c8b7c901a2342456c43acc6d47b48e
+        satisfies:
+            STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
+    review_history:
+        - reviewed_at: "2026-12-26T06:17:23.266254Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: Checked the stakeholder edit criteria, the new AC-004 link to SYS-REQ-118, the array extension and rejection branches in Append, and exact-output checks for empty, nested and damaged arrays. TestAppendBoundaryContract also mutates successful results and checks the source allocation and spare capacity.
+          source: proof trace review
+verification:
+    assurance_level: E
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: agent:distribution26
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-26T06:15:54.839418Z"
+        comment: For an existing array addressed through an otherwise valid prefix, the two formula outcomes make successful extension and rejection exclusive. Replayed damaged targets and indexed ancestors, quoted closes and spare-capacity cases. This review covers structural matching for supplied JSON values through finite tests and a Boolean contract. Full JSON grammar validation lies outside the claim.
+        fingerprint: sha256:315c4311ef14e7c65c4377b95be2e27ac2d4763f89855c48d985c3284a921663
+        declarations_fingerprint: sha256:76fbd4890c35c7e3f3de7890dc87068e022b3b1bfa985e477c9451eb555d699b
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261226-KNNW
+history:
+    created_by: agent:codex
+    created_at: "2026-12-26T06:12:58.334122Z"
+    last_modified_by: agent:distribution26
+    last_modified_at: "2026-12-26T06:15:54.854479Z"
+    editors:
+        - by: agent:codex
+          from: "2026-12-26T06:12:58.334122Z"
+          at: "2026-12-26T06:14:03.215345Z"
+    decisions:
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:54.868683Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.status
+          value: approved
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:15:54.868683Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:17:23.271876Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:17:23.271876Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+obligation_checklist:
+    - boundary
+    - malformed_input
+    - no_input_mutation
+obligation_hazards:
+    - class: boundary
+      worst_case: Adding a separator to an empty array can create a leading comma. A second final comma can invalidate a populated array.
+      severity: high
+      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+    - class: malformed_input
+      worst_case: A misplaced bracket in a nested object can redirect insertion into another field and leave a corrupt record.
+      severity: high
+      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+    - class: no_input_mutation
+      worst_case: Appending into unused capacity can overwrite the first byte of the next message in a shared buffer.
+      severity: high
+      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+hazard_review:
+    reviewed_at: "2026-12-26T06:14:12.460731Z"
+    reviewed_by: agent:codex
+    reviewed_against_catalog_version: 1.12.0
+    reviewed_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - malformed_input
+            - boundary
+          rationale: Exercise empty and nonempty arrays, crossed pairs, quoted delimiters, a final comma and a completed element inside an unfinished ancestor.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T06:14:12.460731Z"
+        - category: property
+          disposition: reviewed
+          applied:
+            - no_input_mutation
+          rationale: Compare the entire allocation, including a suffix outside the input length, after successful and rejected edits.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T06:13:00.023881Z"
+        - category: structural
+          disposition: reviewed
+          rationale: The contract observes a single call. It has no persistent state or asynchronous effects.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T06:13:00.400063Z"
+        - category: domain
+          disposition: reviewed
+          rationale: Compare the exact element sequence before and after the edit. The caller supplies encoded values. The operation does not validate all JSON syntax.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T06:13:00.740996Z"
+lifecycle:
+    change_history:
+        - date: "2026-12-26T06:15:54.618873Z"
+          from: draft
+          to: review
+          reason: The Append guard, hazard categories and exact outcome witness now support independent review across malformed targets and successful extension.
+          changed_by: agent:distribution26
