@@ -160,14 +160,6 @@ hazard_review:
           rationale: Consumers of raw log fields need an explicit failure for incomplete string data.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:28:34.725025Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:41:43.28853Z"
-    session: CRS-261226-GG6C
-    fingerprint_sha: sha256:411d1dbf5dd43be5b381fcd9d38a0988b65870d0af672f52e34a2ac4f15b60f2
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -182,3 +174,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T12:50:30.474888Z"
+    session: CRS-261226-C5AF
+    fingerprint_sha: sha256:9e94384b6f9377967d986c1a7c743ab82d5bf30ba59a834f044519f5776e60d9
+    via: agent-review
+    counts:
+        emitted: 2

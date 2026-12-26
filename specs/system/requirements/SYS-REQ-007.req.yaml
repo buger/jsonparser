@@ -218,14 +218,6 @@ hazard_review:
           rationale: Check the capacity of raw and decoded keys as well as values. Appending must leave subsequent callbacks and source bytes intact.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:04.050897Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:07.53639Z"
-    session: CRS-261226-HSHG
-    fingerprint_sha: sha256:7ed38304d8f57d17c0357e5d496bd2beaa07565e99f1b021db38c451146c60ba
-    via: agent-review
-    counts:
-        emitted: 56
-        dismissed: 56
 verification_state: passing
 lifecycle:
     change_history:
@@ -245,3 +237,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:51:08.845366Z"
+    session: CRS-261226-0NWQ
+    fingerprint_sha: sha256:e427ab110a2d1718feacb817b13d308d3ead66062493da7d77c7c7a27accd207
+    via: agent-review
+    counts:
+        emitted: 5

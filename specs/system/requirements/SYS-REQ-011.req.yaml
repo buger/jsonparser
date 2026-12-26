@@ -195,14 +195,6 @@ hazard_review:
           rationale: Check byte spelling and empty or malformed tokens. Slice conversion can share immutable storage or copy on safe builds.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:34:14.453149Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:17.96699Z"
-    session: CRS-261226-WGYQ
-    fingerprint_sha: sha256:7a53ad640ef86d3253b4d1ccd78123523c94a08ab02e5f0bf1f32184f9c0682e
-    via: agent-review
-    counts:
-        emitted: 55
-        dismissed: 55
 verification_state: passing
 lifecycle:
     change_history:
@@ -217,3 +209,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:51:09.527922Z"
+    session: CRS-261226-H46F
+    fingerprint_sha: sha256:9d7dd7a18c75725f3f0986e22fc0b1e603a08213e8fc6b0a0ca254f17f213ff8
+    via: agent-review
+    counts:
+        emitted: 4

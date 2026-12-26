@@ -344,14 +344,6 @@ hazard_review:
           rationale: Test a shifted destination in both directions, exact aliasing, separate storage and contraction of Unicode pairs. Compare the result with decoding the original bytes.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:58:48.943957Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:28.815898Z"
-    session: CRS-261226-N55W
-    fingerprint_sha: sha256:a47eb1ad55b8acce182c779828b365f4e572d2139512afc0657d783017c70df6
-    via: agent-review
-    counts:
-        emitted: 60
-        dismissed: 60
 verification_state: passing
 lifecycle:
     change_history:
@@ -391,3 +383,10 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:51:10.100088Z"
+    session: CRS-261226-HHEE
+    fingerprint_sha: sha256:e546ce2af993608094b739de97e145c04ed2927ae39033a5864f745a6fe0446e
+    via: agent-review
+    counts:
+        emitted: 8

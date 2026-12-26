@@ -161,14 +161,6 @@ hazard_review:
           rationale: Nested event data may exceed shallow test fixtures. The tests exercise finite depths and establish no general resource bound.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:30:21.30954Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:42:08.471659Z"
-    session: CRS-261226-37VZ
-    fingerprint_sha: sha256:5edbeb86a986bf105145305a75b9b9fd256ab52e03e73a7dd6f2611a0a2c53a2
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -183,3 +175,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-26T12:50:30.743785Z"
+    session: CRS-261226-3365
+    fingerprint_sha: sha256:a803e2856db5aba051847cd04de9758a503a8da963eaab952871f0bacd4afab1
+    via: agent-review
+    counts:
+        emitted: 2

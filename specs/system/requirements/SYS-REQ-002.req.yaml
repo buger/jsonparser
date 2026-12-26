@@ -217,14 +217,6 @@ hazard_review:
           rationale: Separate raw high bytes from escaped surrogates. Only a directly located token promises the control sentinel.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:28:58.09623Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:37:56.63615Z"
-    session: CRS-261226-27GR
-    fingerprint_sha: sha256:6dafc30f740c1ded25677bfa1c49b339bacf467ec6f281e0045424dced2086dc
-    via: agent-review
-    counts:
-        emitted: 54
-        dismissed: 54
 verification_state: passing
 lifecycle:
     change_history:
@@ -239,3 +231,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:51:07.152286Z"
+    session: CRS-261226-W532
+    fingerprint_sha: sha256:f16b82c60e89d4d49a1914a505d82bc9fa56b4d8dd4ba96d2be25c868fb02fcc
+    via: agent-review
+    counts:
+        emitted: 3

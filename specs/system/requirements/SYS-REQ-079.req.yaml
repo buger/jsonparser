@@ -160,14 +160,6 @@ hazard_review:
           rationale: A truncated disabled flag must not silently take the value false.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:28:33.457131Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:41:42.649913Z"
-    session: CRS-261226-T1QH
-    fingerprint_sha: sha256:0156ef005060c1859671e1003382fc20cd8dc7c3298c132c401eed1b40aa3cee
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -182,3 +174,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: partial_literal
+defect_review:
+    reviewed_at: "2026-12-26T12:50:30.213591Z"
+    session: CRS-261226-JBX7
+    fingerprint_sha: sha256:e7cf9bfb4b5009c5a501d21e99840d9ba90396878b8ff83eb85be0d80c9c0b18
+    via: agent-review
+    counts:
+        emitted: 2

@@ -5,7 +5,7 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy addressed_object_is_well_formed | malformed_object_input_returns_error
-description: ObjectEach shall reject a malformed target object. Return MalformedObjectError for a trailing comma or missing closing brace. Keep earlier callbacks and never emit a phantom member. A raw control in a key gives UnescapedControlCharacterError.
+description: ObjectEach shall reject a malformed target object. If input ends after the opening brace and optional whitespace, return MalformedJsonError without a callback. Return MalformedObjectError for a trailing comma before the closing brace or for end of input after a complete member. Keep earlier callbacks and never emit a phantom member. A raw control in a key gives UnescapedControlCharacterError.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -78,11 +78,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:43:16.693031Z"
+    last_modified_at: "2026-12-26T12:48:16.567558Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:42.789207Z"
-          at: "2026-12-26T12:43:16.693031Z"
+          at: "2026-12-26T12:48:16.567558Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -162,16 +162,16 @@ obligation_hazards:
     - class: malformed_input
       worst_case: An iterator can report success after a trailing comma and publish a partial object as complete.
       severity: high
-      graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+      graded_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
     - class: malformed_recovers_or_errors_loudly
       worst_case: Reporting a callback for an incomplete key could attach a value to the wrong member.
       severity: medium
-      graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+      graded_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
 hazard_review:
-    reviewed_at: "2026-12-25T10:29:17.681924Z"
+    reviewed_at: "2026-12-26T12:48:43.578988Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+    reviewed_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
     categories:
         - category: scenario
           disposition: reviewed
@@ -189,17 +189,11 @@ hazard_review:
           reviewed_at: "2026-12-25T10:29:17.43226Z"
         - category: domain
           disposition: reviewed
-          rationale: Reject a trailing comma or an absent closing brace. Count earlier deliveries and verify the final object error.
+          applied:
+            - malformed_recovers_or_errors_loudly
+          rationale: ObjectEach distinguishes a missing first token from failure after a complete member. TestObjectEachErrorByMemberProgress checks both sentinels and the exact sequence of delivered members.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:17.681924Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:39:11.908103Z"
-    session: CRS-261226-N2W4
-    fingerprint_sha: sha256:564402c37562ed25b0a86c975bfa15a823dae729fdacfeceabfd88c6b2df79dc
-    via: agent-review
-    counts:
-        emitted: 55
-        dismissed: 55
+          reviewed_at: "2026-12-26T12:48:43.578988Z"
 verification_state: passing
 lifecycle:
     change_history:
@@ -214,3 +208,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T12:51:11.225048Z"
+    session: CRS-261226-06AT
+    fingerprint_sha: sha256:bcb0ee4a63987d0a1176ea60ddc6c74bce956962df9c3b54315d38ebbae13fee
+    via: agent-review
+    counts:
+        emitted: 5

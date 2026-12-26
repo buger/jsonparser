@@ -176,14 +176,6 @@ hazard_review:
           rationale: Exercise 63, 64, 65 and 1024 levels. Verify intact outer array and object members and an unfinished inner container.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:34.773977Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:42:39.271174Z"
-    session: CRS-261226-10PE
-    fingerprint_sha: sha256:6c35944f8aa46313c86ed29b40936a8f50620298f7d754645a849d03dacd3029
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -198,3 +190,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
+defect_review:
+    reviewed_at: "2026-12-26T12:50:31.007833Z"
+    session: CRS-261226-TKCX
+    fingerprint_sha: sha256:0ceb7908b50bce9f2a7deb9d72d8d528e29b2f2c34990888166c5b25f880a93f
+    via: agent-review
+    counts:
+        emitted: 2

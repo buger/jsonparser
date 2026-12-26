@@ -192,14 +192,6 @@ hazard_review:
           rationale: Keep the original scan error before decoding. Invalid escapes in a located value fail in the decoder instead.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:32.284778Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:41:10.050763Z"
-    session: CRS-261226-0VY1
-    fingerprint_sha: sha256:c62b65bec47f30e6bc108a2628f62a5aed0539a0b65ccc81a10f3ecd054c6f43
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -214,3 +206,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T12:50:30.008964Z"
+    session: CRS-261226-J6TY
+    fingerprint_sha: sha256:943720df1c0d8c8b5dffec647f27b5c3b9062571d0e373cdad40a47031154146
+    via: agent-review
+    counts:
+        emitted: 2

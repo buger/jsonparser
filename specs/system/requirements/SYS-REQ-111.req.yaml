@@ -440,10 +440,9 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:09.279001Z comment: Reviewed the corrected handles_empty_member_in_context output separately from panic freedom. TestEmptyComponentContexts, TestSetPathRequired and the updated EachKey witness distinguish a present empty name, an absent member, a non-object root and zero path segments.)'
           changed_by: agent:jsoncoverage
 defect_review:
-    reviewed_at: "2026-12-26T08:37:45.918753Z"
-    session: CRS-261226-X7ZW
-    fingerprint_sha: sha256:da9a90c0c8e3c33f44b2602d76643eae98f960626214fd73e4269c50117fa0ea
+    reviewed_at: "2026-12-26T12:45:13.138193Z"
+    session: CRS-261226-04WS
+    fingerprint_sha: sha256:422ec80702c21e2cf0e36937ec739c6337bd6a4c5aed42213faae2d1d1aeb0f5
     via: agent-review
     counts:
-        emitted: 76
-        dismissed: 76
+        emitted: 15

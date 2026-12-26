@@ -228,14 +228,6 @@ hazard_review:
           rationale: Check negative zero against negative values and both unsigned boundaries. Validate prefixes independently from numeric conversion.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:34:13.814953Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:37:56.634417Z"
-    session: CRS-261226-X7SJ
-    fingerprint_sha: sha256:b33c9928783a3594b19fe7bd2bae319e4cef2e5d1fbd1f42204e0f91e3f6bbd7
-    via: agent-review
-    counts:
-        emitted: 54
-        dismissed: 54
 verification_state: passing
 lifecycle:
     change_history:
@@ -250,3 +242,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:51:07.750897Z"
+    session: CRS-261226-CERR
+    fingerprint_sha: sha256:d492016484d540492f1634034f709f54321aa49475a2961dc2f79293653a6495
+    via: agent-review
+    counts:
+        emitted: 5
