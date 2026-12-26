@@ -121,9 +121,9 @@ verification:
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-26T06:16:08.546843Z"
-        comment: 'The expanded separator hazard matches the insertion logic and exact output checks. I reproduced duplicate separators on d6abdb0 and exercised 64 root and nested insertion variants including spare input capacity. This formula models Set path creation and preservation. Existing-array Append has its own contract in SYS-REQ-118.'
-        fingerprint: sha256:c26ebc256da77007e8555fc92591cfdd606cbe35dbdd0d9a983a9af3aef59afc
+        reviewed_at: "2026-12-26T06:58:54.523344Z"
+        comment: 'I compared setConfig with TestEditRequiresMemberBoundary, TestEditStaysInFirstRoot and the creation tests. An unsafe prefix rejects edits and preserves the allocation. The path formula covers usable input. It does not prove the grammar or validate the suffix.'
+        fingerprint: sha256:293bee33b6aa58e6a5f3628f86c97ef17bc50b48edef4af97f2aa8f323c4e524
         declarations_fingerprint: sha256:4073ae5d45259058cec4f2d213dd301fba042e317baf6cb19db74f94afe2f745
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:d12ba3160e6596b23278298b935936335ab627d0bfe0a2e415ca60febce3c4c1
@@ -149,8 +149,8 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T06:55:34.6744Z"
+    last_modified_by: agent:distribution26
+    last_modified_at: "2026-12-26T06:58:54.575398Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
@@ -249,6 +249,41 @@ history:
           at: "2026-12-26T06:54:52.592403Z"
           ai_generated: true
           basis: 'relay: trace review citations, re-checked by the audit'
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T06:58:54.523344Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:58:54.581885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:293bee33b6aa58e6a5f3628f86c97ef17bc50b48edef4af97f2aa8f323c4e524
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:58:54.581885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:58:54.581885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:distribution26
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:58:54.581885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T06:58:54.575398Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T06:58:54.581885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - idempotency
@@ -313,14 +348,6 @@ hazard_review:
           rationale: A path denotes decoded keys. Compare ordered tokens across replacement, insertion, subtree coercion and append. Include neighboring backing storage.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:06.580599Z"
-defect_review:
-    reviewed_at: "2026-12-26T06:23:19.804274Z"
-    session: CRS-261226-FKPJ
-    fingerprint_sha: sha256:d9f24d9b38ca019b4b754f6c0a01d9dbdcc2a404c76fb2a3fa1e7cd1d825047c
-    via: agent-review
-    counts:
-        emitted: 51
-        dismissed: 51
 nominal_evidence_exemptions:
     - obligation_class: boundary
       reason: 'SYS-REQ-009 models Set''s general mutation contract; the array-index boundary success path (append-at-end beyond length) is decomposed to SYS-REQ-110, which carries the SYS-REQ-110:boundary:nominal witness. SYS-REQ-009''s own FRETish has no boundary-domain valid-input success outcome to witness nominally.'
@@ -372,4 +399,17 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:19.578182Z comment: Checked literal bracket precedence, quoted and escaped member creation, mismatched subtree replacement and appending against Set, SetString and Append. Storage tests guard adjacent bytes and sibling data.)'
           changed_by: agent:distribution26
+        - date: "2026-12-26T06:58:54.523344Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:16:08.546843Z comment: The expanded separator hazard matches the insertion logic and exact output checks. I reproduced duplicate separators on d6abdb0 and exercised 64 root and nested insertion variants including spare input capacity. This formula models Set path creation and preservation. Existing-array Append has its own contract in SYS-REQ-118.)'
+          changed_by: agent:distribution26
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T06:59:26.258382Z"
+    session: CRS-261226-DXAE
+    fingerprint_sha: sha256:443da750565964bf3c381f89282a3994280f8d10b91aecc74bee6bf709412766
+    via: agent-review
+    counts:
+        emitted: 64
+        dismissed: 64
