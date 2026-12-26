@@ -1,0 +1,21 @@
+id: CRS-261226-ZEMC
+spec_reqids:
+    - SYS-REQ-044
+state: complete
+backend: grok
+model: Codex (GPT-6)
+cells:
+    - req_id: SYS-REQ-044
+      dir: .proof/defect-sessions/CRS-261226-ZEMC/cells/SYS-REQ-044
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:8a050a6867b8845bbcba41498d485acb97a0906a3caa66d05d803674d292c752
+input_fingerprint:
+    spec_yaml_sha: sha256:8748831e06331b81018dea38d1f8951841bf90772a3b6bbca392199dc29817f5
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:ae4dd4607ea4213994903ba909e00da58d702a7ba4e5415c896e9d763f8aa919
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:22Z"
+updated_at: "2026-12-26T16:08:38Z"

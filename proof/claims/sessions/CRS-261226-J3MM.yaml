@@ -1,0 +1,23 @@
+id: CRS-261226-J3MM
+spec_reqids:
+    - SYS-REQ-098
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-098
+      dir: .proof/defect-sessions/CRS-261226-J3MM/cells/SYS-REQ-098
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:aa5c6cd6d4206955e9106a1b81e63cf5b063d0bc4efb9d1cd4607a1d3e74437a
+input_fingerprint:
+    spec_yaml_sha: sha256:a5af37f6c81b5a19b7daf16d814c53b66ed39c8952067a447f2bc4a2641a7895
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:6da706f89bbb3a6735677459fba4931a8a1d849f363859c1c7b7ef4956af1fd6
+        internal/eachkey/main.go: sha256:4bb9ca089af4fb72b2c6c132279486c8339fd798573a7b26f3a15ee74f12dd5d
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:684b9156af5dbcbbb5c7b9d48b8c5158119bd559d85ef4d20b2fc3ad502016d6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:31Z"
+updated_at: "2026-12-26T16:08:56Z"

@@ -1,0 +1,21 @@
+id: CRS-261226-YMVW
+spec_reqids:
+    - SYS-REQ-024
+state: complete
+backend: grok
+model: Codex (GPT-6)
+cells:
+    - req_id: SYS-REQ-024
+      dir: .proof/defect-sessions/CRS-261226-YMVW/cells/SYS-REQ-024
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:c2648c7c33554b57d5e5911703c7db1a31b20d5014c4f01c6da7a695b1ac51fc
+input_fingerprint:
+    spec_yaml_sha: sha256:fb4c27c8b47918e18ad14ea47dfee855c5a16c3bbdf0ae329d0616f73a369873
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:ae4dd4607ea4213994903ba909e00da58d702a7ba4e5415c896e9d763f8aa919
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:17Z"
+updated_at: "2026-12-26T16:08:32Z"

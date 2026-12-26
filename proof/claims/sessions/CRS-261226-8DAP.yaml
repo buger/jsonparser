@@ -1,0 +1,21 @@
+id: CRS-261226-8DAP
+spec_reqids:
+    - SYS-REQ-082
+state: complete
+backend: grok
+model: Codex (GPT-6)
+cells:
+    - req_id: SYS-REQ-082
+      dir: .proof/defect-sessions/CRS-261226-8DAP/cells/SYS-REQ-082
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:c80881182348256a6f9b1b82f43fefc5c8ab11b417cde166e58a8b7577e4f534
+input_fingerprint:
+    spec_yaml_sha: sha256:612bfa6429bc252c69a4eea7f3450468bfec710f4215e60018ad549293b4cb6b
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:ae4dd4607ea4213994903ba909e00da58d702a7ba4e5415c896e9d763f8aa919
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:29Z"
+updated_at: "2026-12-26T16:08:51Z"

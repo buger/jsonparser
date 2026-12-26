@@ -1,0 +1,21 @@
+id: CRS-261226-VE8W
+spec_reqids:
+    - SYS-REQ-042
+state: complete
+backend: grok
+model: Codex (GPT-6)
+cells:
+    - req_id: SYS-REQ-042
+      dir: .proof/defect-sessions/CRS-261226-VE8W/cells/SYS-REQ-042
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:1c4373bbc6f1873b0718140af7f8f77f50ed55c2f14a0ba386ddb90d1b2dc297
+input_fingerprint:
+    spec_yaml_sha: sha256:67f0b328ef1f27f7054a3f3332199c0f9f3718d9e23c39b1c579e7cfc9988445
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:ae4dd4607ea4213994903ba909e00da58d702a7ba4e5415c896e9d763f8aa919
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:21Z"
+updated_at: "2026-12-26T16:08:38Z"

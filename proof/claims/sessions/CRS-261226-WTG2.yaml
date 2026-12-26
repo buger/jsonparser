@@ -1,0 +1,22 @@
+id: CRS-261226-WTG2
+spec_reqids:
+    - SYS-REQ-060
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-060
+      dir: .proof/defect-sessions/CRS-261226-WTG2/cells/SYS-REQ-060
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:a0b576e9661dfee022747fb8e44b32ec96658524327bc53ce9037bfe841a54cd
+input_fingerprint:
+    spec_yaml_sha: sha256:db187dc4da93bbf2bd4489c25376572b920275f29553f5ae6df1b8831ad887d0
+    spec_projection: semantic-v3
+    code_fingerprints:
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        parser.go: sha256:def6d1ecc2a8b34967ceee008123288a01aa4c2257c339f571d416735a3713df
+    claims_sha: sha256:8a753e2396dc4338b71ec13109e8ee37522f29a133e1f7438203791b3ab4c196
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T15:57:25Z"
+updated_at: "2026-12-26T16:08:44Z"
