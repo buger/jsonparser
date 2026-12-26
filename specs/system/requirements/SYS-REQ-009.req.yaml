@@ -37,14 +37,14 @@ traces:
         - set_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:24.063861Z"
+    reviewed_at: "2026-12-26T06:54:52.536936Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
     reviewed_targets:
         documented_by:
             README.md: docsec2:bf4aa4bb04a236c7f5b74a8f8d852a40
         implemented_by:
-            append.go:Append: gosym1:62c8b7c901a2342456c43acc6d47b48e
+            append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
             escape.go:SetString: gosym1:278098dbd09e3d52fab3f09f6848491e
             escape.go:appendJSONLiteral: gosym1:a668beb8a15f2015cb8b8818c418e9dd
             escape.go:jsonKeyLen: gosym1:df5f6d53a8676a741c6b0af1176c4d85
@@ -55,6 +55,7 @@ traces:
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
             parser.go:isIndexComponent: gosym1:1fed0f375dfc9d3f41c55dc44859387d
+            parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
             path_compiler.go:CompiledPath.Set: gosym1:74a3c6d7bb8096dce820ac5d609a13d0
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
@@ -69,6 +70,46 @@ traces:
           method: inspection
           rationale: Inspected Set, setConfig, indexed path selection, creation and sizing helpers, SetString escaping, compiled paths, Append and the prior scalar-array regression notes. Compared the documented behavior to reference round trips and the new nested insertion and storage checks. Confirmed the active STK-REQ-005 parent.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:52.536936Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:setConfig now checks the enclosing prefix before insertion. TestEditAfterCompleteSibling and TestMutationGrammar in mutation_prefix_test.go exercise preservation of unrelated data and rejection of malformed prefixes.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - append.go
+            - append_closure_test.go
+            - empty_key_path_test.go
+            - escape.go
+            - escape_test.go
+            - fuzz.go
+            - fuzz_native_test.go
+            - grammar_boundaries_test.go
+            - input_domain_test.go
+            - issues_56_107_229_test.go
+            - mcdc_code_supplement_test.go
+            - mcdc_spec_witnesses_test.go
+            - mcdc_supplement_test.go
+            - mutation_prefix_test.go
+            - navigation_property_test.go
+            - obligation_evidence_test.go
+            - parser.go
+            - path_compiler.go
+            - path_compiler_test.go
+            - path_fuzz_test.go
+            - proof/evidence/testdata/ki_regression_test.go
+            - property_test.go
+            - reference_oracle_test.go
+            - scalar_property_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - set_literal_test.go
+            - set_spec_test.go
+            - set_truncated_path_test.go
+            - specs/stakeholder/requirements/STK-REQ-005.req.yaml
+            - storage_contract_test.go
+            - traversal_property_test.go
+            - v131_regression_test.go
 verification:
     assurance_level: E
     formalization_status: valid
@@ -192,6 +233,20 @@ history:
           at: "2026-12-26T06:17:24.146471Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:52.592403Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:52.592403Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:
     - boundary
     - idempotency

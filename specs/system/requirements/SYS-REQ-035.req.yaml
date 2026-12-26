@@ -30,8 +30,8 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.093215Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:56.615637Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
     reviewed_targets:
         documented_by:
@@ -40,6 +40,7 @@ traces:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
             parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
+            parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -57,6 +58,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:56.615637Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:deleteFoundConfig checks the prefix and enclosing delimiters before allocation. mutation_prefix_test.go:TestDeleteRequiresClosedParent and the README Delete section cover incomplete parents and unchanged output.
           source: proof trace review
 verification:
     assurance_level: E
@@ -138,6 +144,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.13475Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:56.664095Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:56.664095Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
