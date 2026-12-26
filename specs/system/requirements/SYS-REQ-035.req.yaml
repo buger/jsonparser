@@ -77,31 +77,35 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:distribution26
+        reviewer: agent:jsoncoverage
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-26T07:12:44.425818Z"
-        comment: The unusable input predicate covers any unmatched enclosing close. I reproduced five false successes on 7e881f6. TestDeleteRequiresEveryEnclosingClose and 96 independent nested probes confirm no change on failure and correct removal on valid input. This concerns delimiter balance and safe spans. It does not certify the entire JSON grammar.
-        fingerprint: sha256:78bb69d836e08dcc9bae09392ccd11d122842a1213cedae8aec53fb43126197a
+        reviewed_at: "2026-12-26T07:33:57.168375Z"
+        comment: I checked the deletion guard in parser.go. The six focused tests passed. A closed object or array can lose a trailing comma along with the selected item. A missing or crossed enclosing delimiter still leaves the document unchanged.
+        fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
         declarations_fingerprint: sha256:49c689d35a106bdc841f32f1b3984ed82b2a063b11409c41f47ffe931ff391ed
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
         actor_source: env
         motivation:
-            kind: chg
-            ref: CHG-261226-KNNW
+            kind: unchanged
+            rationale: The new sentence names Delete as the actor. The allowed cleanup of a final comma, the required closing delimiters and the unusable-input predicate stay the same.
         motivation_history:
             - kind: defect
               ref: DEFECT-261225-3T1P
               superseded_at: "2026-12-26T06:58:55.291264Z"
               superseded_by: agent:distribution26
+            - kind: chg
+              ref: CHG-261226-KNNW
+              superseded_at: "2026-12-26T07:33:57.168375Z"
+              superseded_by: agent:jsoncoverage
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T07:32:44.055792Z"
+    last_modified_by: agent:jsoncoverage
+    last_modified_at: "2026-12-26T07:33:57.184251Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
@@ -267,18 +271,60 @@ history:
           at: "2026-12-26T07:12:44.460499Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T07:33:57.168375Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T07:33:57.184251Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T07:33:57.18659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: malformed_input
       worst_case: Using an invalid predecessor offset could panic Delete or splice an unrelated member, losing evidence the caller needs to diagnose the damaged payload.
       severity: critical
-      graded_fingerprint: sha256:04898ef99a8277e389bd265e78044395db3892537b0093910236fb01c54f63ed
+      graded_fingerprint: sha256:bc1c1d6da7b9116f42a6468c1d2fa439be31ec3a64d520c3ec26e7bf32f6c5c0
 hazard_review:
-    reviewed_at: "2026-12-26T07:09:48.582799Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T07:33:48.261702Z"
+    reviewed_by: agent:jsoncoverage
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:04898ef99a8277e389bd265e78044395db3892537b0093910236fb01c54f63ed
+    reviewed_fingerprint: sha256:bc1c1d6da7b9116f42a6468c1d2fa439be31ec3a64d520c3ec26e7bf32f6c5c0
     categories:
         - category: scenario
           disposition: reviewed
@@ -350,4 +396,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:58:55.291264Z comment: I reproduced deletion from an open parent. TestDeleteRequiresClosedParent and TestEditStaysInFirstRoot now confirm the unchanged input and false flag. The predicate covers unsafe splices. It does not require validation of every unrelated sibling.)'
           changed_by: agent:distribution26
+        - date: "2026-12-26T07:33:57.168375Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T07:12:44.425818Z comment: The unusable input predicate covers any unmatched enclosing close. I reproduced five false successes on 7e881f6. TestDeleteRequiresEveryEnclosingClose and 96 independent nested probes confirm no change on failure and correct removal on valid input. This concerns delimiter balance and safe spans. It does not certify the entire JSON grammar.)'
+          changed_by: agent:jsoncoverage
 obligation_class: malformed_input

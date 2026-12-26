@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-parser-coverage-26
-generated_at: "2026-12-26T07:12:54Z"
+generated_at: "2026-12-26T07:33:48Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -182,6 +182,16 @@ reviews:
       approval_fingerprint: sha256:78bb69d836e08dcc9bae09392ccd11d122842a1213cedae8aec53fb43126197a
       artifact_fingerprint: sha256:78bb69d836e08dcc9bae09392ccd11d122842a1213cedae8aec53fb43126197a
       reviewed_at: "2026-12-26T07:12:49.371761Z"
+    - requirement: SYS-REQ-035
+      artifact: specs/system/requirements/SYS-REQ-035.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:jsoncoverage
+      reason: The active wording names Delete as the operation that may remove the trailing comma. A closed parent still permits that cleanup. TestCodeMCDC_DeleteConjunctionFullMCDC and TestDeleteClosedArrayWithTrailingComma check the object and array cases. TestDeleteRequiresEveryEnclosingClose keeps the failed edit under the existing unusable-input condition.
+      base: origin/master
+      requirement_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
+      approval_fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
+      artifact_fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
+      reviewed_at: "2026-12-26T07:33:48.945634Z"
     - requirement: SYS-REQ-037
       artifact: parser.go
       decision: no-authored-change
