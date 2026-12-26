@@ -1,0 +1,15 @@
+id: V-untrusted-input-bounded
+title: Untrusted input bounds on allocation sizes, member counts and callbacks
+description: 'Hunt input-derived numbers used as sizes or counts: preallocation sized from a numeric member value (SYS-REQ-001) and callback counts exceeding available array elements (SYS-REQ-007). Existing surfaces: json_fuzz_test.go, fuzz_native_test.go and path_fuzz_test.go corpus sweeps. Goal: trace every input-derived length, count or index to an explicit bounds re-check before allocation or callback dispatch.'
+priority: P1
+status: closed-null
+related_obligation_classes:
+    - untrusted_input_bounded
+stacks:
+    - go
+close_note: 'Hunted. Live fuzz: FuzzJSONStructureAware 20s/3.39M execs and FuzzPathMutation 20s/5.50M execs across structural boundaries, sizes and callback dispatch; FuzzGetStringNative 15s/2.06M and FuzzEachKeyNative 15s/3.01M execs. TestDoSPerformance (output-size bounds) and TestJSONFuzzCorpusSanity passed. Input-derived lengths, counts and indices route through explicit bounds re-checks; 0 crashes, no NEW Med+.'
+campaign_log:
+    - at: "2026-12-26T17:09:54Z"
+      status: closed-null
+      note: 'Hunted. Live fuzz: FuzzJSONStructureAware 20s/3.39M execs and FuzzPathMutation 20s/5.50M execs across structural boundaries, sizes and callback dispatch; FuzzGetStringNative 15s/2.06M and FuzzEachKeyNative 15s/3.01M execs. TestDoSPerformance (output-size bounds) and TestJSONFuzzCorpusSanity passed. Input-derived lengths, counts and indices route through explicit bounds re-checks; 0 crashes, no NEW Med+.'
+      actor: agent

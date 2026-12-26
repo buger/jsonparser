@@ -1,0 +1,15 @@
+id: V-recursion-depth-bounded
+title: Recursion depth bounds across Get, EachKey and scanner recursion
+description: 'Hunt unbounded recursion on adversarial nesting: indexed-path recursive lookup (searchKeyLocation, SYS-REQ-089), deeply nested traversal (SYS-REQ-099) and recursive descent in scanner or mutation helpers. Existing surfaces: encoding_json_fuzz_test.go Gate D (100k ''['' nesting, CVE-2020-29652 class) and deep_spec_test.go / data_only_contract_test.go SYS-REQ-089/099 rows. Goal: confirm every recursive entry has a depth or structure bound derived from the input span.'
+priority: P1
+status: closed-null
+related_obligation_classes:
+    - recursion_depth_bounded
+stacks:
+    - go
+close_note: 'Hunted. Gate D deep-nesting stack safety (100k unclosed ''['' — CVE-2020-29652 class) via TestEncodingJSONCorpusSanity passed; SYS-REQ-089/099 MC/DC witness rows (indexed-path deep lookup, deep traversal preserving outer entries) passed. Live fuzz: FuzzEncodingJSON 20s/277k execs with 10k-100k depth injection, FuzzGetStringNative 15s/2.06M execs, FuzzEachKeyNative 15s/3.01M execs on random paths. 0 crashes, no NEW Med+.'
+campaign_log:
+    - at: "2026-12-26T17:09:49Z"
+      status: closed-null
+      note: 'Hunted. Gate D deep-nesting stack safety (100k unclosed ''['' — CVE-2020-29652 class) via TestEncodingJSONCorpusSanity passed; SYS-REQ-089/099 MC/DC witness rows (indexed-path deep lookup, deep traversal preserving outer entries) passed. Live fuzz: FuzzEncodingJSON 20s/277k execs with 10k-100k depth injection, FuzzGetStringNative 15s/2.06M execs, FuzzEachKeyNative 15s/3.01M execs on random paths. 0 crashes, no NEW Med+.'
+      actor: agent
