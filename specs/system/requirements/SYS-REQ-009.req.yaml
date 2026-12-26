@@ -196,6 +196,19 @@ verification:
               ref: CHG-261225-5SN3
               superseded_at: "2026-12-26T06:16:08.546843Z"
               superseded_by: agent:distribution26
+    gap_reviews:
+        - check: ambiguity
+          issue_key: ambiguity|parser|SYS-REQ-009|SYS-REQ-069
+          reviewer: agent:model_coverage
+          reason: SYS-REQ-069 narrows the successful creation case of SYS-REQ-009 to a missing nested leaf under an existing parent. Both require a usable supplied path and a complete required span. Both require insertion, an updated document and intact siblings. TestNestedLeafInsertion checks the exact member location and preserves the original input.
+          reviewed_at: "2026-12-26T13:20:59.512238Z"
+          fingerprint: gaprev1:sha256:4c037ca62c26b9b484b1673560d9166bc79c45d0eaaff01df13a6748babda2d8
+        - check: ambiguity
+          issue_key: ambiguity|parser|SYS-REQ-009|SYS-REQ-070
+          reviewer: agent:model_coverage
+          reason: The Set guards cover disjoint argument counts. SYS-REQ-009 covers at least one segment, including an empty key. SYS-REQ-070 covers zero segments and returns KeyPathNotFoundError without bytes before parsing. TestSetPathRequired distinguishes the two calls.
+          reviewed_at: "2026-12-26T13:20:59.769135Z"
+          fingerprint: gaprev1:sha256:632b510f503e5883a7edf3a1781f2123b9769a522c2db74fe90c2d9619c44678
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"

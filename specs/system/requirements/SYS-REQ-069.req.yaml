@@ -88,6 +88,13 @@ verification:
         reviewer: human:leonidbugaev
         reviewed_at: "2026-04-23T00:00:00Z"
         ai_generated: false
+    gap_reviews:
+        - check: ambiguity
+          issue_key: ambiguity|parser|SYS-REQ-009|SYS-REQ-069
+          reviewer: agent:model_coverage
+          reason: SYS-REQ-069 narrows the successful creation case of SYS-REQ-009 to a missing nested leaf under an existing parent. Both require a usable supplied path and a complete required span. Both require insertion, an updated document and intact siblings. TestNestedLeafInsertion checks the exact member location and preserves the original input.
+          reviewed_at: "2026-12-26T13:20:59.512238Z"
+          fingerprint: gaprev1:sha256:4c037ca62c26b9b484b1673560d9166bc79c45d0eaaff01df13a6748babda2d8
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"

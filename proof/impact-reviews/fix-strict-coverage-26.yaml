@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-strict-coverage-26
-generated_at: "2026-12-26T13:03:52Z"
+generated_at: "2026-12-26T13:21:24Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -65,15 +65,29 @@ reviews:
       artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
       reviewed_at: "2026-12-26T12:37:59.349948Z"
     - requirement: SYS-REQ-009
+      artifact: append.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261226-567K
+      reviewer: agent:model_coverage
+      reason: I checked Append against the revised Set contract. It validates the selected array before copying and delegates missing paths to Set. TestAppendBoundaryContract and TestInsertionReusesTrailingComma passed. The contract already covers closed arrays, rejected trailing commas and one separator for insertion.
+      base: origin/master
+      requirement_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
+      approval_fingerprint: sha256:d0c48357c12478878ad2b7e72daf7c268fa56873285aca1fffcac0bc47d6a398
+      artifact_fingerprint: behavior1:7546cf1efaf9cd3da8483907334d2aad14b042bf9b732c4f68bf4a8179f186ed
+      reviewed_at: "2026-12-26T13:21:21.795027Z"
+    - requirement: SYS-REQ-009
       artifact: parser.go
       decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261226-0EZG
       reviewer: agent:model_coverage
-      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
+      reason: I traced setConfig through lookupValue and mutationPrefix. An invalid required span yields a parse error and nil bytes before any edit. TestSetRejectsMalformedPrefix and TestSetUnusableRoot distinguish this result from an unusable path. The revised rule also covers replacement and creation without sibling loss.
       base: origin/master
-      requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
-      approval_fingerprint: sha256:7b4f4c330e2b4e7e7d793dfe607b9e427abf610598279f5b8ec3329c3b48e69f
+      requirement_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
+      approval_fingerprint: sha256:d0c48357c12478878ad2b7e72daf7c268fa56873285aca1fffcac0bc47d6a398
       artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
-      reviewed_at: "2026-12-26T13:03:01.517268Z"
+      reviewed_at: "2026-12-26T13:21:22.500766Z"
     - requirement: SYS-REQ-013
       artifact: parser.go
       decision: no-authored-change
@@ -280,12 +294,12 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: Both parseFloat backends delegate to strconv.ParseFloat, which reports syntax errors through NumError. The revised check in ParseFloatWithRangeError still distinguishes syntax from range failures. I checked nil, empty and nonempty tokens plus overflow under both builds. The shared length predicate leaves the separate float result intact.
       base: origin/master
-      requirement_fingerprint: sha256:3a5cca59af6a6226904971d5624bc346782595bc4476cc283294ffb2d6922150
-      approval_fingerprint: sha256:d6767b30e18a29dcda0966b1debf8a3afdea22d31c92e1adfa641996a3b84964
+      requirement_fingerprint: sha256:0077db034eec0e49bd5f5cbbd214421c6dce6184ec2c673b17ad2232b90efe11
+      approval_fingerprint: sha256:134906a7437ff81dd719ee885fb21c0f5a06cbc6373eb1482bd29e6afd959cd2
       artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
-      reviewed_at: "2026-12-26T13:03:15.978676Z"
+      reviewed_at: "2026-12-26T13:21:24.250219Z"
     - requirement: SYS-REQ-068
       artifact: parser.go
       decision: no-authored-change
@@ -302,22 +316,22 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
+      reason: I checked the guarded nested insertion rule against setConfig. With a usable path and complete parent, the function inserts the missing leaf inside the addressed object. The ten nested mutation tests check the guard cases, exact returned bytes and intact siblings. No further requirement change is needed.
       base: origin/master
-      requirement_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
-      approval_fingerprint: sha256:1bc5cbf6a398cfb1cc8f69a4542d0334163744340162cf5cfcd27e529b4ababb
+      requirement_fingerprint: sha256:cd178d0d049c9c1ffc55c06a705d4ac8705a7f12186aa1b97f59f66779451681
+      approval_fingerprint: sha256:b53194e1134a18b11ee688dc02a5c73af67725f2d8f5e1821f60a24a87c93d3a
       artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
-      reviewed_at: "2026-12-26T13:03:01.51727Z"
+      reviewed_at: "2026-12-26T13:21:23.089722Z"
     - requirement: SYS-REQ-070
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: I checked the entry guard in setConfig. With no path it returns nil and KeyPathNotFoundError before parsing, even for unfinished input. All five no-path witnesses passed, including the distinct successful replacement with one empty key. The revised rule already describes this result.
       base: origin/master
-      requirement_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
-      approval_fingerprint: sha256:3203d2d52078f36679e46b19aee9656e74e467f49e31400d9bb745fe3b52551b
+      requirement_fingerprint: sha256:5bdd9630d58870660a927752dbe3d138b5b115f8e52f9b41fe190d6819ec2880
+      approval_fingerprint: sha256:1cf5c39a6096e23e25185a03391ce1d60c4dd519c53456b1e58f24de72e6d410
       artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
-      reviewed_at: "2026-12-26T13:03:10.41833Z"
+      reviewed_at: "2026-12-26T13:21:23.669234Z"
     - requirement: SYS-REQ-071
       artifact: specs/system/requirements/SYS-REQ-071.req.yaml
       decision: no-formalization-change
