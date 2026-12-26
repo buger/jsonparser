@@ -10,42 +10,72 @@ classification:
     surface: data_integrity
     severity: high
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-009
+        - SYS-REQ-035
+        - SYS-REQ-048
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-118
+    evidence:
+        verified_by:
+            - mutation_prefix_test.go:TestEditRequiresMemberBoundary
+            - mutation_prefix_test.go:TestDeleteRequiresClosedParent
+            - mutation_prefix_test.go:TestEditAfterCompleteSibling
+            - mutation_prefix_test.go:TestMutationGrammar
+            - mutation_prefix_test.go:TestEditStaysInFirstRoot
+    regression_evidence: present
+    rationale: I reproduced malformed edits and deletion from unfinished objects on d1099aa. On 272e25a I found a second failure when true touched a following object. At 5e2eddf all 13 malformed prefixes and six damaged insertions reject edits. I checked 300 valid cases and compared 106969 complete grammar decisions with encoding/json.Valid. All agreed. At f228d38 the extra root boundary tests also pass.
+    reviewer: agent:distribution26
+    reviewed_at: "2026-12-26T06:58:22Z"
 history:
     - at: "2026-12-26T06:47:10Z"
       by: agent:codex
       action: created
+    - at: "2026-12-26T06:58:22Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009,SYS-REQ-035,SYS-REQ-048,SYS-REQ-051,SYS-REQ-056,SYS-REQ-068,SYS-REQ-118; verified_by=mutation_prefix_test.go:TestEditRequiresMemberBoundary,mutation_prefix_test.go:TestDeleteRequiresClosedParent,mutation_prefix_test.go:TestEditAfterCompleteSibling,mutation_prefix_test.go:TestMutationGrammar,mutation_prefix_test.go:TestEditStaysInFirstRoot; regression_evidence=present'
 root_cause:
-  missing_requirement: false
-  missing_test_partition: true
-  notes: The lookup treated a quoted token followed by a colon as a key without checking the preceding member boundary. Single-component deletion checked the next delimiter but skipped the parent closure test used by nested deletion.
+    missing_requirement: false
+    missing_test_partition: true
+    notes: The lookup treated a quoted token followed by a colon as a key without checking the preceding member boundary. Single-component deletion checked the next delimiter but skipped the parent closure test used by nested deletion.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-009
-  - SYS-REQ-035
-  - SYS-REQ-048
-  - SYS-REQ-051
-  - SYS-REQ-056
-  - SYS-REQ-068
-  - SYS-REQ-118
-  affected_code:
-  - parser.go
-  - append.go
+    affected_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-035
+        - SYS-REQ-048
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-118
+    affected_code:
+        - parser.go
+        - append.go
 evidence:
-  reproduction: At d1099aa the three edit APIs reached ok after a missing comma or invalid primitive, and DeleteFound reported success for an unfinished object ending after the first comma and for two crossed sibling closes. At 272e25a the first fix still accepted true followed directly by an object before ok. A closing byte alone cannot establish the prefix grammar.
+    reproduction: At d1099aa the three edit APIs reached ok after a missing comma or invalid primitive, and DeleteFound reported success for an unfinished object ending after the first comma and for two crossed sibling closes. At 272e25a the first fix still accepted true followed directly by an object before ok. A closing byte alone cannot establish the prefix grammar.
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - mutation_prefix_test.go:TestEditRequiresMemberBoundary
-  - mutation_prefix_test.go:TestDeleteRequiresClosedParent
-  - mutation_prefix_test.go:TestEditAfterCompleteSibling
-  - mutation_prefix_test.go:TestMutationGrammar
-  sibling_sweep:
-    scope:
-    - parser.go
-    - append.go
-    - mutation_prefix_test.go
-    checked_at: '2026-12-26'
-    reviewer: agent:codex
-    result: clean
-    notes: Checked malformed scalars, missing separators, unmatched closes, complete padded siblings of each JSON kind, truncated remainders and the historical trailing comma cases. The iterative grammar check covers all preceding siblings and the existing array for Append. TestMutationGrammar compares complete cases with encoding/json.Valid. Deletion checks the enclosing delimiters. The API still permits complete reads before a later error.
+    strengthened_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-035
+        - SYS-REQ-048
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-118
+    regression_tests:
+        - mutation_prefix_test.go:TestEditRequiresMemberBoundary
+        - mutation_prefix_test.go:TestDeleteRequiresClosedParent
+        - mutation_prefix_test.go:TestEditAfterCompleteSibling
+        - mutation_prefix_test.go:TestMutationGrammar
+    sibling_sweep:
+        scope:
+            - parser.go
+            - append.go
+            - mutation_prefix_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked malformed scalars, missing separators, unmatched closes, complete padded siblings of each JSON kind, truncated remainders and the historical trailing comma cases. The iterative grammar check covers all preceding siblings and the existing array for Append. TestMutationGrammar compares complete cases with encoding/json.Valid. Deletion checks the enclosing delimiters. The API still permits complete reads before a later error.
