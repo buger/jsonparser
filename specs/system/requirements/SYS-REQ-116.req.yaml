@@ -39,18 +39,18 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:14:14.975764Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:30:17.484249Z"
+    reviewed_by: agent:jsoncoverage
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:4f525a8249d1dee6f857e8a0d86f8ac9
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
             reader_parser.go:ReaderParser.ArrayEach: gosym1:2a2d1f681508d187cd67d1bd0d416192
-            reader_parser.go:ReaderParser.Get: gosym1:e7b577c0f1f86f2c220973944368d180
+            reader_parser.go:ReaderParser.Get: gosym1:47322eb1b33b2ce2424ac58a40a3f33b
             reader_parser.go:ReaderParser.GetString: gosym1:612f773330848bd99fdd4e55bb1c529d
             reader_parser.go:ReaderParser.captureValue: gosym1:1e97e7b62a78b4ab479cf0b5f66749f1
             reader_parser.go:ReaderParser.discardConsumed: gosym1:ee5027ebd737b447f84cd60ac7e46560
@@ -106,36 +106,45 @@ traces:
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. reader_parser_test.go:TestReaderNoProgressLimit checks io.ErrNoProgress at the read bound and successful delivery just below it.
           source: proof trace review
+        - reviewed_at: "2026-12-26T08:30:17.484249Z"
+          reviewed_by: agent:jsoncoverage
+          method: inspection
+          rationale: Checked README streaming semantics and STK-REQ-001, STK-REQ-002 and STK-REQ-004 against Get, GetString and root ArrayEach. TestReaderEmptyNameIsNotTheRoot and TestPropertyStreamingAcrossWindows cover empty names, decoding, duplicate parents and one-byte reads. TestReaderNoProgressLimit and the truncation tests cover stalled and failed reads.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:setter
+        reviewer: agent:jsoncoverage
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T10:40:12.942406Z"
-        comment: 'Checked scanString, readMore and captureValue against streamed control bytes, retained values larger than the read window, transport failures and chunk boundaries. TestReaderNoProgressLimit now checks both ErrNoProgress and success one empty read earlier.'
-        fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
+        reviewed_at: "2026-12-26T08:30:26.97503Z"
+        comment: 'Verified the empty-name lookup and early transport error cases against the corrected streaming contract. The generated 1024 cases include 512 empty names and compare bytes and decoded text over 31 window sizes. The reader boundary, control, truncation and no-progress tests preserve the other hazards.'
+        fingerprint: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
         declarations_fingerprint: sha256:9f3439b61622e70de3b8e603849ec42d6a275f422f6637b7bbc93359d996b1dd
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
         actor_source: env
         motivation:
-            kind: chg
-            ref: CHG-261225-5SN3
+            kind: defect
+            ref: DEFECT-261226-N9TX
         motivation_history:
             - kind: chg
               ref: CHG-260728-H6ER
               superseded_at: "2026-12-25T10:40:12.942406Z"
               superseded_by: agent:setter
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-26T08:30:26.97503Z"
+              superseded_by: agent:jsoncoverage
 history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T08:16:45.504746Z"
+    last_modified_by: agent:jsoncoverage
+    last_modified_at: "2026-12-26T08:30:27.013922Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.855262Z"
@@ -267,6 +276,62 @@ history:
           at: "2026-12-26T07:14:15.067469Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:jsoncoverage
+          kind: review_stamp
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:17.533283Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:jsoncoverage
+          kind: review_stamp
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:17.533283Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T08:30:26.97503Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T08:30:27.013922Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -344,3 +409,8 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T13:58:53Z comment: v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116))'
           changed_by: agent:setter
+        - date: "2026-12-26T08:30:26.97503Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.942406Z comment: Checked scanString, readMore and captureValue against streamed control bytes, retained values larger than the read window, transport failures and chunk boundaries. TestReaderNoProgressLimit now checks both ErrNoProgress and success one empty read earlier.)'
+          changed_by: agent:jsoncoverage

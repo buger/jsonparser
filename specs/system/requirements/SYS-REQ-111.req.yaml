@@ -39,12 +39,12 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T06:55:01.264105Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:30:16.150976Z"
+    reviewed_by: agent:jsoncoverage
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:4f525a8249d1dee6f857e8a0d86f8ac9
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
@@ -54,6 +54,7 @@ traces:
             parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
+            reader_parser.go:ReaderParser.Get: gosym1:47322eb1b33b2ce2424ac58a40a3f33b
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -87,18 +88,23 @@ traces:
           method: inspection
           rationale: The empty selector still names an object member. I compared parser.go:searchKeyLocation with empty_key_path_test.go, parser_test.go, parser_hazard_invariants_test.go:TestEmptyComponentContexts and the empty selector issue in docs/proof-gap-root-cause.md. The README distinguishes names and indices.
           source: proof trace review
+        - reviewed_at: "2026-12-26T08:30:16.150976Z"
+          reviewed_by: agent:jsoncoverage
+          method: inspection
+          rationale: Compared the STK-REQ-005 mutation contract and README empty-name example against searchKeyLocation, setConfig and the generated EachKey guards. ReaderParser.Get now reaches readObjectKey even for an empty component. TestReaderParserEmptyKey and TestEmptyComponentContexts distinguish a literal empty member, absent names and array misses.
+          source: proof trace review
 verification:
     assurance_level: B
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:independent
+        reviewer: agent:jsoncoverage
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T10:48:09.279001Z"
-        comment: 'Reviewed the corrected handles_empty_member_in_context output separately from panic freedom. TestEmptyComponentContexts, TestSetPathRequired and the updated EachKey witness distinguish a present empty name, an absent member, a non-object root and zero path segments.'
-        fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+        reviewed_at: "2026-12-26T08:30:25.994554Z"
+        comment: 'Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.'
+        fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
         declarations_fingerprint: sha256:c8b2d25dbd7c131ab52dc99408acb68f05de9b0793e83c8548e720b20b99cc60
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:16ecdac260f092a62d99fad1c1b5ab9f9ad6a434649ff83d5e2bd2bfedab8f81
@@ -106,12 +112,17 @@ verification:
         actor_source: env
         motivation:
             kind: defect
-            ref: DEFECT-260726-QS2V
+            ref: DEFECT-261226-N9TX
+        motivation_history:
+            - kind: defect
+              ref: DEFECT-260726-QS2V
+              superseded_at: "2026-12-26T08:30:25.994554Z"
+              superseded_by: agent:jsoncoverage
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T08:16:44.372711Z"
+    last_modified_by: agent:jsoncoverage
+    last_modified_at: "2026-12-26T08:30:26.024107Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:11:33Z"
@@ -256,6 +267,62 @@ history:
           at: "2026-12-26T06:55:01.292616Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:jsoncoverage
+          kind: review_stamp
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:16.229757Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:jsoncoverage
+          kind: review_stamp
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:16.229757Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewer
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T08:30:25.994554Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:jsoncoverage
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T08:30:26.024107Z"
+          kind: approve
+          by: agent:jsoncoverage
+          at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - missing_path
     - nil_safety
@@ -356,3 +423,8 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:leonidbugaev at=2026-07-26T17:48:48Z comment: Added hazard gradings for no_path_provided + nil_safety obligation classes.)'
           changed_by: agent:independent
+        - date: "2026-12-26T08:30:25.994554Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:09.279001Z comment: Reviewed the corrected handles_empty_member_in_context output separately from panic freedom. TestEmptyComponentContexts, TestSetPathRequired and the updated EachKey witness distinguish a present empty name, an absent member, a non-object root and zero path segments.)'
+          changed_by: agent:jsoncoverage

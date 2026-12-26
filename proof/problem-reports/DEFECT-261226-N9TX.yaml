@@ -10,35 +10,64 @@ classification:
     surface: runtime_code
     severity: medium
 disposition:
-    status: open
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-111
+        - SYS-REQ-116
+    evidence:
+        verified_by:
+            - reader_parser_test.go:TestReaderParserEmptyKey
+            - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
+            - stream_property_test.go:TestPropertyStreamingAcrossWindows
+    regression_evidence: present
+    rationale: I replayed all three witnesses against reader_parser.go from 6fac881. Four one-byte paths, the empty-name string and the first generated case failed. They pass after removing the early key rejection. Object lookup compares the literal empty name and array lookup requires a bracketed index. Zero keys still capture the root. The tests also exercise reader failures and 512 empty-name paths across 31 window sizes against independently generated text.
+    reviewer: agent:jsoncoverage
+    reviewed_at: "2026-12-26T08:30:15Z"
+affects:
+    - SYS-REQ-111
+    - SYS-REQ-116
 history:
     - at: "2026-12-26T08:23:16Z"
       by: agent:codex
       action: created
+    - at: "2026-12-26T08:30:15Z"
+      by: agent:jsoncoverage
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-111,SYS-REQ-116; verified_by=reader_parser_test.go:TestReaderParserEmptyKey,reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot,stream_property_test.go:TestPropertyStreamingAcrossWindows; regression_evidence=present'
+    - at: "2026-12-26T08:30:25.994554Z"
+      by: agent:jsoncoverage
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-111'
+    - at: "2026-12-26T08:30:26.97503Z"
+      by: agent:jsoncoverage
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-116'
 root_cause:
-  missing_requirement: false
-  missing_test_partition: true
-  notes: ReaderParser.Get treated every empty component as an invalid selector. SYS-REQ-116 repeated that assumption. Its test contradicted the literal empty name rule of SYS-REQ-111. Generated streaming paths always used nonempty keys.
+    missing_requirement: false
+    missing_test_partition: true
+    notes: ReaderParser.Get treated every empty component as an invalid selector. SYS-REQ-116 repeated that assumption. Its test contradicted the literal empty name rule of SYS-REQ-111. Generated streaming paths always used nonempty keys.
 impact_analysis:
-  affected_requirements: &id001
-  - SYS-REQ-111
-  - SYS-REQ-116
-  affected_code:
-  - reader_parser.go
+    affected_requirements:
+        - SYS-REQ-111
+        - SYS-REQ-116
+    affected_code:
+        - reader_parser.go
 evidence:
-  reproduction: 'At 6fac881 the one-byte reader in #316 missed four present paths that Get returned. The cases include a repeated empty name and an array under an empty name.'
+    reproduction: 'At 6fac881 the one-byte reader in #316 missed four present paths that Get returned. The cases include a repeated empty name and an array under an empty name.'
 hardening:
-  strengthened_requirements: *id001
-  regression_tests:
-  - reader_parser_test.go:TestReaderParserEmptyKey
-  - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
-  - stream_property_test.go:TestPropertyStreamingAcrossWindows
-  sibling_sweep:
-    scope:
-    - reader_parser.go
-    - reader_parser_test.go
-    - stream_property_test.go
-    checked_at: '2026-12-26'
-    reviewer: agent:codex
-    result: clean
-    notes: Checked zero arguments, absent members, arrays, one-byte reads, single quotes, escaped values and early reader errors. Half of the 1024 generated streaming examples now use an empty key. GetString checks generated text independently of Get.
+    strengthened_requirements:
+        - SYS-REQ-111
+        - SYS-REQ-116
+    regression_tests:
+        - reader_parser_test.go:TestReaderParserEmptyKey
+        - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
+        - stream_property_test.go:TestPropertyStreamingAcrossWindows
+    sibling_sweep:
+        scope:
+            - reader_parser.go
+            - reader_parser_test.go
+            - stream_property_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked zero arguments, absent members, arrays, one-byte reads, single quotes, escaped values and early reader errors. Half of the 1024 generated streaming examples now use an empty key. GetString checks generated text independently of Get.

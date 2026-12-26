@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-parser-coverage-26
-generated_at: "2026-12-26T07:33:48Z"
+generated_at: "2026-12-26T08:30:53Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -512,6 +512,30 @@ reviews:
       approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
       artifact_fingerprint: behavior1:5dfa6cdd8edd19b00f65e2ca0eb5af508a3687234985dda36bca2754c4def48d
       reviewed_at: "2026-12-26T07:12:54.384743Z"
+    - requirement: SYS-REQ-111
+      artifact: reader_parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261226-N9TX
+      reviewer: agent:jsoncoverage
+      reason: Reviewed the ReaderParser.Get fix against the amended descriptions, variable definitions and hazards in CHG-261226-R9R9. Removing the early rejection lets readObjectKey compare empty names. parseReaderArrayIndex retains its unsigned index guard. skipWhitespace leaves its returned token unread. Three regressions failed on 6fac881 and now pass, including escaped values and transport errors. No further authored change is needed.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: behavior1:aca142edb10344c9e39ef9debfec8f0938cafbad325f489bdcd9c4c2a6af0fa5
+      reviewed_at: "2026-12-26T08:30:50.25543Z"
+    - requirement: SYS-REQ-111
+      artifact: specs/system/requirements/SYS-REQ-111.req.yaml
+      decision: no-formalization-change
+      change_type: fix
+      defect_ref: DEFECT-261226-N9TX
+      reviewer: agent:jsoncoverage
+      reason: The amended streaming prose and no-path hazard separate zero keys from a literal empty member. The existing implication already requires contextual resolution and panic freedom whenever an empty component is present. The handles_empty_member_in_context declaration now includes ReaderParser.Get. TestReaderParserEmptyKey compares hits and misses for both lookup paths.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      reviewed_at: "2026-12-26T08:30:52.03087Z"
     - requirement: SYS-REQ-112
       artifact: parser.go
       decision: no-authored-change
@@ -552,6 +576,30 @@ reviews:
       approval_fingerprint: sha256:457d55be6d4cea7d05339869808adae0c46ef47c29aef9b09cae97289607dfc5
       artifact_fingerprint: behavior1:703d60a454067b5126d98c6db095c7af5d516bb7f4018d739abc78f50bf05370
       reviewed_at: "2026-12-26T06:59:07.670315Z"
+    - requirement: SYS-REQ-116
+      artifact: reader_parser.go
+      decision: no-authored-change
+      change_type: fix
+      defect_ref: DEFECT-261226-N9TX
+      reviewer: agent:jsoncoverage
+      reason: Reviewed the ReaderParser.Get fix against the amended descriptions, variable definitions and hazards in CHG-261226-R9R9. Removing the early rejection lets readObjectKey compare empty names. parseReaderArrayIndex retains its unsigned index guard. skipWhitespace leaves its returned token unread. Three regressions failed on 6fac881 and now pass, including escaped values and transport errors. No further authored change is needed.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
+      artifact_fingerprint: behavior1:aca142edb10344c9e39ef9debfec8f0938cafbad325f489bdcd9c4c2a6af0fa5
+      reviewed_at: "2026-12-26T08:30:50.255432Z"
+    - requirement: SYS-REQ-116
+      artifact: specs/system/requirements/SYS-REQ-116.req.yaml
+      decision: no-formalization-change
+      change_type: fix
+      defect_ref: DEFECT-261226-N9TX
+      reviewer: agent:jsoncoverage
+      reason: The corrected description and nominal hazard remove the empty-name exception. The reader_can_supply_requested_value declaration now includes an empty object name. The existing success and input-error branches apply unchanged to this larger domain. TestReaderEmptyNameIsNotTheRoot checks both a decoded value and a failing reader, and the generated cases cover 31 read windows.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
+      artifact_fingerprint: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
+      reviewed_at: "2026-12-26T08:30:53.73584Z"
     - requirement: SYS-REQ-117
       artifact: parser.go
       decision: no-authored-change
