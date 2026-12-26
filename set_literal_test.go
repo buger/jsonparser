@@ -12,6 +12,7 @@ import (
 // STK-REQ-005:input_domain:negative
 // SYS-REQ-009:input_domain:negative
 // reqproof:proptest parser.Set, escape.SetString
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetLiteralKeyCreation(t *testing.T) {
 	// Read ordered tokens. A map would hide a second "b" created by
 	// misinterpreting the literal backslash in the key \u0062.
@@ -60,6 +61,8 @@ func TestSetLiteralKeyCreation(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-110 [boundary]
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestSetIndexCreationAndLiteralReplacement(t *testing.T) {
 	for _, tc := range []struct {
 		input string

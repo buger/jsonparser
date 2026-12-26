@@ -713,6 +713,7 @@ func TestGetIntLargeNumberEdgeCases(t *testing.T) {
 
 // SYS-REQ-099:boundary:nominal
 // Verifies: SYS-REQ-099
+// MCDC SYS-REQ-099: json_input_is_well_formed=T, traversal_handles_deep_nesting_safely=T, traversal_input_is_deeply_nested=T, traversal_preserves_outer_entries=T => TRUE
 func TestTraversalDeepNesting(t *testing.T) {
 	for _, depth := range []int{63, 64, 65, 1024} {
 		inner := strings.Repeat("[", depth-1) + "42" + strings.Repeat("]", depth-1)

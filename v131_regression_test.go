@@ -28,6 +28,7 @@ func assertBackingArrayUnchanged(t *testing.T, input, snapshot []byte) {
 }
 
 // Verifies: SYS-REQ-009 [regression, issues #209 and #141]
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetDoesNotMutateInputBackingArrayWhenGrowing(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -72,11 +73,16 @@ func TestSetDoesNotMutateInputBackingArrayWhenGrowing(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010 [regression, issues #209 and #141]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestDeleteDoesNotAliasInputBackingArray(t *testing.T) {
 	t.Run("delete existing key", func(t *testing.T) {
 		input, snapshot := inputWithSpareCapacity(`{"a":1,"b":2}`)
 
+		removed, found := DeleteFound(input, "a")
 		result := Delete(input, "a")
+		if !found || !bytes.Equal(removed, result) {
+			t.Fatalf("DeleteFound = %s,%v, Delete = %s", removed, found, result)
+		}
 		if got, want := string(result), `{"b":2}`; got != want {
 			t.Fatalf("Delete result = %s, want %s", got, want)
 		}
@@ -101,6 +107,7 @@ func TestDeleteDoesNotAliasInputBackingArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [regression, issue #232]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyDescendsIntoArrayIndexAtEndOfPath(t *testing.T) {
 	data := []byte(`{"request":{"headers":{"User-Agent":["abc"]}}}`)
 	path := []string{"request", "headers", "User-Agent", "[0]"}
@@ -134,6 +141,7 @@ func TestEachKeyDescendsIntoArrayIndexAtEndOfPath(t *testing.T) {
 
 // SYS-REQ-007:boundary:negative
 // Verifies: SYS-REQ-007 [regression, issues #209 and #141]
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestObjectEachKeyDoesNotAliasInputBackingArray(t *testing.T) {
 	input, snapshot := inputWithSpareCapacity(`{"user":"alice","ro\u006ce":"guest"}`)
 

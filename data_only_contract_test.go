@@ -37,6 +37,11 @@ import (
 // SYS-REQ-001:untrusted_input_bounded:nominal
 // SYS-REQ-002:untrusted_input_bounded:nominal
 // SYS-REQ-007:untrusted_input_bounded:nominal
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=T => TRUE
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
+// MCDC SYS-REQ-089: get_handles_deep_nesting_safely=T, get_input_is_deeply_nested=T => TRUE
+// MCDC SYS-REQ-099: json_input_is_well_formed=T, traversal_handles_deep_nesting_safely=T, traversal_input_is_deeply_nested=T, traversal_preserves_outer_entries=T => TRUE
 func TestLiteralDataAtNestedPaths(t *testing.T) {
 	for _, tc := range []struct{ depth, size int }{{0, 0}, {3, 31}, {16, 4096}, {65, 65537}} {
 		t.Run(fmt.Sprintf("depth%d/size%d", tc.depth, tc.size), func(t *testing.T) {
@@ -58,7 +63,11 @@ func TestLiteralDataAtNestedPaths(t *testing.T) {
 			for i, name := range names {
 				path := append(append([]string(nil), object...), name)
 				paths = append(paths, path)
-				value, kind, _, err := jp.Get(data, path...)
+				value, kind, end, err := jp.Get(data, path...)
+				wantEnd := strings.Index(doc, `"`+name+`":"`+raw[i]+`"`) + len(name) + len(raw[i]) + 5
+				if end != wantEnd || cap(value) != len(value) {
+					t.Fatalf("member %q end = %d, want %d, cap = %d, len = %d", name, end, wantEnd, cap(value), len(value))
+				}
 				if err != nil || kind != jp.String || string(value) != raw[i] {
 					t.Fatalf("Get %s returned %d bytes of type %v, %v", name, len(value), kind, err)
 				}

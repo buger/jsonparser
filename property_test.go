@@ -168,6 +168,7 @@ func assertInputUnchanged(t *testing.T, data []byte, fn func()) {
 //
 // reqproof:proptest parser.Get
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyGetRoundTrip(t *testing.T) {
 	r := newRNG(jsonSeed)
 	const iterations = 2000
@@ -179,12 +180,10 @@ func TestPropertyGetRoundTrip(t *testing.T) {
 		}
 		// Get on the whole document with no keys must return the root scalar
 		// or the nearest JSON value, without panicking.
+		checkGeneratedMember(t, "v", raw)
 		got, dt, _, gerr := Get(raw)
 		if gerr != nil {
-			// Some scalars (e.g. standalone strings) may not round-trip
-			// through Get-with-no-keys deterministically; the invariant we
-			// assert is no-panic + determinism, checked below.
-			continue
+			t.Fatalf("Get rejected generated value %q: %v", raw, gerr)
 		}
 		// Determinism: re-run and compare.
 		got2, dt2, _, gerr2 := Get(raw)
@@ -208,6 +207,7 @@ func TestPropertyGetRoundTrip(t *testing.T) {
 //
 // reqproof:proptest parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.GetUnsafeString
 // Verifies: SYS-REQ-002 [property]
+// MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=T => TRUE
 func TestPropertyTypedAccessorsRoundTrip(t *testing.T) {
 	r := newRNG(jsonSeed + 1)
 	const iterations = 2000
@@ -217,7 +217,7 @@ func TestPropertyTypedAccessorsRoundTrip(t *testing.T) {
 			switch val := v.(type) {
 			case string:
 				got, err := GetString(raw, k)
-				if err == nil && got != val {
+				if err != nil || got != val {
 					t.Fatalf("GetString mismatch on key=%q input=%q: got=%q want=%q", k, raw, got, val)
 				}
 				// GetUnsafeString does NOT process escapes; only compare on the
@@ -258,7 +258,15 @@ func TestPropertyTypedAccessorsRoundTrip(t *testing.T) {
 //
 // reqproof:proptest ParseInt, ParseFloat, ParseBoolean, ParseString
 // Verifies: SYS-REQ-015 [property]
+// MCDC SYS-REQ-015: raw_int_token_is_well_formed=T, returns_parseint_value=T => TRUE
 func TestPropertyParseReferenceOracle(t *testing.T) {
+	// Random byte strings rarely form a valid decimal integer.
+	if err := quick.Check(func(n int64) bool {
+		got, err := ParseInt(strconv.AppendInt(nil, n, 10))
+		return err == nil && got == n
+	}, &quick.Config{MaxCount: 1000}); err != nil {
+		t.Fatalf("decimal int64 round trip: %v", err)
+	}
 	// ParseInt vs strconv.ParseInt. Property: when BOTH accept the input,
 	// the parsed values must be equal. The parser may accept a slightly
 	// different grammar (trailing data, leading '+', etc.) so we only
@@ -344,6 +352,7 @@ func TestPropertyParseReferenceOracle(t *testing.T) {
 //
 // reqproof:proptest parser.ArrayEach
 // Verifies: SYS-REQ-006 [property]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestPropertyArrayEachCompleteness(t *testing.T) {
 	r := newRNG(jsonSeed + 2)
 	const iterations = 1000
@@ -358,8 +367,12 @@ func TestPropertyArrayEachCompleteness(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		seen := 0
+		seen, next := 0, 1
 		_, aerr := ArrayEach(raw, func(value []byte, dataType ValueType, offset int, err error) {
+			if err != nil || seen >= n || dataType != Number || offset != next || string(value) != strconv.FormatInt(arr[seen].(int64), 10) {
+				t.Fatalf("element %d at %d = %q, %v, %v in %q", seen, offset, value, dataType, err, raw)
+			}
+			next += len(value) + 1
 			seen++
 		})
 		if aerr != nil {
@@ -377,14 +390,23 @@ func TestPropertyArrayEachCompleteness(t *testing.T) {
 //
 // reqproof:proptest parser.ObjectEach
 // Verifies: SYS-REQ-007 [property]
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestPropertyObjectEachCompleteness(t *testing.T) {
 	r := newRNG(jsonSeed + 3)
 	const iterations = 1000
 	for i := 0; i < iterations; i++ {
 		raw, obj := randomObjectJSONBytes(r, 1)
 		seen := map[string]bool{}
+		previous := ""
 		oerr := ObjectEach(raw, func(key, value []byte, dataType ValueType, offset int) error {
-			seen[string(key)] = true
+			// encoding/json marshals these ASCII map keys in order.
+			k := string(key)
+			want, kind, _, err := Get(raw, k)
+			if k <= previous || err != nil || dataType != kind || !bytes.Equal(value, want) || cap(key) != len(key) || cap(value) != len(value) {
+				t.Fatalf("unexpected entry after %q: %q = %q (%v)", previous, k, value, dataType)
+			}
+			previous = k
+			seen[k] = true
 			return nil
 		})
 		if oerr != nil {
@@ -404,6 +426,7 @@ func TestPropertyObjectEachCompleteness(t *testing.T) {
 //
 // reqproof:proptest eachkey.EachKey
 // Verifies: SYS-REQ-008 [property]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestPropertyEachKeyDispatch(t *testing.T) {
 	r := newRNG(jsonSeed + 4)
 	const iterations = 500
@@ -417,15 +440,23 @@ func TestPropertyEachKeyDispatch(t *testing.T) {
 		if len(paths) == 0 {
 			continue
 		}
+		paths = append(paths, []string{"absent-key"})
 		hits := make([]int, len(paths))
-		EachKey(raw, func(idx int, value []byte, vt ValueType, err error) {
-			if idx >= 0 && idx < len(hits) {
-				hits[idx]++
+		end := EachKey(raw, func(idx int, value []byte, vt ValueType, err error) {
+			if idx < 0 || idx >= len(paths)-1 {
+				t.Fatalf("unexpected callback %d for %q", idx, raw)
 			}
+			want, kind, _, e := Get(raw, paths[idx]...)
+			if err != nil || e != nil || kind != vt || !bytes.Equal(want, value) {
+				t.Fatalf("wrong value for %v: %q, %v, %v", paths[idx], value, vt, err)
+			}
+			hits[idx]++
 		}, paths...)
-		// Each hit count must be exactly 0 or 1 (jsonparser finds at most one).
-		for i, h := range hits {
-			if h < 0 || h > 1 {
+		if end != -1 {
+			t.Fatalf("missing path should leave scan incomplete, got %d", end)
+		}
+		for i, h := range hits[:len(hits)-1] {
+			if h != 1 {
 				t.Fatalf("EachKey hit count out of range [%d]=%d on input %q", i, h, raw)
 			}
 		}
@@ -467,6 +498,7 @@ func randomExistingJSONPath(r *mathrand.Rand, value interface{}) []string {
 
 // Verifies: SYS-REQ-008
 // reqproof:proptest eachkey.EachKey, parser.Get
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestApiConsistencyEachKeyMatchesGet(t *testing.T) {
 	r := newRNG(jsonSeed + 17)
 	const iterations = 2000
@@ -501,15 +533,15 @@ func TestApiConsistencyEachKeyMatchesGet(t *testing.T) {
 		var eachType ValueType
 		var eachErr error
 		callbacks := 0
-		EachKey(raw, func(index int, value []byte, valueType ValueType, err error) {
+		end := EachKey(raw, func(index int, value []byte, valueType ValueType, err error) {
 			callbacks++
 			if index != 0 {
 				t.Errorf("EachKey callback index = %d, want 0; input=%q path=%v", index, raw, path)
 			}
 			eachValue, eachType, eachErr = value, valueType, err
-		}, path)
+		}, path, []string{"absent-key"})
 
-		if callbacks != 1 {
+		if callbacks != 1 || end != -1 {
 			t.Fatalf("EachKey callback count = %d, want 1; input=%q path=%v Get=(%q,%v,%v)",
 				callbacks, raw, path, getValue, getType, getErr)
 		}
@@ -526,12 +558,13 @@ func TestApiConsistencyEachKeyMatchesGet(t *testing.T) {
 //
 // reqproof:proptest parser.Set
 // Verifies: SYS-REQ-009 [property]
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestPropertySetRoundTrip(t *testing.T) {
 	r := newRNG(jsonSeed + 5)
 	const iterations = 500
 	for i := 0; i < iterations; i++ {
 		// Start from an object (possibly empty) so Set has a target.
-		base := []byte(`{}`)
+		base := []byte(`{"keep-me":1}`)
 		key := randKey(r)
 		setVal := []byte(strconv.FormatInt(r.Int63(), 10))
 		var out []byte
@@ -541,6 +574,9 @@ func TestPropertySetRoundTrip(t *testing.T) {
 		})
 		if err != nil {
 			t.Fatalf("Set errored on key=%q val=%q base=%q: %v", key, setVal, base, err)
+		}
+		if v, err := GetInt(out, "keep-me"); err != nil || v != 1 {
+			t.Fatalf("lost sibling in %q: %d, %v", out, v, err)
 		}
 		got, _, _, gerr := Get(out, key)
 		if gerr != nil {
@@ -558,6 +594,7 @@ func TestPropertySetRoundTrip(t *testing.T) {
 //
 // reqproof:proptest parser.Delete
 // Verifies: SYS-REQ-034 [property]
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
 func TestPropertyDeleteIdempotent(t *testing.T) {
 	r := newRNG(jsonSeed + 6)
 	const iterations = 500
@@ -575,6 +612,9 @@ func TestPropertyDeleteIdempotent(t *testing.T) {
 		assertInputUnchanged(t, raw, func() {
 			once = Delete(raw, key)
 		})
+		if again, found := DeleteFound(once, key); found || !bytes.Equal(again, once) {
+			t.Fatalf("second removal of %q: %q, found %v", key, again, found)
+		}
 		var twice []byte
 		assertInputUnchanged(t, once, func() {
 			twice = Delete(once, key)
@@ -591,12 +631,18 @@ func TestPropertyDeleteIdempotent(t *testing.T) {
 //
 // reqproof:proptest searchKeys
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertySearchKeysDeterminism(t *testing.T) {
 	r := newRNG(jsonSeed + 7)
 	const iterations = 2000
 	for i := 0; i < iterations; i++ {
 		raw := randomBytes(r, 64)
 		key := randKey(r)
+		control := []byte(`{"` + key + `":17}`)
+		if offset := searchKeys(control, key); offset != len(control)-3 {
+			t.Fatalf("value for %q starts at %d in %q", key, offset, control)
+		}
+		checkGeneratedMember(t, key, []byte("17"))
 		a := searchKeys(raw, key)
 		b := searchKeys(raw, key)
 		if a != b {
@@ -615,12 +661,18 @@ func TestPropertySearchKeysDeterminism(t *testing.T) {
 //
 // reqproof:proptest parser.findKeyStartConfig
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyFindKeyStartDeterminism(t *testing.T) {
 	r := newRNG(jsonSeed + 8)
 	const iterations = 2000
 	for i := 0; i < iterations; i++ {
 		raw := randomBytes(r, 64)
 		key := randKey(r)
+		control := []byte(`{"` + key + `":42}`)
+		if pos, err := findKeyStart(control, key); err != nil || pos != 1 {
+			t.Fatalf("key %q in %q starts at %d, %v", key, control, pos, err)
+		}
+		checkGeneratedMember(t, key, []byte("42"))
 		aPos, aErr := findKeyStart(raw, key)
 		bPos, bErr := findKeyStart(raw, key)
 		if aPos != bPos || (aErr == nil) != (bErr == nil) {
@@ -635,6 +687,7 @@ func TestPropertyFindKeyStartDeterminism(t *testing.T) {
 //
 // reqproof:proptest findTokenStart, nextToken, lastToken, tokenStart, tokenEnd
 // Verifies: SYS-REQ-035 [property]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestPropertyTokenHelpersNoCrash(t *testing.T) {
 	r := newRNG(jsonSeed + 9)
 	const iterations = 3000
@@ -659,6 +712,12 @@ func TestPropertyTokenHelpersNoCrash(t *testing.T) {
 		// nextToken / lastToken / tokenStart / tokenEnd: determinism.
 		nA := nextToken(raw)
 		nB := nextToken(raw)
+		if nA == -1 {
+			doc := append([]byte(`{"v":`), raw...)
+			if got := Delete(doc, "v"); !bytes.Equal(got, doc) {
+				t.Fatalf("removed a missing token in %q", doc)
+			}
+		}
 		if nA != nB {
 			t.Fatalf("nextToken non-deterministic on %q: %d vs %d", raw, nA, nB)
 		}
@@ -704,6 +763,7 @@ func TestPropertyTokenHelpersNoCrash(t *testing.T) {
 //
 // reqproof:proptest parser.getTypeConfig
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyGetTypeClassification(t *testing.T) {
 	r := newRNG(jsonSeed + 10)
 	const iterations = 1000
@@ -717,8 +777,10 @@ func TestPropertyGetTypeClassification(t *testing.T) {
 			return Boolean
 		case nil:
 			return Null
-		case map[string]interface{}, []interface{}:
+		case map[string]interface{}:
 			return Object
+		case []interface{}:
+			return Array
 		default:
 			return Unknown
 		}
@@ -729,24 +791,10 @@ func TestPropertyGetTypeClassification(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		got, dt, _, gerr := getType(raw, 0)
-		if gerr != nil {
-			// getType may reject some standalone scalars; determinism is still
-			// the primary invariant. Re-run and compare.
-			_, dt2, _, gerr2 := getType(raw, 0)
-			if dt != dt2 || (gerr == nil) != (gerr2 == nil) {
-				t.Fatalf("getType non-deterministic on %q: (%v,%v) vs (%v,%v)", raw, dt, gerr, dt2, gerr2)
-			}
-			continue
-		}
-		_ = got
-		// When the type matches the reference, the classification is correct.
-		if dt != classify(val) && dt != Number {
-			// Allow Number/Boolean overlap only when the value is genuinely
-			// representable both ways; otherwise it's a misclassification.
-			if !(dt == Boolean && val == nil) {
-				// Skip nil→Object edge cases that encoding/json emits as "null".
-			}
+		checkGeneratedMember(t, "leaf", raw)
+		_, dt, end, gerr := getType(raw, 0)
+		if gerr != nil || dt != classify(val) || end != len(raw) {
+			t.Fatalf("getType(%q) = %v at %d, %v, want %v at %d", raw, dt, end, gerr, classify(val), len(raw))
 		}
 		// Determinism re-check.
 		_, dt2, _, gerr2 := getType(raw, 0)
@@ -762,11 +810,17 @@ func TestPropertyGetTypeClassification(t *testing.T) {
 //
 // reqproof:proptest blockEnd, stringEnd
 // Verifies: SYS-REQ-035 [property]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestPropertyBlockStringEndBalanced(t *testing.T) {
 	r := newRNG(jsonSeed + 11)
 	const iterations = 2000
 	for i := 0; i < iterations; i++ {
 		raw := randomBytes(r, 64)
+		// A quoted delimiter cannot complete the unfinished array.
+		doc := `{"v":[` + string(Escape(string(raw)))
+		if got := Delete([]byte(doc), "v"); string(got) != doc {
+			t.Fatalf("deleted an unfinished array: %q", got)
+		}
 		// Every open/close pair from the JSON grammar must be panic-free.
 		for _, pair := range [][2]byte{{'{', '}'}, {'[', ']'}} {
 			if !recoverNoPanic(func() { _ = blockEnd(raw, pair[0], pair[1]) }) {
@@ -799,8 +853,15 @@ func TestPropertyBlockStringEndBalanced(t *testing.T) {
 // ---------------------------------------------------------------------------
 //
 // reqproof:proptest sameTree
-// Verifies: SYS-REQ-009 [property]
+// Verifies: SYS-REQ-008 [property]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestPropertySameTreeEquivalence(t *testing.T) {
+	// The shared terminal name belongs to two distinct branches.
+	a, b := []string{"left", "v"}, []string{"right", "v"}
+	if sameTree(a, b) || sameTree(b, a) {
+		t.Fatal("distinct parents shared the same path")
+	}
+	checkEachKeyWithMissingPath(t, []byte(`{"left":{"v":1},"right":{"v":2}}`), [][]string{a, b}, false)
 	// Reflexive: sameTree(p,p) is true for any non-empty path.
 	reflexive := func(p []string) bool {
 		if len(p) == 0 {
@@ -819,19 +880,22 @@ func TestPropertySameTreeEquivalence(t *testing.T) {
 //
 // reqproof:proptest internalGet
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyInternalGetConsistentWithGet(t *testing.T) {
 	r := newRNG(jsonSeed + 12)
 	const iterations = 1000
 	for i := 0; i < iterations; i++ {
 		raw := randomJSONBytes(r, 2)
 		keys := []string{randKey(r)}
+		if i%2 == 0 {
+			checkGeneratedMember(t, keys[0], raw)
+			raw = []byte(`{"` + keys[0] + `":` + string(raw) + "}")
+		}
 		// Get is `a, b, _, d, e := internalGet(...); return a, b, d, e` — i.e.
 		// Get's offset is internalGet's END offset, not its start offset.
-		// So we compare value, type, and error; offsets are related but
-		// not identical fields.
-		v1, t1, _, e1 := Get(raw, keys...)
-		v2, t2, _, _, e2 := internalGet(raw, keys...)
-		if !bytes.Equal(v1, v2) || t1 != t2 || (e1 == nil) != (e2 == nil) {
+		v1, t1, end1, e1 := Get(raw, keys...)
+		v2, t2, _, end2, e2 := internalGet(raw, keys...)
+		if end1 != end2 || !bytes.Equal(v1, v2) || t1 != t2 || (e1 == nil) != (e2 == nil) {
 			t.Fatalf("internalGet/Get disagree on input %q keys=%v: Get=(%q,%v,err=%v) iGet=(%q,%v,err=%v)",
 				raw, keys, v1, t1, e1, v2, t2, e2)
 		}
@@ -844,6 +908,7 @@ func TestPropertyInternalGetConsistentWithGet(t *testing.T) {
 //
 // reqproof:proptest WriteToBuffer, calcAllocateSpace, createInsertComponent
 // Verifies: SYS-REQ-009 [property]
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestPropertyBufferOpsPure(t *testing.T) {
 	r := newRNG(jsonSeed + 13)
 	const iterations = 500
@@ -886,6 +951,12 @@ func TestPropertyBufferOpsPure(t *testing.T) {
 				}
 				out1 := createInsertComponent(keys, setValue, comma, object)
 				out2 := createInsertComponent(keys, setValue, comma, object)
+				if object && !comma {
+					got, err := Set([]byte("{}"), setValue, keys...)
+					if err != nil || !bytes.Equal(got, out1) {
+						t.Fatalf("Set and insertion disagree for %v: %q, %v", keys, got, err)
+					}
+				}
 				if !bytes.Equal(out1, out2) {
 					t.Fatalf("createInsertComponent non-deterministic on keys=%v val=%q comma=%v obj=%v", keys, setValue, comma, object)
 				}
@@ -900,7 +971,12 @@ func TestPropertyBufferOpsPure(t *testing.T) {
 //
 // reqproof:proptest String
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyValueTypeStringer(t *testing.T) {
+	// Exercise the public tags as returned for complete selected values.
+	for _, token := range []string{`"x"`, "0", "{}", "[]", "true", "null"} {
+		checkGeneratedMember(t, "v", []byte(token))
+	}
 	for _, tc := range []struct {
 		vt   ValueType
 		want string
@@ -935,6 +1011,7 @@ func TestPropertyValueTypeStringer(t *testing.T) {
 //
 // reqproof:proptest FuzzParseString, FuzzEachKey, FuzzDelete, FuzzSet, FuzzObjectEach, FuzzParseFloat, FuzzParseInt, FuzzParseBool, FuzzTokenStart, FuzzGetString, FuzzGetFloat, FuzzGetInt, FuzzGetBoolean, FuzzGetUnsafeString
 // Verifies: SYS-REQ-035 [property]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestPropertyFuzzHarnessesNoCrash(t *testing.T) {
 	r := newRNG(jsonSeed + 14)
 	const iterations = 5000
@@ -970,10 +1047,14 @@ func TestPropertyFuzzHarnessesNoCrash(t *testing.T) {
 	// Curated edge cases.
 	inputs = append(inputs, nil, []byte{}, []byte("\x00"), []byte("\xff"),
 		[]byte("{"), []byte("}"), []byte("["), []byte("]"),
-		[]byte(`{"test":`), []byte(`{{{`),
-		bytes.Repeat([]byte{0x80}, 256),
+		[]byte(`{{{`), bytes.Repeat([]byte{0x80}, 256),
 	)
-
+	for _, broken := range []string{`{"test":`, `{"test":[1,`, `{"test":"cut`} {
+		inputs = append(inputs, []byte(broken))
+		if got := Delete([]byte(broken), "test"); string(got) != broken {
+			t.Fatalf("Delete changed unfinished fuzz seed %q to %q", broken, got)
+		}
+	}
 	for _, h := range harnesses {
 		for i, raw := range inputs {
 			if !recoverNoPanic(func() { _ = h.fn(raw) }) {
@@ -1011,42 +1092,35 @@ func safeCall(fn func([]byte) int, in []byte) int {
 //
 // reqproof:proptest parser.Get
 // Verifies: SYS-REQ-035 [property]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestPropertyNoPanicOnArbitraryBytes(t *testing.T) {
 	r := newRNG(jsonSeed + 15)
 	const iterations = 3000
 	for i := 0; i < iterations; i++ {
 		raw := randomBytes(r, 64)
 		keys := []string{randKey(r)}
-		_ = recoverNoPanic(func() { _, _, _, _ = Get(raw, keys...) })
-		_ = recoverNoPanic(func() { _, _, _, _ = Get(raw) })
-		_ = recoverNoPanic(func() { _, _ = GetString(raw, keys...) })
-		_ = recoverNoPanic(func() { _, _ = GetInt(raw, keys...) })
-		_ = recoverNoPanic(func() { _, _ = GetFloat(raw, keys...) })
-		_ = recoverNoPanic(func() { _, _ = GetBoolean(raw, keys...) })
-		_ = recoverNoPanic(func() { _, _ = GetUnsafeString(raw, keys...) })
-		_ = recoverNoPanic(func() {
-			ArrayEach(raw, func(value []byte, dataType ValueType, offset int, err error) {})
-		})
-		_ = recoverNoPanic(func() {
-			ObjectEach(raw, func(key, value []byte, dataType ValueType, offset int) error { return nil })
-		})
-		_ = recoverNoPanic(func() {
-			EachKey(raw, func(idx int, value []byte, vt ValueType, err error) {}, keys)
-		})
-		_ = recoverNoPanic(func() {
-			assertInputUnchanged(t, raw, func() {
-				_ = Delete(raw, keys...)
-			})
-		})
-		_ = recoverNoPanic(func() {
-			assertInputUnchanged(t, raw, func() {
-				_, _ = Set(raw, []byte(`"x"`), keys...)
-			})
-		})
-		_ = recoverNoPanic(func() { _, _ = ParseInt(raw) })
-		_ = recoverNoPanic(func() { _, _ = ParseFloat(raw) })
-		_ = recoverNoPanic(func() { _, _ = ParseBoolean(raw) })
-		_ = recoverNoPanic(func() { _, _ = ParseString(raw) })
+		// Let the test runner report a panic instead of discarding it.
+		Get(raw, keys...)
+		Get(raw)
+		GetString(raw, keys...)
+		GetInt(raw, keys...)
+		GetFloat(raw, keys...)
+		GetBoolean(raw, keys...)
+		GetUnsafeString(raw, keys...)
+		ArrayEach(raw, func([]byte, ValueType, int, error) {})
+		ObjectEach(raw, func([]byte, []byte, ValueType, int) error { return nil })
+		EachKey(raw, func(int, []byte, ValueType, error) {}, keys)
+		assertInputUnchanged(t, raw, func() { Delete(raw, keys...) })
+		assertInputUnchanged(t, raw, func() { Set(raw, []byte(`"x"`), keys...) })
+		// An arbitrary string value followed by EOF lacks its parent close.
+		doc := `{"` + keys[0] + `":` + string(Escape(string(raw)))
+		if got := Delete([]byte(doc), keys...); string(got) != doc {
+			t.Fatalf("deleted before parent close: %q", got)
+		}
+		ParseInt(raw)
+		ParseFloat(raw)
+		ParseBoolean(raw)
+		ParseString(raw)
 	}
 }
 
@@ -1059,6 +1133,7 @@ func TestPropertyNoPanicOnArbitraryBytes(t *testing.T) {
 //
 // reqproof:proptest parser.Get
 // Verifies: SYS-REQ-001 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestPropertyConcurrentReadsSafe(t *testing.T) {
 	r := newRNG(jsonSeed + 16)
 	// Pre-generate a stable corpus so all goroutines share the same inputs.
@@ -1069,6 +1144,7 @@ func TestPropertyConcurrentReadsSafe(t *testing.T) {
 	}
 	keys := []string{"a", "b", "c", "test", "name"}
 
+	named := []byte(`{"test":"shared"}`)
 	const goroutines = 16
 	var wg sync.WaitGroup
 	wg.Add(goroutines)
@@ -1078,6 +1154,11 @@ func TestPropertyConcurrentReadsSafe(t *testing.T) {
 			defer wg.Done()
 			gr := newRNG(seed)
 			for i := 0; i < 500; i++ {
+				v, typ, end, err := Get(named, "test")
+				if string(v) != "shared" || cap(v) != len(v) || typ != String || end != len(named)-1 || err != nil {
+					errs <- fmt.Errorf("shared read: %q %v %d %v", v, typ, end, err)
+					return
+				}
 				raw := inputs[gr.Intn(corpus)]
 				key := keys[gr.Intn(len(keys))]
 				if !recoverNoPanic(func() {
@@ -1117,4 +1198,28 @@ func closeEnough(a, b float64) bool {
 		a, b = b, a
 	}
 	return diff/a < rel
+}
+
+func checkGeneratedMember(t *testing.T, key string, token []byte) {
+	t.Helper()
+	prefix := `{"` + key + `":` // generator keys are ASCII letters
+	raw := []byte(prefix + string(token) + "}")
+	want := token
+	kind := Number
+	switch token[0] {
+	case '"':
+		kind, want = String, token[1:len(token)-1]
+	case 'n':
+		kind = Null
+	case 't', 'f':
+		kind = Boolean
+	case '[':
+		kind = Array
+	case '{':
+		kind = Object
+	}
+	v, typ, end, err := Get(raw, key)
+	if err != nil || typ != kind || !bytes.Equal(v, want) || cap(v) != len(v) || end != len(raw)-1 {
+		t.Fatalf("Get(%q, %q) = %q, %v, %d, %v", raw, key, v, typ, end, err)
+	}
 }

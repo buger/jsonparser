@@ -14,6 +14,13 @@ import (
 // Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-110
 // SYS-REQ-016:missing_path:nominal
 // SYS-REQ-034:missing_path:nominal
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestScopedMutationTreeOracle(t *testing.T) {
 	type object = map[string]interface{}
 	type array = []interface{}
@@ -123,7 +130,7 @@ func checkScopedTree(t *testing.T, path []string, before, afterSet, afterDelete,
 			case nil:
 				wantType = Null
 			}
-			if err != nil || typ != wantType || offset != wantEnd || !bytes.Equal(value, token) {
+			if err != nil || typ != wantType || offset != wantEnd || cap(value) != len(value) || !bytes.Equal(value, token) {
 				t.Fatalf("Get(%s, %q) = %q, %v, %d, %v, want %q, %v, %d", doc, path, value, typ, offset, err, token, wantType, wantEnd)
 			}
 		}

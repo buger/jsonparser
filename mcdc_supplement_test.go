@@ -496,7 +496,12 @@ func TestAdditionalFuzzHarnessCoverage(t *testing.T) {
 // Drive nextToken(remainedValue) > -1 to TRUE so all three terms in the
 // conjunction are evaluated. This requires deleting the last field in an
 // object where a trailing comma precedes the closing brace.
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestCodeMCDC_DeleteTrailingCommaRemoval(t *testing.T) {
+	const unfinished = `{"a":1,"b":2,`
+	if got := Delete([]byte(unfinished), "b"); string(got) != unfinished {
+		t.Fatalf("Delete changed unfinished input: %q", got)
+	}
 	// Delete the last key "b" from {"a":1,"b":2}.
 	// After removing "b":2, remainedValue starts with "}", nextToken > -1,
 	// remainedValue[nextToken] == '}', and data[prevTok] == ','.
@@ -521,6 +526,7 @@ func TestCodeMCDC_DeleteTrailingCommaRemoval(t *testing.T) {
 // A key like "abc" has keyLen=3, starts with 'a' != '[', so the second
 // term is TRUE and short-circuits. A key like "[ab" has keyLen=3, starts
 // with '[', but does not end with ']', so the third term is TRUE.
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_SearchKeysArrayKeyValidation(t *testing.T) {
 	// Key "abc" has keyLen=3, keys[level][0]='a' != '[' => TRUE (second term)
 	_, _, _, err := Get([]byte(`[1,2,3]`), "abc")
@@ -536,11 +542,11 @@ func TestCodeMCDC_SearchKeysArrayKeyValidation(t *testing.T) {
 
 	// Key "[0]" has keyLen=3, starts with '[', ends with ']' => all three terms FALSE
 	// This is the valid path.
-	val, _, _, err := Get([]byte(`[10,20,30]`), "[0]")
+	val, typ, end, err := Get([]byte(`[10,20,30]`), "[0]")
 	if err != nil {
 		t.Fatalf("Get with valid array index error: %v", err)
 	}
-	if string(val) != "10" {
+	if string(val) != "10" || typ != Number || end != 3 || cap(val) != len(val) {
 		t.Fatalf("Get [0] = %q, want %q", string(val), "10")
 	}
 }
@@ -549,15 +555,16 @@ func TestCodeMCDC_SearchKeysArrayKeyValidation(t *testing.T) {
 // Code MC/DC gap: parser.go:287 searchKeys keyLevel == level-1
 // Drive keyLevel == level-1 to TRUE. This happens during normal nested key
 // lookup where the first key matches and we descend into a nested object.
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_SearchKeysKeyLevelMatch(t *testing.T) {
 	// Two-level path: first key matches at level 1 (keyLevel becomes 1),
 	// then at level 2, keyLevel == level-1 == 1 is TRUE for the second key.
 	data := []byte(`{"a":{"b":42}}`)
-	val, _, _, err := Get(data, "a", "b")
+	val, typ, end, err := Get(data, "a", "b")
 	if err != nil {
 		t.Fatalf("Get nested path error: %v", err)
 	}
-	if string(val) != "42" {
+	if string(val) != "42" || typ != Number || end != 12 || cap(val) != len(val) {
 		t.Fatalf("Get nested path = %q, want %q", string(val), "42")
 	}
 }
@@ -567,8 +574,10 @@ func TestCodeMCDC_SearchKeysKeyLevelMatch(t *testing.T) {
 // Drive data[i] == '{' to FALSE after an unmatched key. This happens when
 // the value after an unmatched key is NOT an object (e.g., a number, string,
 // array, or boolean).
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestCodeMCDC_EachKeyNonObjectUnmatchedValue(t *testing.T) {
 	// The key "skip" has a number value (not '{'), so data[i] == '{' is FALSE.
+	checkEachKeyWithMissingPath(t, []byte(`{"skip":123,"want":"yes"}`), [][]string{{"want"}}, false)
 	var found bool
 	EachKey([]byte(`{"skip":123,"want":"yes"}`), func(idx int, value []byte, vt ValueType, err error) {
 		if string(value) == "yes" {
@@ -596,13 +605,14 @@ func TestCodeMCDC_EachKeyNonObjectUnmatchedValue(t *testing.T) {
 // Drive end == -1 to FALSE. tokenEnd returns -1 only when the data is
 // empty. For a non-empty numeric/boolean/null value with a proper delimiter,
 // end > 0. This is exercised by normal Get on a properly terminated value.
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_GetTypeTokenEndNotNegative(t *testing.T) {
 	// A normal number with a comma delimiter makes tokenEnd return a positive value.
-	val, dt, _, err := Get([]byte(`{"a":42,"b":1}`), "a")
+	val, dt, end, err := Get([]byte(`{"a":42,"b":1}`), "a")
 	if err != nil {
 		t.Fatalf("Get error: %v", err)
 	}
-	if dt != Number {
+	if dt != Number || end != 7 || cap(val) != len(val) {
 		t.Fatalf("Get type = %v, want Number", dt)
 	}
 	if string(val) != "42" {
@@ -626,9 +636,13 @@ func TestCodeMCDC_GetTypeTokenEndNotNegative(t *testing.T) {
 // Code MC/DC gap: parser.go:1073 ArrayEach o == 0 (FALSE branch)
 // and parser.go:1077 ArrayEach t != NotExist (TRUE branch)
 // Normal ArrayEach iteration has o > 0 and t != NotExist.
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestCodeMCDC_ArrayEachNormalIteration(t *testing.T) {
 	var values []string
 	_, err := ArrayEach([]byte(`[1,2,3]`), func(value []byte, dataType ValueType, offset int, err error) {
+		if err != nil || dataType != Number || offset != 1+2*len(values) {
+			t.Fatalf("array callback %d: %v at %d, %v", len(values), dataType, offset, err)
+		}
 		values = append(values, string(value))
 	})
 	if err != nil {
@@ -645,15 +659,24 @@ func TestCodeMCDC_ArrayEachNormalIteration(t *testing.T) {
 // Verifies: SYS-REQ-006 [boundary]
 // Code MC/DC gap: parser.go:1081 ArrayEach e != nil (FALSE branch)
 // Normal iteration where Get returns no error has e == nil.
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestCodeMCDC_ArrayEachNoError(t *testing.T) {
 	var gotErr bool
+	calls := 0
 	_, err := ArrayEach([]byte(`["a","b"]`), func(value []byte, dataType ValueType, offset int, err error) {
+		if calls >= 2 || dataType != String || string(value) != []string{"a", "b"}[calls] || offset != 3+4*calls {
+			t.Fatalf("callback %d: %q %v at %d", calls, value, dataType, offset)
+		}
+		calls++
 		if err != nil {
 			gotErr = true
 		}
 	})
 	if err != nil {
 		t.Fatalf("ArrayEach error: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("got %d callbacks", calls)
 	}
 	if gotErr {
 		t.Fatal("ArrayEach callback should not receive error for valid input")
@@ -663,14 +686,17 @@ func TestCodeMCDC_ArrayEachNoError(t *testing.T) {
 // Verifies: SYS-REQ-001 [boundary]
 // Code MC/DC gap: parser.go:61 findKeyStart ln > 0 with data[i] == '['
 // Drive the branch where data starts with '[' (array root).
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_FindKeyStartArrayRoot(t *testing.T) {
 	// When data starts with '[', findKeyStart enters the array branch.
 	// This drives data[i] == '[' to TRUE.
 	offset, err := findKeyStart([]byte(`[{"a":1}]`), "a")
-	// The function will try to find key "a" but since it's inside an array,
-	// we expect it to either find the key or return not-found.
-	_ = offset
-	_ = err
+	if err == nil && offset < 0 {
+		t.Fatalf("successful lookup with negative offset %d", offset)
+	}
+	if v, typ, end, err := Get([]byte(`[{"a":1}]`), "[0]", "a"); string(v) != "1" || typ != Number || end != 7 || err != nil || cap(v) != len(v) {
+		t.Fatalf("indexed array member: %s %v %d %v", v, typ, end, err)
+	}
 }
 
 // Verifies: SYS-REQ-035 [boundary]
@@ -678,7 +704,12 @@ func TestCodeMCDC_FindKeyStartArrayRoot(t *testing.T) {
 // Drive data[endOffset+tokEnd] == ']' to FALSE in the array-element
 // deletion branch. This happens when deleting the first element of an array
 // where the next delimiter is a comma, not ']'.
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestCodeMCDC_DeleteArrayFirstElement(t *testing.T) {
+	const unfinished = `[1,2,`
+	if got := Delete([]byte(unfinished), "[0]"); string(got) != unfinished {
+		t.Fatalf("Delete changed unfinished input: %q", got)
+	}
 	// Delete [0] from [1,2,3] -- the delimiter after "1" is ',' not ']'
 	got := string(Delete([]byte(`[1,2,3]`), "[0]"))
 	if got != `[2,3]` {
@@ -695,6 +726,7 @@ func TestCodeMCDC_DeleteArrayFirstElement(t *testing.T) {
 // Verifies: SYS-REQ-014 [boundary]
 // Code MC/DC gap: escape.go:149 Unescape for len(in) > 0
 // Drive the loop body. A string with an escape sequence enters the loop.
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestCodeMCDC_UnescapeLoopEntry(t *testing.T) {
 	// A string with a backslash-n escape forces the Unescape loop
 	result, err := Unescape([]byte(`hello\nworld`), make([]byte, 32))
@@ -710,6 +742,7 @@ func TestCodeMCDC_UnescapeLoopEntry(t *testing.T) {
 	if err2 != nil {
 		t.Fatalf("Unescape multiple escapes error: %v", err2)
 	}
+	checkEscapedBodyRoundTrip(t, string(result2))
 	if string(result2) != "a\tb\nc" {
 		t.Fatalf("Unescape multiple = %q, want %q", string(result2), "a\tb\nc")
 	}
@@ -718,9 +751,13 @@ func TestCodeMCDC_UnescapeLoopEntry(t *testing.T) {
 // Verifies: SYS-REQ-007 [boundary]
 // Code MC/DC gap: parser.go:1138 ObjectEach offset < len(data)
 // Normal ObjectEach iteration has offset < len(data) TRUE.
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestCodeMCDC_ObjectEachLoopEntry(t *testing.T) {
 	var keys []string
 	err := ObjectEach([]byte(`{"a":1,"b":2}`), func(key []byte, value []byte, dataType ValueType, offset int) error {
+		if len(keys) >= 2 || string(key) != []string{"a", "b"}[len(keys)] || dataType != Number || string(value) != []string{"1", "2"}[len(keys)] {
+			t.Fatalf("unexpected object entry: %q = %q (%v)", key, value, dataType)
+		}
 		keys = append(keys, string(key))
 		return nil
 	})
@@ -737,7 +774,12 @@ func TestCodeMCDC_ObjectEachLoopEntry(t *testing.T) {
 // Drive the case where data[endOffset+tokEnd] == ' ' and
 // len(data) > endOffset+tokEnd+1 but data[endOffset+tokEnd+1] != ','
 // (the third condition is FALSE).
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestCodeMCDC_DeleteSpaceBeforeComma(t *testing.T) {
+	const unfinished = `{"a":1 ,`
+	if got := Delete([]byte(unfinished), "a"); string(got) != unfinished {
+		t.Fatalf("Delete changed unfinished input: %q", got)
+	}
 	// Delete "a" from {"a":1 ,"b":2} where there's a space before the comma.
 	got := string(Delete([]byte(`{"a":1 ,"b":2}`), "a"))
 	if got != `{"b":2}` {
@@ -749,13 +791,17 @@ func TestCodeMCDC_DeleteSpaceBeforeComma(t *testing.T) {
 	got2 := string(Delete([]byte(`{"a":1 }`), "a"))
 	// With only one key and space before closing brace, the space-comma
 	// branch is entered but the comma check is FALSE, so it falls through.
-	_ = got2 // Accept whatever the parser produces as long as no panic
+	if got2 != `{ }` {
+		t.Fatalf("Delete trailing space = %q", got2)
+	}
 }
 
 // Verifies: SYS-REQ-008 [boundary]
 // Code MC/DC gap: parser.go:497 EachKey i < ln
 // Normal EachKey iteration has i < ln TRUE.
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestCodeMCDC_EachKeyLoopBound(t *testing.T) {
+	checkEachKeyWithMissingPath(t, []byte(`{"a":1,"b":2}`), [][]string{{"a"}, {"b"}}, false)
 	var count int
 	EachKey([]byte(`{"a":1,"b":2}`), func(idx int, value []byte, vt ValueType, err error) {
 		count++
@@ -772,6 +818,7 @@ func TestCodeMCDC_EachKeyLoopBound(t *testing.T) {
 // Verifies: SYS-REQ-035 [boundary]
 // Exercise trailing-comma cleanup and the empty-remainder guard separately.
 // The array counterpart is covered by TestDeleteClosedArrayWithTrailingComma.
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestCodeMCDC_DeleteConjunctionFullMCDC(t *testing.T) {
 	t.Run("TTT: trailing comma malformed JSON", func(t *testing.T) {
 		// {"a":1,"b":2,} — after deleting "b", the comma after "2" advances
@@ -813,17 +860,18 @@ func TestCodeMCDC_DeleteConjunctionFullMCDC(t *testing.T) {
 // Code MC/DC gap: parser.go:289 searchKeys keyLevel == level-1
 // Drive keyLevel != level-1 (FALSE branch).
 // Use duplicate keys so keyLevel advances past the expected level.
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_SearchKeysKeyLevelMismatch(t *testing.T) {
 	// In {"a":1,"a":{"b":2}}, searching for ["a","b"]:
 	// First "a" at level 1 matches keys[0], keyLevel becomes 1.
 	// Second "a" at level 1: equalStr matches keys[0]="a", but
 	// keyLevel(1) != level-1(0) — FALSE branch exercised.
 	// Then we descend into {"b":2} and find "b".
-	val, _, _, err := Get([]byte(`{"a":1,"a":{"b":2}}`), "a", "b")
+	val, typ, end, err := Get([]byte(`{"a":1,"a":{"b":2}}`), "a", "b")
 	if err != nil {
 		t.Fatalf("Get duplicate-key path error: %v", err)
 	}
-	if string(val) != "2" {
+	if string(val) != "2" || typ != Number || end != 17 || cap(val) != len(val) {
 		t.Fatalf("Get duplicate-key path = %q, want %q", string(val), "2")
 	}
 }
@@ -832,6 +880,7 @@ func TestCodeMCDC_SearchKeysKeyLevelMismatch(t *testing.T) {
 // Code MC/DC gap: parser.go:327 searchKeys keys[level][0] != '['
 // Drive keys[level][0] != '[' to TRUE independently.
 // Use a key with keyLen >= 3 that does NOT start with '['.
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestCodeMCDC_SearchKeysArrayKeyNotBracket(t *testing.T) {
 	// Key "abc" has keyLen=3 (>= 3 so first term is FALSE),
 	// and keys[level][0]='a' != '[' (second term is TRUE).
@@ -854,11 +903,11 @@ func TestCodeMCDC_SearchKeysArrayKeyNotBracket(t *testing.T) {
 	}
 
 	// All three terms FALSE: valid index "[0]"
-	val, _, _, err := Get([]byte(`[10,20,30]`), "[1]")
+	val, typ, end, err := Get([]byte(`[10,20,30]`), "[1]")
 	if err != nil {
 		t.Fatalf("Get valid array index error: %v", err)
 	}
-	if string(val) != "20" {
+	if string(val) != "20" || typ != Number || end != 6 || cap(val) != len(val) {
 		t.Fatalf("Get [1] = %q, want %q", string(val), "20")
 	}
 }
@@ -870,7 +919,13 @@ func TestCodeMCDC_SearchKeysArrayKeyNotBracket(t *testing.T) {
 //
 //	(T,T): delete last element from [1,2] — delimiter is ']' and preceding comma exists.
 //	(F):   delete from [1 ] — the next byte is whitespace, not ']'.
+//
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestCodeMCDC_DeleteArrayElifMCDC(t *testing.T) {
+	const unfinished = `[1,2 `
+	if got := Delete([]byte(unfinished), "[1]"); string(got) != unfinished {
+		t.Fatalf("Delete changed unfinished input: %q", got)
+	}
 	t.Run("TT: delete last array element", func(t *testing.T) {
 		// Delete [1] from [1,2]: delimiter after "2" is ']', comma before "2" exists.
 		got := string(Delete([]byte(`[1,2]`), "[1]"))

@@ -9,6 +9,7 @@ import (
 
 // Verifies: SYS-REQ-010 (Delete)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestDeleteFound(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -88,12 +89,14 @@ func TestDeleteFound(t *testing.T) {
 
 // Verifies: SYS-REQ-008 (EachKey)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyPathWith100Components(t *testing.T) {
 	testEachKeyPathDepth(t, 100)
 }
 
 // Verifies: SYS-REQ-008 (EachKey)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyPathBeyondStackCapacity(t *testing.T) {
 	testEachKeyPathDepth(t, stackArraySize+1)
 }
@@ -113,6 +116,7 @@ func testEachKeyPathDepth(t *testing.T, depth int) {
 		data.WriteByte('}')
 	}
 
+	checkEachKeyWithMissingPath(t, []byte(data.String()), [][]string{path}, false)
 	callbacks := 0
 	offset := EachKey([]byte(data.String()), func(idx int, value []byte, valueType ValueType, err error) {
 		callbacks++
@@ -140,6 +144,7 @@ func testEachKeyPathDepth(t *testing.T, depth int) {
 
 // Verifies: SYS-REQ-009 (Set)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestCreateInsertComponentUsesCalculatedCapacity(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -187,6 +192,12 @@ func TestCreateInsertComponentUsesCalculatedCapacity(t *testing.T) {
 			if string(got) != test.want {
 				t.Fatalf("createInsertComponent result = %q; want %q", got, test.want)
 			}
+			if test.object {
+				out, err := Set([]byte("{}"), setValue, test.keys...)
+				if err != nil || !bytes.Equal(out, got) {
+					t.Fatalf("Set produced %q, %v for component %q", out, err, got)
+				}
+			}
 			if len(got) != size {
 				t.Fatalf("createInsertComponent length = %d; calculated size = %d", len(got), size)
 			}
@@ -197,17 +208,35 @@ func TestCreateInsertComponentUsesCalculatedCapacity(t *testing.T) {
 	}
 }
 
+// Check the component against a public Set call before measuring its cost.
+// The raw benchmark payload is a string body, so quote it for the document.
+func checkSetBenchmark(b *testing.B, keys []string, value []byte, build func([]string, []byte, bool, bool) []byte) {
+	b.Helper()
+	token := Escape(string(value))
+	want := build(keys, token, false, true)
+	out, err := Set([]byte("{}"), token, keys...)
+	if err != nil || !bytes.Equal(out, want) {
+		b.Fatalf("Set and component disagree: %q, %v, want %q", out, err, want)
+	}
+	if got, err := GetString(out, keys...); err != nil || got != string(value) {
+		b.Fatalf("inserted leaf = %q, %v", got, err)
+	}
+}
+
 var benchmarkSetInsertResult []byte
 
 // BenchmarkSet models Set's former incrementally-grown bytes.Buffer.
 //
 // Verifies: SYS-REQ-009 (Set)
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func BenchmarkSet(b *testing.B) {
 	keys := make([]string, 100)
 	for i := range keys {
 		keys[i] = "key" + strconv.Itoa(i)
 	}
 	setValue := bytes.Repeat([]byte("value"), 100)
+
+	checkSetBenchmark(b, keys, setValue, createInsertComponentBuffered)
 
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -220,12 +249,15 @@ func BenchmarkSet(b *testing.B) {
 // construction.
 //
 // Verifies: SYS-REQ-009 (Set)
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func BenchmarkSetPreAllocated(b *testing.B) {
 	keys := make([]string, 100)
 	for i := range keys {
 		keys[i] = "key" + strconv.Itoa(i)
 	}
 	setValue := bytes.Repeat([]byte("value"), 100)
+
+	checkSetBenchmark(b, keys, setValue, createInsertComponent)
 
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -281,6 +313,39 @@ func createInsertComponentBuffered(keys []string, setValue []byte, comma, object
 	return buffer.Bytes()
 }
 
+// Verify the actual workload once outside the timed loop. The extra miss
+// checks that completing the scan does not emit a spurious callback.
+func checkEachKeyWithMissingPath(t testing.TB, data []byte, paths [][]string, useErr bool) {
+	t.Helper()
+	requests := append(paths[:len(paths):len(paths)], []string{"absent"})
+	seen := make([]bool, len(paths))
+	visit := func(i int, value []byte, typ ValueType, err error) {
+		if i < 0 || i >= len(paths) || seen[i] {
+			t.Fatalf("unexpected or duplicate callback %d", i)
+		}
+		seen[i] = true
+		want, kind, _, e := Get(data, paths[i]...)
+		if err != nil || e != nil || typ != kind || !bytes.Equal(value, want) {
+			t.Fatalf("callback %d = %q, %v, %v, Get = %q, %v, %v", i, value, typ, err, want, kind, e)
+		}
+	}
+	if useErr {
+		if err := EachKeyErr(data, func(i int, value []byte, typ ValueType, err error) error {
+			visit(i, value, typ, err)
+			return nil
+		}, requests...); err != nil {
+			t.Fatal(err)
+		}
+	} else if end := EachKey(data, visit, requests...); end != -1 {
+		t.Fatalf("scan with missing path ended at %d", end)
+	}
+	for i, found := range seen {
+		if !found {
+			t.Fatalf("no callback for path %d", i)
+		}
+	}
+}
+
 var benchmarkEachKeyResult int
 var benchmarkEachKeyValue []byte
 
@@ -330,8 +395,10 @@ func benchSharedTerminalFixture(n int) ([]byte, [][]string) {
 // array of objects by index, the core EachKey workload.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyDenseArray128(b *testing.B) {
 	data, paths := benchDenseArrayFixture(128)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -341,8 +408,10 @@ func BenchmarkEachKeyDenseArray128(b *testing.B) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyDenseArray1024(b *testing.B) {
 	data, paths := benchDenseArrayFixture(1024)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -354,6 +423,7 @@ func BenchmarkEachKeyDenseArray1024(b *testing.B) {
 // BenchmarkEachKeySparseArray measures two wanted indexes inside a large array.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeySparseArray(b *testing.B) {
 	var buf bytes.Buffer
 	buf.WriteByte('[')
@@ -366,6 +436,7 @@ func BenchmarkEachKeySparseArray(b *testing.B) {
 	buf.WriteByte(']')
 	data := buf.Bytes()
 	paths := [][]string{{"[3]"}, {"[16380]"}}
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -378,8 +449,10 @@ func BenchmarkEachKeySparseArray(b *testing.B) {
 // target an array: every array must be skipped at minimal cost.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyIdleArrays62(b *testing.B) {
 	data, paths := benchIdleArraysFixture(62)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -389,8 +462,10 @@ func BenchmarkEachKeyIdleArrays62(b *testing.B) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyIdleArrays128(b *testing.B) {
 	data, paths := benchIdleArraysFixture(128)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -404,8 +479,10 @@ func BenchmarkEachKeyIdleArrays128(b *testing.B) {
 // registration.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeySharedTerminal128(b *testing.B) {
 	data, paths := benchSharedTerminalFixture(128)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -415,8 +492,10 @@ func BenchmarkEachKeySharedTerminal128(b *testing.B) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeySharedTerminal1024(b *testing.B) {
 	data, paths := benchSharedTerminalFixture(1024)
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -429,6 +508,7 @@ func BenchmarkEachKeySharedTerminal1024(b *testing.B) {
 // unaffected by array bookkeeping.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyFlatObject62(b *testing.B) {
 	data, paths := benchIdleArraysFixture(0)
 	var buf bytes.Buffer
@@ -446,6 +526,7 @@ func BenchmarkEachKeyFlatObject62(b *testing.B) {
 	}
 	buf.WriteByte('}')
 	data = buf.Bytes()
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -458,8 +539,10 @@ func BenchmarkEachKeyFlatObject62(b *testing.B) {
 // variant.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeyErrDenseArray128(b *testing.B) {
 	data, paths := benchDenseArrayFixture(128)
+	checkEachKeyWithMissingPath(b, data, paths, true)
 	cb := func(i int, v []byte, vt ValueType, e error) error { benchmarkEachKeyValue = v; return nil }
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -474,6 +557,7 @@ func BenchmarkEachKeyErrDenseArray128(b *testing.B) {
 // elements, the shape real payloads use.
 //
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func BenchmarkEachKeySparseArrayObjects(b *testing.B) {
 	var buf bytes.Buffer
 	buf.WriteByte('[')
@@ -488,6 +572,7 @@ func BenchmarkEachKeySparseArrayObjects(b *testing.B) {
 	buf.WriteByte(']')
 	data := buf.Bytes()
 	paths := [][]string{{"[3]", "i"}, {"[16380]", "i"}}
+	checkEachKeyWithMissingPath(b, data, paths, false)
 	cb := func(i int, v []byte, vt ValueType, e error) { benchmarkEachKeyValue = v }
 	b.ReportAllocs()
 	b.ResetTimer()

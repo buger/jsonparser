@@ -9,6 +9,7 @@ import (
 // Verifies: SYS-REQ-115 (lenient Config parsing)
 // SYS-REQ-115:nominal:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigGet(t *testing.T) {
 	data := []byte(`{'person':{'name':'Ada','bio':'brace } and double " quote'}}`)
 
@@ -35,6 +36,7 @@ func TestConfigGet(t *testing.T) {
 // Verifies: SYS-REQ-115 (single-quoted string decoding)
 // SYS-REQ-115:nominal:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigGetString(t *testing.T) {
 	data := []byte(`{'message':'it\'s\nlenient'}`)
 
@@ -50,6 +52,7 @@ func TestConfigGetString(t *testing.T) {
 // Verifies: SYS-REQ-115 (mutation of lenient input)
 // SYS-REQ-115:nominal:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigSet(t *testing.T) {
 	data := []byte(`{'name':'old','keep':1}`)
 
@@ -60,11 +63,15 @@ func TestConfigSet(t *testing.T) {
 	if want := `{'name':"new",'keep':1}`; string(got) != want {
 		t.Fatalf("Lenient.Set = %s, want %s", got, want)
 	}
+	if text, e := Lenient.GetString(got, "name"); e != nil || text != "new" {
+		t.Fatalf("updated string: %q, %v", text, e)
+	}
 }
 
 // Verifies: SYS-REQ-115 (unknown escapes are emitted literally)
 // SYS-REQ-115:encoding_safety:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigAllowUnknownEscapes(t *testing.T) {
 	data := []byte("{\"message\":\"hello\\`world\\x\"}")
 	config := Config{AllowUnknownEscapes: true}
@@ -90,6 +97,7 @@ func TestConfigAllowUnknownEscapes(t *testing.T) {
 // SYS-REQ-115:malformed_input:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
 // SYS-REQ-115:malformed_input:negative
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=F, string_extension_is_rejected=T, string_extension_permitted=F => TRUE
 func TestConfigStrictStillWorks(t *testing.T) {
 	if _, _, _, err := DefaultConfig.Get([]byte(`{'value':'data'}`), "value"); err == nil {
 		t.Fatal("DefaultConfig.Get accepted single-quoted JSON")
@@ -103,6 +111,7 @@ func TestConfigStrictStillWorks(t *testing.T) {
 // Verifies: SYS-REQ-115 (package-level API remains strict)
 // SYS-REQ-115:malformed_input:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=F, string_extension_is_rejected=T, string_extension_permitted=F => TRUE
 func TestConfigBackwardCompat(t *testing.T) {
 	if _, _, _, err := Get([]byte(`{'value':'data'}`), "value"); err == nil {
 		t.Fatal("package-level Get accepted single-quoted JSON")
@@ -116,6 +125,7 @@ func TestConfigBackwardCompat(t *testing.T) {
 // Verifies: SYS-REQ-115 (Get/Set round trip)
 // SYS-REQ-115:nominal:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigRoundTrip(t *testing.T) {
 	source := []byte(`{'source':42,'target':0}`)
 	value, valueType, _, err := Lenient.Get(source, "source")
@@ -137,11 +147,15 @@ func TestConfigRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(got, value) {
 		t.Fatalf("round-trip value = %q, want %q", got, value)
 	}
+	if s, e := Lenient.GetString([]byte(`{'source':'42'}`), "source"); e != nil || s != "42" {
+		t.Fatalf("quoted source: %q, %v", s, e)
+	}
 }
 
 // Verifies: SYS-REQ-115 (lenient traversal and deletion)
 // SYS-REQ-115:nominal:nominal
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestConfigTraversalAndDelete(t *testing.T) {
 	data := []byte(`{'items':['one','two'],'object':{'a':'A','b':'B'}}`)
 

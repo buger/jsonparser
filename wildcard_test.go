@@ -12,6 +12,7 @@ import (
 // SYS-REQ-113:boundary:nominal
 // SYS-REQ-113:malformed_input:nominal
 // SYS-REQ-113:malformed_input:negative
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestEachKeyWildcard(t *testing.T) {
 	t.Run("single wildcard at end", func(t *testing.T) {
 		data := []byte(`{"values":[1,"two",true,null]}`)
@@ -112,6 +113,7 @@ func TestEachKeyWildcard(t *testing.T) {
 // Verifies: SYS-REQ-113 (wildcard path support)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
 // SYS-REQ-113:nominal:nominal
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestArrayEachWildcard(t *testing.T) {
 	data := []byte(`{"values":[10,20,30]}`)
 	var indices []int
@@ -150,6 +152,7 @@ func TestArrayEachWildcard(t *testing.T) {
 // SYS-REQ-113:nominal:nominal
 // SYS-REQ-113:malformed_input:nominal
 // SYS-REQ-113:malformed_input:negative
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestSetWildcard(t *testing.T) {
 	t.Run("sets field on every item", func(t *testing.T) {
 		data := []byte(`{"items":[{"id":1},{"id":2}]}`)
@@ -203,6 +206,7 @@ func TestSetWildcard(t *testing.T) {
 // An element that does not contain the rest of the path is not a match, so
 // it must be skipped rather than aborting the fan-out before later
 // elements that do match are reported.
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestEachKeyWildcardSkipsMissing(t *testing.T) {
 	t.Run("missing key in middle element", func(t *testing.T) {
 		data := []byte(`{"items":[{"id":1},{"name":"x"},{"id":3}]}`)
@@ -265,6 +269,7 @@ func TestEachKeyWildcardSkipsMissing(t *testing.T) {
 // Verifies: SYS-REQ-113 (wildcard path support)
 // reqproof:proptest:skip targeted regression test; not a property-test subject
 // SYS-REQ-113:boundary:nominal
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestSetWildcardSkipsMissingInnerArray(t *testing.T) {
 	data := []byte(`{"groups":[{"items":[{"flag":false}]},{"name":"x"},{"items":[{"flag":false}]}]}`)
 	got, err := SetWildcard(data, []byte(`true`), "groups", "[*]", "items", "[*]", "flag")
@@ -279,6 +284,7 @@ func TestSetWildcardSkipsMissingInnerArray(t *testing.T) {
 
 // Verifies: SYS-REQ-113
 // SYS-REQ-113:malformed_input:negative
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=F, wildcard_path_resolves_to_every_matched_element=F, wildcard_reports_target_error=T => TRUE
 func TestNestedWildcardRequiresActualArray(t *testing.T) {
 	for _, doc := range []string{`[[1],"[2]",[3]]`, `[[1], "",[3]]`, `[[1],null,[3]]`, `[[1],{},[3]]`} {
 		calls := 0
@@ -298,6 +304,7 @@ func TestNestedWildcardRequiresActualArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-113
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestSparseWildcardPreservesTypesAndIndices(t *testing.T) {
 	doc := []byte(`[{"a":[1]}, {}, "[2]", null, {"a":[]},{"a":[false,"v"]}]`)
 	var got []string
@@ -314,6 +321,7 @@ func TestSparseWildcardPreservesTypesAndIndices(t *testing.T) {
 
 // Verifies: SYS-REQ-113
 // SYS-REQ-113:boundary:nominal
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestSetWildcardKeepsSelectedArray(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -386,6 +394,7 @@ func TestSetWildcardKeepsSelectedArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-113
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestSetWildcardRejectsUnclosedArrayAncestor(t *testing.T) {
 	const doc = `[{"a":[1]}`
 	data := []byte(doc)
@@ -393,10 +402,15 @@ func TestSetWildcardRejectsUnclosedArrayAncestor(t *testing.T) {
 	if got != nil || err != MalformedArrayError || string(data) != doc {
 		t.Fatalf("write %q, %v, input now %q", got, err, data)
 	}
+	// Completing the ancestor allows the identical expansion.
+	if out, e := SetWildcard([]byte(doc+"]"), []byte("2"), "[0]", "a", "[*]"); e != nil || string(out) != `[{"a":[2]}]` {
+		t.Fatalf("closed ancestor: %s, %v", out, e)
+	}
 }
 
 // Verifies: SYS-REQ-113
 // SYS-REQ-113:malformed_input:negative
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=F, wildcard_path_resolves_to_every_matched_element=F, wildcard_reports_target_error=T => TRUE
 func TestSetWildcardExpansionErrors(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string

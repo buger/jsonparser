@@ -13,6 +13,7 @@ import (
 // =============================================================================
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestRemoval1_ArrayEach_LoopExitsOnEmptyArray(t *testing.T) {
 	_, err := ArrayEach([]byte(`[]`), func(value []byte, dataType ValueType, offset int, err error) {
 		t.Fatal("callback should not be called for empty array")
@@ -23,9 +24,13 @@ func TestRemoval1_ArrayEach_LoopExitsOnEmptyArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestRemoval1_ArrayEach_LoopExitsOnSingleElement(t *testing.T) {
 	count := 0
 	_, err := ArrayEach([]byte(`[1]`), func(value []byte, dataType ValueType, offset int, err error) {
+		if string(value) != "1" || cap(value) != len(value) || dataType != Number || offset != 1 || err != nil {
+			t.Fatalf("single element %q, %v, %d, %v", value, dataType, offset, err)
+		}
 		count++
 	})
 	if err != nil {
@@ -37,7 +42,9 @@ func TestRemoval1_ArrayEach_LoopExitsOnSingleElement(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval1_Unescape_LoopExitsOnSingleEscape(t *testing.T) {
+	checkDecodedEscape(t, `hello\nworld`, "hello\nworld")
 	out, err := Unescape([]byte(`hello\nworld`), make([]byte, 64))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -48,7 +55,9 @@ func TestRemoval1_Unescape_LoopExitsOnSingleEscape(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval1_Unescape_LoopExitsOnTrailingEscape(t *testing.T) {
+	checkDecodedEscape(t, `\n`, "\n")
 	out, err := Unescape([]byte(`\n`), make([]byte, 64))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -59,6 +68,7 @@ func TestRemoval1_Unescape_LoopExitsOnTrailingEscape(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-007 [boundary]
+// MCDC SYS-REQ-007: addressed_object_is_empty=T, addressed_object_is_well_formed=T, object_callback_receives_entries=F => TRUE
 func TestRemoval1_ObjectEach_LoopExitsOnEmptyObject(t *testing.T) {
 	err := ObjectEach([]byte(`{}`), func(key []byte, value []byte, dataType ValueType, offset int) error {
 		t.Fatal("callback should not be called for empty object")
@@ -70,9 +80,13 @@ func TestRemoval1_ObjectEach_LoopExitsOnEmptyObject(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-007 [boundary]
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestRemoval1_ObjectEach_LoopExitsOnSingleEntry(t *testing.T) {
 	count := 0
 	err := ObjectEach([]byte(`{"a":1}`), func(key []byte, value []byte, dataType ValueType, offset int) error {
+		if string(key) != "a" || string(value) != "1" || dataType != Number || cap(key) != len(key) || cap(value) != len(value) {
+			t.Fatalf("member %q = %q (%v)", key, value, dataType)
+		}
 		count++
 		return nil
 	})
@@ -90,7 +104,11 @@ func TestRemoval1_ObjectEach_LoopExitsOnSingleEntry(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
 func TestRemoval2_TokenEnd_EmptyInput(t *testing.T) {
+	if _, _, _, err := Get(nil); err == nil {
+		t.Fatal("Get accepted empty input")
+	}
 	result := tokenEnd([]byte{})
 	if result != 0 {
 		t.Fatalf("tokenEnd([]) = %d, want 0", result)
@@ -98,7 +116,11 @@ func TestRemoval2_TokenEnd_EmptyInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
 func TestRemoval2_TokenEnd_NoDelimiter(t *testing.T) {
+	if v, k, end, err := Get([]byte("12345")); err != nil || k != Number || end != 5 || string(v) != "12345" {
+		t.Fatal(v, k, end, err)
+	}
 	// Input with no delimiter characters at all
 	result := tokenEnd([]byte("12345"))
 	if result != 5 {
@@ -107,6 +129,7 @@ func TestRemoval2_TokenEnd_NoDelimiter(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
 func TestRemoval2_TokenEnd_NeverReturnsNegative(t *testing.T) {
 	// This is the critical assertion: tokenEnd NEVER returns -1.
 	// If it did, the removed guard would be needed.
@@ -122,14 +145,24 @@ func TestRemoval2_TokenEnd_NeverReturnsNegative(t *testing.T) {
 	}
 	for _, in := range inputs {
 		r := tokenEnd(in)
-		if r < 0 {
-			t.Fatalf("tokenEnd(%q) returned %d, which is negative!", in, r)
+		if r != len(in) {
+			t.Fatalf("tokenEnd(%q) = %d, want %d", in, r, len(in))
+		}
+		v, _, end, err := Get(in)
+		if len(in) == 0 || string(in) == "abc" {
+			if err == nil {
+				t.Fatal("accepted", string(in))
+			}
+		} else if err != nil || end != r || string(v) != string(in) {
+			t.Fatalf("Get(%q) = %q, %d, %v", in, v, end, err)
 		}
 	}
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval2_GetType_NumberAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 42}`), "42", Number, 8, "a")
 	// This is the key edge case: a number at the very end of the input
 	// with no trailing delimiter. tokenEnd returns len(data[endOffset:]) = 0,
 	// so end=0 and value = data[offset:endOffset+0] = data[offset:offset] = empty.
@@ -151,7 +184,9 @@ func TestRemoval2_GetType_NumberAtEndOfInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval2_GetType_BooleanAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": true}`), "true", Boolean, 10, "a")
 	val, dt, _, err := Get([]byte("true"))
 	if err != nil {
 		t.Fatalf("unexpected error parsing bare 'true': %v", err)
@@ -165,7 +200,9 @@ func TestRemoval2_GetType_BooleanAtEndOfInput(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval2_GetType_NullAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": null}`), "null", Null, 10, "a")
 	val, dt, _, err := Get([]byte("null"))
 	if err != nil {
 		t.Fatalf("unexpected error parsing bare 'null': %v", err)
@@ -181,13 +218,18 @@ func TestRemoval2_GetType_NullAtEndOfInput(t *testing.T) {
 // Critical: tokenEnd returns len(data) vs stringEnd/blockEnd returning -1.
 // The inconsistency means getType silently accepts truncated tokens.
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval2_Inconsistency_TruncatedNumber(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 12}`), "12", Number, 8, "a")
 	// Consider: `{"a": 12` — the number "12" has no terminator.
 	// tokenEnd("12") returns 2, so getType will return "12" as a Number.
 	// This is actually CORRECT behavior for a streaming parser,
 	// but it means we can't distinguish "complete number" from "truncated input".
 	// The removed guard would NOT have caught this either (tokenEnd never returns -1).
-	val, dt, _, err := Get([]byte(`{"a": 12`), "a")
+	val, dt, end, err := Get([]byte(`{"a": 12`), "a")
+	if err == nil && (string(val) != "12" || dt != Number || end != 8 || cap(val) != len(val)) {
+		t.Fatalf("partial value = %q, %v, %d", val, dt, end)
+	}
 	if err != nil {
 		t.Logf("Error on truncated number: %v (this is fine)", err)
 	} else {
@@ -201,7 +243,9 @@ func TestRemoval2_Inconsistency_TruncatedNumber(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_DecodeSingleUnicodeEscape_MaxValue(t *testing.T) {
+	checkDecodedEscape(t, `\uFFFF`, "\uFFFF")
 	// \uFFFF is the maximum possible value from a single \uXXXX escape.
 	// 4 hex digits: max = 0xFFFF = 65535 = basicMultilingualPlaneOffset
 	r, ok := decodeSingleUnicodeEscape([]byte(`\uFFFF`))
@@ -217,7 +261,9 @@ func TestRemoval3_DecodeSingleUnicodeEscape_MaxValue(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_DecodeSingleUnicodeEscape_MinValue(t *testing.T) {
+	checkDecodedEscape(t, `\u0000`, "\x00")
 	r, ok := decodeSingleUnicodeEscape([]byte(`\u0000`))
 	if !ok {
 		t.Fatal("failed to decode \\u0000")
@@ -228,7 +274,9 @@ func TestRemoval3_DecodeSingleUnicodeEscape_MinValue(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_DecodeUnicodeEscape_BMP_NonSurrogate(t *testing.T) {
+	checkDecodedEscape(t, `\u0041`, "A")
 	// \u0041 = 'A', well within BMP and not a surrogate
 	r, n := decodeUnicodeEscape([]byte(`\u0041`))
 	if n != 6 {
@@ -240,7 +288,9 @@ func TestRemoval3_DecodeUnicodeEscape_BMP_NonSurrogate(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_DecodeUnicodeEscape_HighSurrogateAlone(t *testing.T) {
+	checkDecodedEscape(t, `\uD800`, string(utf8.RuneError))
 	// \uD800 is a lone high surrogate. Per RFC 8259/WHATWG a lone surrogate in
 	// a JSON string is malformed; match encoding/json by substituting U+FFFD
 	// and consuming only the 6 bytes of the escape (DEFECT-260727-SNGT).
@@ -254,7 +304,9 @@ func TestRemoval3_DecodeUnicodeEscape_HighSurrogateAlone(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_DecodeUnicodeEscape_ValidSurrogatePair(t *testing.T) {
+	checkDecodedEscape(t, `\uD83D\uDE00`, "😀")
 	// \uD83D\uDE00 = U+1F600 (grinning face emoji)
 	r, n := decodeUnicodeEscape([]byte(`\uD83D\uDE00`))
 	if n != 12 {
@@ -266,6 +318,7 @@ func TestRemoval3_DecodeUnicodeEscape_ValidSurrogatePair(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [formal]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval3_MathematicalProof(t *testing.T) {
 	// Mathematical proof: decodeSingleUnicodeEscape computes
 	// h1<<12 + h2<<8 + h3<<4 + h4
@@ -274,6 +327,7 @@ func TestRemoval3_MathematicalProof(t *testing.T) {
 	// This equals basicMultilingualPlaneOffset exactly.
 	// Therefore r <= basicMultilingualPlaneOffset is ALWAYS true.
 	maxR := rune(15<<12 + 15<<8 + 15<<4 + 15)
+	checkDecodedEscape(t, fmt.Sprintf(`\u%04X`, maxR), string(maxR))
 	if maxR != basicMultilingualPlaneOffset {
 		t.Fatalf("max possible rune 0x%X != basicMultilingualPlaneOffset 0x%X", maxR, basicMultilingualPlaneOffset)
 	}
@@ -286,12 +340,14 @@ func TestRemoval3_MathematicalProof(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_SkipNestedObject(t *testing.T) {
 	data := []byte(`{"skip":{"nested":"deep"},"want":"found"}`)
 	paths := [][]string{{"want"}}
 
 	var foundValue []byte
 	var foundType ValueType
+	checkSkippedAndMissing(t, data, "found")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			foundValue = value
@@ -311,11 +367,13 @@ func TestRemoval4_EachKey_SkipNestedObject(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_SkipDeeplyNestedObject(t *testing.T) {
 	data := []byte(`{"skip":{"a":{"b":{"c":"deep"}}},"want":"found"}`)
 	paths := [][]string{{"want"}}
 
 	var foundValue []byte
+	checkSkippedAndMissing(t, data, "found")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			foundValue = value
@@ -331,11 +389,13 @@ func TestRemoval4_EachKey_SkipDeeplyNestedObject(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_SkipNestedArray(t *testing.T) {
 	data := []byte(`{"skip":[1,2,3],"want":"found"}`)
 	paths := [][]string{{"want"}}
 
 	var foundValue []byte
+	checkSkippedAndMissing(t, data, "found")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			foundValue = value
@@ -351,11 +411,13 @@ func TestRemoval4_EachKey_SkipNestedArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_SkipMultipleNestedObjects(t *testing.T) {
 	data := []byte(`{"a":{"x":1},"b":{"y":2},"want":"found"}`)
 	paths := [][]string{{"want"}}
 
 	var foundValue []byte
+	checkSkippedAndMissing(t, data, "found")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			foundValue = value
@@ -371,12 +433,14 @@ func TestRemoval4_EachKey_SkipMultipleNestedObjects(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_NestedObjectWithString(t *testing.T) {
 	// This tests the case where a string value contains braces
 	data := []byte(`{"skip":"has {braces}","want":"found"}`)
 	paths := [][]string{{"want"}}
 
 	var foundValue []byte
+	checkSkippedAndMissing(t, data, "found")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			foundValue = value
@@ -399,7 +463,9 @@ func TestRemoval4_EachKey_NestedObjectWithString(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval5_SearchKeys_ArrayIndex_Valid(t *testing.T) {
+	checkSelectedToken(t, []byte(`[1, "two", 3]`), "two", String, 9, "[1]")
 	data := []byte(`[1, "two", 3]`)
 	// searchKeys with "[1]" should find element at index 1
 	offset := searchKeys(data, "[1]")
@@ -409,7 +475,11 @@ func TestRemoval5_SearchKeys_ArrayIndex_Valid(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
 func TestRemoval5_SearchKeys_ArrayIndex_MalformedNoClose(t *testing.T) {
+	if v, k, end, e := Get([]byte(`[1, 2, 3]`), "[1"); v != nil || k != NotExist || end != -1 || e != KeyPathNotFoundError {
+		t.Fatal(v, k, end, e)
+	}
 	data := []byte(`[1, 2, 3]`)
 	// "[1" has no closing bracket — keyLen < 3 catches this
 	offset := searchKeys(data, "[1")
@@ -419,7 +489,11 @@ func TestRemoval5_SearchKeys_ArrayIndex_MalformedNoClose(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
 func TestRemoval5_SearchKeys_ArrayIndex_TooShort(t *testing.T) {
+	if v, k, end, e := Get([]byte(`[1, 2, 3]`), "[]"); v != nil || k != NotExist || end != -1 || e != KeyPathNotFoundError {
+		t.Fatal(v, k, end, e)
+	}
 	data := []byte(`[1, 2, 3]`)
 	// "[]" has keyLen=2 which is < 3 — still caught
 	offset := searchKeys(data, "[]")
@@ -429,7 +503,9 @@ func TestRemoval5_SearchKeys_ArrayIndex_TooShort(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval5_SearchKeys_ArrayIndex_NestedObject(t *testing.T) {
+	checkSelectedToken(t, []byte(`[{"a":1},{"a":2}]`), "2", Number, 15, "[1]", "a")
 	data := []byte(`[{"a":1},{"a":2}]`)
 	offset := searchKeys(data, "[1]", "a")
 	if offset == -1 {
@@ -443,6 +519,7 @@ func TestRemoval5_SearchKeys_ArrayIndex_NestedObject(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: the first element is missing so no callback can consume the following value]
 func TestRemoval6_ArrayEach_GetReturnsZeroOffset(t *testing.T) {
 	// Get is called with data[offset:]. For Get to return endOffset=0,
 	// internalGet would need to return endOffset=0.
@@ -480,16 +557,13 @@ func TestRemoval6_ArrayEach_GetReturnsZeroOffset(t *testing.T) {
 	_, err := ArrayEach([]byte(`[,1]`), func(value []byte, dataType ValueType, offset int, err error) {
 		count++
 	})
-	if err == nil {
-		t.Logf("NOTE: ArrayEach did not error on [,1] — count=%d", count)
-	} else {
-		t.Logf("ArrayEach correctly errored on [,1]: %v", err)
+	if err == nil || count != 0 {
+		t.Fatalf("missing element returned %v after %d callbacks", err, count)
 	}
-	// The key check: did we infinite loop? If we get here, we didn't.
-	t.Log("PASS: no infinite loop")
 }
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestRemoval6_ArrayEach_EmptyStringElement(t *testing.T) {
 	// Can Get return ([], String, 0, nil) for an empty string ""?
 	// Get("\"\"") → internalGet → searchKeys skipped → nextToken → offset 0
@@ -503,6 +577,9 @@ func TestRemoval6_ArrayEach_EmptyStringElement(t *testing.T) {
 
 	count := 0
 	_, err := ArrayEach([]byte(`["","b"]`), func(value []byte, dataType ValueType, offset int, err error) {
+		if count >= 2 || dataType != String || cap(value) != len(value) || string(value) != []string{"", "b"}[count] || offset != 3+3*count || err != nil {
+			t.Fatalf("string %d = %q, %v, %d, %v", count, value, dataType, offset, err)
+		}
 		count++
 	})
 	if err != nil {
@@ -514,6 +591,7 @@ func TestRemoval6_ArrayEach_EmptyStringElement(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: no token follows the opening bracket and whitespace so iteration never starts]
 func TestRemoval6_ArrayEach_WhitespaceOnlyInput(t *testing.T) {
 	// Can Get return (nil, NotExist, 0, nil)?
 	// Get("   ") → nextToken returns 0 pointing to first space... no.
@@ -521,6 +599,7 @@ func TestRemoval6_ArrayEach_WhitespaceOnlyInput(t *testing.T) {
 	// So Get returns (nil, NotExist, 0, MalformedJsonError). offset=0, err!=nil.
 	// In ArrayEach: if o==0, returns offset, e — correct.
 	_, err := ArrayEach([]byte(`[   `), func(value []byte, dataType ValueType, offset int, err error) {
+		t.Fatal("whitespace is not an element")
 		// should not be called
 	})
 	if err == nil {
@@ -535,23 +614,31 @@ func TestRemoval6_ArrayEach_WhitespaceOnlyInput(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval7_NextToken_EmptyInput(t *testing.T) {
-	result := nextToken([]byte{})
+	prefix := []byte{}
+	result := nextToken(prefix)
 	if result != -1 {
 		t.Fatalf("nextToken([]) = %d, expected -1", result)
 	}
+	checkSelectedToken(t, append(prefix, `{"a":1}`...), "1", Number, 6, "a")
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval7_NextToken_WhitespaceOnly(t *testing.T) {
-	result := nextToken([]byte("   \t\n"))
+	prefix := []byte("   \t\n")
+	result := nextToken(prefix)
 	if result != -1 {
 		t.Fatalf("nextToken(whitespace) = %d, expected -1", result)
 	}
+	checkSelectedToken(t, append(prefix, `{"a":1}`...), "1", Number, len(prefix)+6, "a")
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestRemoval7_FindKeyStart_NextTokenGuaranteesNonEmpty(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a":1}`), "1", Number, 6, "a")
 	// If nextToken returns >= 0, then data has at least one non-whitespace byte,
 	// which means len(data) >= 1, which means ln > 0.
 	// Proof: nextToken iterates data[0..len-1]. If len=0, loop doesn't execute,
@@ -577,6 +664,8 @@ func TestRemoval7_FindKeyStart_NextTokenGuaranteesNonEmpty(t *testing.T) {
 
 // Verifies: SYS-REQ-007 [boundary]
 // Verifies: SYS-REQ-031 [boundary]
+// MCDC SYS-REQ-007: addressed_object_is_empty=T, addressed_object_is_well_formed=T, object_callback_receives_entries=F => TRUE
+// MCDC SYS-REQ-031: addressed_object_is_well_formed=F, malformed_object_input_returns_error=T => TRUE
 func TestRemoval_ObjectEach_MalformedTrailingComma(t *testing.T) {
 	stop := errors.New("stop")
 	for _, tc := range []struct {
@@ -604,7 +693,14 @@ func TestRemoval_ObjectEach_MalformedTrailingComma(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-007 [boundary]
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=F, object_callback_receives_entries=F => TRUE [no-action: the object ending after the colon has no complete member to deliver]
 func TestRemoval_ObjectEach_MalformedNoClosingBrace(t *testing.T) {
+	if err := ObjectEach([]byte(`{"a":`), func([]byte, []byte, ValueType, int) error {
+		t.Fatal("incomplete member")
+		return nil
+	}); err == nil {
+		t.Fatal("accepted a missing value")
+	}
 	// `{"a":1` — no closing brace. After parsing "a":1,
 	// nextToken on remaining data. Get consumes "1", offset moves past it.
 	// nextToken(data[offset:]) on empty/near-empty → returns -1 → error.
@@ -622,16 +718,25 @@ func TestRemoval_ObjectEach_MalformedNoClosingBrace(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-006 [boundary]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestStress_ArrayEach_NestedEmpty(t *testing.T) {
+	count := 0
 	_, err := ArrayEach([]byte(`[[],[]]`), func(value []byte, dataType ValueType, offset int, err error) {
-		// nested arrays
+		if dataType != Array || string(value) != "[]" || cap(value) != len(value) || offset != 1+3*count || err != nil {
+			t.Fatalf("array %d = %q, %v, %d, %v", count, value, dataType, offset, err)
+		}
+		count++
 	})
+	if count != 2 {
+		t.Fatalf("got %d arrays", count)
+	}
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestStress_EachKey_LargeNestedSkip(t *testing.T) {
 	// Build a large nested object that must be skipped
 	inner := `{"a":{"b":{"c":{"d":"deep"}}}}`
@@ -639,6 +744,7 @@ func TestStress_EachKey_LargeNestedSkip(t *testing.T) {
 	paths := [][]string{{"want"}}
 
 	var found bool
+	checkSkippedAndMissing(t, []byte(data), "found")
 	EachKey([]byte(data), func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			found = true
@@ -654,7 +760,9 @@ func TestStress_EachKey_LargeNestedSkip(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010 [boundary]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestStress_Delete_TokenEndBoundary(t *testing.T) {
+	checkScopedDeletion(t, `{"a":1,"b":2}`, `{"a":1}`, true, "b")
 	// Test Delete where tokenEnd reaches the sentinel (returns len(data))
 	// This exercises the new `endOffset+tokEnd >= len(data)` guard
 	result := Delete([]byte(`{"a":1,"b":2}`), "b")
@@ -668,7 +776,9 @@ func TestStress_Delete_TokenEndBoundary(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
 func TestStress_Get_BareTruncatedValue(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 12345}`), "12345", Number, 11, "a")
 	// A bare value with no container and no terminator — tokenEnd returns len(data)
 	val, dt, _, err := Get([]byte("12345"))
 	if err != nil {
@@ -688,6 +798,7 @@ func TestStress_Get_BareTruncatedValue(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_TracePath(t *testing.T) {
 	// {"skip":{"n":1},"want":"ok"}
 	// When EachKey processes "skip" and match==-1:
@@ -721,6 +832,7 @@ func TestRemoval4_EachKey_TracePath(t *testing.T) {
 	paths := [][]string{{"want"}}
 
 	var found bool
+	checkSkippedAndMissing(t, data, "ok")
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
 		if idx == 0 {
 			found = true
@@ -737,6 +849,7 @@ func TestRemoval4_EachKey_TracePath(t *testing.T) {
 
 // Test with value types that aren't objects — numbers, arrays, strings, bools
 // Verifies: SYS-REQ-008 [boundary]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestRemoval4_EachKey_SkipVariousValueTypes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -762,6 +875,7 @@ func TestRemoval4_EachKey_SkipVariousValueTypes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var found bool
+			checkSkippedAndMissing(t, []byte(tt.json), "ok")
 			EachKey([]byte(tt.json), func(idx int, value []byte, vt ValueType, err error) {
 				if idx == 0 {
 					found = true
@@ -782,7 +896,12 @@ func TestRemoval4_EachKey_SkipVariousValueTypes(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=F, returns_parsestring_value=F => TRUE
 func TestRemoval1_Unescape_InvalidEscape(t *testing.T) {
+	if s, err := ParseString([]byte(`\z`)); err != MalformedValueError || s != "" {
+		t.Fatalf("unknown escape = %q, %v", s, err)
+	}
+	checkEscapedBody(t, `\z`)
 	_, err := Unescape([]byte(`\z`), make([]byte, 64))
 	if err == nil {
 		t.Fatal("expected MalformedStringEscapeError for \\z")
@@ -790,7 +909,9 @@ func TestRemoval1_Unescape_InvalidEscape(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval1_Unescape_ConsecutiveEscapes(t *testing.T) {
+	checkDecodedEscape(t, `\n\t\r`, "\n\t\r")
 	out, err := Unescape([]byte(`\n\t\r`), make([]byte, 64))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -801,12 +922,44 @@ func TestRemoval1_Unescape_ConsecutiveEscapes(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestRemoval1_Unescape_EscapedQuote(t *testing.T) {
+	checkDecodedEscape(t, `hello\"world`, `hello"world`)
 	out, err := Unescape([]byte(`hello\"world`), make([]byte, 64))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if string(out) != `hello"world` {
 		t.Fatalf("unexpected result: %q", out)
+	}
+}
+
+func checkDecodedEscape(t *testing.T, body, want string) {
+	t.Helper()
+	if got, err := ParseString([]byte(body)); err != nil || got != want {
+		t.Fatalf("ParseString(%q) = %q, %v, want %q", body, got, err, want)
+	}
+	checkEscapedBody(t, want)
+}
+
+func checkSelectedToken(t *testing.T, data []byte, want string, typ ValueType, end int, keys ...string) {
+	t.Helper()
+	got, k, next, err := Get(data, keys...)
+	if err != nil || string(got) != want || k != typ || cap(got) != len(got) || next != end {
+		t.Fatalf("Get(%q, %q) = %q, %v, %d, %v, want %q, %v, %d", data, keys, got, k, next, err, want, typ, end)
+	}
+}
+
+func checkSkippedAndMissing(t *testing.T, data []byte, want string) {
+	t.Helper()
+	calls := 0
+	end := EachKey(data, func(i int, v []byte, k ValueType, err error) {
+		calls++
+		if i != 1 || string(v) != want || k != String || err != nil {
+			t.Fatalf("callback %d = %q, %v, %v", i, v, k, err)
+		}
+	}, []string{"absent"}, []string{"want"})
+	if calls != 1 || end != -1 {
+		t.Fatalf("got %d callbacks and final offset %d", calls, end)
 	}
 }

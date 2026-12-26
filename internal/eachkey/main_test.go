@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Verifies: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
+// Formatting the template exercises generation only. The generated scanner implements SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098 and SYS-REQ-111.
 func TestGeneratorIgnoresLeadingWhitespace(t *testing.T) {
 	templateBytes, err := ioutil.ReadFile("eachkey.go.tmpl")
 	if err != nil {
@@ -51,7 +51,7 @@ func TestGeneratorIgnoresLeadingWhitespace(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-008
+// Tests preservation of generator output on invalid input before the SYS-REQ-008 scanner can run.
 func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 	root, err := ioutil.TempDir("", "eachkey-invalid-")
 	if err != nil {
@@ -87,7 +87,7 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-008 [property]
+// Checks the generator substitutions for SYS-REQ-008. Runtime callback checks live in the parser tests.
 // reqproof:proptest generate, run
 func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	root, err := ioutil.TempDir("", "eachkey-variants-")
@@ -118,7 +118,7 @@ func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-008 [property]
+// Checks output file equivalence for the generator that produces the SYS-REQ-008 scanner.
 // reqproof:proptest main
 func TestGeneratorCommandMatchesDirectGeneration(t *testing.T) {
 	// Go 1.13 has no t.Chdir. Keep the process-wide directory change in

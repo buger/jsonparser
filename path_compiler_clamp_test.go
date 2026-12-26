@@ -6,6 +6,7 @@ import (
 )
 
 // Verifies: SYS-REQ-114
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=F, invalid_path_fails_compilation=T, path_syntax_is_valid=F => TRUE
 func TestParsePathHintClampPreservesResults(t *testing.T) {
 	for _, n := range []int{1, 2, 511, 512, 513, 2600} {
 		keys := make([]string, n)
@@ -42,6 +43,9 @@ func TestParsePathHintClampPreservesResults(t *testing.T) {
 
 	// Malformed paths must still be rejected.
 	for _, bad := range []string{"", ".", "..", ".a", "a..b", "a[", "a]"} {
+		if _, err := CompilePath(bad); err == nil {
+			t.Fatalf("compiled invalid path %q", bad)
+		}
 		if _, err := ParsePath(bad); err == nil {
 			t.Errorf("ParsePath(%q): expected an error", bad)
 		}
@@ -49,9 +53,11 @@ func TestParsePathHintClampPreservesResults(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-114
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestParsePathHintDoesNotRegressDeepPaths(t *testing.T) {
 	const n = 2000
 	path := strings.Repeat("k.", n-1) + "k"
+	checkRepeatedKeyPath(t, path, n)
 
 	// A fixed ceiling forces append to grow the result for a valid path.
 	// Check the reservation directly, since coverage probes can allocate.
@@ -65,8 +71,10 @@ func TestParsePathHintDoesNotRegressDeepPaths(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-114
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func BenchmarkParsePathDeepKeys(b *testing.B) {
 	path := strings.Repeat("k.", 1999) + "k"
+	checkRepeatedKeyPath(b, path, 2000)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -77,8 +85,12 @@ func BenchmarkParsePathDeepKeys(b *testing.B) {
 }
 
 // Verifies: SYS-REQ-114
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=F, invalid_path_fails_compilation=T, path_syntax_is_valid=F => TRUE
 func TestParsePathHintClampsSeparatorRun(t *testing.T) {
 	dots := strings.Repeat(".", 100000)
+	if _, err := CompilePath(dots); err == nil {
+		t.Fatal("compiled a run of separators")
+	}
 	if _, err := ParsePath(dots); err == nil {
 		t.Fatal("accepted an empty path component")
 	}
@@ -96,11 +108,33 @@ func TestParsePathHintClampsSeparatorRun(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-114
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=F, invalid_path_fails_compilation=T, path_syntax_is_valid=F => TRUE
 func BenchmarkParsePathSeparatorRun(b *testing.B) {
 	path := strings.Repeat(".", 100000)
+	if _, err := CompilePath(path); err == nil {
+		b.Fatal("compiled a run of separators")
+	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		ParsePath(path)
+	}
+}
+
+func checkRepeatedKeyPath(t testing.TB, path string, depth int) {
+	t.Helper()
+	p, err := CompilePath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := p.Parts()
+	if len(parts) != depth || strings.Join(parts, ".") != path {
+		t.Fatalf("compiled %d keys, want %d", len(parts), depth)
+	}
+	data := []byte(strings.Repeat(`{"k":`, depth) + "7" + strings.Repeat("}", depth))
+	value, typ, end, err := p.Get(data)
+	plain, pt, pe, e := Get(data, parts...)
+	if err != nil || typ != Number || string(value) != "7" || end != len(data)-depth || e != nil || string(plain) != string(value) || pt != typ || pe != end {
+		t.Fatalf("compiled and direct results = %q, %v, %d, %v and %q, %v, %d, %v", value, typ, end, err, plain, pt, pe, e)
 	}
 }

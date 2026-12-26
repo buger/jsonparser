@@ -28,6 +28,7 @@ var jsonV2Opts = jsonv2.MatchCaseInsensitiveNames(true)
 // Guards against the benchmarks silently decoding nothing (for example if
 // case-insensitive matching were dropped).
 // Verifies: SYS-REQ-002
+// MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=T => TRUE
 func TestJsonV2DecodesFixtures(t *testing.T) {
 	var small encodingJSONSmallPayload
 	if err := jsonv2.Unmarshal(smallFixture, &small, jsonV2Opts); err != nil {

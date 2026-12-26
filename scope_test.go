@@ -5,7 +5,24 @@ import (
 	"testing"
 )
 
+// Confirm both deletion APIs agree on the target and leave even spare
+// capacity untouched. A missing path must preserve every input byte.
+func checkScopedDeletion(t *testing.T, doc, want string, removed bool, path ...string) {
+	t.Helper()
+	source := []byte(doc + "spare")
+	data := source[:len(doc)]
+	if out := Delete(data, path...); string(out) != want || string(source) != doc+"spare" {
+		t.Fatalf("Delete(%s, %q) = %q, source %q", doc, path, out, source)
+	}
+	if out, found := DeleteFound(data, path...); found != removed || string(out) != want || string(source) != doc+"spare" {
+		t.Fatalf("DeleteFound(%s, %q) = %q, %t, source %q", doc, path, out, found, source)
+	}
+}
+
 // Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-114
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestScopedArrayLookupPreservesObjectKeys(t *testing.T) {
 	for _, key := range []string{"[tag]", "[0]", "[prefix"} {
 		t.Run(key, func(t *testing.T) {
@@ -14,9 +31,15 @@ func TestScopedArrayLookupPreservesObjectKeys(t *testing.T) {
 				t.Fatal(err)
 			}
 			doc := []byte(`{"a":{"` + key + `":4,"keep":5},"b":[7]}`)
-			got, _, _, err := path.Get(doc)
-			if err != nil || string(got) != "4" {
+			if parts := path.Parts(); len(parts) != 2 || parts[0] != "a" || parts[1] != key {
+				t.Fatalf("wrong compiled components %q", parts)
+			}
+			got, k, end, err := path.Get(doc)
+			if err != nil || string(got) != "4" || k != Number || end != bytes.IndexByte(doc, '4')+1 || cap(got) != len(got) {
 				t.Errorf("Get = %s, %v", got, err)
+			}
+			if raw, typ, offset, e := Get(doc, "a", key); e != nil || typ != k || !bytes.Equal(raw, got) || offset != end || cap(raw) != len(raw) {
+				t.Fatalf("direct lookup returned %s, %v, %d, %v", raw, typ, offset, e)
 			}
 			updated, err := path.Set(doc, []byte("99"))
 			if err != nil || string(updated) != `{"a":{"`+key+`":99,"keep":5},"b":[7]}` {
@@ -28,8 +51,12 @@ func TestScopedArrayLookupPreservesObjectKeys(t *testing.T) {
 
 // Verifies: SYS-REQ-016, SYS-REQ-034, SYS-REQ-010
 // SYS-REQ-016:missing_path:negative
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestScopedArrayLookupPreservesSiblings(t *testing.T) {
 	const doc = `{"a":1,"b":[7]}`
+	checkScopedDeletion(t, doc, doc, false, "a", "[0]")
 	value, typ, offset, err := Get([]byte(doc), "a", "[0]")
 	if value != nil || typ != NotExist || offset != -1 || err != KeyPathNotFoundError {
 		t.Errorf("Get = %s, %v, %d, %v", value, typ, offset, err)
@@ -46,6 +73,10 @@ func TestScopedArrayLookupPreservesSiblings(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-114
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestDeleteBracketKeysByParent(t *testing.T) {
 	for _, tc := range []struct {
 		name, doc, path, want string
@@ -66,6 +97,7 @@ func TestDeleteBracketKeysByParent(t *testing.T) {
 				t.Fatal(err)
 			}
 			data := []byte(tc.doc)
+			checkScopedDeletion(t, tc.doc, tc.want, tc.found, path.Parts()...)
 			got, found := DeleteFound(data, path.Parts()...)
 			if found != tc.found || string(got) != tc.want {
 				t.Errorf("DeleteFound = %s, %v, want %s, %v", got, found, tc.want, tc.found)
@@ -81,13 +113,27 @@ func TestDeleteBracketKeysByParent(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-033, SYS-REQ-115
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestLenientDeleteBracketKey(t *testing.T) {
 	if got := Lenient.Delete([]byte(`{'a':{'[0]':1,'keep':2}}`), "a", "[0]"); string(got) != `{'a':{'keep':2}}` {
 		t.Errorf("Lenient.Delete = %s", got)
 	}
+	const quoted = `{'a':{'[0]':1,'keep':'two'}}`
+	out := Lenient.Delete([]byte(quoted), "a", "[0]")
+	if got, err := Lenient.GetString(out, "a", "keep"); got != "two" || err != nil {
+		t.Fatalf("surviving member = %q, %v", got, err)
+	}
+	if _, err := GetString(out, "a", "keep"); err == nil {
+		t.Fatal("strict getter accepted single quotes")
+	}
+	checkScopedDeletion(t, `{"a":{"[0]":1,"keep":"two"}}`, `{"a":{"keep":"two"}}`, true, "a", "[0]")
 }
 
 // Verifies: SYS-REQ-001, SYS-REQ-010, SYS-REQ-033
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
 func TestDeleteArrayInDuplicateMember(t *testing.T) {
 	for _, tc := range []struct{ doc, want string }{
 		{`{"a":1,"a":[7]}`, `{"a":1,"a":[]}`},
@@ -96,6 +142,10 @@ func TestDeleteArrayInDuplicateMember(t *testing.T) {
 		{`{"a":{"[0]" : 7,"keep":1},"a":[8]}`, `{"a":{"keep":1},"a":[8]}`},
 	} {
 		data := []byte(tc.doc)
+		if got, typ, end, err := Get(data, "a", "[0]"); err != nil || typ != Number || string(got) != "7" || cap(got) != len(got) || end != bytes.IndexByte(data, '7')+1 {
+			t.Fatalf("selected element in %s = %q, %v, %d, %v", data, got, typ, end, err)
+		}
+		checkScopedDeletion(t, tc.doc, tc.want, true, "a", "[0]")
 		if v, _, _, err := Get(data, "a", "[0]"); err != nil || string(v) != "7" {
 			t.Fatalf("Get(%s) = %s, %v", data, v, err)
 		}
@@ -107,7 +157,22 @@ func TestDeleteArrayInDuplicateMember(t *testing.T) {
 
 // Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-047, SYS-REQ-116
 // SYS-REQ-016:missing_path:negative
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-021: array_index_is_in_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_value_from_in_bounds_array_index=T => TRUE
+// MCDC SYS-REQ-022: array_index_segment_is_valid=F, path_segment_is_array_index=T, returns_invalid_array_index_not_found=T => TRUE
+// MCDC SYS-REQ-023: array_index_is_out_of_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_oob_array_index_not_found=T => TRUE
+// MCDC SYS-REQ-047: path_segment_is_negative_array_index=T, returns_not_found_for_negative_array_index=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
+	// Exhaust both candidate arrays before reporting a miss. Malformed
+	// selectors would be literal names only if a parent were an object.
+	for _, key := range []string{"[2]", "[x]", "[-1]"} {
+		data := []byte(`{"a":[],"a":[1,2],"unrelated":[3,4,5]}`)
+		if v, typ, off, err := Get(data, "a", key); v != nil || typ != NotExist || off != -1 || err != KeyPathNotFoundError {
+			t.Fatalf("miss for %s = %q, %v, %d, %v", key, v, typ, off, err)
+		}
+	}
 	for _, tc := range []struct {
 		name, doc string
 		path      []string
@@ -128,8 +193,12 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := []byte(tc.doc)
-			got, typ, _, err := Get(data, tc.path...)
-			if err != nil || typ != tc.wantType || string(got) != tc.want {
+			got, typ, end, err := Get(data, tc.path...)
+			token := tc.want
+			if tc.wantType == String {
+				token = `"` + token + `"`
+			}
+			if err != nil || typ != tc.wantType || string(got) != tc.want || cap(got) != len(got) || end < len(token) || end > len(data) || string(data[end-len(token):end]) != token {
 				t.Errorf("Get = %s, %v, %v, want %s, %v", got, typ, err, tc.want, tc.wantType)
 			}
 			calls := 0
@@ -143,10 +212,14 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 				t.Errorf("EachKey delivered %d callbacks", calls)
 			}
 			// The streaming parser resolves the same path; the two must agree.
-			rp := NewReaderParser(bytes.NewReader(data))
+			source := bytes.NewReader(data)
+			rp := NewReaderParser(source, Config{MaxBufferSize: 1})
 			streamed, streamType, err := rp.Get(tc.path...)
 			if err != nil || streamType != typ || string(streamed) != string(got) {
 				t.Errorf("ReaderParser.Get = %s, %v, %v, want %s, %v", streamed, streamType, err, got, typ)
+			}
+			if tc.name == "earlier complete array" && source.Len() == 0 {
+				t.Fatal("reader consumed the later duplicate after a complete match")
 			}
 		})
 	}
@@ -154,6 +227,9 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 
 // Verifies: SYS-REQ-016, SYS-REQ-023, SYS-REQ-047
 // SYS-REQ-023:missing_path:negative
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-023: array_index_is_out_of_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_oob_array_index_not_found=T => TRUE
+// MCDC SYS-REQ-047: path_segment_is_negative_array_index=T, returns_not_found_for_negative_array_index=T => TRUE
 func TestArrayIndexLookupStillMissesWhenAbsent(t *testing.T) {
 	for _, tc := range []struct {
 		name, doc string
@@ -175,8 +251,11 @@ func TestArrayIndexLookupStillMissesWhenAbsent(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-010
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestMutateArrayIndexInLaterDuplicateMember(t *testing.T) {
 	const doc = `{"token":[],"token":["s3cret"]}`
+	checkScopedDeletion(t, doc, `{"token":[],"token":[]}`, true, "token", "[0]")
 
 	got, found := DeleteFound([]byte(doc), "token", "[0]")
 	if !found || string(got) != `{"token":[],"token":[]}` {
@@ -192,6 +271,11 @@ func TestMutateArrayIndexInLaterDuplicateMember(t *testing.T) {
 // A map decoder would silently collapse repeated names. Each fixture instead
 // specifies the exact occurrence to change and the siblings to preserve.
 // Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-024
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-024: decoded_path_segment_matches_escaped_key=T, escaped_json_object_key_is_present=T, returns_value_from_decoded_escaped_key=T => TRUE
 func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 	for _, tc := range []struct {
 		name, doc        string
@@ -217,6 +301,13 @@ func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := []byte(tc.doc)
+			// Each expected replacement contains one new digit 9 in place
+			// of a single original digit, exposing the exact selected offset.
+			pos := bytes.IndexByte([]byte(tc.updated), '9')
+			if v, typ, end, err := Get(doc, tc.path...); err != nil || typ != Number || end != pos+1 || cap(v) != len(v) || string(v) != tc.doc[pos:pos+1] {
+				t.Fatalf("Get(%s) = %q, %v, %d, %v, want digit at %d", doc, v, typ, end, err, pos)
+			}
+			checkScopedDeletion(t, tc.doc, tc.deleted, true, tc.path...)
 			got, err := Set(doc, []byte("9"), tc.path...)
 			if err != nil || string(got) != tc.updated {
 				t.Errorf("Set = %s, %v, want %s", got, err, tc.updated)
@@ -233,6 +324,12 @@ func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-016, SYS-REQ-033, SYS-REQ-116
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestDuplicateMemberRestoresOnlyEnclosingPath(t *testing.T) {
 	// A map would erase the duplicates. Keep the original byte layout in
 	// the oracle and vary the member that ends the unsuccessful first path.
@@ -242,22 +339,24 @@ func TestDuplicateMemberRestoresOnlyEnclosingPath(t *testing.T) {
 				left := `{"root":{"a":{` + prefix + ":" + leaf + "}" + sibling
 				path := []string{"root", "a", "[0]", "c"}
 				absent := []byte(left + `}}`)
-				if _, _, _, err := Get(absent, path...); err != KeyPathNotFoundError {
+				if v, k, end, err := Get(absent, path...); v != nil || k != NotExist || end != -1 || err != KeyPathNotFoundError {
 					t.Fatalf("%s: incomplete path returned %v", absent, err)
 				}
 				before := left + `,"\u0061":[{`
 				after := `}],"a":[{"c":3}]}}`
 				doc := []byte(before + `"c":2` + after)
 				wantEnd := len(before) + len(`"c":2`)
-				if v, k, end, err := Get(doc, path...); err != nil || string(v) != "2" || k != Number || end != wantEnd {
+				if v, k, end, err := Get(doc, path...); err != nil || string(v) != "2" || k != Number || end != wantEnd || cap(v) != len(v) {
 					t.Fatalf("%s: got %q, %v, %d, %v, want 2 at end %d", doc, v, k, end, err, wantEnd)
 				}
-				if v, k, err := NewReaderParser(bytes.NewReader(doc), Config{MaxBufferSize: 1}).Get(path...); err != nil || k != Number || string(v) != "2" {
+				source := bytes.NewReader(doc)
+				if v, k, err := NewReaderParser(source, Config{MaxBufferSize: 1}).Get(path...); err != nil || k != Number || string(v) != "2" || source.Len() == 0 {
 					t.Fatalf("%s: stream got %q, %v, %v", doc, v, k, err)
 				}
 				if out, err := Set(doc, []byte("4"), path...); err != nil || string(out) != before+`"c":4`+after {
 					t.Fatalf("%s: replacement %q, %v", doc, out, err)
 				}
+				checkScopedDeletion(t, string(doc), before+after, true, path...)
 				if out, found := DeleteFound(doc, path...); !found || string(out) != before+after {
 					t.Fatalf("%s: deletion %q, %t", doc, out, found)
 				}

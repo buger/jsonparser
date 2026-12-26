@@ -15,6 +15,7 @@ import (
 // reqproof:proptest reader_parser.captureValue, reader_parser.skipValue, reader_parser.scanValue, reader_parser.scanString, reader_parser.scanComposite, reader_parser.closingDelimiter
 // reqproof:proptest reader_parser.scanScalar, reader_parser.isReaderValueDelimiter, reader_parser.skipWhitespace, reader_parser.peekByte, reader_parser.readMore, reader_parser.discardConsumed
 // reqproof:proptest reader_parser.valueTypeError, reader_parser.Error
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestPropertyStreamingAcrossWindows(t *testing.T) {
 	r := newRNG(jsonSeed + 55)
 	for i := 0; i < 1024; i++ {

@@ -28,6 +28,7 @@ func runNoPanic(t *testing.T, name string, fn func()) {
 
 // Verifies: SYS-REQ-016 [boundary]
 // None of these documents contains the requested empty member.
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
 func TestGetEmptyKeyPathComponent(t *testing.T) {
 	cases := []struct {
 		name string
@@ -69,7 +70,11 @@ func TestGetEmptyKeyPathComponent(t *testing.T) {
 
 // Verifies: SYS-REQ-016 [boundary]
 // Typed getters propagate KeyPathNotFoundError for an absent empty name.
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
 func TestTypedGetEmptyKeyPathComponent(t *testing.T) {
+	if v, typ, end, err := Get([]byte(`{"a":"x"}`), ""); v != nil || typ != NotExist || end != -1 || err != KeyPathNotFoundError {
+		t.Fatalf("untyped lookup = %q, %v, %d, %v", v, typ, end, err)
+	}
 	t.Run("GetString", func(t *testing.T) {
 		var err error
 		runNoPanic(t, "GetString", func() {
@@ -125,6 +130,7 @@ func TestTypedGetEmptyKeyPathComponent(t *testing.T) {
 // An empty-string path component cannot address an array index, so EachKey
 // must skip the path (missing-request => no callback) and must not panic on
 // the `p[level][0]` dereference.
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyEmptyKeyPathComponent(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -138,22 +144,18 @@ func TestEachKeyEmptyKeyPathComponent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			emptyCalled := false
+			calls := 0
 			runNoPanic(t, tc.name, func() {
 				EachKey([]byte(tc.data), func(idx int, val []byte, dt ValueType, err error) {
-					// Callbacks may fire for the valid path, but the empty path
-					// must never resolve to a real callback slot.
-					if len(tc.paths[idx]) == 0 || tc.paths[idx][0] == "" {
-						emptyCalled = true
+					if len(tc.paths) != 2 || idx != 1 || dt != Number || string(val) != "1" || err != nil {
+						t.Fatalf("unexpected callback %d for %q = %q, %v, %v", idx, tc.paths, val, dt, err)
 					}
+					calls++
 				}, tc.paths...)
 			})
-			if emptyCalled {
-				t.Fatalf("EachKey(%q,%v) emitted a callback for an empty path component", tc.data, tc.paths)
+			if calls != len(tc.paths)-1 {
+				t.Fatalf("got %d callbacks for %q", calls, tc.paths)
 			}
-			// No assertion on the valid-path callback: it may or may not fire
-			// depending on the case; the regression gate is "no panic, no
-			// callback for the empty component".
 		})
 	}
 }
@@ -166,6 +168,7 @@ func TestEachKeyEmptyKeyPathComponent(t *testing.T) {
 // Set with an empty-string key component must not panic in
 // createInsertComponent / calcAllocateSpace. The empty key is treated as an
 // object property name (not an array index) and produces a defined document.
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetEmptyKeyPathComponent(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -189,6 +192,9 @@ func TestSetEmptyKeyPathComponent(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Set(%q,%q,%v) returned unexpected error: %v", tc.data, tc.setData, tc.keys, err)
 			}
+			if tc.data == `{"a":1}` && string(val) != `{"a":1,"":"v"}` {
+				t.Fatalf("empty member lost sibling: %s", val)
+			}
 			if val == nil {
 				t.Fatalf("Set(%q,%q,%v) returned nil document", tc.data, tc.setData, tc.keys)
 			}
@@ -203,21 +209,26 @@ func TestSetEmptyKeyPathComponent(t *testing.T) {
 
 // Verifies: SYS-REQ-034 [boundary]
 // Verifies: SYS-REQ-035 [boundary]
-// Delete with an empty-string key component cannot resolve a target; the
-// parser must return the original byte payload unchanged and must not panic
-// on the `keys[lk-1][0]` dereference.
+// Each input either lacks the empty name or ends before its value.
+// The two cases have different causes but neither permits removal.
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestDeleteEmptyKeyPathComponent(t *testing.T) {
 	cases := []struct {
 		name string
 		data string
 		keys []string
 	}{
+		{name: "unfinished empty member", data: `{"":`, keys: []string{""}},
 		{name: "single empty key", data: `{"a":1,"b":2}`, keys: []string{""}},
 		{name: "empty key trailing", data: `{"a":1}`, keys: []string{"a", ""}},
 		{name: "empty key leading", data: `{"a":1}`, keys: []string{"", "a"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			if out, found := DeleteFound([]byte(tc.data), tc.keys...); found || string(out) != tc.data {
+				t.Fatalf("DeleteFound on %s returned %s, %t", tc.data, out, found)
+			}
 			var got []byte
 			runNoPanic(t, tc.name, func() {
 				got = Delete([]byte(tc.data), tc.keys...)

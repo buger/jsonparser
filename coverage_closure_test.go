@@ -47,12 +47,17 @@ func TestFuzzEachKeyHarnessCoverage(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010 [fuzz]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestFuzzDeleteHarnessCoverage(t *testing.T) {
 	// FuzzDelete calls Delete(data, "test") and always returns 1.
 	// Exercise it with data that contains and does not contain the key.
 
 	// Case 1: data contains the "test" key -- Delete removes it
-	data := []byte(`{"test":"value","other":"keep"}`)
+	const original = `{"test":"value","other":"keep"}`
+	data := []byte(original)
+	if out, ok := DeleteFound(data, "test"); !ok || string(out) != `{"other":"keep"}` || string(Delete(data, "test")) != string(out) || string(data) != original {
+		t.Fatalf("delete of test = %q, %t, source %q", out, ok, data)
+	}
 	if got := FuzzDelete(data); got != 1 {
 		t.Fatalf("FuzzDelete with existing key = %d, want 1", got)
 	}
@@ -100,16 +105,14 @@ func TestFuzzObjectEachHarnessCoverage(t *testing.T) {
 // already covered by TestDelete. Rows 1 and 3 need explicit witnesses.
 
 // Verifies: SYS-REQ-010 [boundary]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=F, delete_returns_empty_document_without_path=T => TRUE
 func TestMCDC_SYS_REQ_010_Row1_NoPathNoEmpty(t *testing.T) {
-	// Witness row 1: no path provided AND the function does NOT return an
-	// empty document. This is a requirement violation scenario -- it cannot
-	// happen in practice because Delete without a path always returns
-	// data[:0]. We witness the FALSE row by observing that when we DO call
-	// Delete with no path, it returns the empty slice (row 2), confirming
-	// that this row 1 combination is unreachable.
-	//
-	// For MC/DC annotation purposes, we document the witness by calling
-	// Delete with zero-length input and no path, verifying the empty return.
+	// A nonempty source distinguishes clearing the root from a no-op.
+	data := []byte(`{"a":1}`)
+	out, found := DeleteFound(data)
+	if !found || len(out) != 0 || len(Delete(data)) != 0 || string(data) != `{"a":1}` {
+		t.Fatalf("delete root = %q, %t, source %q", out, found, data)
+	}
 	result := Delete([]byte{})
 	if len(result) != 0 {
 		t.Fatalf("Delete(empty, no path) returned %d bytes, want 0", len(result))
@@ -117,14 +120,13 @@ func TestMCDC_SYS_REQ_010_Row1_NoPathNoEmpty(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010 [boundary]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestMCDC_SYS_REQ_010_Row3_PathProvided(t *testing.T) {
-	// Witness row 3: path IS provided, but delete_returns_empty_document
-	// is FALSE (irrelevant when path is provided). The formula evaluates
-	// to TRUE because the first disjunct (delete_path_is_provided) is TRUE.
-	//
-	// Drive this by calling Delete with a valid path on well-formed JSON.
 	data := []byte(`{"a":1,"b":2}`)
 	result := Delete(data, "a")
+	if out, found := DeleteFound(data, "a"); !found || string(out) != `{"b":2}` || string(result) != string(out) || string(data) != `{"a":1,"b":2}` {
+		t.Fatalf("delete a = %q, %t, source %q", out, found, data)
+	}
 	if len(result) == 0 {
 		t.Fatal("Delete with valid path returned empty, want non-empty")
 	}

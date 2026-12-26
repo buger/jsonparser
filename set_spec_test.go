@@ -15,6 +15,8 @@ import (
 //	error. The full setTests corpus below covers the happy-path partition
 //	symmetric to the KI-3 negative tripwire
 //	(TestSetArrayIndexUnderObjectMalformedJSON_KI3).
+//
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
 func TestSet(t *testing.T) {
 	runSetTests(t, "Set()", setTests,
 		func(test SetTest) (value interface{}, dataType ValueType, err error) {
@@ -113,6 +115,7 @@ func TestSetCreatePreservesUnrelatedMembers(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009 [boundary]
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetCreatesMissingEntryInExistingArray(t *testing.T) {
 	value, err := Set(
 		[]byte(`{"top":[{"middle":[{"present":true}]}]}`),
@@ -138,6 +141,7 @@ func TestSetCreatesMissingEntryInExistingArray(t *testing.T) {
 // parse, and a caller-supplied key could splice extra members into the
 // object (the "member injection" case below adds a second "role" that a
 // last-wins parser reads as "admin").
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetEscapesObjectKeys(t *testing.T) {
 	tests := []struct {
 		name string
@@ -194,6 +198,7 @@ func TestSetEscapesObjectKeys(t *testing.T) {
 //
 // The second emit site: an inner path component of a multi-level path that
 // Set has to create from scratch.
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetEscapesNestedObjectKeys(t *testing.T) {
 	got, err := Set([]byte(`{}`), []byte(`1`), "outer", `in"er`)
 	if err != nil {
@@ -237,13 +242,15 @@ func TestFuzzSetHarnessCoverage(t *testing.T) {
 // path expects, so the output is always valid JSON.
 //
 // SYS-REQ-009:malformed_input:negative
-//   This witness previously asserted the bug (output was NOT valid JSON). It
-//   now asserts the fix: every cross-type (array-index under object / object
-//   key under array) Set call returns nil error and parseable JSON output.
+//
+//	This witness previously asserted the bug (output was NOT valid JSON). It
+//	now asserts the fix: every cross-type (array-index under object / object
+//	key under array) Set call returns nil error and parseable JSON output.
 //
 // Verifies: SYS-REQ-009
 //
 // Reproduces: KI-3 (fixed)
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetArrayIndexUnderObjectMalformedJSON_KI3(t *testing.T) {
 	cases := []struct {
 		name string
@@ -263,6 +270,9 @@ func TestSetArrayIndexUnderObjectMalformedJSON_KI3(t *testing.T) {
 			if err != nil {
 				t.Fatalf("KI-3 Set(%s,%v) returned error after fix: %v", c.in, c.keys, err)
 			}
+			if c.name == "array_index_under_object_nested" && string(out) != `{"a":[9]}` {
+				t.Fatalf("unexpected nested replacement %s", out)
+			}
 			// KI-3 fix invariant: the returned bytes MUST be valid JSON.
 			if !json.Valid(out) {
 				t.Fatalf("KI-3 regressed: Set(%s,%v) -> %s (invalid JSON)", c.in, c.keys, string(out))
@@ -281,6 +291,7 @@ func TestSetArrayIndexUnderObjectMalformedJSON_KI3(t *testing.T) {
 // Verifies: SYS-REQ-009
 //
 // Reproduces: KI-3 (fixed)
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetAutoCoerce_KI3(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -326,14 +337,16 @@ func TestSetAutoCoerce_KI3(t *testing.T) {
 // triple visible to the audit on stable test names.
 //
 // SYS-REQ-010:malformed_input:nominal
-//   Positive witness: Delete on a well-formed array/object with whitespace
-//   in canonical positions returns valid JSON.
+//
+//	Positive witness: Delete on a well-formed array/object with whitespace
+//	in canonical positions returns valid JSON.
 //
 // SYS-REQ-010:malformed_input:negative
-//   Negative witness (now fixed): Delete on the four adversarial whitespace
-//   shapes from DEFECT-260726-3PSJ would have produced invalid JSON before
-//   the parser.go fix; the same inputs now produce valid JSON (this asserts
-//   the fix, NOT the bug — the bug is locked by the fuzz corpus seeds).
+//
+//	Negative witness (now fixed): Delete on the four adversarial whitespace
+//	shapes from DEFECT-260726-3PSJ would have produced invalid JSON before
+//	the parser.go fix; the same inputs now produce valid JSON (this asserts
+//	the fix, NOT the bug — the bug is locked by the fuzz corpus seeds).
 func TestDeleteMalformedJSONRegression_SYS_REQ_010(t *testing.T) {
 	// Nominal: canonical whitespace, well-formed output.
 	t.Run("nominal_canonical_whitespace", func(t *testing.T) {

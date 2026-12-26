@@ -15,6 +15,7 @@ func readerWithFinalError(prefix string, err error) *ReaderParser {
 }
 
 // Verifies: SYS-REQ-116
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderGetTruncationAndReadFailure(t *testing.T) {
 	for _, tc := range []struct {
 		prefix string
@@ -76,6 +77,7 @@ func TestReaderGetTruncationAndReadFailure(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-116
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderMalformedPathAndDelimiter(t *testing.T) {
 	for _, tc := range []struct {
 		input, key string
@@ -115,6 +117,8 @@ func TestReaderMalformedPathAndDelimiter(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-116, SYS-REQ-115
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderQuotedAndNullValues(t *testing.T) {
 	for _, tc := range []struct {
 		input string
@@ -143,6 +147,7 @@ func TestReaderQuotedAndNullValues(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-116
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderArrayEachErrorDelivery(t *testing.T) {
 	for _, tc := range []struct {
 		input         string
@@ -187,7 +192,11 @@ func TestReaderArrayEachErrorDelivery(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-116
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderScannersRequireAFirstByte(t *testing.T) {
+	if v, typ, err := readerWithFinalError("", io.ErrUnexpectedEOF).Get(); v != nil || typ != NotExist || err != io.ErrUnexpectedEOF {
+		t.Fatalf("empty failed read = %q, %v, %v", v, typ, err)
+	}
 	// Compare an empty stream to one interrupted before it could deliver
 	// a token. In particular, EOF may terminate a number only when at
 	// least one byte of that number was read.

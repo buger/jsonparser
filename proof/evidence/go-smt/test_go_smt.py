@@ -152,6 +152,9 @@ class GoLemmaTests(unittest.TestCase):
     proof = os.environ.get("PROOF_BIN") or os.environ.get("PROOF", "proof")
 
     # Verifies: SYS-REQ-022, SYS-REQ-038, SYS-REQ-116
+    # MCDC SYS-REQ-022: array_index_segment_is_valid=F, path_segment_is_array_index=T, returns_invalid_array_index_not_found=T => TRUE
+    # MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
+    # MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
     def test_go_helpers(self):
         binary = Path(shutil.which(self.proof) or self.proof).resolve(strict=True)
         revision = None
@@ -181,6 +184,22 @@ class GoLemmaTests(unittest.TestCase):
             full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text(encoding="utf-8"))]
             if len(full) != 29 or len(full) != len(set(full)):
                 raise ValueError("missing or duplicate package lemma")
+            # Check the public operations on this same snapshot. The SMT
+            # helper checks alone cannot establish the callers' results.
+            witnesses = {
+                "TestMCDC_SYS_REQ_022_Row3_InvalidIndexNotFound",
+                "TestParseString",
+                "TestReaderParserGrowthPreservesCapturedValues",
+            }
+            pattern = "^(" + "|".join(sorted(witnesses)) + ")$"
+            result = subprocess.run(
+                ["go", "test", "-count=1", "-json", "-run", pattern, "."],
+                cwd=pkg, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            events = (json.loads(line) for line in result.stdout.splitlines())
+            passed = {e["Test"] for e in events if e.get("Action") == "pass" and e.get("Test") in witnesses}
+            self.assertEqual(witnesses, passed, "missing or skipped public contract check")
             verify(binary, pkg, reports, "full", set(full))
             for label, code, test in controls(pkg, fixtures):
                 folder = Path(td) / label

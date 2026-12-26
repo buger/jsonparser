@@ -7,6 +7,7 @@ import (
 
 // Verifies: SYS-REQ-017, SYS-REQ-026
 // MCDC SYS-REQ-017: input_is_incomplete_during_lookup=F, lookup_finishes_without_panic=F, returns_parse_error_for_incomplete_lookup=F => FALSE
+// MCDC SYS-REQ-026: addressed_token_can_be_isolated=T, malformed_input_outside_addressed_token=T, returns_best_effort_lookup_result=T => TRUE
 func TestGetMalformedScopeTerminates(t *testing.T) {
 	// At negative or zero depth no key can match. Searching beyond a
 	// complete root must never index an invalid stack position.
@@ -26,6 +27,8 @@ func TestGetMalformedScopeTerminates(t *testing.T) {
 // SYS-REQ-022:malformed_input:negative
 // SYS-REQ-026:malformed_input:nominal
 // SYS-REQ-026:malformed_input:negative
+// MCDC SYS-REQ-022: array_index_segment_is_valid=F, path_segment_is_array_index=T, returns_invalid_array_index_not_found=T => TRUE
+// MCDC SYS-REQ-026: addressed_token_can_be_isolated=T, malformed_input_outside_addressed_token=T, returns_best_effort_lookup_result=T => TRUE
 func TestGetIndexAndRecoveryBoundary(t *testing.T) {
 	for _, doc := range []string{`{"a":[7],"b":2}`, `{"a":[7],"b":INVALID}`} {
 		if value, typ, _, err := Get([]byte(doc), "a", "[0]"); err != nil || string(value) != "7" || typ != Number {
@@ -43,6 +46,8 @@ func TestGetIndexAndRecoveryBoundary(t *testing.T) {
 // Verifies: SYS-REQ-030, SYS-REQ-032
 // SYS-REQ-030:empty_input:nominal
 // SYS-REQ-032:nominal:nominal
+// MCDC SYS-REQ-030: addressed_object_is_empty=T, addressed_object_is_well_formed=T, empty_object_produces_no_entries=T => TRUE
+// MCDC SYS-REQ-032: addressed_object_is_well_formed=T, object_callback_error_is_returned=T, object_callback_returns_error=T => TRUE
 func TestEmptyContainerCallbacks(t *testing.T) {
 	stop := errors.New("stop")
 	calls := 0
@@ -64,6 +69,7 @@ func TestEmptyContainerCallbacks(t *testing.T) {
 // Verifies: SYS-REQ-037
 // SYS-REQ-037:malformed_input:nominal
 // SYS-REQ-037:malformed_input:negative
+// MCDC SYS-REQ-037: raw_float_token_is_well_formed=F, returns_parsefloat_error=T => TRUE
 func TestParseFloatIncompleteExponent(t *testing.T) {
 	if v, err := ParseFloat([]byte("3e+2")); err != nil || v != 300 {
 		t.Fatalf("complete exponent = %v, %v", v, err)
@@ -76,6 +82,9 @@ func TestParseFloatIncompleteExponent(t *testing.T) {
 // Verifies: SYS-REQ-042, SYS-REQ-045, SYS-REQ-046
 // SYS-REQ-045:sentinel_value_boundary:nominal
 // SYS-REQ-046:sentinel_value_boundary:nominal
+// MCDC SYS-REQ-042: addressed_structure_is_unclosed=T, returns_error_for_truncated_mid_structure=T => TRUE
+// MCDC SYS-REQ-045: caller_handles_stringEnd_sentinel=T, stringEnd_returns_negative_one=T => TRUE
+// MCDC SYS-REQ-046: blockEnd_returns_negative_one=T, caller_handles_blockEnd_sentinel=T => TRUE
 func TestGetRequiresSelectedCloser(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string
@@ -98,6 +107,8 @@ func TestGetRequiresSelectedCloser(t *testing.T) {
 
 // Verifies: SYS-REQ-049, SYS-REQ-050
 // SYS-REQ-050:truncated_at_value_boundary:nominal
+// MCDC SYS-REQ-049: delete_propagates_internalGet_error=T, delete_value_lookup_failed=T => TRUE
+// MCDC SYS-REQ-050: delete_array_input_is_truncated=T, delete_completes_without_panic_on_truncated_array=T, delete_returns_original_input_on_truncated_array=T => TRUE
 func TestDeleteRequiresParentBoundary(t *testing.T) {
 	if got, found := DeleteFound([]byte(`[1,2]`), "[0]"); !found || string(got) != "[2]" {
 		t.Fatalf("complete array deletion = %s, %v", got, found)
@@ -131,6 +142,8 @@ func TestArrayElementFailureStopsTraversal(t *testing.T) {
 // Verifies: SYS-REQ-052, SYS-REQ-053, SYS-REQ-054
 // SYS-REQ-054:truncated_mid_element:nominal
 // MCDC SYS-REQ-052: array_element_error_returned=F, array_element_lookup_failed=T, array_iteration_stopped_at_error=F => FALSE
+// MCDC SYS-REQ-053: array_is_truncated_mid_element=T, returns_error_for_truncated_array_element=T => TRUE
+// MCDC SYS-REQ-054: object_is_truncated_mid_entry=T, returns_error_for_truncated_object_entry=T => TRUE
 func TestIncompleteTraversalRejectsPartialValues(t *testing.T) {
 	valid := 0
 	_, err := ArrayEach([]byte(`[1,{"x":`), func(_ []byte, _ ValueType, _ int, err error) {

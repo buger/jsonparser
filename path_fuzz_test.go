@@ -19,7 +19,7 @@
 // Panics are recorded and fail the test. Successful mutations on valid JSON
 // must preserve validity, including empty keys and changes of container type.
 //
-// Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
+// FuzzPathMutation and FuzzSequence check SYS-REQ-035 at the deletion step.
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
 package jsonparser
 
@@ -134,7 +134,8 @@ func runPathOp(t *testing.T, target string, data, path []byte, fn func()) {
 // out-of-range array value at a smaller index, so a missing positive index
 // can be legitimate. A freshly created [0] must always resolve.
 //
-// Verifies: SYS-REQ-009, SYS-REQ-110
+// Readback alone cannot establish sibling preservation or the append index.
+// TestFuzzPathMutationSeedsClean checks SYS-REQ-009 and SYS-REQ-110 from the original input.
 func checkSetReadback(t *testing.T, out []byte, path []string, want []byte, typ ValueType) {
 	t.Helper()
 	got, kind, _, err := Get(out, path...)
@@ -158,6 +159,7 @@ func checkSetReadback(t *testing.T, out []byte, path []string, want []byte, typ 
 //
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat, parser.GetBoolean, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func FuzzPathMutation(f *testing.F) {
 	// Seed corpus: a mix of valid JSON + non-empty paths, AND adversarial
 	// path shapes (empty, trailing-slash, array-index-then-empty). The
@@ -252,6 +254,9 @@ func FuzzPathMutation(f *testing.F) {
 			dataCopy := make([]byte, len(data))
 			copy(dataCopy, data)
 			out := Delete(dataCopy, components...)
+			if string(data) == "{" && (!bytes.Equal(out, data) || !bytes.Equal(dataCopy, data)) {
+				t.Errorf("unfinished parent changed to %q", out)
+			}
 			if inputValid && len(out) > 0 && !json.Valid(out) {
 				t.Errorf("Delete produced invalid JSON: input=%q path=%v out=%q",
 					data, components, out)
@@ -266,7 +271,10 @@ func FuzzPathMutation(f *testing.F) {
 // requiring a `-fuzz` run. Uses the same recover-and-record pattern as the
 // fuzz body so panics are captured, not fatal.
 //
-// Verifies: SYS-REQ-035 [seed cleanliness]
+// Verifies: SYS-REQ-035, SYS-REQ-009, SYS-REQ-110 [seed cleanliness]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestFuzzPathMutationSeedsClean(t *testing.T) {
 	// Re-run the seed corpus through a manual loop (we can't invoke the
 	// testing.F body directly, so we replicate the body). Any seed that
@@ -340,6 +348,9 @@ func TestFuzzPathMutationSeedsClean(t *testing.T) {
 				dataCopy := make([]byte, len(tc.data))
 				copy(dataCopy, tc.data)
 				out := Delete(dataCopy, components...)
+				if string(tc.data) == "{" && (!bytes.Equal(out, tc.data) || !bytes.Equal(dataCopy, tc.data)) {
+					t.Errorf("unfinished parent changed to %q", out)
+				}
 				if inputValid && len(out) > 0 && !json.Valid(out) {
 					t.Errorf("seed %d (%q, %q): Delete produced invalid JSON out=%q",
 						i, tc.data, tc.path, out)
@@ -350,6 +361,13 @@ func TestFuzzPathMutationSeedsClean(t *testing.T) {
 			runPathOp(t, op.name, tc.data, tc.path, op.fn)
 		}
 	}
+	// An oversized index appends at length, so check the original siblings
+	// and the actual new location before applying the common readback check.
+	out, err := Set([]byte(`{"a":[1,2],"keep":3}`), setVal, "a", "[99]")
+	if err != nil || string(out) != `{"a":[1,2,"v"],"keep":3}` {
+		t.Fatalf("append at length: %s, %v", out, err)
+	}
+	checkSetReadback(t, out, []string{"a", "[2]"}, []byte("v"), String)
 }
 
 // =============================================================================
@@ -416,6 +434,7 @@ func assertAfterStep(t *testing.T, label string, state []byte, path []string, ch
 //
 // Verifies: SYS-REQ-035 (no-panic on sequences of operations).
 // reqproof:proptest parser.Set, parser.Delete, parser.Get
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func FuzzSequence(f *testing.F) {
 	// Seed with valid JSON + valid-shape paths so the sequences have a
 	// well-defined starting state.
@@ -437,12 +456,19 @@ func FuzzSequence(f *testing.F) {
 	f.Add([]byte(`{"token":[],"token":[5]}`), []byte("token/[0]"))
 
 	f.Fuzz(func(t *testing.T, data []byte, pathBytes []byte) {
-		// Only sequence-test VALID JSON — invalid input has no defined
-		// post-condition invariant.
+		// Removing the final root close must prevent deletion, even if a
+		// complete selected member precedes it. Other steps use valid JSON.
 		if !json.Valid(data) {
 			return
 		}
 		path := splitPathComponents(pathBytes)
+		if len(path) > 0 && len(data) > 1 && data[0] == '{' && data[len(data)-1] == '}' {
+			cut := data[:len(data)-1]
+			after, ok := applySequenceStep(t, cut, "delete", path, nil)
+			if !ok || !bytes.Equal(cut, after) {
+				t.Fatalf("deletion in unfinished parent: %q, want %q", after, cut)
+			}
+		}
 		r := newRandFromSeed(data, pathBytes)
 		setVal := []byte(`42`)
 		setVal2 := []byte(`99`)
@@ -534,13 +560,18 @@ func FuzzSequence(f *testing.F) {
 // TestObjectEachCallbackErrorPropagation asserts that returning an error from
 // an ObjectEach callback aborts iteration cleanly and returns the exact error.
 //
-// Verifies: SYS-REQ-007 (ObjectEach callback error propagation).
+// Verifies: SYS-REQ-007, SYS-REQ-032 (ordered callbacks and cancellation)
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
+// MCDC SYS-REQ-032: addressed_object_is_well_formed=T, object_callback_error_is_returned=T, object_callback_returns_error=T => TRUE
 func TestObjectEachCallbackErrorPropagation(t *testing.T) {
 	// Build a valid object with multiple keys so the callback fires >1 time.
 	data := []byte(`{"a":1,"b":2,"c":3,"d":4,"e":5}`)
 	sentinel := fmt.Errorf("sequence-callback-sentinel")
 	seen := 0
 	err := ObjectEach(data, func(key, value []byte, dt ValueType, off int) error {
+		if seen >= 3 || string(key) != "abc"[seen:seen+1] || string(value) != "123"[seen:seen+1] || dt != Number || len(key) != cap(key) || len(value) != cap(value) {
+			t.Fatalf("member %d: %q, %q, %v", seen, key, value, dt)
+		}
 		seen++
 		if seen == 3 {
 			return sentinel
@@ -587,6 +618,7 @@ func TestObjectEachCallbackErrorPropagation(t *testing.T) {
 // don't match simply don't fire.
 //
 // Verifies: SYS-REQ-008 (EachKey multi-path traversal correctness).
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyMultiPathInvariants(t *testing.T) {
 	data := []byte(`{"a":1,"b":2,"nested":{"x":10,"y":20},"arr":[100,200,300]}`)
 	paths := [][]string{
@@ -601,6 +633,13 @@ func TestEachKeyMultiPathInvariants(t *testing.T) {
 	matched := make(map[int]int) // idx → number of times callback fired
 	callbackCount := 0
 	EachKey(data, func(idx int, value []byte, vt ValueType, err error) {
+		if idx < 0 || idx >= len(paths) {
+			t.Fatalf("unexpected path index %d", idx)
+		}
+		want, k, _, e := Get(data, paths[idx]...)
+		if e != nil || k != vt || !bytes.Equal(want, value) {
+			t.Fatalf("callback %d: %q, %v, want %q, %v, %v", idx, value, vt, want, k, e)
+		}
 		matched[idx]++
 		callbackCount++
 		// No-error invariant on matched paths.
@@ -614,18 +653,16 @@ func TestEachKeyMultiPathInvariants(t *testing.T) {
 		}
 	}, paths...)
 
-	// Each matching path should fire at most once. (We can't assert "exactly
-	// once" without knowing which paths matched, but we CAN assert no path
-	// fires more than once — that would be a state-leakage bug.)
-	for idx, count := range matched {
-		if count > 1 {
-			t.Errorf("EachKey path %d fired %d times (expected at most 1): data=%q paths=%v",
-				idx, count, data, paths)
+	for i, path := range paths {
+		expected := 1
+		if i == 2 || i == 4 {
+			expected = 0
+		}
+		if matched[i] != expected {
+			t.Fatalf("%q: got %d deliveries, want %d", path, matched[i], expected)
 		}
 	}
-	// Sanity: at least the trivially-matching paths must have fired.
-	if callbackCount == 0 {
-		t.Errorf("EachKey multi-path: callback never fired despite some paths matching: data=%q paths=%v",
-			data, paths)
+	if callbackCount != 5 {
+		t.Fatalf("expected five matches, got %d", callbackCount)
 	}
 }

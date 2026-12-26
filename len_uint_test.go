@@ -2,6 +2,7 @@ package jsonparser
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 )
 
@@ -11,6 +12,7 @@ import (
 // SYS-REQ-112:boundary:nominal
 // SYS-REQ-112:malformed_input:nominal
 // SYS-REQ-112:malformed_input:negative
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
 func TestGetArrayLen(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -95,6 +97,7 @@ func TestGetArrayLen(t *testing.T) {
 // SYS-REQ-112:boundary:nominal
 // SYS-REQ-112:malformed_input:nominal
 // SYS-REQ-112:malformed_input:negative
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
 func TestGetObjectLen(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -164,7 +167,16 @@ func TestGetObjectLen(t *testing.T) {
 
 // Verifies: SYS-REQ-003 (GetInt/typed accessors).
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
 func TestGetUint64(t *testing.T) {
+	// Both getters must agree throughout their common positive range.
+	for _, token := range []string{"0", "42", "9223372036854775807"} {
+		signed, se := GetInt([]byte(token))
+		unsigned, ue := GetUint64([]byte(token))
+		if se != nil || ue != nil || signed < 0 || uint64(signed) != unsigned || strconv.FormatInt(signed, 10) != token {
+			t.Fatalf("signed and unsigned reads of %s = %d, %v and %d, %v", token, signed, se, unsigned, ue)
+		}
+	}
 	tests := []struct {
 		name    string
 		data    string
@@ -250,6 +262,7 @@ func TestGetUint64(t *testing.T) {
 
 // Verifies: SYS-REQ-112 (container length accessor).
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
 func TestGetArrayLenRoundTrip(t *testing.T) {
 	data := []byte(`{"values":[1,"two,three",{"four":[4,5]},[6,7],null]}`)
 
@@ -276,6 +289,7 @@ func TestGetArrayLenRoundTrip(t *testing.T) {
 
 // Verifies: SYS-REQ-112 (container length accessor).
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
 func TestGetObjectLenRoundTrip(t *testing.T) {
 	data := []byte(`{"value":{"one":1,"two":"a,b","three":{"nested":true},"four":[1,2]}}`)
 

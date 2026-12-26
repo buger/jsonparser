@@ -10,6 +10,7 @@ import (
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
 // SYS-REQ-114:nominal:nominal
 // SYS-REQ-114:malformed_input:nominal
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestParsePath(t *testing.T) {
 	tests := []struct {
 		name string
@@ -70,6 +71,10 @@ func TestParsePath(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			compiled, e := CompilePath(test.path)
+			if e != nil || len(compiled.Parts()) != len(test.want) || len(test.want) > 0 && !reflect.DeepEqual(compiled.Parts(), test.want) {
+				t.Fatalf("compiled %q: %v, %v", test.path, compiled.Parts(), e)
+			}
 			got, err := ParsePath(test.path)
 			if err != nil {
 				t.Fatalf("ParsePath(%q) returned error: %v", test.path, err)
@@ -85,6 +90,7 @@ func TestParsePath(t *testing.T) {
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
 // SYS-REQ-114:boundary:negative
 // SYS-REQ-114:malformed_input:negative
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=F, invalid_path_fails_compilation=T, path_syntax_is_valid=F => TRUE
 func TestParsePathErrors(t *testing.T) {
 	tests := []struct {
 		name string
@@ -108,7 +114,17 @@ func TestParsePathErrors(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got, err := ParsePath(test.path); err == nil {
+			want := errMalformedPath
+			switch test.name {
+			case "empty":
+				want = errEmptyPath
+			case "unterminated quote":
+				want = errUnterminatedKey
+			}
+			if compiled, e := CompilePath(test.path); e != want || len(compiled.Parts()) != 0 {
+				t.Fatalf("compiled %q: %v, %v, want %v", test.path, compiled.Parts(), e, want)
+			}
+			if got, err := ParsePath(test.path); err != want || got != nil {
 				t.Fatalf("ParsePath(%q) = %#v, want error", test.path, got)
 			}
 		})
@@ -118,6 +134,8 @@ func TestParsePathErrors(t *testing.T) {
 // Verifies: SYS-REQ-001 (Get)
 // Verifies: SYS-REQ-114 (JSONPath compiled paths)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompilePathGet(t *testing.T) {
 	path, err := CompilePath("person.name")
 	if err != nil {
@@ -133,7 +151,13 @@ func TestCompilePathGet(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		got, err := path.GetString([]byte(test.data))
+		doc := []byte(test.data)
+		raw, k, end, e := Get(doc, "person", "name")
+		compiled, ck, ce, err := path.Get(doc)
+		if e != nil || err != nil || k != String || k != ck || string(raw) != test.want || !bytes.Equal(compiled, raw) || end != len(doc)-2 || ce != end || cap(raw) != len(raw) {
+			t.Fatalf("lookup %s: direct %q, %d, %v, compiled %q, %d, %v", doc, raw, end, e, compiled, ce, err)
+		}
+		got, err := path.GetString(doc)
 		if err != nil {
 			t.Fatalf("GetString(%s) returned error: %v", test.data, err)
 		}
@@ -146,6 +170,8 @@ func TestCompilePathGet(t *testing.T) {
 // Verifies: SYS-REQ-009 (Set)
 // Verifies: SYS-REQ-114 (JSONPath compiled paths)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompilePathSet(t *testing.T) {
 	path, err := CompilePath("users[0].name")
 	if err != nil {
@@ -157,6 +183,10 @@ func TestCompilePathSet(t *testing.T) {
 		t.Fatalf("Set returned error: %v", err)
 	}
 	want := []byte(`{"users":[{"name":"Grace"}]}`)
+	direct, e := Set([]byte(`{"users":[{"name":"Ada"}]}`), []byte(`"Grace"`), "users", "[0]", "name")
+	if e != nil || !bytes.Equal(direct, got) {
+		t.Fatalf("direct Set: %s, %v, compiled %s", direct, e, got)
+	}
 	if !bytes.Equal(got, want) {
 		t.Fatalf("Set result = %s, want %s", got, want)
 	}
@@ -167,6 +197,7 @@ func TestCompilePathSet(t *testing.T) {
 // SYS-REQ-114:nominal:nominal
 // SYS-REQ-114:boundary:nominal
 // SYS-REQ-114:malformed_input:nominal
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompilePathRoundTrip(t *testing.T) {
 	data := []byte(`{"users":[{"profile":{"name":"Ada","age":36}}]}`)
 	path, err := CompilePath("$.users[0].profile.age")
@@ -202,6 +233,7 @@ func TestCompilePathRoundTrip(t *testing.T) {
 
 // Verifies: SYS-REQ-114 (JSONPath compiled paths)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompiledPathMethods(t *testing.T) {
 	t.Run("GetInt", func(t *testing.T) {
 		path, err := CompilePath("person.age")
@@ -271,6 +303,7 @@ func TestCompiledPathMethods(t *testing.T) {
 
 // Verifies: SYS-REQ-114 (JSONPath compiled paths)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompiledPathPartsReturnsCopy(t *testing.T) {
 	path, err := CompilePath("person.name")
 	if err != nil {
@@ -291,6 +324,7 @@ func TestCompiledPathPartsReturnsCopy(t *testing.T) {
 
 // Verifies: SYS-REQ-114 (JSONPath compiled paths)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestCompiledPathSetCreatesBracketedKey(t *testing.T) {
 	path, err := CompilePath(`$."[typescript]"."editor.formatOnSave"`)
 	if err != nil {

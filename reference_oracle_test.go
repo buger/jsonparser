@@ -456,6 +456,8 @@ func setPathSemanticallyValid(v interface{}, path []string) bool {
 
 // reqproof:proptest parser.Get, parser.internalGetConfig, parser.getTypeConfig, parser.searchKeysConfig, parser.searchKeyLocation, parser.nextTokenConfig, parser.stringEndConfig, parser.stringEndControl, parser.blockEndConfig
 // Verifies: SYS-REQ-001, SYS-REQ-016 [property]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
 func TestOracleGetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed)
 	const iterations = 10000
@@ -500,6 +502,10 @@ func TestOracleGetRoundTrip(t *testing.T) {
 			}
 		}()
 	}
+	const sample = `{"n":17,"n":18}`
+	if v, k, end, e := Get([]byte(sample), "n"); e != nil || k != Number || string(v) != "17" || end != len(`{"n":17`) || cap(v) != len(v) {
+		t.Fatalf("first duplicate: %q, %v, %d, %v", v, k, end, e)
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -520,6 +526,7 @@ func oracleSetValue(r *mathrand.Rand) []byte {
 
 // reqproof:proptest parser.Set, parser.setConfig, parser.isIndexComponent
 // Verifies: SYS-REQ-009 [property]
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
 func TestOracleSetRoundTrip(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 1)
 	const iterations = 10000
@@ -563,6 +570,10 @@ func TestOracleSetRoundTrip(t *testing.T) {
 			}
 		}
 	}
+	// Readback alone cannot detect loss of the sibling.
+	if out, e := Set([]byte(`{"a":1,"b":2}`), []byte("3"), "a"); e != nil || string(out) != `{"a":3,"b":2}` {
+		t.Fatalf("sibling after replacement: %q, %v", out, e)
+	}
 }
 
 // TestOracleSetPr286Regression is the explicit regression case for PR #286.
@@ -573,6 +584,8 @@ func TestOracleSetRoundTrip(t *testing.T) {
 // reqproof:proptest parser.Set
 // Verifies: SYS-REQ-009 [property]
 // Verifies: SYS-REQ-110 [boundary]
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestOracleSetPr286Regression(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -662,6 +675,9 @@ func oracleDeleteExisting(v interface{}, path []string) interface{} {
 
 // reqproof:proptest parser.Delete, parser.DeleteFound, parser.deleteFoundConfig, parser.findKeyStartConfig, parser.isJSONWhitespace
 // Verifies: SYS-REQ-010, SYS-REQ-033, SYS-REQ-034 [property]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
 func TestOracleDeleteCorrectness(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 2)
 	const iterations = 10000
@@ -717,6 +733,7 @@ func TestOracleDeleteCorrectness(t *testing.T) {
 //
 // reqproof:proptest ParseInt, bytes.parseInt
 // Verifies: SYS-REQ-015 [property]
+// MCDC SYS-REQ-015: raw_int_token_is_well_formed=T, returns_parseint_value=T => TRUE
 func TestOracleParseInt(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 3)
 	const iterations = 10000
@@ -775,6 +792,7 @@ func TestOracleParseInt(t *testing.T) {
 
 // reqproof:proptest ParseFloat
 // Verifies: SYS-REQ-013 [property]
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
 func TestOracleParseFloat(t *testing.T) {
 	r := oracleNewRNG(oracleSeed + 4)
 	const iterations = 10000
@@ -837,6 +855,7 @@ func TestOracleParseFloat(t *testing.T) {
 
 // reqproof:proptest ParseBoolean
 // Verifies: SYS-REQ-012 [property]
+// MCDC SYS-REQ-012: raw_boolean_literal_is_valid=T, returns_parseboolean_value=T => TRUE
 func TestOracleParseBoolean(t *testing.T) {
 	// The valid JSON booleans are exactly "true" and "false" (RFC 8259).
 	// jsonparser correctly accepts only those. Assert exact value match

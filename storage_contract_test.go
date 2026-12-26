@@ -8,6 +8,7 @@ import (
 // Verifies: SYS-REQ-008
 // SYS-REQ-008:api_consistency:nominal
 // SYS-REQ-008:api_consistency:negative
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyAgreesWithGetOnDistinctNames(t *testing.T) {
 	// Distinct member names avoid imposing any duplicate-selection policy.
 	doc := []byte(`{"a":[{"\u0069d":1},null,{"id":false}],"b":[{"id":4}],"metadata":{"id":"x"}}`)
@@ -35,6 +36,7 @@ func TestEachKeyAgreesWithGetOnDistinctNames(t *testing.T) {
 // Verifies: SYS-REQ-009
 // SYS-REQ-009:no_input_mutation:nominal
 // SYS-REQ-009:no_input_mutation:negative
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetKeepsStorageAcrossArrayGrowth(t *testing.T) {
 	doc, snapshot := inputWithSpareCapacity(`{"a":[1,2],"b":[3]}`)
 	result, err := Set(doc, []byte("4"), "a", "[7]")
@@ -53,9 +55,14 @@ func TestSetKeepsStorageAcrossArrayGrowth(t *testing.T) {
 // Verifies: SYS-REQ-010
 // SYS-REQ-010:no_input_mutation:nominal
 // SYS-REQ-010:no_input_mutation:negative
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 func TestDeleteKeepsStorageAcrossArrayRemoval(t *testing.T) {
 	doc, snapshot := inputWithSpareCapacity(`{"a":[1,2],"b":[3]}`)
+	removed, found := DeleteFound(doc, "a", "[0]")
 	result := Delete(doc, "a", "[0]")
+	if !found || !bytes.Equal(result, removed) {
+		t.Fatalf("DeleteFound = %s,%v, Delete = %s", removed, found, result)
+	}
 	if string(result) != `{"a":[2],"b":[3]}` {
 		t.Fatalf("Delete = %s", result)
 	}
@@ -70,8 +77,17 @@ func TestDeleteKeepsStorageAcrossArrayRemoval(t *testing.T) {
 
 // Verifies: SYS-REQ-008, SYS-REQ-113
 // SYS-REQ-008:api_consistency:negative
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=F, wildcard_path_resolves_to_every_matched_element=F, wildcard_reports_target_error=T => TRUE
 func TestEachKeyDoesNotReparseArrayStrings(t *testing.T) {
 	doc := []byte(`["[1]",[2],"[false]",null]`)
+	count, err := ArrayEachWildcard(doc, func(int, []byte, ValueType, int, error) error {
+		t.Fatal("unexpected expansion inside a quoted value")
+		return nil
+	}, "[0]", "[*]")
+	if count != 0 || err != MalformedArrayError {
+		t.Fatalf("wildcard over quoted array = %d, %v", count, err)
+	}
 	paths := [][]string{{"[0]", "[0]"}, {"[1]", "[0]"}, {"[2]", "[0]"}, {"[3]", "[0]"}, {"[0]"}}
 	for _, withErr := range []bool{false, true} {
 		var mask int

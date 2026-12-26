@@ -13,6 +13,7 @@ import (
 // Verifies: SYS-REQ-116 (incremental path lookup)
 // SYS-REQ-116:nominal:nominal
 // reqproof:proptest:skip targeted streaming witness; not a property-test subject
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserGet(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -75,6 +76,7 @@ func TestReaderParserGet(t *testing.T) {
 // Verifies: SYS-REQ-116 (streaming string decoding)
 // SYS-REQ-116:nominal:nominal
 // reqproof:proptest:skip targeted streaming witness; not a property-test subject
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserGetString(t *testing.T) {
 	rp := NewReaderParser(strings.NewReader(`{"message":"hello\n\u263a"}`))
 	got, err := rp.GetString("message")
@@ -94,6 +96,7 @@ func TestReaderParserGetString(t *testing.T) {
 // Verifies: SYS-REQ-116 (incremental array iteration)
 // SYS-REQ-116:nominal:nominal
 // reqproof:proptest:skip targeted streaming witness; not a property-test subject
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserArrayEach(t *testing.T) {
 	const elements = 20000
 	var source strings.Builder
@@ -136,6 +139,7 @@ func TestReaderParserArrayEach(t *testing.T) {
 // Verifies: SYS-REQ-116 (bounded window over a large stream)
 // SYS-REQ-116:boundary:nominal
 // reqproof:proptest:skip deterministic 100 MiB streaming boundary witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserLargeFile(t *testing.T) {
 	const paddingSize = int64(100 * 1024 * 1024)
 	const maxBufferSize = 32 * 1024
@@ -166,6 +170,7 @@ func TestReaderParserLargeFile(t *testing.T) {
 // SYS-REQ-116:malformed_input:nominal
 // reqproof:proptest:skip targeted malformed-stream witness
 // SYS-REQ-116:malformed_input:negative
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderParserMalformed(t *testing.T) {
 	rp := NewReaderParser(strings.NewReader(`{"message":"unterminated`))
 	if _, _, err := rp.Get("message"); !errors.Is(err, MalformedStringError) {
@@ -181,6 +186,7 @@ func TestReaderParserMalformed(t *testing.T) {
 // Verifies: SYS-REQ-116 (tokens crossing read boundaries)
 // SYS-REQ-116:boundary:nominal
 // reqproof:proptest:skip targeted chunk-boundary witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserChunkBoundary(t *testing.T) {
 	source := &fixedChunkReader{
 		data:  []byte(`{"prefix":0,"message":"a value crossing many tiny chunks","suffix":1}`),
@@ -199,6 +205,7 @@ func TestReaderParserChunkBoundary(t *testing.T) {
 // Verifies: SYS-REQ-116 (config-aware streaming)
 // SYS-REQ-116:nominal:nominal
 // reqproof:proptest:skip targeted config witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserConfig(t *testing.T) {
 	rp := NewReaderParser(
 		strings.NewReader(`{'message':'it\'s\q'}`),
@@ -221,6 +228,7 @@ func TestReaderParserConfig(t *testing.T) {
 // Verifies: SYS-REQ-116 (empty input)
 // SYS-REQ-116:empty_input:nominal
 // reqproof:proptest:skip targeted empty-stream witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderParserEmpty(t *testing.T) {
 	rp := NewReaderParser(bytes.NewReader(nil))
 	if _, vt, err := rp.Get("key"); !errors.Is(err, KeyPathNotFoundError) || vt != NotExist {
@@ -284,6 +292,8 @@ func (r *pauseReader) Read(p []byte) (int, error) {
 
 // Verifies: SYS-REQ-116
 // SYS-REQ-116:empty_input:negative
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderNoProgressLimit(t *testing.T) {
 	r := &pauseReader{empty: maxConsecutiveEmptyReads + 1}
 	if v, e := NewReaderParser(r).GetString(); e != io.ErrNoProgress || v != "" || r.calls != maxConsecutiveEmptyReads {
@@ -298,6 +308,8 @@ func TestReaderNoProgressLimit(t *testing.T) {
 // Verifies: SYS-REQ-116, SYS-REQ-111
 // SYS-REQ-111:missing_path:nominal
 // SYS-REQ-116:boundary:nominal
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserEmptyKey(t *testing.T) {
 	tests := []struct {
 		data string
@@ -331,6 +343,8 @@ func TestReaderParserEmptyKey(t *testing.T) {
 // Verifies: SYS-REQ-116, SYS-REQ-111
 // SYS-REQ-116:empty_input:negative
 // SYS-REQ-111:no_path_provided:nominal
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderEmptyNameIsNotTheRoot(t *testing.T) {
 	const data = `{"":"a\u0062","tail":true}`
 	reader := func() *ReaderParser {

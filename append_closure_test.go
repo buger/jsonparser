@@ -6,7 +6,18 @@ import (
 )
 
 // Verifies: SYS-REQ-009, SYS-REQ-110, SYS-REQ-051, SYS-REQ-068
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendRequiresClosedArray(t *testing.T) {
+	// Set must also locate the closing delimiter of an indexed array.
+	if out, err := Set([]byte(`[[1]`), []byte("2"), "[0]"); out != nil || err != MalformedArrayError {
+		t.Fatalf("Set through unfinished array: %q, %v", out, err)
+	}
+	if out, err := Set([]byte(`[[1]]`), []byte("2"), "[0]", "[1]"); err != nil || string(out) != "[[1,2]]" {
+		t.Fatalf("Set at end of closed array: %q, %v", out, err)
+	}
 	for _, tc := range []struct {
 		input string
 		path  []string
@@ -28,6 +39,8 @@ func TestAppendRequiresClosedArray(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-110
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestInsertionReusesTrailingComma(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string
@@ -53,7 +66,19 @@ func TestInsertionReusesTrailingComma(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
 func TestInsertionShapeFollowsFirstSelector(t *testing.T) {
+	for _, tc := range []struct{ selector, want string }{
+		{"[4]", `[{"v":2}]`},
+		{"", `{"":{"v":2}}`},
+	} {
+		got, err := Set([]byte("{}"), []byte("2"), tc.selector, "v")
+		if err != nil || string(got) != tc.want {
+			t.Fatalf("Set selector %q produced %s, %v", tc.selector, got, err)
+		}
+	}
 	// When building a new subtree an array selector takes precedence
 	// over the enclosing object hint. Check the exact allocation too.
 	for _, tc := range []struct {
@@ -75,7 +100,15 @@ func TestInsertionShapeFollowsFirstSelector(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-048, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068
+// MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=T, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=T => TRUE
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
 func TestEditsRejectCrossedObjectDelimiters(t *testing.T) {
+	const crossed = `{"items":1]`
+	if out, found := DeleteFound([]byte(crossed), "items"); found || string(out) != crossed {
+		t.Fatalf("deleted value before wrong close: %q, %v", out, found)
+	}
 	const doc = `{"items":{"x":]}}`
 	if got, err := Set([]byte(doc), []byte("1"), "items"); got != nil || err != MalformedObjectError {
 		t.Errorf("replaced damaged object with %q, %v", got, err)
@@ -89,7 +122,20 @@ func TestEditsRejectCrossedObjectDelimiters(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_required_span_is_malformed=T, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=T, set_returns_updated_document=F, set_target_exists=F => TRUE
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
 func TestMutationChecksSkippedPrefix(t *testing.T) {
+	// A broken sibling also invalidates the containing array, even when
+	// the selected item itself is complete.
+	const arr = `[{"bad":[},2]`
+	if out, found := DeleteFound([]byte(arr), "[1]"); found || string(out) != arr {
+		t.Fatalf("deleted through broken sibling: %q, %v", out, found)
+	}
+	if out, err := Set([]byte(arr), []byte("9"), "[2]"); out != nil || err != MalformedArrayError {
+		t.Fatalf("inserted into broken array: %q, %v", out, err)
+	}
 	for _, prefix := range []string{`{"bad":{"x":[},`, `{"bad":{"x":]},`, `{"bad":],`, `{"bad":[},`, `}{`, `{"bad":[1]},`} {
 		doc := prefix + `"ok":[1]}`
 		data := []byte(doc)
@@ -107,15 +153,37 @@ func TestMutationChecksSkippedPrefix(t *testing.T) {
 
 // Verifies: SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115 [property]
 // reqproof:proptest parser.mutationEnd
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestMutationEndAtEveryDepth(t *testing.T) {
 	for _, quote := range []string{`"`, "'"} {
 		cfg := Config{AllowSingleQuotes: quote == "'"}
+		if quote == "'" {
+			if got, err := cfg.GetString([]byte("'[}]'")); got != "[}]" || err != nil {
+				t.Fatalf("configured quote: %q, %v", got, err)
+			}
+			if _, err := GetString([]byte("'[}]'")); err == nil {
+				t.Fatal("default accepted single quotes")
+			}
+		}
 		doc := quote + `[}\` + quote + `]{` + quote
 		for depth := 0; depth < 48; depth++ {
 			if depth%2 == 0 {
 				doc = "[" + doc + "]"
 			} else {
 				doc = `{"x":` + doc + "}"
+			}
+			partial := `{"v":` + doc[:len(doc)-1]
+			if got, err := cfg.Set([]byte(partial), []byte("0"), "v"); got != nil || err == nil {
+				t.Fatalf("depth %d replaced incomplete value: %q, %v", depth, got, err)
+			}
+			if got, err := cfg.Set([]byte(partial), []byte("0"), "v", "missing"); got != nil || err == nil {
+				t.Fatalf("depth %d inserted into incomplete parent: %q, %v", depth, got, err)
+			}
+			if got := cfg.Delete([]byte(partial), "v"); string(got) != partial {
+				t.Fatalf("depth %d deleted incomplete value: %q", depth, got)
 			}
 			if got := mutationEnd(cfg, []byte(doc+",42")); got != len(doc) {
 				t.Fatalf("depth %d end=%d for %s", depth, got, doc)
@@ -130,8 +198,17 @@ func TestMutationEndAtEveryDepth(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-051, SYS-REQ-056
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_required_span_is_malformed=T, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=T, set_returns_updated_document=F, set_target_exists=F => TRUE
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
 func TestMutationStopsAtDamagedDuplicate(t *testing.T) {
 	const doc = `{"x":{"bad":]},"x":{"ok":[1]}}`
+	if out, found := DeleteFound([]byte(doc), "x"); found || string(out) != doc {
+		t.Fatalf("removed damaged duplicate: %q, %v", out, found)
+	}
+	if out, err := Set([]byte(doc), []byte("2"), "x"); out != nil || err != MalformedObjectError {
+		t.Fatalf("replaced damaged duplicate: %q, %v", out, err)
+	}
 	keys := []string{"x", "ok", "[0]"}
 	if got, err := Set([]byte(doc), []byte("2"), keys...); got != nil || err == nil {
 		t.Fatalf("Set = %s, %v", got, err)

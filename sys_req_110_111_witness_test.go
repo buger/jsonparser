@@ -211,12 +211,14 @@ func TestMCDC_SYS_REQ_111_Row4_InvariantViolation(t *testing.T) {
 // Verifies: SYS-REQ-111 [nil_safety]
 // SYS-REQ-111:nil_safety:nominal
 // SYS-REQ-016:nil_safety:nominal
-//   Carrier: this test drives the same parser.go:Get/searchKeys surface that
-//   SYS-REQ-016 traces to (verified_by_extra: deep_spec_test.go,
-//   parser_test.go). Well-formed JSON + empty-string key component exercises
-//   the searchKeys empty-key guard (parser.go:428) and must complete without
-//   panic, surfacing the typed KeyPathNotFoundError — exactly SYS-REQ-016's
-//   nil_safety positive contract on the missing-path lookup surface.
+//
+//	Carrier: this test drives the same parser.go:Get/searchKeys surface that
+//	SYS-REQ-016 traces to (verified_by_extra: deep_spec_test.go,
+//	parser_test.go). Well-formed JSON + empty-string key component exercises
+//	the searchKeys empty-key guard (parser.go:428) and must complete without
+//	panic, surfacing the typed KeyPathNotFoundError — exactly SYS-REQ-016's
+//	nil_safety positive contract on the missing-path lookup surface.
+//
 // MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, path_component_is_empty_string=T, handles_empty_member_in_context=T => TRUE
 // Expected: TRUE (positive witness — empty key returns not-found AND completes without panic)
 func TestMCDC_SYS_REQ_111_Row5_EmptyKeyReturnsNotFoundNoPanic(t *testing.T) {
@@ -319,10 +321,13 @@ func TestMCDC_SYS_REQ_111_Row5_EmptyKeyReturnsNotFoundNoPanic(t *testing.T) {
 // Verifies: SYS-REQ-111 [nil_safety]
 // SYS-REQ-111:nil_safety:negative
 // SYS-REQ-016:nil_safety:negative
-//   Carrier: nil data + empty key drives Get(nil,"") into searchKeys on a
-//   nil slice (the same parser.go:Get surface SYS-REQ-016 traces to). The
-//   negative contract — typed KeyPathNotFoundError rather than nil-slice
-//   panic — is the same nil_safety obligation on SYS-REQ-016's surface.
+//
+//	Carrier: nil data + empty key drives Get(nil,"") into searchKeys on a
+//	nil slice (the same parser.go:Get surface SYS-REQ-016 traces to). The
+//	negative contract — typed KeyPathNotFoundError rather than nil-slice
+//	panic — is the same nil_safety obligation on SYS-REQ-016's surface.
+//
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
 func TestObligation_SYS_REQ_111_NilSafety_Negative(t *testing.T) {
 	// nil data + empty key: the parser must surface a typed error
 	// (KeyPathNotFoundError) rather than panicking on a nil-slice dereference
@@ -362,11 +367,14 @@ func TestObligation_SYS_REQ_111_NilSafety_Negative(t *testing.T) {
 // Verifies: SYS-REQ-111 [no_path_provided]
 // SYS-REQ-111:no_path_provided:nominal
 // SYS-REQ-016:no_path_provided:nominal
-//   Carrier: Set with zero variadic keys / Set with an empty-string key on
-//   a non-object root drives the same parser.go:Get/searchKeys surface
-//   SYS-REQ-016 traces to; the no-effective-path case must surface the
-//   defined KeyPathNotFoundError triplet rather than panic — SYS-REQ-016's
-//   no_path_provided positive contract.
+//
+//	Carrier: Set with zero variadic keys / Set with an empty-string key on
+//	a non-object root drives the same parser.go:Get/searchKeys surface
+//	SYS-REQ-016 traces to; the no-effective-path case must surface the
+//	defined KeyPathNotFoundError triplet rather than panic — SYS-REQ-016's
+//	no_path_provided positive contract.
+//
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
 func TestObligation_SYS_REQ_111_NoPathProvided_Nominal(t *testing.T) {
 	// An array has no named members. Compare that case with zero arguments.
 	t.Run("Set_zero_keys", func(t *testing.T) {

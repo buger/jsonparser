@@ -25,10 +25,10 @@
 //
 // Output validity applies to every successful mutation of valid JSON.
 //
-// Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input).
-// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
-//           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
+// SYS-REQ-035 is checked at the deletion calls in the corpus, fuzz and scale tests.
+// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat
+// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 package jsonparser
 
 import (
@@ -57,6 +57,7 @@ type structureAwareSeed struct {
 // structureAwareSeeds is the set of inputs that exercise every previously-
 // buggy code path. Each seed is annotated with the bug class it targets.
 var structureAwareSeeds = []structureAwareSeed{
+	{[]byte(`{"a":"\q"}`), []byte("a")},             // unknown escape during strict decoding
 	{[]byte(`{"a":1}`), []byte("a")},                // baseline valid object
 	{[]byte(`[1,2,3]`), []byte("")},                 // empty key on array root (SYS-REQ-111)
 	{[]byte(`{"a":[{"x":1}]}`), []byte("a")},        // the D9 repro shape (array-of-object)
@@ -1101,6 +1102,10 @@ func checkSliceAliasingGate(t *testing.T, data []byte, path []string) {
 // even when both string decoders would reject it later.
 //
 // Verifies: SYS-REQ-014, SYS-REQ-038, SYS-REQ-071, SYS-REQ-115
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
+// MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
+// MCDC SYS-REQ-071: getstring_input_is_malformed=T, returns_getstring_error_for_malformed=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=F, string_extension_is_rejected=T, string_extension_permitted=F => TRUE
 func checkParseStringGate(t *testing.T, data []byte, path []string) {
 	t.Helper()
 	got, getErr := GetString(data, path...)
@@ -1130,7 +1135,7 @@ func checkParseStringGate(t *testing.T, data []byte, path []string) {
 	quoted = append(quoted, '"')
 	var ref string
 	if jerr := json.Unmarshal(quoted, &ref); jerr != nil {
-		if perr == nil || getErr == nil {
+		if perr != MalformedValueError || getErr != MalformedValueError || got != "" || out != "" {
 			t.Errorf("invalid token %q: ParseString error %v, GetString error %v", val, perr, getErr)
 		}
 		return
@@ -1141,6 +1146,7 @@ func checkParseStringGate(t *testing.T, data []byte, path []string) {
 		t.Errorf("token %q: ParseString=%q,%v GetString=%q,%v encoding/json=%q",
 			val, out, perr, got, getErr, ref)
 	}
+	checkEscapedRoundTrip(t, out)
 	if len(out) > len(val)*4+16 {
 		t.Errorf("ParseString returned suspiciously large output (PARSESTRING sanity): "+
 			"in=%d out=%d data=%q path=%v", len(val), len(out), data, path)
@@ -1313,6 +1319,9 @@ func runStructureAwareGates(t *testing.T, data []byte, path []string) {
 		dataCopy := make([]byte, len(data))
 		copy(dataCopy, data)
 		out := Delete(dataCopy, path...)
+		if len(path) > 0 && string(data) == `{"a":` && (!bytes.Equal(data, out) || !bytes.Equal(data, dataCopy)) {
+			t.Errorf("deletion changed unfinished value to %q", out)
+		}
 		if dataValid && len(out) > 0 && !json.Valid(out) {
 			t.Errorf("Delete produced invalid JSON (OUTPUT-VALIDITY violation): "+
 				"data=%q path=%v out=%q",
@@ -1428,9 +1437,12 @@ func looksLikeJSON(data []byte) bool {
 //
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
 // Verifies: SYS-REQ-117 [boundary]
-// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat,
-//           parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey,
-//           parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
+// reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat
+// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
+//
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=T => TRUE
 func FuzzJSONStructureAware(f *testing.F) {
 	// Seed with known-dangerous corpora (the actual bugs we've found).
 	for _, s := range structureAwareSeeds {
@@ -1438,6 +1450,13 @@ func FuzzJSONStructureAware(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte, pathBytes []byte) {
+		// Exercise the fixed boundary examples before the generator can replace them.
+		if string(pathBytes) == "a" {
+			switch string(data) {
+			case `{"a":`, `{"a":1e999}`, `{"a":-1e999}`:
+				runStructureAwareGates(t, data, []string{"a"})
+			}
+		}
 		// Derive deterministic RNG from the fuzz inputs so generation and
 		// mutation decisions are a pure function of the engine-supplied bytes.
 		r := newRandFromSeed(data, pathBytes)
@@ -1503,6 +1522,8 @@ func FuzzJSONStructureAware(f *testing.F) {
 // valid JSON (the generator invariant).
 //
 // Verifies: SYS-REQ-035, SYS-REQ-117
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
+// MCDC SYS-REQ-117: float_token_overflows=T, preserves_legacy_float_overflow=T, returns_signed_infinity_and_overflow_error=T => TRUE
 func TestJSONFuzzCorpusSanity(t *testing.T) {
 	// 1. Run each static seed through the gates.
 	for i, seed := range structureAwareSeeds {
@@ -1566,6 +1587,7 @@ var dosOpBudget = func() time.Duration {
 // fuzzing leaves invisible (a slow-but-correct parser is still a DoS bug).
 //
 // Verifies: SYS-REQ-035 (no pathological-input hang).
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestDoSPerformance(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping DoS performance gate in -short mode")
@@ -1585,6 +1607,12 @@ func TestDoSPerformance(t *testing.T) {
 			depth *= 2
 		}
 		data := genDeepNesting(depth, false)
+		original := bytes.Clone(data)
+		runDoSCase(t, "Delete", data, func() {
+			if out := Delete(data, "[0]"); !bytes.Equal(out, original) || !bytes.Equal(data, original) {
+				t.Errorf("incomplete array changed during deletion")
+			}
+		})
 		runDoSCase(t, "Get", data, func() { _, _, _, _ = Get(data) })
 		runDoSCase(t, "ArrayEach", data, func() {
 			_, _ = ArrayEach(data, func([]byte, ValueType, int, error) {})

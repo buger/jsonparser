@@ -7,6 +7,9 @@ import "testing"
 // array to end after that value.
 //
 // Verifies: SYS-REQ-056, SYS-REQ-051, SYS-REQ-068
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
 func TestIndexedMutationRequiresClosingBracketAfterValue(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string
@@ -49,12 +52,21 @@ func TestIndexedMutationRequiresClosingBracketAfterValue(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-115, SYS-REQ-051, SYS-REQ-056
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
 func TestIndexedMutationHonorsConfiguredQuotes(t *testing.T) {
 	// The apostrophe is escaped. All following brackets and braces
 	// inside that string must be ignored when matching delimiters.
 	const first = `{'a':'it\'s ]{['}`
 	const doc = "[" + first + ",1]"
 	data := []byte(doc)
+	if _, err := DefaultConfig.GetString(data, "[0]", "a"); err == nil {
+		t.Fatal("default reader accepted single quotes")
+	}
+	if got, err := Lenient.GetString(data, "[0]", "a"); err != nil || got != "it's ]{[" {
+		t.Fatalf("lenient string = %q, %v", got, err)
+	}
 	if got, err := Lenient.Set(data, []byte("2"), "[1]"); err != nil || string(got) != "["+first+",2]" {
 		t.Errorf("Set with quoted delimiters = %q, %v", got, err)
 	}

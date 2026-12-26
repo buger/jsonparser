@@ -216,8 +216,12 @@ func TestUnescape(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-014 [boundary]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeOverlappingBuffers(t *testing.T) {
 	for _, test := range unescapeTests {
+		if !test.isErr {
+			checkEscapedBodyRoundTrip(t, test.out)
+		}
 		n := len(test.in)
 		// Shift the destination from just before to just after the input,
 		// covering both directions of overlap and exact in-place decoding.
@@ -264,6 +268,7 @@ const replacementChar = "\uFFFD"
 
 // Verifies: SYS-REQ-014 [boundary] — lone high surrogate → U+FFFD, no
 // following bytes consumed.
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeLoneHighSurrogate(t *testing.T) {
 	out, err := Unescape([]byte(`\uDB29`), nil)
 	if err != nil {
@@ -272,10 +277,12 @@ func TestUnescapeLoneHighSurrogate(t *testing.T) {
 	if got := string(out); got != replacementChar {
 		t.Errorf("Unescape(`\\uDB29`) = %q; expected %q (U+FFFD)", got, replacementChar)
 	}
+	checkEscapedBodyRoundTrip(t, string(out))
 }
 
 // Verifies: SYS-REQ-014 [boundary] — the bug: high surrogate followed by
 // non-escape bytes was synthesizing U+DC271; must be U+FFFD + literal "A7FA".
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeLoneHighSurrogateFollowedByNonEscape(t *testing.T) {
 	out, err := Unescape([]byte(`\uDB29A7FA`), nil)
 	if err != nil {
@@ -284,9 +291,11 @@ func TestUnescapeLoneHighSurrogateFollowedByNonEscape(t *testing.T) {
 	if want, got := replacementChar+"A7FA", string(out); got != want {
 		t.Errorf("Unescape(`\\uDB29A7FA`) = %q; expected %q", got, want)
 	}
+	checkEscapedBodyRoundTrip(t, string(out))
 }
 
 // Verifies: SYS-REQ-014 [boundary] — lone low surrogate → U+FFFD.
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeLoneLowSurrogate(t *testing.T) {
 	out, err := Unescape([]byte(`\uDC00`), nil)
 	if err != nil {
@@ -295,10 +304,12 @@ func TestUnescapeLoneLowSurrogate(t *testing.T) {
 	if got := string(out); got != replacementChar {
 		t.Errorf("Unescape(`\\uDC00`) = %q; expected %q (U+FFFD)", got, replacementChar)
 	}
+	checkEscapedBodyRoundTrip(t, string(out))
 }
 
 // Verifies: SYS-REQ-014 [boundary] — high surrogate followed by a "\u" escape
 // that is NOT a low surrogate (here a BMP codepoint U+0041 'A') → U+FFFD + 'A'.
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeHighSurrogateThenNonSurrogate(t *testing.T) {
 	out, err := Unescape([]byte(`\uD800\u0041`), nil)
 	if err != nil {
@@ -307,10 +318,12 @@ func TestUnescapeHighSurrogateThenNonSurrogate(t *testing.T) {
 	if want, got := replacementChar+"A", string(out); got != want {
 		t.Errorf("Unescape(`\\uD800\\u0041`) = %q; expected %q", got, want)
 	}
+	checkEscapedBodyRoundTrip(t, string(out))
 }
 
 // Verifies: SYS-REQ-014 [happy-path] — a valid UTF-16 surrogate pair must
 // still combine into the supplementary-plane code point (regression guard).
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestUnescapeValidSurrogatePairStillWorks(t *testing.T) {
 	out, err := Unescape([]byte(`\uD800\uDC00`), nil)
 	if err != nil {
@@ -319,11 +332,13 @@ func TestUnescapeValidSurrogatePairStillWorks(t *testing.T) {
 	if want, got := "\U00010000", string(out); got != want {
 		t.Errorf("Unescape(`\\uD800\\uDC00`) = %q; expected %q", got, want)
 	}
+	checkEscapedBodyRoundTrip(t, string(out))
 }
 
 // Verifies: SYS-REQ-014 [differential] — for a corpus of lone-surrogate
 // inputs, ParseString must byte-match encoding/json.Unmarshal (the oracle
 // exercised by the FuzzJSONStructureAware checkParseStringGate finder).
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestParseStringLoneSurrogateMatchesEncodingJSON(t *testing.T) {
 	corpus := []string{
 		`\uDB29`,
@@ -357,6 +372,7 @@ func TestParseStringLoneSurrogateMatchesEncodingJSON(t *testing.T) {
 			continue
 		}
 
+		checkEscapedBodyRoundTrip(t, want)
 		got, err := ParseString([]byte(esc))
 		if err != nil {
 			t.Errorf("ParseString(%q) returned error %v; encoding/json accepted it as %q", esc, err, want)
@@ -371,6 +387,7 @@ func TestParseStringLoneSurrogateMatchesEncodingJSON(t *testing.T) {
 
 // Verifies: SYS-REQ-014 (escape handling)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestEscape(t *testing.T) {
 	tests := []struct {
 		name string
@@ -391,6 +408,7 @@ func TestEscape(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			checkEscapedBodyRoundTrip(t, test.in)
 			escaped := Escape(test.in)
 			if got := string(escaped); got != test.want {
 				t.Fatalf("Escape(%q) = %q; want %q", test.in, got, test.want)
@@ -409,8 +427,10 @@ func TestEscape(t *testing.T) {
 
 // Verifies: SYS-REQ-014 (escape handling)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestEscapeControlChars(t *testing.T) {
 	for c := byte(0); c < 0x20; c++ {
+		checkEscapedBodyRoundTrip(t, string([]byte{c}))
 		escaped := Escape(string([]byte{c}))
 
 		var want string
@@ -446,8 +466,10 @@ func TestEscapeControlChars(t *testing.T) {
 
 // Verifies: SYS-REQ-014 (escape handling)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestEscapeUnicode(t *testing.T) {
 	in := "你好，世界 🌍"
+	checkEscapedBodyRoundTrip(t, in)
 	escaped := Escape(in)
 	if want := `"` + in + `"`; string(escaped) != want {
 		t.Fatalf("Escape(%q) = %q; want %q", in, escaped, want)
@@ -464,7 +486,9 @@ func TestEscapeUnicode(t *testing.T) {
 
 // Verifies: SYS-REQ-014 (escape handling)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestEscapeEmptyString(t *testing.T) {
+	checkEscapedBodyRoundTrip(t, "")
 	if got, want := string(Escape("")), `""`; got != want {
 		t.Fatalf("Escape(\"\") = %q; want %q", got, want)
 	}
@@ -473,6 +497,7 @@ func TestEscapeEmptyString(t *testing.T) {
 // Verifies: SYS-REQ-009 (Set)
 // Verifies: SYS-REQ-009 (Set)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
 func TestSetString(t *testing.T) {
 	got, err := SetString([]byte(`{"key":"old"}`), "hello", "key")
 	if err != nil {
@@ -490,9 +515,14 @@ func TestSetString(t *testing.T) {
 // Verifies: SYS-REQ-009 (Set)
 // Verifies: SYS-REQ-009 (Set)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
 func TestSetStringRoundTrip(t *testing.T) {
 	const want = "你好 🌍"
-	data, err := SetString([]byte(`{"key":null}`), want, "key")
+	data, err := SetString([]byte(`{"key":null,"keep":1}`), want, "key")
+	if string(data) != `{"key":"你好 🌍","keep":1}` {
+		t.Fatalf("unexpected replacement: %q, %v", data, err)
+	}
 	if err != nil {
 		t.Fatalf("SetString returned error: %v", err)
 	}
@@ -510,6 +540,8 @@ func TestSetStringRoundTrip(t *testing.T) {
 // Verifies: SYS-REQ-009 (Set)
 // Verifies: SYS-REQ-009 (Set)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-002: addressed_value_is_string=T, raw_string_token_is_well_formed=T, returns_getstring_decoded_value=T => TRUE
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=T => TRUE
 func TestSetStringSpecialChars(t *testing.T) {
 	tests := []string{
 		`a\b`,
@@ -520,7 +552,10 @@ func TestSetStringSpecialChars(t *testing.T) {
 
 	for _, want := range tests {
 		t.Run(want, func(t *testing.T) {
-			data, err := SetString([]byte(`{"key":""}`), want, "key")
+			data, err := SetString([]byte(`{"key":"","keep":1}`), want, "key")
+			if string(data) != `{"key":`+string(Escape(want))+`,"keep":1}` {
+				t.Fatalf("unexpected quoted replacement: %q, %v", data, err)
+			}
 			if err != nil {
 				t.Fatalf("SetString(%q) returned error: %v", want, err)
 			}
@@ -536,5 +571,20 @@ func TestSetStringSpecialChars(t *testing.T) {
 				t.Fatalf("GetString after SetString(%q) = %q; want %q", want, got, want)
 			}
 		})
+	}
+}
+
+func checkEscapedBodyRoundTrip(t *testing.T, value string) {
+	t.Helper()
+	quoted := Escape(value)
+	if len(quoted) < 2 || quoted[0] != '"' || quoted[len(quoted)-1] != '"' {
+		t.Fatalf("Escape returned an unquoted value: %q", quoted)
+	}
+	body := quoted[1 : len(quoted)-1]
+	if got, err := ParseString(body); err != nil || got != value {
+		t.Fatalf("ParseString after Escape = %q, %v, want %q", got, err, value)
+	}
+	if got, err := Unescape(body, body); err != nil || string(got) != value {
+		t.Fatalf("in-place Unescape after Escape = %q, %v, want %q", got, err, value)
 	}
 }

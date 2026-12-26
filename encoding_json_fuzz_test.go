@@ -23,14 +23,14 @@
 //
 // Assertion model (each gate maps to a known stdlib bug class):
 //
-//   A. NO-PANIC          — json.Unmarshal must never panic (recover-wrapped).
-//   B. VALID CONSISTENCY — json.Valid and json.Unmarshal must agree.
-//   C. ROUND-TRIP        — Unmarshal→Marshal→Unmarshal must DeepEqual.
-//   D. DEEP-NESTING      — [[[...]]] must error cleanly, never stack-overflow.
-//   E. STREAMING         — Decoder.Decode and Unmarshal must agree on valid JSON.
-//   F. TRANSFORMS        — Compact/Indent/HTMLEscape must never panic.
-//   G. DIFFERENTIAL      — jsonparser.ParseInt/Float vs encoding/json on the
-//                          same number token must agree.
+//	A. NO-PANIC          — json.Unmarshal must never panic (recover-wrapped).
+//	B. VALID CONSISTENCY — json.Valid and json.Unmarshal must agree.
+//	C. ROUND-TRIP        — Unmarshal→Marshal→Unmarshal must DeepEqual.
+//	D. DEEP-NESTING      — [[[...]]] must error cleanly, never stack-overflow.
+//	E. STREAMING         — Decoder.Decode and Unmarshal must agree on valid JSON.
+//	F. TRANSFORMS        — Compact/Indent/HTMLEscape must never panic.
+//	G. DIFFERENTIAL      — jsonparser.ParseInt/Float vs encoding/json on the
+//	                       same number token must agree.
 //
 // The gates are HONEST: no t.Skip, no soft exceptions. Number-precision loss
 // (large ints becoming float64 under Unmarshal-into-interface{}) is a DOCUMENTED
@@ -38,8 +38,8 @@
 // json.Number (UseNumber) round-trip to catch any genuine json.Number-semantics
 // violation.
 //
-// Verifies: SYS-REQ-035 (no-panic on malformed/adversarial input) as observed
-// against the reference Go stdlib implementation.
+// Both entry points check SYS-REQ-035 with an unfinished member before
+// running the standard library corpus. The checks are linked on the tests.
 package jsonparser
 
 import (
@@ -64,43 +64,43 @@ import (
 // The deep-nesting seed (100000 unclosed '[') is the CVE-2020-29652 class:
 // it must produce a clean "exceeded max depth" error, never a stack overflow.
 var encodingJSONSeeds = [][]byte{
-	[]byte(`{"a":1}`),                          // baseline valid object
-	[]byte(`[1,2,3]`),                          // baseline valid array
-	[]byte(`{"a":`),                            // truncated at value boundary
-	[]byte(`{"key`),                            // truncated mid-key
-	[]byte(`{"a":"\u30`),                       // truncated mid-escape
-	[]byte(`{"a":1e999}`),                      // overflow float (+Inf)
-	[]byte(`{"a":999999999999999999999}`),      // overflow int (>uint64)
-	[]byte(strings.Repeat("[", 100000)),        // deep nesting (stack safety)
-	[]byte(`{"a":9223372036854775807}`),        // int64 max
-	[]byte(`{"a":-9223372036854775808}`),       // int64 min
-	[]byte(`{"a":9223372036854775808}`),        // int64 max + 1 (overflow)
-	[]byte(`{"a":-9223372036854775809}`),       // int64 min - 1 (underflow)
-	[]byte(`{"a":0.1}`),                        // float requiring binary rounding
-	[]byte(`{"a":-0.0}`),                       // negative zero
-	[]byte(`{"a":1.0}`),                        // integer-valued float
-	[]byte(`{"a":"hello\u2603"}`),              // unicode escape (snowman U+2603)
-	[]byte(`{"a":"\uD83D\uDE00"}`),             // surrogate pair (emoji U+1F600)
-	[]byte(`null`),                             // scalar root
-	[]byte(`true`),                             // scalar root
-	[]byte(`false`),                            // scalar root
-	[]byte(`""`),                               // empty string root
-	[]byte(`{}`),                               // empty object
-	[]byte(`[]`),                               // empty array
-	[]byte(`{"":1}`),                           // empty key
-	[]byte(`{"a":1,"a":2}`),                    // duplicate keys (last-wins)
-	[]byte(`{"a":1}{"b":2}`),                   // trailing data (streaming gate)
-	[]byte(`  {"a":1}  `),                      // leading/trailing whitespace
-	[]byte(``),                                 // empty input
-	[]byte(`{`),                                // unclosed object
-	[]byte(`[`),                                // unclosed array
-	[]byte(`{"a":1,`),                          // trailing comma
-	[]byte(`{"a":}`),                           // missing value after colon
-	[]byte(`[1,2,`),                            // trailing comma in array
-	[]byte(`[1,,2]`),                           // double comma
-	[]byte(`tru`),                              // truncated keyword
-	[]byte(`{"a":"unterminated`),               // unterminated string value
-	[]byte(`{"a":"\`),                          // trailing backslash in string
+	[]byte(`{"a":1}`),                     // baseline valid object
+	[]byte(`[1,2,3]`),                     // baseline valid array
+	[]byte(`{"a":`),                       // truncated at value boundary
+	[]byte(`{"key`),                       // truncated mid-key
+	[]byte(`{"a":"\u30`),                  // truncated mid-escape
+	[]byte(`{"a":1e999}`),                 // overflow float (+Inf)
+	[]byte(`{"a":999999999999999999999}`), // overflow int (>uint64)
+	[]byte(strings.Repeat("[", 100000)),   // deep nesting (stack safety)
+	[]byte(`{"a":9223372036854775807}`),   // int64 max
+	[]byte(`{"a":-9223372036854775808}`),  // int64 min
+	[]byte(`{"a":9223372036854775808}`),   // int64 max + 1 (overflow)
+	[]byte(`{"a":-9223372036854775809}`),  // int64 min - 1 (underflow)
+	[]byte(`{"a":0.1}`),                   // float requiring binary rounding
+	[]byte(`{"a":-0.0}`),                  // negative zero
+	[]byte(`{"a":1.0}`),                   // integer-valued float
+	[]byte(`{"a":"hello\u2603"}`),         // unicode escape (snowman U+2603)
+	[]byte(`{"a":"\uD83D\uDE00"}`),        // surrogate pair (emoji U+1F600)
+	[]byte(`null`),                        // scalar root
+	[]byte(`true`),                        // scalar root
+	[]byte(`false`),                       // scalar root
+	[]byte(`""`),                          // empty string root
+	[]byte(`{}`),                          // empty object
+	[]byte(`[]`),                          // empty array
+	[]byte(`{"":1}`),                      // empty key
+	[]byte(`{"a":1,"a":2}`),               // duplicate keys (last-wins)
+	[]byte(`{"a":1}{"b":2}`),              // trailing data (streaming gate)
+	[]byte(`  {"a":1}  `),                 // leading/trailing whitespace
+	[]byte(``),                            // empty input
+	[]byte(`{`),                           // unclosed object
+	[]byte(`[`),                           // unclosed array
+	[]byte(`{"a":1,`),                     // trailing comma
+	[]byte(`{"a":}`),                      // missing value after colon
+	[]byte(`[1,2,`),                       // trailing comma in array
+	[]byte(`[1,,2]`),                      // double comma
+	[]byte(`tru`),                         // truncated keyword
+	[]byte(`{"a":"unterminated`),          // unterminated string value
+	[]byte(`{"a":"\`),                     // trailing backslash in string
 }
 
 // =============================================================================
@@ -626,12 +626,12 @@ func compareNumberParsing(t *testing.T, token, fullData []byte) {
 // enforced inside each gate via encodingJSONNoPanic.
 func runEncodingJSONGates(t *testing.T, data []byte) {
 	t.Helper()
-	runValidConsistencyGate(t, data)   // Gate B
-	runRoundTripGate(t, data)          // Gate C
+	runValidConsistencyGate(t, data)     // Gate B
+	runRoundTripGate(t, data)            // Gate C
 	runStreamingConsistencyGate(t, data) // Gate E
-	runTransformGate(t, data)          // Gate F
-	runDifferentialGate(t, data)       // Gate G
-	runMarshalDeterminismGate(t, data) // Gate I (DETERMINISM)
+	runTransformGate(t, data)            // Gate F
+	runDifferentialGate(t, data)         // Gate G
+	runMarshalDeterminismGate(t, data)   // Gate I (DETERMINISM)
 }
 
 // =============================================================================
@@ -648,9 +648,10 @@ func runEncodingJSONGates(t *testing.T, data []byte) {
 // overflow boundaries, deep nesting, surrogate pairs) plus the shared
 // structureAwareSeeds, so every known-bad shape is exercised on each run.
 //
-// Verifies: SYS-REQ-035 [no-panic on malformed input] against the reference
-// Go stdlib implementation.
+// Verifies: SYS-REQ-035 [no-panic on malformed input]
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func FuzzEncodingJSON(f *testing.F) {
+	checkIncompleteMemberDeletion(f)
 	// Seed with the encoding/json-specific dangerous corpus.
 	for _, s := range encodingJSONSeeds {
 		f.Add(s)
@@ -711,7 +712,9 @@ func FuzzEncodingJSON(f *testing.F) {
 // so `go test` catches regressions on the known-bad shapes without -fuzz.
 //
 // Verifies: SYS-REQ-035
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 func TestEncodingJSONCorpusSanity(t *testing.T) {
+	checkIncompleteMemberDeletion(t)
 	// 1. encoding/json-specific seeds.
 	for i, seed := range encodingJSONSeeds {
 		seed := seed
@@ -771,4 +774,17 @@ func truncateForName(b []byte) string {
 		return s
 	}
 	return s[:max] + "..."
+}
+
+func checkIncompleteMemberDeletion(t testing.TB) {
+	t.Helper()
+	const input = `{"id":1,"name":`
+	data := []byte(input)
+	if json.Valid(data) {
+		t.Fatal("expected an unfinished member")
+	}
+	out, found := DeleteFound(data, "name")
+	if found || string(out) != input || string(Delete(data, "name")) != input || string(data) != input {
+		t.Fatalf("unfinished member deletion returned %q, %v for %q", out, found, data)
+	}
 }

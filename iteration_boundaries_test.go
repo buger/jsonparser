@@ -9,6 +9,7 @@ import (
 )
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyErrWideAndDeep(t *testing.T) {
 	// Both the request flags and the path stack exceed their inline buffers.
 	const depth = 129
@@ -34,6 +35,7 @@ func TestEachKeyErrWideAndDeep(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyErrSelectsUnderMatchingParent(t *testing.T) {
 	for _, tc := range []struct {
 		doc   string
@@ -58,6 +60,7 @@ func TestEachKeyErrSelectsUnderMatchingParent(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeySkipsIncompletePath(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string
@@ -83,9 +86,21 @@ func TestEachKeySkipsIncompletePath(t *testing.T) {
 			t.Errorf("%s callback error = %v", tc.doc, err)
 		}
 	}
+	// Completing the key allows a value callback while the absent path stays silent.
+	calls := 0
+	EachKey([]byte(`{"x":3}`), func(i int, v []byte, k ValueType, e error) {
+		calls++
+		if i != 0 || string(v) != "3" || k != Number || e != nil {
+			t.Errorf("completed path: %d, %s, %v, %v", i, v, k, e)
+		}
+	}, []string{"x"}, []string{"missing"})
+	if calls != 1 {
+		t.Fatalf("completed path: %d calls", calls)
+	}
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=T, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=T, multipath_value_scan_failed=T => TRUE
 func TestEachKeyErrMalformedRootStops(t *testing.T) {
 	stop := errors.New("stop")
 	for _, doc := range []string{`"x":1`, `}[0]`} {
@@ -107,9 +122,23 @@ func TestEachKeyErrMalformedRootStops(t *testing.T) {
 			}
 		}
 	}
+	// A malformed token at a located key also stops on the callback error.
+	calls := 0
+	err := EachKeyErr([]byte(`{"x":bad,"y":1}`), func(i int, v []byte, k ValueType, e error) error {
+		calls++
+		if v != nil || e != UnknownValueTypeError {
+			t.Errorf("invalid member: %d, %v, %q, %v", i, k, v, e)
+		}
+		return stop
+	}, []string{"x"}, []string{"y"})
+	if calls != 1 || err != stop {
+		t.Fatalf("malformed member: %d calls, %v", calls, err)
+	}
 }
 
 // Verifies: SYS-REQ-006, SYS-REQ-055
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
+// MCDC SYS-REQ-055: array_has_malformed_delimiter=T, returns_error_for_malformed_array_delimiter=T => TRUE
 func TestArrayEachErrBeforeAndAfterValue(t *testing.T) {
 	for _, tc := range []struct {
 		doc   string
@@ -125,6 +154,7 @@ func TestArrayEachErrBeforeAndAfterValue(t *testing.T) {
 		{`[ `, nil, MalformedJsonError, 0},
 		{`[1 `, nil, MalformedArrayError, 1},
 		{`[1 2]`, nil, MalformedArrayError, 1},
+		{`[1]`, nil, nil, 1},
 	} {
 		calls := 0
 		count, err := ArrayEachErr([]byte(tc.doc), func(v []byte, typ ValueType, offset int, err error) error {
@@ -141,6 +171,7 @@ func TestArrayEachErrBeforeAndAfterValue(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-113
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=F, wildcard_path_resolves_to_every_matched_element=F, wildcard_reports_target_error=T => TRUE
 func TestWildcardStopsAfterReportingParseError(t *testing.T) {
 	for _, tc := range []struct {
 		doc  string
@@ -167,9 +198,14 @@ func TestWildcardStopsAfterReportingParseError(t *testing.T) {
 			t.Errorf("%q got %d callbacks and %v", tc.doc, calls, err)
 		}
 	}
+	// A bad target fails before the first element is delivered.
+	if e := EachKeyWildcard([]byte(`{"x":1}`), func(int, []byte, ValueType, error) { t.Fatal("non-array produced an element") }, "x", "[*]"); e != MalformedArrayError {
+		t.Fatalf("non-array error: %v", e)
+	}
 }
 
 // Verifies: SYS-REQ-113
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
 func TestArrayEachWildcardImplicitSelection(t *testing.T) {
 	for _, tc := range []struct {
 		doc    string
@@ -195,6 +231,7 @@ func TestArrayEachWildcardImplicitSelection(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-031
+// MCDC SYS-REQ-031: addressed_object_is_well_formed=F, malformed_object_input_returns_error=T => TRUE
 func TestObjectEachErrorByMemberProgress(t *testing.T) {
 	for _, tc := range []struct {
 		input string

@@ -11,6 +11,7 @@ import (
 
 // Verifies: SYS-REQ-086
 // SYS-REQ-086:determinism:nominal
+// MCDC SYS-REQ-086: get_called_twice_with_same_input=T, get_returns_identical_results=T => TRUE
 func TestRepeatedLookupTuple(t *testing.T) {
 	doc := []byte(`{"a":[],"a":[17]}`)
 	for i := 0; i < 50; i++ {
@@ -28,6 +29,7 @@ func TestRepeatedLookupTuple(t *testing.T) {
 // Verifies: SYS-REQ-087
 // SYS-REQ-087:idempotency:nominal
 // SYS-REQ-087:no_input_mutation:nominal
+// MCDC SYS-REQ-087: get_called_on_valid_input=T, get_does_not_mutate_input=T => TRUE
 func TestLookupInputOwnership(t *testing.T) {
 	const src = `{"\u0061":"x\ny","keep":1}`
 	all := []byte(src + "guard")
@@ -55,6 +57,10 @@ func TestLookupInputOwnership(t *testing.T) {
 // SYS-REQ-095:nil_safety:negative
 // SYS-REQ-104:nil_safety:nominal
 // SYS-REQ-104:nil_safety:negative
+// MCDC SYS-REQ-088: get_input_is_nil=T, get_returns_safe_result_for_nil=T => TRUE
+// MCDC SYS-REQ-091: getstring_input_is_nil=T, getstring_returns_safe_result_for_nil=T => TRUE
+// MCDC SYS-REQ-095: typed_getter_input_is_nil=T, typed_getter_returns_safe_result_for_nil=T => TRUE
+// MCDC SYS-REQ-104: getunsafestring_input_is_nil=T, getunsafestring_returns_safe_result_for_nil=T => TRUE
 func TestNilLookups(t *testing.T) {
 	for _, path := range [][]string{nil, {"a"}} {
 		want := MalformedJsonError
@@ -104,6 +110,7 @@ func TestNilLookups(t *testing.T) {
 // Verifies: SYS-REQ-089
 // SYS-REQ-089:edge_case:nominal
 // SYS-REQ-089:edge_case:negative
+// MCDC SYS-REQ-089: get_handles_deep_nesting_safely=T, get_input_is_deeply_nested=T => TRUE
 func TestDeepLookupPaths(t *testing.T) {
 	for _, level := range []int{63, 64, 65, 128} {
 		for _, pair := range []struct{ open, close, key string }{{`{"a":`, "}", "a"}, {"[", "]", "[0]"}} {
@@ -127,6 +134,8 @@ func TestDeepLookupPaths(t *testing.T) {
 // Verifies: SYS-REQ-090, SYS-REQ-103
 // SYS-REQ-090:determinism:nominal
 // SYS-REQ-103:determinism:nominal
+// MCDC SYS-REQ-090: getstring_called_twice_with_same_input=T, getstring_returns_identical_results=T => TRUE
+// MCDC SYS-REQ-103: getunsafestring_called_twice_with_same_input=T, getunsafestring_returns_identical_results=T => TRUE
 func TestRepeatedStringViews(t *testing.T) {
 	doc := []byte(`{"s":"\u0061\n","bad":"\u0"}`)
 	for i := 0; i < 50; i++ {
@@ -148,6 +157,8 @@ func TestRepeatedStringViews(t *testing.T) {
 // Verifies: SYS-REQ-092, SYS-REQ-105
 // SYS-REQ-092:encoding_safety:nominal
 // SYS-REQ-105:edge_case:nominal
+// MCDC SYS-REQ-092: getstring_decodes_and_preserves_semantics=T, getstring_input_has_escaped_unicode=T => TRUE
+// MCDC SYS-REQ-105: getunsafestring_handles_unicode_edges_safely=T, getunsafestring_input_has_unicode_edge_cases=T => TRUE
 func TestUnicodeViews(t *testing.T) {
 	for _, tc := range []struct{ source, want string }{
 		{`\u00e9\u0000\uD83D\uDE00`, "é\x00😀"},
@@ -174,6 +185,7 @@ func TestUnicodeViews(t *testing.T) {
 
 // Verifies: SYS-REQ-094
 // SYS-REQ-094:determinism:nominal
+// MCDC SYS-REQ-094: typed_getter_called_twice_with_same_input=T, typed_getter_returns_identical_results=T => TRUE
 func TestRepeatedTypedValues(t *testing.T) {
 	doc := []byte(`{"i":-7,"f":-0.0,"b":true,"n":null}`)
 	for i := 0; i < 50; i++ {
@@ -200,6 +212,7 @@ func TestRepeatedTypedValues(t *testing.T) {
 
 // Verifies: SYS-REQ-097
 // SYS-REQ-097:determinism:nominal
+// MCDC SYS-REQ-097: traversal_called_twice_with_same_input=T, traversal_returns_identical_results=T => TRUE
 func TestRepeatedTraversalTrace(t *testing.T) {
 	doc := []byte(`{"a":[1,true],"a":2,"b":3}`)
 	var first []string
@@ -236,6 +249,7 @@ func TestRepeatedTraversalTrace(t *testing.T) {
 // Verifies: SYS-REQ-098
 // SYS-REQ-098:nil_safety:nominal
 // SYS-REQ-098:nil_safety:negative
+// MCDC SYS-REQ-098: traversal_input_is_nil=T, traversal_returns_safe_result_for_nil=T => TRUE
 func TestNilTraversal(t *testing.T) {
 	for _, empty := range []bool{true, false} {
 		arr, doc := []byte("[1]"), []byte(`{"a":1}`)
@@ -257,6 +271,7 @@ func TestNilTraversal(t *testing.T) {
 
 // Verifies: SYS-REQ-100
 // SYS-REQ-100:idempotency:nominal
+// MCDC SYS-REQ-100: set_applied_twice_with_same_args=T, set_second_call_produces_same_result=T => TRUE
 func TestIdempotentReplacement(t *testing.T) {
 	doc := []byte(`{"a":[{"v":1},{"v":2}]}`)
 	for i := 0; i < 2; i++ {
@@ -271,6 +286,7 @@ func TestIdempotentReplacement(t *testing.T) {
 // Verifies: SYS-REQ-101
 // SYS-REQ-101:nil_safety:nominal
 // SYS-REQ-101:nil_safety:negative
+// MCDC SYS-REQ-101: mutation_input_is_nil=T, mutation_returns_safe_result_for_nil=T => TRUE
 func TestNilMutation(t *testing.T) {
 	for _, path := range [][]string{nil, {"a"}, {"[0]"}} {
 		if out, err := Set(nil, []byte("1"), path...); out != nil || err != KeyPathNotFoundError {
@@ -288,6 +304,7 @@ func TestNilMutation(t *testing.T) {
 
 // Verifies: SYS-REQ-102
 // SYS-REQ-102:edge_case:nominal
+// MCDC SYS-REQ-102: mutation_handles_unicode_keys_safely=T, mutation_input_has_unicode_keys=T => TRUE
 func TestUnicodeMutationIdentity(t *testing.T) {
 	const src = `{"\u00e9":1,"e\u0301":2,"雪":3}`
 	out, err := Set([]byte(src), []byte("9"), "é")
@@ -304,6 +321,7 @@ func TestUnicodeMutationIdentity(t *testing.T) {
 
 // Verifies: SYS-REQ-106
 // SYS-REQ-106:determinism:nominal
+// MCDC SYS-REQ-106: parse_helper_called_twice_with_same_input=T, parse_helper_returns_identical_results=T => TRUE
 func TestRepeatedPrimitiveResults(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		if v, e := ParseInt([]byte("-9223372036854775808")); v != -9223372036854775808 || e != nil {
@@ -336,6 +354,7 @@ func TestRepeatedPrimitiveResults(t *testing.T) {
 // Verifies: SYS-REQ-107
 // SYS-REQ-107:nil_safety:nominal
 // SYS-REQ-107:nil_safety:negative
+// MCDC SYS-REQ-107: parse_helper_input_is_nil=T, parse_helper_returns_safe_result_for_nil=T => TRUE
 func TestNilPrimitiveResults(t *testing.T) {
 	if v, e := ParseInt(nil); v != 0 || e != MalformedValueError {
 		t.Errorf("nil integer %v, %v", v, e)
@@ -365,6 +384,7 @@ func TestNilPrimitiveResults(t *testing.T) {
 
 // Verifies: SYS-REQ-111
 // SYS-REQ-111:missing_path:negative
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
 func TestEmptyComponentContexts(t *testing.T) {
 	const src = `{"":1,"child":[]}`
 	if v, e := GetInt([]byte(src), ""); v != 1 || e != nil {

@@ -11,6 +11,8 @@ import (
 // SYS-REQ-061:truncated_escape_sequence:negative
 // SYS-REQ-062:truncated_escape_sequence:nominal
 // SYS-REQ-062:truncated_escape_sequence:negative
+// MCDC SYS-REQ-061: raw_string_has_missing_low_surrogate=T, substitutes_replacement_for_missing_low_surrogate=T => TRUE
+// MCDC SYS-REQ-062: raw_string_has_invalid_low_surrogate=T, substitutes_replacement_for_invalid_low_surrogate=T => TRUE
 func TestSurrogateRecovery(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{`\uD83D\uDE00`, "😀"},
@@ -36,6 +38,9 @@ func TestSurrogateRecovery(t *testing.T) {
 // SYS-REQ-064:empty_input:negative
 // SYS-REQ-065:empty_input:negative
 // SYS-REQ-066:empty_input:negative
+// MCDC SYS-REQ-064: numeric_token_is_empty=T, returns_parseint_malformed_for_empty=T => TRUE
+// MCDC SYS-REQ-065: numeric_token_is_empty=T, returns_parsefloat_malformed_for_empty=T => TRUE
+// MCDC SYS-REQ-066: parseboolean_input_is_empty=T, returns_parseboolean_malformed_for_empty=T => TRUE
 func TestEmptyPrimitiveTokens(t *testing.T) {
 	if v, e := ParseInt([]byte("0")); v != 0 || e != nil {
 		t.Fatalf("integer zero: %d, %v", v, e)
@@ -61,6 +66,7 @@ func TestEmptyPrimitiveTokens(t *testing.T) {
 
 // Verifies: SYS-REQ-069
 // SYS-REQ-069:nested_mutation:nominal
+// MCDC SYS-REQ-069: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_updated_document=T, set_target_exists=F, set_target_is_nested_in_existing_structure=T => TRUE
 func TestNestedLeafInsertion(t *testing.T) {
 	const src = `{"r":[{"k":1},{"s":2}],"z":3}`
 	input := []byte(src)
@@ -72,6 +78,8 @@ func TestNestedLeafInsertion(t *testing.T) {
 
 // Verifies: SYS-REQ-070, SYS-REQ-111
 // SYS-REQ-070:no_path_provided:nominal
+// MCDC SYS-REQ-070: set_path_is_provided=F, set_returns_bytes=F, set_returns_not_found_error=T, set_returns_parse_error=F => TRUE
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
 func TestSetPathRequired(t *testing.T) {
 	if got, err := Set([]byte("{}"), []byte("7")); got != nil || err != KeyPathNotFoundError {
 		t.Fatalf("missing target returned %s, %v", got, err)
@@ -84,6 +92,10 @@ func TestSetPathRequired(t *testing.T) {
 // Verifies: SYS-REQ-072, SYS-REQ-075, SYS-REQ-080, SYS-REQ-082
 // SYS-REQ-075:malformed_input:negative
 // SYS-REQ-080:malformed_input:negative
+// MCDC SYS-REQ-072: getstring_value_has_truncated_escape=T, returns_getstring_error_for_truncated_escape=T => TRUE
+// MCDC SYS-REQ-075: getint_input_is_malformed=T, returns_getint_error_for_malformed=T => TRUE
+// MCDC SYS-REQ-080: getunsafestring_input_is_malformed=T, returns_getunsafestring_error_for_malformed=T => TRUE
+// MCDC SYS-REQ-082: getunsafestring_input_is_truncated_at_value_boundary=T, returns_getunsafestring_error_for_truncated_value=T => TRUE
 func TestTruncatedStringLayers(t *testing.T) {
 	if v, e := GetString([]byte(`{"a":"abc\u12"}`), "a"); v != "" || e != MalformedValueError {
 		t.Errorf("incomplete escape: %q, %v", v, e)
@@ -111,6 +123,8 @@ func TestTruncatedStringLayers(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-073, SYS-REQ-077
+// MCDC SYS-REQ-073: getstring_addressed_value_is_not_string=T, returns_getstring_type_mismatch_error=T => TRUE
+// MCDC SYS-REQ-077: getint_addressed_value_is_not_number=T, returns_getint_type_mismatch_error=T => TRUE
 func TestTypedMismatchPartitions(t *testing.T) {
 	for _, token := range []string{`"001"`, "1", "true", "null", "[]", "{}"} {
 		if token != "1" {
@@ -127,6 +141,9 @@ func TestTypedMismatchPartitions(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-074, SYS-REQ-078, SYS-REQ-081
+// MCDC SYS-REQ-074: getstring_input_is_empty=T, returns_getstring_error_for_empty_input=T => TRUE
+// MCDC SYS-REQ-078: getint_input_is_empty=T, returns_getint_error_for_empty_input=T => TRUE
+// MCDC SYS-REQ-081: getunsafestring_input_is_empty=T, returns_getunsafestring_error_for_empty=T => TRUE
 func TestEmptyTypedLookups(t *testing.T) {
 	for _, doc := range [][]byte{nil, {}, []byte("1")[:0]} {
 		for _, path := range [][]string{nil, {"a"}} {
@@ -159,6 +176,8 @@ func TestEmptyTypedLookups(t *testing.T) {
 // Verifies: SYS-REQ-076, SYS-REQ-096
 // SYS-REQ-096:edge_case:nominal
 // SYS-REQ-096:edge_case:negative
+// MCDC SYS-REQ-076: getint_value_overflows_int64=T, returns_getint_overflow_error=T => TRUE
+// MCDC SYS-REQ-096: getint_handles_large_numbers_safely=T, getint_input_has_large_number_edge_case=T => TRUE
 func TestIntegerSyntaxAndRange(t *testing.T) {
 	for _, tc := range []struct {
 		token string
@@ -181,6 +200,7 @@ func TestIntegerSyntaxAndRange(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-079
+// MCDC SYS-REQ-079: getboolean_addressed_value_is_partial_literal=T, returns_getboolean_error_for_partial=T => TRUE
 func TestPartialBooleans(t *testing.T) {
 	for _, token := range []string{"true", "false"} {
 		for i := 1; i < len(token); i++ {
@@ -195,6 +215,8 @@ func TestPartialBooleans(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-083, SYS-REQ-084
+// MCDC SYS-REQ-083: arrayeach_input_is_truncated_at_value_boundary=T, returns_error_for_arrayeach_truncated_value=T => TRUE
+// MCDC SYS-REQ-084: objecteach_input_is_truncated_mid_structure=T, returns_error_for_objecteach_truncated_structure=T => TRUE
 func TestIteratorPrefixesAtEOF(t *testing.T) {
 	var array, object []string
 	_, ae := ArrayEach([]byte(`[1,true`), func(v []byte, typ ValueType, off int, err error) { array = append(array, string(v)) })
@@ -211,6 +233,7 @@ func TestIteratorPrefixesAtEOF(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-085
+// MCDC SYS-REQ-085: eachkey_handles_sentinel_safely=T, eachkey_tokenEnd_sentinel_reached=T => TRUE
 func TestEachKeyEOFCompletion(t *testing.T) {
 	for _, tc := range []struct {
 		input string

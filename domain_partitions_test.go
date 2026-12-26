@@ -11,6 +11,7 @@ import (
 // Verifies: SYS-REQ-047
 // SYS-REQ-047:totality:nominal
 // SYS-REQ-047:totality:negative
+// MCDC SYS-REQ-047: path_segment_is_negative_array_index=T, returns_not_found_for_negative_array_index=T => TRUE
 func TestNegativeSelectorPartitions(t *testing.T) {
 	for _, part := range []string{"[-1]", "[-2]", "[-9223372036854775808]", "[-" + strings.Repeat("9", 256) + "]"} {
 		for _, doc := range []string{"[]", "[1]", "[1,2]"} {
@@ -28,6 +29,7 @@ func TestNegativeSelectorPartitions(t *testing.T) {
 // Verifies: SYS-REQ-093
 // SYS-REQ-093:totality:nominal
 // SYS-REQ-093:totality:negative
+// MCDC SYS-REQ-093: getstring_handles_unicode_edges_safely=T, getstring_input_has_unicode_edge_cases=T => TRUE
 func TestUnicodeBoundaryPartitions(t *testing.T) {
 	for _, body := range []string{"", "\ufeff", "\u200d", "雪", "🚀", "\xff"} {
 		for n := 0; n <= len(body); n++ {
@@ -54,6 +56,8 @@ func TestUnicodeBoundaryPartitions(t *testing.T) {
 // Verifies: SYS-REQ-109, SYS-REQ-040
 // SYS-REQ-109:totality:nominal
 // SYS-REQ-109:totality:negative
+// MCDC SYS-REQ-040: raw_int_token_is_well_formed=F, raw_int_token_overflows_int64=F, returns_parseint_malformed_error=T => TRUE
+// MCDC SYS-REQ-109: parseint_handles_edge_numbers_safely=T, parseint_input_has_edge_case_number=T => TRUE
 func TestIntegerMagnitudePartitions(t *testing.T) {
 	for _, sign := range []string{"", "-"} {
 		for _, d := range []string{"0", "1", "9223372036854775807", "9223372036854775808", "9223372036854775809", strings.Repeat("9", 4096)} {
@@ -73,13 +77,28 @@ func TestIntegerMagnitudePartitions(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-071
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-071: getstring_input_is_malformed=T, returns_getstring_error_for_malformed=T => TRUE
 func TestFailedArrayCandidateHasNoOffset(t *testing.T) {
 	for _, ws := range []string{"", " ", "  ", "\r\n\t"} {
+		// A valid array distinguishes an ordinary out-of-range miss from
+		// a selected string whose scan stops before its closing quote.
+		good := []byte("[1," + ws + `"ok"]`)
+		if v, k, end, err := Get(good, "[1]"); err != nil || k != String || string(v) != "ok" || cap(v) != len(v) || end != len(good)-1 {
+			t.Fatalf("complete candidate: %q %v %d %v", v, k, end, err)
+		}
+		if v, k, end, err := Get(good, "[2]"); v != nil || k != NotExist || end != -1 || err != KeyPathNotFoundError {
+			t.Fatalf("missing candidate: %q %v %d %v", v, k, end, err)
+		}
 		for _, bad := range []string{"\"a\nb\"]", `"unterminated`, `{"k":"unfinished`} {
 			data := []byte("[1," + ws + bad)
 			v, k, o, e := Get(data, "[1]")
 			if v != nil || k != NotExist || o != -1 || e != KeyPathNotFoundError {
 				t.Errorf("Get(%q) produced a location %q %v %d, %v", data, v, k, o, e)
+			}
+			if got, e := GetString(data, "[1]"); got != "" || e != KeyPathNotFoundError {
+				t.Fatalf("incomplete candidate: %q %v", got, e)
 			}
 			if n, e := GetInt(data, "[0]"); n != 1 || e != nil {
 				t.Fatalf("lost earlier scalar in %q: %d %v", data, n, e)
@@ -91,6 +110,8 @@ func TestFailedArrayCandidateHasNoOffset(t *testing.T) {
 // Verifies: SYS-REQ-004, SYS-REQ-013
 // SYS-REQ-004:nominal:nominal
 // SYS-REQ-013:nominal:nominal
+// MCDC SYS-REQ-004: addressed_value_is_number=T, raw_number_token_is_float_parseable=T, returns_getfloat_value=T => TRUE
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
 func TestFiniteFloatAgreement(t *testing.T) {
 	for _, token := range []string{"-0", "3.125", "1.25e-10", "5e-324", "1.7976931348623157e308"} {
 		want, err := strconv.ParseFloat(token, 64)
@@ -105,6 +126,8 @@ func TestFiniteFloatAgreement(t *testing.T) {
 // Verifies: SYS-REQ-005, SYS-REQ-007
 // SYS-REQ-005:nominal:nominal
 // SYS-REQ-007:boundary:nominal
+// MCDC SYS-REQ-005: addressed_value_is_boolean=T, raw_boolean_token_is_well_formed=T, returns_getboolean_value=T => TRUE
+// MCDC SYS-REQ-007: addressed_object_is_empty=F, addressed_object_is_well_formed=T, object_callback_receives_entries=T => TRUE
 func TestBooleanMemberViews(t *testing.T) {
 	doc := []byte(`{"a":false,"b":true}`)
 	count := 0
@@ -124,6 +147,7 @@ func TestBooleanMemberViews(t *testing.T) {
 // Verifies: SYS-REQ-108
 // SYS-REQ-108:encoding_safety:nominal
 // SYS-REQ-108:encoding_safety:negative
+// MCDC SYS-REQ-108: parsestring_input_has_standard_escapes=T, parsestring_roundtrip_preserves_semantics=T => TRUE
 func TestStandardEscapePartitions(t *testing.T) {
 	v, e := ParseString([]byte(`\t\r\n\f\b\\\"\/\u96ea`))
 	if e != nil || v != "\t\r\n\f\b\\\"/雪" {
@@ -288,6 +312,10 @@ func TestMCDC_SYS_REQ_112_MixedArray(t *testing.T) {
 
 // Verifies: SYS-REQ-055, SYS-REQ-031, SYS-REQ-112, SYS-REQ-116
 // SYS-REQ-055:malformed_input:negative
+// MCDC SYS-REQ-031: addressed_object_is_well_formed=F, malformed_object_input_returns_error=T => TRUE
+// MCDC SYS-REQ-055: array_has_malformed_delimiter=T, returns_error_for_malformed_array_delimiter=T => TRUE
+// MCDC SYS-REQ-112: addressed_container_is_array_or_object=F, container_count_reports_error=T, returns_container_element_count=F => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestRejectJoinedArrayPrimitives(t *testing.T) {
 	for _, pair := range []string{"1;2", "1; 2", "0:1", "-4.2|0", "1e+2;3", "1true", "1e"} {
 		doc := []byte("[" + pair + "]")
@@ -316,7 +344,7 @@ func TestRejectJoinedArrayPrimitives(t *testing.T) {
 		if err != MalformedArrayError {
 			t.Errorf("reader(%s): %v", doc, err)
 		}
-		if _, e := GetArrayLen(doc); e != MalformedArrayError {
+		if n, e := GetArrayLen(doc); n != 0 || e != MalformedArrayError {
 			t.Error(pair, e)
 		}
 		obj := []byte(`{"k":` + pair + `}`)
@@ -328,6 +356,7 @@ func TestRejectJoinedArrayPrimitives(t *testing.T) {
 
 // Verifies: SYS-REQ-048
 // SYS-REQ-048:truncated_at_value_boundary:negative
+// MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=T, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=T => TRUE
 func TestDeleteRequiresDelimiterAfterWhitespace(t *testing.T) {
 	for _, v := range []string{"1", "false", "null", `"a"`, "[]", "{}"} {
 		for _, ws := range []string{"", " ", "\r\n\t", "   "} {
@@ -347,6 +376,8 @@ func TestDeleteRequiresDelimiterAfterWhitespace(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-037, SYS-REQ-013
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
+// MCDC SYS-REQ-037: raw_float_token_is_well_formed=F, returns_parsefloat_error=T => TRUE
 func TestFloatTokenAndDocumentGrammars(t *testing.T) {
 	for _, s := range []string{"NaN", "+1", "0x1p0", "Inf"} {
 		v, e := ParseFloat([]byte(s))

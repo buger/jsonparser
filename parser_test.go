@@ -1397,7 +1397,20 @@ func runDeleteTests(t *testing.T, testKind string, tests []DeleteTest, runner fu
 // Verifies: SYS-REQ-010 [example]
 // Verifies: SYS-REQ-033 [example]
 // Verifies: SYS-REQ-034 [example]
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
 func TestDelete(t *testing.T) {
+	// Check the found flag on removal and on a second, now missing, lookup.
+	const src = `{"a":1,"b":2}`
+	input := []byte(src)
+	first, found := DeleteFound(input, "a")
+	if !found || string(first) != `{"b":2}` || string(input) != src {
+		t.Fatalf("first removal: %q, %v, original %q", first, found, input)
+	}
+	if second, found := DeleteFound(first, "a"); found || string(second) != `{"b":2}` || string(first) != `{"b":2}` {
+		t.Fatalf("repeated removal: %q, %v", second, found)
+	}
 	runDeleteTests(t, "Delete()", deleteTests,
 		func(test DeleteTest) (interface{}, []byte) {
 			ba := []byte(test.json)
@@ -1578,7 +1591,11 @@ func TestGetString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-011 [example]
+// MCDC SYS-REQ-011: raw_view_addresses_quoted_token=T, raw_view_has_control=T, raw_view_reports_control=T, returns_unsafe_string_view=F => TRUE
 func TestGetUnsafeString(t *testing.T) {
+	if got, err := GetUnsafeString([]byte("{\"a\":\"x\ny\"}"), "a"); got != "" || err != UnescapedControlCharacterError {
+		t.Fatalf("raw control: %q, %v", got, err)
+	}
 	runGetTests(t, "GetUnsafeString()", getUnsafeStringTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {
 			value, err = GetUnsafeString([]byte(test.json), test.path...)
@@ -1592,6 +1609,7 @@ func TestGetUnsafeString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-003 [example]
+// MCDC SYS-REQ-003: addressed_value_is_number=T, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=T, returns_getint_value=T => TRUE
 func TestGetInt(t *testing.T) {
 	runGetTests(t, "GetInt()", getIntTests,
 		func(test GetTest) (value interface{}, dataType ValueType, err error) {
@@ -1657,11 +1675,15 @@ func TestGetSlice(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006 [example]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestArrayEach(t *testing.T) {
 	mock := []byte(`{"a": { "b":[{"x": 1} ,{"x":2},{ "x":3}, {"x":4} ]}}`)
 	count := 0
 
-	ArrayEach(mock, func(value []byte, dataType ValueType, offset int, err error) {
+	_, err := ArrayEach(mock, func(value []byte, dataType ValueType, offset int, err error) {
+		if err != nil || dataType != Object || offset != bytes.Index(mock, value) {
+			t.Fatalf("element %q: %v at %d, %v", value, dataType, offset, err)
+		}
 		count++
 
 		switch count {
@@ -1685,9 +1707,13 @@ func TestArrayEach(t *testing.T) {
 			t.Errorf("Should process only 4 items")
 		}
 	}, "a", "b")
+	if err != nil || count != 4 {
+		t.Fatalf("array: %d callbacks, %v", count, err)
+	}
 }
 
 // Verifies: SYS-REQ-029 [boundary]
+// MCDC SYS-REQ-029: array_each_emits_no_callbacks=T, array_each_has_non_array_root=T, array_each_returns_required_error=T, array_each_target_unusable=T => TRUE
 func TestArrayEachWithWhiteSpace(t *testing.T) {
 	// Issue #159
 	count := 0
@@ -1730,6 +1756,9 @@ func TestArrayEachWithWhiteSpace(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := ArrayEach(tt.args.data, tt.args.cb, tt.args.keys...)
+			if string(tt.args.data) == "    1" && err != MalformedArrayError {
+				t.Errorf("scalar after whitespace: %v", err)
+			}
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ArrayEach() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -2013,6 +2042,7 @@ var testJson = []byte(`{
 }`)
 
 // Verifies: SYS-REQ-008 [example]
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKey(t *testing.T) {
 	paths := [][]string{
 		{"name"},
@@ -2032,7 +2062,10 @@ func TestEachKey(t *testing.T) {
 
 	keysFound := 0
 
-	EachKey(testJson, func(idx int, value []byte, vt ValueType, err error) {
+	end := EachKey(testJson, func(idx int, value []byte, vt ValueType, err error) {
+		if err != nil {
+			t.Fatalf("callback %d: %v", idx, err)
+		}
 		keysFound++
 
 		switch idx {
@@ -2089,6 +2122,9 @@ func TestEachKey(t *testing.T) {
 		}
 	}, paths...)
 
+	if end != -1 {
+		t.Fatalf("scan with missing paths ended at %d", end)
+	}
 	if keysFound != 11 {
 		t.Errorf("Should find 11 keys: %d", keysFound)
 	}
@@ -2328,6 +2364,8 @@ func TestParseFloatOutOfRange(t *testing.T) {
 // SYS-REQ-117:malformed_input:nominal
 // SYS-REQ-117:malformed_input:negative
 // MCDC SYS-REQ-117: float_token_overflows=F, preserves_legacy_float_overflow=F, returns_signed_infinity_and_overflow_error=F => TRUE [no-action: no conversion overflow]
+// MCDC SYS-REQ-013: float_token_overflows=F, raw_float_token_is_well_formed=T, returns_parsefloat_value=T => TRUE
+// MCDC SYS-REQ-037: raw_float_token_is_well_formed=F, returns_parsefloat_error=T => TRUE
 func TestFloatConversionWithoutOverflow(t *testing.T) {
 	for _, tc := range []struct {
 		in   string
@@ -2434,6 +2472,7 @@ var parseStringTest = []ParseTest{
 // Verifies: SYS-REQ-038 [example]
 // MCDC SYS-REQ-038: raw_string_literal_is_well_formed=F, returns_parsestring_error=T => TRUE
 // Verifies: SYS-REQ-014 [example]
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestParseString(t *testing.T) {
 	runParseTests(t, "ParseString()", parseStringTest,
 		func(test ParseTest) (value interface{}, err error) {
@@ -2441,6 +2480,7 @@ func TestParseString(t *testing.T) {
 		},
 		func(test ParseTest, obtained interface{}) (bool, interface{}) {
 			expected := test.out.(string)
+			checkEscapedBodyRoundTrip(t, expected)
 			return obtained.(string) == expected, expected
 		},
 	)
@@ -2533,13 +2573,15 @@ func TestParseInt(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-015
+// MCDC SYS-REQ-015: raw_int_token_is_well_formed=F, returns_parseint_value=F => TRUE
 func TestParseIntSignOnly_KI2(t *testing.T) {
-	if _, err := ParseInt([]byte("-")); err == nil {
-		t.Fatal(`ParseInt("-") returned nil error, want malformed-value error`)
+	if got, err := ParseInt([]byte("-")); got != 0 || err != MalformedValueError {
+		t.Fatalf(`ParseInt("-") = %d, %v`, got, err)
 	}
 }
 
 // Verifies: SYS-REQ-110
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestSetTopLevelArrayAppend_KI4(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -2579,6 +2621,8 @@ func TestSetTopLevelArrayAppend_KI4(t *testing.T) {
 //	to arrays whose first element was an object; scalar arrays (numbers,
 //	strings, bools, nulls, nested arrays) were silently replaced with
 //	[value], destroying all data.
+//
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestSetBeyondLengthScalarArrayPreservesElements_SYS110(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -2648,7 +2692,9 @@ func TestArrayEachNonArrayRootNoCallback_SYS029(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyDuplicatePaths(t *testing.T) {
+	checkEachKeyWithMissingPath(t, []byte(`{"a":1}`), [][]string{{"a"}, {"a"}}, false)
 	var got []string
 	ret := EachKey([]byte(`{"a":1}`), func(idx int, value []byte, vt ValueType, err error) {
 		if idx != len(got) {
@@ -2670,6 +2716,7 @@ func TestEachKeyDuplicatePaths(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyExtremeArrayIndex(t *testing.T) {
 	for _, idx := range []string{"[-1]", "[-2]", "[9223372036854775807]", "[99999999999999999999]"} {
 		t.Run(idx, func(t *testing.T) {
@@ -2697,6 +2744,7 @@ func TestEachKeyExtremeArrayIndex(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyDenseArrayPaths(t *testing.T) {
 	for _, count := range []int{62, 63, 64, 127, 128, 129, 1024} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
@@ -2711,6 +2759,7 @@ func TestEachKeyDenseArrayPaths(t *testing.T) {
 				paths[count-1-i] = []string{"array", fmt.Sprintf("[%d]", i), "v"}
 			}
 			buf.WriteString(`]}`)
+			checkEachKeyWithMissingPath(t, buf.Bytes(), paths, false)
 			seen := make([]bool, count)
 			cbs := 0
 			ret := EachKey(buf.Bytes(), func(idx int, value []byte, vt ValueType, err error) {
@@ -2740,6 +2789,7 @@ func TestEachKeyDenseArrayPaths(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyPathsSnapshotSemantics(t *testing.T) {
 	// Array index membership is snapshotted when EachKey enters an array:
 	// mutating the paths slice from inside the callback does not redirect
@@ -2762,24 +2812,31 @@ func TestEachKeyPathsSnapshotSemantics(t *testing.T) {
 	// Callers must treat paths as immutable for the duration of the call.
 	paths2 := [][]string{{"trigger"}, {"arr", "not-an-index"}}
 	got = nil
-	EachKey([]byte(`{"trigger":1,"arr":[10,20]}`), func(idx int, value []byte, vt ValueType, err error) {
+	end := EachKey([]byte(`{"trigger":1,"arr":[10,20]}`), func(idx int, value []byte, vt ValueType, err error) {
 		got = append(got, string(value))
+		if vt != Number || err != nil {
+			t.Fatalf("trigger value: %q %v %v", value, vt, err)
+		}
 		if idx == 0 {
 			paths2[1][1] = "[0]"
 		}
 	}, paths2...)
-	if len(got) != 1 || got[0] != "1" {
+	if end != -1 || len(got) != 1 || got[0] != "1" {
 		t.Errorf("got %v, want only the pre-mutation match under immutable-paths contract", got)
 	}
 }
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyErrArraySemantics(t *testing.T) {
 	data := []byte(`{"array":[{"a":1,"b":2},{"a":3,"b":4}]}`)
 
 	// Shared index across paths, values in path order.
 	values := make([]string, 4)
 	if err := EachKeyErr(data, func(idx int, v []byte, vt ValueType, e error) error {
+		if e != nil || vt != Number {
+			t.Fatalf("array callback %d: %q %v %v", idx, v, vt, e)
+		}
 		values[idx] = string(v)
 		return nil
 	}, [][]string{{"array", "[0]", "a"}, {"array", "[0]", "b"}, {"array", "[1]", "a"}, {"array", "[1]", "b"}}...); err != nil {

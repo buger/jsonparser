@@ -85,6 +85,7 @@ func TestMCDC_SYS_REQ_002_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-003
+// MCDC SYS-REQ-003: addressed_value_is_number=F, integer_getter_reports_error=F, raw_number_token_is_integer_parseable=F, returns_getint_value=F => TRUE [no-action: a quoted decimal produces no integer value]
 func TestMCDC_SYS_REQ_003_Row1_TriggerFalse(t *testing.T) {
 	// Addressed value is NOT a number (it is a string) even though a
 	// well-formed number-like token exists in the payload. GetInt must not
@@ -135,6 +136,7 @@ func TestMCDC_SYS_REQ_005_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: an opening bracket alone produces no element callback]
 func TestMCDC_SYS_REQ_006_Row1_TriggerFalse(t *testing.T) {
 	// Malformed array (just opening bracket, not parseable as elements). The
 	// callback must never fire.
@@ -151,6 +153,7 @@ func TestMCDC_SYS_REQ_006_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestMCDC_SYS_REQ_006_Row4_EmptyArray(t *testing.T) {
 	// Empty well-formed array: callback must not fire because there are no
 	// elements to deliver.
@@ -207,6 +210,7 @@ func TestMCDC_SYS_REQ_007_Row4_EmptyObject(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-008
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=F, eachkey_completes_requested_scan=F, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=F, multipath_requests_are_provided=F, multipath_value_scan_failed=F => TRUE [no-action: no paths were supplied and the visitor count stays zero]
 func TestMCDC_SYS_REQ_008_Row1_TriggerFalse(t *testing.T) {
 	// EachKey with no paths exercises the antecedent-false branch
 	// (multipath_requests_are_provided = F).
@@ -3448,20 +3452,34 @@ func TestMCDC_SYS_REQ_098_Row2_InvariantViolation(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-099
+// MCDC SYS-REQ-099: json_input_is_well_formed=F, traversal_handles_deep_nesting_safely=F, traversal_input_is_deeply_nested=F, traversal_preserves_outer_entries=F => TRUE [no-action: the incomplete shallow array supplies no elements or nested visit]
 func TestMCDC_SYS_REQ_099_Row1_TriggerFalse(t *testing.T) {
+	if _, err := ArrayEach([]byte("["), func([]byte, ValueType, int, error) { t.Fatal("unexpected element in incomplete array") }); err == nil {
+		t.Fatal("missing array close was accepted")
+	}
 	calls := 0
 	if _, err := ArrayEach([]byte(`[1,2,3]`), func(value []byte, dataType ValueType, offset int, err error) {
 		calls++
 	}); err != nil {
 		t.Fatalf("ArrayEach returned error: %v", err)
 	}
+	if calls != 3 {
+		t.Fatalf("shallow array delivered %d elements", calls)
+	}
 }
 
 // Verifies: SYS-REQ-099
+// MCDC SYS-REQ-099: json_input_is_well_formed=T, traversal_handles_deep_nesting_safely=T, traversal_input_is_deeply_nested=T, traversal_preserves_outer_entries=T => TRUE
 func TestMCDC_SYS_REQ_099_Row2_InvariantViolation(t *testing.T) {
-	// ArrayEach on a deeply nested array must complete without panic.
+	// Delimiters inside the first child must stay within its own token.
+	nested := append(bytes.Repeat([]byte("["), 63), '1')
+	nested = append(nested, bytes.Repeat([]byte("]"), 63)...)
+	doc := append(append([]byte("["), nested...), ']')
 	calls := 0
-	_, err := ArrayEach([]byte(`[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]`), func(value []byte, dataType ValueType, offset int, err error) {
+	_, err := ArrayEach(doc, func(v []byte, kind ValueType, _ int, err error) {
+		if err != nil || kind != Array || !bytes.Equal(v, nested) {
+			t.Fatalf("nested child = %s, %v, %v", v, kind, err)
+		}
 		calls++
 	})
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendTopLevelArray(t *testing.T) {
 	got, err := Append([]byte(`[1,2,3]`), []byte(`4`))
 	if err != nil {
@@ -16,10 +17,14 @@ func TestAppendTopLevelArray(t *testing.T) {
 	if want := `[1,2,3,4]`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
 	}
+	if viaIndex, e := Set([]byte(`[1,2,3]`), []byte(`4`), "[3]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendEmptyArray(t *testing.T) {
 	got, err := Append([]byte(`[]`), []byte(`1`))
 	if err != nil {
@@ -28,10 +33,14 @@ func TestAppendEmptyArray(t *testing.T) {
 	if want := `[1]`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
 	}
+	if viaIndex, e := Set([]byte(`[]`), []byte(`1`), "[0]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendNestedArray(t *testing.T) {
 	got, err := Append([]byte(`{"items":[1,2]}`), []byte(`3`), "items")
 	if err != nil {
@@ -40,10 +49,14 @@ func TestAppendNestedArray(t *testing.T) {
 	if want := `{"items":[1,2,3]}`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
 	}
+	if viaIndex, e := Set([]byte(`{"items":[1,2]}`), []byte(`3`), "items", "[2]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendObject(t *testing.T) {
 	got, err := Append([]byte(`{"users":[]}`), []byte(`{"name":"Bob"}`), "users")
 	if err != nil {
@@ -52,10 +65,14 @@ func TestAppendObject(t *testing.T) {
 	if want := `{"users":[{"name":"Bob"}]}`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
 	}
+	if viaIndex, e := Set([]byte(`{"users":[]}`), []byte(`{"name":"Bob"}`), "users", "[0]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendString(t *testing.T) {
 	got, err := Append([]byte(`{"tags":["a"]}`), Escape("b"), "tags")
 	if err != nil {
@@ -64,10 +81,14 @@ func TestAppendString(t *testing.T) {
 	if want := `{"tags":["a","b"]}`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
 	}
+	if viaIndex, e := Set([]byte(`{"tags":["a"]}`), Escape("b"), "tags", "[1]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
-// Verifies: SYS-REQ-110 (Set/array append)
+// Verifies: SYS-REQ-009 (Append delegates missing array creation to Set)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestAppendCreatePath(t *testing.T) {
 	got, err := Append([]byte(`{"a":{}}`), []byte(`1`), "a", "items")
 	if err != nil {
@@ -78,8 +99,9 @@ func TestAppendCreatePath(t *testing.T) {
 	}
 }
 
-// Verifies: SYS-REQ-110 (Set/array append)
+// Verifies: SYS-REQ-009 (Append checks the existing target type)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestAppendNonArrayError(t *testing.T) {
 	got, err := Append([]byte(`{"a":1}`), []byte(`2`), "a")
 	if !errors.Is(err, MalformedArrayError) {
@@ -88,10 +110,15 @@ func TestAppendNonArrayError(t *testing.T) {
 	if got != nil {
 		t.Fatalf("Append result = %s, want nil", got)
 	}
+	// A missing target can be created. An existing scalar must survive.
+	if out, e := Append([]byte(`{"a":1}`), []byte("2"), "b"); e != nil || string(out) != `{"a":1,"b":[2]}` {
+		t.Fatalf("missing array: %s, %v", out, e)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendRoundTrip(t *testing.T) {
 	got, err := Append([]byte(`[1,2]`), []byte(`{"id":3}`))
 	if err != nil {
@@ -108,15 +135,23 @@ func TestAppendRoundTrip(t *testing.T) {
 	if want := `{"id":3}`; string(last) != want {
 		t.Fatalf("Get appended value = %s, want %s", last, want)
 	}
+	if viaIndex, e := Set([]byte(`[1,2]`), []byte(`{"id":3}`), "[2]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
+	}
 }
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendMultiple(t *testing.T) {
 	got := []byte(`[]`)
 	var err error
-	for _, value := range []string{"1", "2", "3"} {
+	for i, value := range []string{"1", "2", "3"} {
+		indexed, e := Set(got, []byte(value), []string{"[0]", "[1]", "[2]"}[i])
 		got, err = Append(got, []byte(value))
+		if e != nil || !bytes.Equal(indexed, got) {
+			t.Fatalf("step %d Set at length: %s, %v, want %s", i, indexed, e, got)
+		}
 		if err != nil {
 			t.Fatalf("Append %s returned error: %v", value, err)
 		}
@@ -128,6 +163,7 @@ func TestAppendMultiple(t *testing.T) {
 
 // Verifies: SYS-REQ-110 (Set/array append)
 // reqproof:proptest:skip
+// MCDC SYS-REQ-110: set_appends_value_at_array_end=T, set_targets_array_index_beyond_length=T => TRUE
 func TestAppendDoesNotMutateInput(t *testing.T) {
 	input := []byte(`{"items":[1,2]}`)
 	original := bytes.Clone(input)
@@ -141,5 +177,8 @@ func TestAppendDoesNotMutateInput(t *testing.T) {
 	}
 	if want := `{"items":[1,2,3]}`; string(got) != want {
 		t.Fatalf("Append result = %s, want %s", got, want)
+	}
+	if viaIndex, e := Set([]byte(`{"items":[1,2]}`), []byte(`3`), "items", "[2]"); e != nil || !bytes.Equal(viaIndex, got) {
+		t.Fatalf("Set at length: %s, %v, want %s", viaIndex, e, got)
 	}
 }

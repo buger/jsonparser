@@ -10,13 +10,19 @@ import (
 
 // Verifies: SYS-REQ-116 (incremental stream access)
 // reqproof:proptest:skip deterministic retained-buffer growth witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserRetainedBufferGrowth(t *testing.T) {
 	for _, chunkSize := range []int{1024, defaultReaderBufferSize} {
 		t.Run(fmt.Sprint(chunkSize), func(t *testing.T) {
 			// A loose bound rejects per-chunk reallocation without pinning an
 			// exact geometric growth factor.
 			const reads = 128
-			source := bytes.NewReader(bytes.Repeat([]byte{'x'}, reads*chunkSize))
+			payload := bytes.Repeat([]byte{'x'}, reads*chunkSize)
+			captured, typ, err := NewReaderParser(io.MultiReader(strings.NewReader(`"`), bytes.NewReader(payload), strings.NewReader(`"`)), Config{MaxBufferSize: chunkSize}).Get()
+			if err != nil || typ != String || !bytes.Equal(captured, payload) {
+				t.Fatalf("retained token = %d bytes, %v, %v", len(captured), typ, err)
+			}
+			source := bytes.NewReader(payload)
 			rp := NewReaderParser(source, Config{MaxBufferSize: chunkSize})
 			growths := 0
 			for source.Len() > 0 {
@@ -64,6 +70,7 @@ func BenchmarkReaderParserRetainedValue(b *testing.B) {
 
 // Verifies: SYS-REQ-116 (incremental stream access)
 // reqproof:proptest:skip retained-value compatibility witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserGrowthPreservesCapturedValues(t *testing.T) {
 	payload := strings.Repeat("escaped\\\"value", 32768)
 	for _, window := range []int{1024, defaultReaderBufferSize} {
@@ -110,6 +117,7 @@ func TestReaderParserGrowthPreservesCapturedValues(t *testing.T) {
 
 // Verifies: SYS-REQ-116 (stream error propagation)
 // reqproof:proptest:skip injected reader-error witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=F, reader_parser_provides_incremental_stream_access=F, reader_reports_input_error=T => TRUE
 func TestReaderParserGrowthReadError(t *testing.T) {
 	sentinel := fmt.Errorf("reader stopped")
 	data := `{"target":"` + strings.Repeat("x", 8*1024)
@@ -124,6 +132,8 @@ type readerGrowthError struct{ err error }
 func (r readerGrowthError) Read([]byte) (int, error) { return 0, r.err }
 
 // Verifies: SYS-REQ-111, SYS-REQ-116
+// MCDC SYS-REQ-111: completes_without_panic_on_empty_key_component=T, handles_empty_member_in_context=T, path_component_is_empty_string=T => TRUE
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
 func TestReaderParserComparesWholeNameBeforeSkipping(t *testing.T) {
 	// Compare through the common prefix and across the final escape, even
 	// when each read supplies just one byte. Then select the empty name.

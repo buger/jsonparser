@@ -9,10 +9,17 @@ import (
 
 // Verifies: SYS-REQ-006 (ArrayEach)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestArrayEachErr(t *testing.T) {
 	t.Run("normal iteration", func(t *testing.T) {
 		var values []string
 		count, err := ArrayEachErr([]byte(`[1, "two", true, null]`), func(value []byte, dataType ValueType, offset int, err error) error {
+			wantOffsets := [...]int{1, 6, 11, 17}
+			wantTypes := [...]ValueType{Number, String, Boolean, Null}
+			i := len(values)
+			if i >= len(wantOffsets) || offset != wantOffsets[i] || dataType != wantTypes[i] {
+				t.Fatalf("element %d = %v at %d", i, dataType, offset)
+			}
 			if err != nil {
 				t.Fatalf("callback error = %v, want nil", err)
 			}
@@ -131,10 +138,11 @@ func TestArrayEachErr(t *testing.T) {
 
 // Verifies: SYS-REQ-008 (EachKey)
 // reqproof:proptest:skip targeted witness/regression test; not a property-test subject
+// MCDC SYS-REQ-008: eachkey_callback_receives_found_values=T, eachkey_completes_requested_scan=T, eachkey_malformed_input_returns_error=F, missing_multipath_request_does_not_emit_callback=T, multipath_requests_are_provided=T, multipath_value_scan_failed=F => TRUE
 func TestEachKeyErr(t *testing.T) {
 	t.Run("normal iteration", func(t *testing.T) {
 		data := []byte(`{"first":1,"nested":{"second":"two"},"third":true}`)
-		paths := [][]string{{"first"}, {"nested", "second"}, {"third"}}
+		paths := [][]string{{"first"}, {"nested", "second"}, {"third"}, {"missing"}}
 		var indices []int
 		var values []string
 
