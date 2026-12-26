@@ -1,0 +1,19 @@
+id: CHG-261226-D4CW
+type: fix
+title: Restore complete evidence for encoded members and incomplete lookups
+intent: Grade and test encoded member selection, incomplete lookup errors, scalar parsing, callbacks and edits. Check each Go coverage block and record fuzz execution provenance.
+problem: Seven stakeholder contracts had unchecked domain obligations and nominal evidence exemptions masked three positive input cases.
+owner: agent:codex
+requirements:
+    - SYS-REQ-001
+    - SYS-REQ-017
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T12:56:42Z"
+      by: agent:codex
+      action: created
