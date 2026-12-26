@@ -701,8 +701,14 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 				return -1, -1, MalformedObjectError
 			}
 			level--
-			if level == keyLevel {
-				keyLevel--
+			// Leaving an object also ends any partial match on its last
+			// scalar member. Keep only the enclosing path, so a duplicate
+			// sibling can match a different container (e.g. an array after
+			// an object with a literal "[0]" key).
+			// At the root there is no sibling scope to restore. Preserve
+			// the existing handling of trailing and malformed input.
+			if keyLevel == level || (level > 0 && keyLevel > level) {
+				keyLevel = level - 1
 			}
 		case ']':
 			// Array walks consume their own closing bracket.

@@ -114,6 +114,9 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 		want      string
 		wantType  ValueType
 	}{
+		{"literal index before array", `{"a":{"[0]":0},"a":[{"c":1}]}`, []string{"a", "[0]", "c"}, "1", Number},
+		{"escaped index and second parent", `{"x":{"a":{"\u005b0]":"old"},"a":[{"c":2}]}}`, []string{"x", "a", "[0]", "c"}, "2", Number},
+		{"scalar before repeated object", `{"a":{"b":{"c":false}},"a":{"b":{"c":{"d":3}}}}`, []string{"a", "b", "c", "d"}, "3", Number},
 		{"index past short first member", `{"token":[],"token":["s3cret"]}`, []string{"token", "[0]"}, "s3cret", String},
 		{"index past shorter first member", `{"a":[1],"a":[1,2]}`, []string{"a", "[1]"}, "2", Number},
 		{"key under indexed element", `{"a":[{"x":1}],"a":[{"b":2}]}`, []string{"a", "[0]", "b"}, "2", Number},
@@ -183,6 +186,8 @@ func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 		path             []string
 		updated, deleted string
 	}{
+		{"literal index before array", `{"a":{"[0]":0},"a":[{"c":1}]}`, []string{"a", "[0]", "c"},
+			`{"a":{"[0]":0},"a":[{"c":9}]}`, `{"a":{"[0]":0},"a":[{}]}`},
 		{"array element", `{"a":[{"x":1}],"a":[{"b":2}]}`, []string{"a", "[0]", "b"},
 			`{"a":[{"x":1}],"a":[{"b":9}]}`, `{"a":[{"x":1}],"a":[{}]}`},
 		{"object", `{"a":{},"a":{"b":2,"x":1},"a":{"b":3}}`, []string{"a", "b"},
