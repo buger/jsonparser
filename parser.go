@@ -436,6 +436,18 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 	return offset
 }
 
+// mutationEnd accepts a slice starting at an opening brace or bracket.
+// The preloaded buffer has no reader. Match both delimiter kinds without
+// consuming bytes from the next member, even when skipping a sibling.
+// SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115
+func mutationEnd(config Config, data []byte) int {
+	check := ReaderParser{buf: data, config: config}
+	if check.scanComposite(true, data[0]) != nil {
+		return -1
+	}
+	return check.pos
+}
+
 // searchKeyLocation returns the value offset and the opening brace of its
 // immediate object parent. An indexed array element has no object parent
 // (-1). Carry the chosen location back through indexed arrays so deletion
@@ -462,10 +474,10 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 
 	for i < ln {
 		// Fast-skip non-structural bytes before dispatching to the switch.
-		// Skip control/whitespace (<= 0x20) and bytes > 0x5C that are not '{'
+		// Skip control/whitespace (<= 0x20) and bytes > 0x5D that are not '{'
 		// (0x7B) or '}' (0x7D) — the only structural chars handled below that
-		// exceed the 0x5C threshold. '"' (0x22), '\'' (0x27), '[' (0x5B) and
-		// ':' (0x3A) are all <= 0x5C and always reach the switch. This is the
+		// exceed the 0x5D threshold. '"' (0x22), '\'' (0x27), '[' (0x5B) and
+		// ':' (0x3A) are all <= 0x5D and always reach the switch. This is the
 		// gjson key-scan trick: a single unsigned comparison advances past
 		// value content (true/false/null letters, high bytes) and indentation.
 		for i < ln {
@@ -474,7 +486,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 				i++
 				continue
 			}
-			if c > '\\' && c != '{' && c != '}' {
+			if c > ']' && c != '{' && c != '}' {
 				i++
 				continue
 			}
@@ -555,7 +567,12 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 			// in case parent key is matched then only we will increase the level otherwise can directly
 			// can move to the end of this block
 			if !lastMatched {
-				end := blockEndConfig(config, data[i:], '{', '}')
+				var end int
+				if forMutation {
+					end = mutationEnd(config, data[i:])
+				} else {
+					end = blockEndConfig(config, data[i:], '{', '}')
+				}
 				if end == -1 {
 					return -1, -1, MalformedObjectError
 				}
@@ -571,6 +588,11 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 			if level == keyLevel {
 				keyLevel--
 			}
+		case ']':
+			// Array walks consume their own closing bracket.
+			if forMutation {
+				return -1, -1, MalformedObjectError
+			}
 		case '[':
 			// A scalar match can leave keyLevel at this depth while we scan
 			// siblings. Only index a matched member's array (lastMatched is
@@ -582,11 +604,10 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 				// Edits must match both kinds of delimiter, even if iteration
 				// succeeded. A bracket in a damaged object cannot close this
 				// array. With no reader, the scan stays inside the input.
-				check := ReaderParser{buf: data[i:], config: config}
-				if check.scanComposite(true, '[') != nil {
+				arraySkip = mutationEnd(config, data[i:])
+				if arraySkip < 0 {
 					return -1, -1, MalformedArrayError
 				}
-				arraySkip = check.pos
 			}
 			if level >= 0 && level < lk && lastMatched && keyLevel == level && isIndexComponent(keys[level]) {
 				keyLen := len(keys[level])
@@ -1177,11 +1198,11 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 		if data[offset] == '{' {
 			typ, malformed = Object, MalformedObjectError
 		}
-		check := ReaderParser{buf: data[offset:], config: config}
-		if check.scanComposite(true, data[offset]) != nil {
+		size := mutationEnd(config, data[offset:])
+		if size < 0 {
 			return nil, typ, offset, offset, malformed
 		}
-		endOffset = offset + check.pos
+		endOffset = offset + size
 		return data[offset:endOffset:endOffset], typ, offset, endOffset, nil
 	}
 	value, dataType, endOffset, err = getTypeConfig(config, data, offset)

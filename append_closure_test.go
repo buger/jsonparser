@@ -87,3 +87,60 @@ func TestEditsRejectCrossedObjectDelimiters(t *testing.T) {
 		t.Errorf("extended damaged root with %q, %v", got, err)
 	}
 }
+
+// Verifies: SYS-REQ-009, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068
+func TestMutationChecksSkippedPrefix(t *testing.T) {
+	for _, prefix := range []string{`{"bad":{"x":[},`, `{"bad":{"x":]},`, `{"bad":],`, `{"bad":[},`, `}{`, `{"bad":[1]},`} {
+		doc := prefix + `"ok":[1]}`
+		data := []byte(doc)
+		if got, err := Set(data, []byte("2"), "ok"); got != nil || err == nil {
+			t.Errorf("Set(%s)=%s, %v", doc, got, err)
+		}
+		if got, err := Append(data, []byte("2"), "ok"); got != nil || err == nil {
+			t.Errorf("Append(%s)=%s, %v", doc, got, err)
+		}
+		if got, found := DeleteFound(data, "ok"); found || string(got) != doc || string(data) != doc {
+			t.Errorf("DeleteFound(%s)=%s, %v", doc, got, found)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115 [property]
+// reqproof:proptest parser.mutationEnd
+func TestMutationEndAtEveryDepth(t *testing.T) {
+	for _, quote := range []string{`"`, "'"} {
+		cfg := Config{AllowSingleQuotes: quote == "'"}
+		doc := quote + `[}\` + quote + `]{` + quote
+		for depth := 0; depth < 48; depth++ {
+			if depth%2 == 0 {
+				doc = "[" + doc + "]"
+			} else {
+				doc = `{"x":` + doc + "}"
+			}
+			if got := mutationEnd(cfg, []byte(doc+",42")); got != len(doc) {
+				t.Fatalf("depth %d end=%d for %s", depth, got, doc)
+			}
+			for _, end := range []string{"", "]", "}"} {
+				if end != doc[len(doc)-1:] && mutationEnd(cfg, []byte(doc[:len(doc)-1]+end)) != -1 {
+					t.Fatalf("depth %d accepted %q instead of %q", depth, end, doc[len(doc)-1:])
+				}
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-051, SYS-REQ-056
+func TestMutationStopsAtDamagedDuplicate(t *testing.T) {
+	const doc = `{"x":{"bad":]},"x":{"ok":[1]}}`
+	keys := []string{"x", "ok", "[0]"}
+	if got, err := Set([]byte(doc), []byte("2"), keys...); got != nil || err == nil {
+		t.Fatalf("Set = %s, %v", got, err)
+	}
+	if got, found := DeleteFound([]byte(doc), keys...); found || string(got) != doc {
+		t.Fatalf("DeleteFound = %s, %v", got, found)
+	}
+	// A read can still extract a complete later field.
+	if got, err := GetInt([]byte(doc), keys...); err != nil || got != 1 {
+		t.Fatalf("GetInt = %d, %v", got, err)
+	}
+}

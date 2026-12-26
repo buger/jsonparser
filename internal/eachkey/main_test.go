@@ -9,7 +9,7 @@ import (
 )
 
 // Verifies: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
-// reqproof:proptest main.generate, main.run
+// reqproof:proptest generate, run
 func TestGeneratedCallbacksMatchSource(t *testing.T) {
 	templateBytes, err := ioutil.ReadFile("eachkey.go.tmpl")
 	if err != nil {
