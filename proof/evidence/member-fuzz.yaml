@@ -20,8 +20,9 @@ results:
       artifact: stakeholder_contracts_test.go
       command: go test -run '^$' -fuzz '^FuzzEncodedMemberAgreement$' -fuzztime=15s .
       status: pass
-      generator_version: 0.1.0-dev+g14b3db89251e
-      executed_at: "2026-12-26T12:45:53Z"
+      generator_version: 0.1.0-dev+g4ddad99272e3
+      executed_at: "2026-12-26T12:54:28Z"
+      revision: a49e7516255d1e3d0b82decea696d53f2fed25a7
       input_set:
         - stakeholder_contracts_test.go
       freshness_hashes:

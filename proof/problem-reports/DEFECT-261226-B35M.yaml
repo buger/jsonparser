@@ -33,3 +33,24 @@ history:
       by: agent:model_coverage
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-001,SYS-REQ-009,SYS-REQ-010,SYS-REQ-033; verified_by=scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember,scope_test.go:TestFirstCompletePathAcrossDuplicateParents,scope_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: The first complete path rule covered duplicate names. Tests missed the transition from a matching literal bracket key with a scalar value to an array under a later parent. The old equality check carried the matched depth of the first object into the next sibling.
+impact_analysis:
+    affected_requirements: [SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033]
+    affected_code: [parser.go]
+evidence:
+    reproduction: On d326522 the literal index before array regression missed the lookup, edited the first parent and failed to delete the later match. The same cases pass after c58e498.
+hardening:
+    strengthened_requirements: [SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033]
+    regression_tests:
+        - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+        - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
+        - scope_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath
+    sibling_sweep:
+        scope: [parser.go, reader_parser.go, path_compiler.go, eachkey.go, append.go, wildcard.go, scope_test.go]
+        checked_at: '2026-12-26'
+        reviewer: agent:model_coverage
+        result: clean
+        notes: Only searchKeyLocation retains the matched depth across members. ReaderParser passes depth into recursive calls and EachKey rebuilds the path. Ten duplicate-parent examples and two absent-path controls exercised the applicable byte, stream, compiled, callback, edit and literal wildcard paths. The retained 28-case matrix checks the selected span, siblings and missing paths.
