@@ -1,0 +1,20 @@
+id: CRS-261226-80V7
+spec_reqids:
+    - SYS-REQ-111
+state: abandoned
+backend: grok
+cells:
+    - req_id: SYS-REQ-111
+      dir: .proof/defect-sessions/CRS-261226-80V7/cells/SYS-REQ-111
+      status: planned
+input_fingerprint:
+    spec_yaml_sha: sha256:1ef5082cd839705186165979139dea42e0e3b739be114fa55f400d91cd457f6e
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:6da706f89bbb3a6735677459fba4931a8a1d849f363859c1c7b7ef4956af1fd6
+        internal/eachkey/main.go: sha256:196d1a61b08fc380b01cdb5e22ca3c04244d66405882104b35dd2a2b930379fd
+        parser.go: sha256:31273d6be861eafd3a2086c664e4f5c934f77faab76dc02b9c2f6b95136593de
+    claims_sha: sha256:6b3d8554e7491b11be03d9c590ad301fd6978be8213649de6e240e356212e092
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:48:22Z"
+updated_at: "2026-12-26T06:52:27Z"

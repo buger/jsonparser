@@ -1,0 +1,19 @@
+id: CRS-261226-RK89
+spec_reqids:
+    - SYS-REQ-002
+state: abandoned
+backend: grok
+cells:
+    - req_id: SYS-REQ-002
+      dir: .proof/defect-sessions/CRS-261226-RK89/cells/SYS-REQ-002
+      status: planned
+input_fingerprint:
+    spec_yaml_sha: sha256:f22839786e9c06a1b00770bd99dc7d5089bbdd02955f6d11d9205999372b75d9
+    spec_projection: semantic-v3
+    code_fingerprints:
+        fuzz.go: sha256:bfdbab1d7663889971646e13864a84b2fdfe03e24e36438ebcadeb271fbebe5d
+        parser.go: sha256:31273d6be861eafd3a2086c664e4f5c934f77faab76dc02b9c2f6b95136593de
+    claims_sha: sha256:3a214522cc3b52aeadbb047aa1ce84de0657b3c3527518694928fa050dad1329
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:47:38Z"
+updated_at: "2026-12-26T06:52:21Z"

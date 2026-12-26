@@ -1,0 +1,20 @@
+id: CRS-261226-GDPD
+spec_reqids:
+    - SYS-REQ-014
+state: abandoned
+backend: grok
+cells:
+    - req_id: SYS-REQ-014
+      dir: .proof/defect-sessions/CRS-261226-GDPD/cells/SYS-REQ-014
+      status: planned
+input_fingerprint:
+    spec_yaml_sha: sha256:a49c97e8cf7772c9e0bf38ee83edaad6dcbfb3b1aeee19b29c3d44edda17de31
+    spec_projection: semantic-v3
+    code_fingerprints:
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        fuzz.go: sha256:bfdbab1d7663889971646e13864a84b2fdfe03e24e36438ebcadeb271fbebe5d
+        parser.go: sha256:31273d6be861eafd3a2086c664e4f5c934f77faab76dc02b9c2f6b95136593de
+    claims_sha: sha256:913d617e0dd0dec02647ee528ac20cd90f6da42cebb44da99ee3c08fb9c5dfdb
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:47:47Z"
+updated_at: "2026-12-26T06:52:22Z"

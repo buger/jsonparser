@@ -1,0 +1,19 @@
+id: CRS-261226-9DXR
+spec_reqids:
+    - SYS-REQ-116
+state: abandoned
+backend: grok
+cells:
+    - req_id: SYS-REQ-116
+      dir: .proof/defect-sessions/CRS-261226-9DXR/cells/SYS-REQ-116
+      status: planned
+input_fingerprint:
+    spec_yaml_sha: sha256:64e037e794669d402becc93ecdd45d327a5d853bf1973edeb4c792050082af68
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:31273d6be861eafd3a2086c664e4f5c934f77faab76dc02b9c2f6b95136593de
+        reader_parser.go: sha256:2abef9fcafee87cee41c85140aea05bd5293b55215e14d0cc8c9c6d8e9164d74
+    claims_sha: sha256:58be22e6a6af5abe8458320f364516da95ac3caabee3fcfc95fe122d181f718d
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:48:23Z"
+updated_at: "2026-12-26T06:52:27Z"
