@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Performance
+
+- Key searches skip runs of value bytes with a lookup table. The scan
+  still stops at closing brackets so edits can reject an unmatched one.
+  Thanks to @g4lb for the optimization and benchmarks (#318).
+
 ### Fixes
 
 - `Get` and array iteration now reject a selected array or object if a
