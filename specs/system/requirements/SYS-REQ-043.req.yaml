@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:22.092139Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:26.294224Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:df3ef2c96d4188f1146fac6d92be1fb8887fa382a2946f575e976a20a2780f7b
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
         satisfies:
@@ -46,6 +46,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:26.294224Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff adds only the Append anchor and existing-array behavior. Paths, value lookup, byte offsets and missing-path behavior for Get keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -92,6 +97,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:22.122803Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.316571Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.316571Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

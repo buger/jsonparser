@@ -27,12 +27,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:11.462163Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:29.644513Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
@@ -55,6 +55,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed validJSONNumber for empty input and verified the shared selector guard in parseReaderArrayIndex. The joined-number tests cover object and streaming errors. TestSignedSelectors rejects signed reader indexes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:29.644513Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -114,6 +119,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:11.493221Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.6732Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.6732Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

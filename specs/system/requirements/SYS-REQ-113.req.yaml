@@ -36,12 +36,12 @@ traces:
         - wildcard_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:02:26.16045Z"
-    reviewed_by: agent:final-high
+    reviewed_at: "2026-12-26T06:21:30.362772Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
             wildcard.go:ArrayEachWildcard: gosym1:e6970ef736165361811dfa1292d71c3c
@@ -67,6 +67,11 @@ traces:
           reviewed_by: agent:final-high
           method: inspection
           rationale: SetWildcard and expandWildcardPaths preserve selected disjoint array spans. The wildcard tests assert both exact writes and callback order, plus empty arrays, missing inner matches and invalid ancestor handling. The public aliases forward to the same traversal.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:30.362772Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
           source: proof trace review
 verification:
     assurance_level: B
@@ -232,6 +237,20 @@ history:
           kind: review_stamp
           by: agent:final-high
           at: "2026-12-25T11:02:26.169987Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:30.375695Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:30.375695Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

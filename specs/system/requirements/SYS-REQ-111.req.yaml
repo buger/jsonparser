@@ -36,12 +36,12 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T06:17:15.34114Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:34.76473Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
@@ -73,6 +73,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Compared the template, generated loops and dispatcher with both callback tests. A path enters the reverse index once. Array iteration only increases its index. TestGeneratorBindsCallbackVariants checks result types and selected return expressions. The generated source comparison and the callback parity tests cover both outputs.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:34.76473Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
           source: proof trace review
 verification:
     assurance_level: B
@@ -210,6 +215,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:15.368301Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.790198Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.790198Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

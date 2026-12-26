@@ -30,12 +30,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:23:51.794107Z"
-    reviewed_by: agent:library-review
+    reviewed_at: "2026-12-26T06:21:33.202153Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:3d7faefe719777c65cdcb3af2edbd830d9db975b68796442804d9e5dbec7979d
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
@@ -57,6 +57,11 @@ traces:
           reviewed_by: agent:library-review
           method: inspection
           rationale: Followed ParseString through decodeString, Unescape and unescapeConfig into unescapeToUTF8Config. The decoder consumes complete escape pairs, checks Unicode length and rejects a final lone backslash. TestBackslashAtEnd and TestTruncatedStringLayers check the failures. TestStandardEscapePartitions checks the decoded controls and Unicode, and TestUnescapeOverlappingBuffers checks shared storage.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:33.202153Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -116,6 +121,20 @@ history:
           kind: review_stamp
           by: agent:library-review
           at: "2026-12-25T11:23:51.806982Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.214213Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.214213Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

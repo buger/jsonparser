@@ -28,12 +28,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:19:17.67288Z"
+    reviewed_at: "2026-12-26T06:21:30.21414Z"
     reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
@@ -63,6 +63,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: EachKey skips the scan on zero-length input and returns -1. TestNilTraversal checks the two iterator errors, the EachKey miss and zero callbacks against STK-REQ-004.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:30.21414Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -141,6 +146,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:19:17.703089Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:30.237318Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:30.237318Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

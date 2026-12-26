@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:22.60429Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:26.347122Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:stringEnd: gosym1:ef3ba54b34afe0f1bada0fe7ce9045cb
             parser.go:stringEndControl: gosym1:d6f90c3daa974ec73757d02f43293172
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared the README scanner rules with tokenEnd, stringEnd and blockEnd. The sentinel tests in deep_spec_test.go exercise end-of-input lengths and missing delimiters.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:26.347122Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff adds only the Append anchor and existing-array behavior. Paths, value lookup, byte offsets and missing-path behavior for Get keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -93,6 +98,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:22.62776Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.382514Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.382514Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

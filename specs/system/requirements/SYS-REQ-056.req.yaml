@@ -31,12 +31,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:25.325385Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T06:21:34.391743Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
@@ -59,6 +59,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: Checked searchKeyLocation, lookupValue, mutationEnd, Set, Delete, key lookup and parent insertion against the STK-REQ-005 criteria, README and deep truncation tests. Replayed crossed and missing delimiters, prefix errors, escaped quotes, incomplete suffixes and the immediate deletion separator checks. Valid array extensions remain covered separately.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:34.391743Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -139,6 +144,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:17:25.363362Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.415777Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.415777Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

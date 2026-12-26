@@ -32,12 +32,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:32.036039Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:29.26667Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             fuzz.go:FuzzObjectEach: gosym1:36054c010017eb90857dc58730b96965
@@ -55,6 +55,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked objectEachConfig and the object aliases against README key ownership and delimiter errors. The export test covers appends to borrowed slices and callback count after a trailing comma. Other iterator cases cover empty, incomplete and cancelled traversals.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:29.26667Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -100,6 +105,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:32.080564Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.324038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.324038Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

@@ -27,12 +27,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:23.275257Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:26.67492Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:1f65d7a10328c5fcffd20732779fcfa86abdbc789e487b03c83c756c91ea940c
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
         satisfies:
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked Get and its read-only lookup flow against the repeatability, ownership, nil and nesting tests in parser_hazard_invariants_test.go. README identifies the returned slice as borrowed.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:26.67492Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff adds only the Append anchor and existing-array behavior. Paths, value lookup, byte offsets and missing-path behavior for Get keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -78,6 +83,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:23.296023Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.696304Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.696304Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

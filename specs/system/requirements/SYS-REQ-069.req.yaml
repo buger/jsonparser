@@ -27,12 +27,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:19:14.022826Z"
+    reviewed_at: "2026-12-26T06:21:34.507822Z"
     reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
             parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
@@ -48,6 +48,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: setConfig walks to the deepest existing parent, then splices createInsertComponent into that container. TestNestedLeafInsertion checks the added leaf and retained sibling against STK-REQ-005.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:34.507822Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -99,6 +104,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:19:14.057454Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.531Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.531Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

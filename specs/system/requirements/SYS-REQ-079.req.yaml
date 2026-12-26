@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:28.461629Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:28.555347Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:6e47513c4dc817384c10cef0fdab422dba73d0a09c9e36be1a91f81c505e31cd
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
         satisfies:
@@ -41,6 +41,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked the README lowercase literal rule against GetBoolean classification and ParseBoolean. Tests cover valid members, partial literals, malformed tokens and empty input.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:28.555347Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README addition concerns an encoded Append argument. It introduces no changes to typed numeric or boolean getter conversions, error handling or token boundaries.
           source: proof trace review
 verification:
     assurance_level: E
@@ -77,6 +82,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:28.48556Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:28.578951Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:28.578951Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

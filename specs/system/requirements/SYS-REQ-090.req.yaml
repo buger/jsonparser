@@ -26,12 +26,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:24.403732Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:27.456465Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:9843b330f6559f30a530ffb84678a899f0a605acacffca8928b7e2ec822c2874
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
         satisfies:
@@ -41,6 +41,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared the README decoding rule and GetString against repeated reads, nil, Unicode pairs and literal high bytes. The invariant and partition tests distinguish literal bytes from broken escape syntax.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:27.456465Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README change covers existing-array edits. GetString decoding, escape handling and string input ownership retain their previous text and contract.
           source: proof trace review
 verification:
     assurance_level: E
@@ -77,6 +82,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:24.425019Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:27.477211Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:27.477211Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

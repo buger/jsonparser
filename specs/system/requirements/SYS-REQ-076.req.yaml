@@ -27,12 +27,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:26.419832Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:28.402441Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:f3fa20ee9e828571856a127b3c1fe25e6ae1aba9759d6808be1a1d576bca9292
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
             parser.go:GetInt: gosym1:cc5b27cde2fa60e3a3b9e49f53eb1ffc
@@ -43,6 +43,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked README integer syntax and range behavior against parseInt and the typed wrappers. The integer_syntax, domain_partitions and deep_spec cases separate signs, empty tokens, signed limits, oversized integers and noninteger suffixes after long prefixes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:28.402441Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README addition concerns an encoded Append argument. It introduces no changes to typed numeric or boolean getter conversions, error handling or token boundaries.
           source: proof trace review
 verification:
     assurance_level: E
@@ -80,6 +85,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:26.444639Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:28.426085Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:28.426085Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

@@ -27,12 +27,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:25.037057Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:31.54624Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:fbd2861236eeb371a9a84d1a927b760bed88e80b41c722a85818c7d945c8e8af
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             bytes_safe.go:StringToBytes: gosym1:4ae9d3d056c39cd8f57f951bf261aeff
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
@@ -52,6 +52,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked GetUnsafeString against README raw-view ownership and the build-specific byte conversions. Reviewed the unsafe-string tests for unmodified escapes, Unicode bytes and propagation of failed lookups.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:31.54624Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README addition distinguishes the input allocation for Append. It does not change the raw string view or the lifetime and escape behavior documented for GetUnsafeString.
           source: proof trace review
 verification:
     assurance_level: E
@@ -99,6 +104,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:25.064007Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:31.57113Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:31.57113Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

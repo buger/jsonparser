@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:30.147244Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:33.154069Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:6c2d1403507335e3453978bd937fceb330d54405e17b44d6db3f11bb63adce55
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
@@ -45,6 +45,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked decodeUnicodeEscape and the surrogate range predicate against README and the Unicode property tests. A lone high surrogate consumes six bytes. A following escape remains eligible for decoding or a malformed escape error.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:33.154069Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -178,6 +183,20 @@ history:
           kind: approve
           by: agent:final-high
           at: "2026-12-25T11:02:22.326679Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.173157Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.173157Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

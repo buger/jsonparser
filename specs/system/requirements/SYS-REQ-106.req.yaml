@@ -29,12 +29,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:30.775458Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:33.438391Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:b2170bb200b4d7e416810ffef198d77edcaeebbb3ed82499710c66fa4d004f02
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
             parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked the raw parser entry points against the README conversion rules. Repeated-result and nil tests distinguish an empty string body from absent numeric and boolean tokens.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:33.438391Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -83,6 +88,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:30.799308Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.459541Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:33.459541Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

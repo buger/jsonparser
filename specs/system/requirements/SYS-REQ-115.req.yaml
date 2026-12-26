@@ -35,12 +35,12 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:16.756155Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:35.289936Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             config.go:Config.ArrayEach: gosym1:3f375340c7ca430c9efc4fc214416aff
             config.go:Config.Delete: gosym1:0f304aa654c13a25155d87dc7cb6f302
@@ -91,6 +91,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Checked configured quote propagation from lookupValue to mutationEnd and searchKeyLocation. TestIndexedMutationHonorsConfiguredQuotes and TestMutationEndAtEveryDepth cover literal bracket bytes and escaped quotes. Both quote modes reject incomplete arrays. The default configuration retains the strict boundary.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:35.289936Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The new README paragraph is confined to editing an existing array. It introduces no new token offsets, parser options, reader buffering behavior or stream traversal rules.
           source: proof trace review
 verification:
     assurance_level: B
@@ -223,6 +228,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:16.780157Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.312806Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.312806Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

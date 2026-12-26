@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:14.20442Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:34.277097Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
@@ -54,6 +54,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Checked the deletion clauses in STK-REQ-005 and the chosen parent offset. TestDeleteRequiresMemberDelimiter covers missing commas and crossed closes. TestDeleteFinalPaddedMember and the whitespace fuzz seeds check both close kinds. Missing paths, duplicate parents and truncated selections keep the source bytes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:34.277097Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -133,6 +138,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:14.227717Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.29827Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:34.29827Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

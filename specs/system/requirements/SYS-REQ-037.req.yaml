@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:13.207925Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:32.657145Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:c459ed21e9de228ac073149be2648d495b975381bbdeaff5b19c3afe777d10fe
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
             parser.go:ParseFloatWithRangeError: gosym1:c13dc255a56e71b5065fe8c074b580d7
@@ -49,6 +49,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Checked the documented strconv NumError paths in GetUint64 and ParseFloatWithRangeError. Tests separate valid boundaries, signs, invalid syntax and exponent overflow. The opt-in float result retains its signed infinity while legacy callers still receive zero.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:32.657145Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -116,6 +121,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:13.23645Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:32.684183Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:32.684183Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

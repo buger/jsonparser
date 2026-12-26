@@ -25,10 +25,12 @@ variables:
 traces:
     satisfies:
         - STK-REQ-005
-    reviewed_at: "2026-12-26T06:17:23.266254Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T06:21:35.771126Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
     reviewed_targets:
+        documented_by:
+            README.md: docsec2:0e81e708977427a9535c88522ebc2123
         implemented_by:
             append.go:Append: gosym1:62c8b7c901a2342456c43acc6d47b48e
         satisfies:
@@ -38,6 +40,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: Checked the stakeholder edit criteria, the new AC-004 link to SYS-REQ-118, the array extension and rejection branches in Append, and exact-output checks for empty, nested and damaged arrays. TestAppendBoundaryContract also mutates successful results and checks the source allocation and spare capacity.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:35.771126Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: README Append now documents one encoded value, preserving earlier elements and the input allocation, and MalformedArrayError with no output for unfinished arrays, crossed delimiters or trailing commas. Checked append.go and TestAppendBoundaryContract, including spare capacity. The prose limits validation to the edit.
           source: proof trace review
 verification:
     assurance_level: E
@@ -95,6 +102,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:17:23.271876Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.774102Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.774102Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

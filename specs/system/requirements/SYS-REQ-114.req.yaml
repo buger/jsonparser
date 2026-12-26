@@ -32,12 +32,12 @@ traces:
         - path_compiler_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:16.324944Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:26.725878Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:2d03fc6dec431768637756eb735a40476bccb62deaea93c83683bc52b42738a1
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             path_compiler.go:CompilePath: gosym1:406f45d61977512799c06dc7ec2cf4e7
             path_compiler.go:CompiledPath.ArrayEach: gosym1:8c78b7c4b1d8f7a82279496f081527b3
@@ -69,6 +69,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Compared the simplified ParsePath transitions with the compiled path suite. Quoted keys, initial and trailing delimiters and blank indexes keep their expected outcomes. The differential run agreed on 200000 paths.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:26.725878Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff adds only the Append anchor and existing-array behavior. Paths, value lookup, byte offsets and missing-path behavior for Get keep their existing documentation.
           source: proof trace review
 verification:
     assurance_level: B
@@ -189,6 +194,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:16.33646Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.734649Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:26.734649Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

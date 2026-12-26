@@ -37,12 +37,12 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:17.269676Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:21:35.358341Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
@@ -92,6 +92,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Followed readMore and skipWhitespace into Get, captureValue and both container searches. The successful peek supplies the returned byte. Stream boundary tests cover partial and empty reads, reader errors, quoted bytes and selector bounds. Mixed reader comparisons agreed with the previous implementation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:35.358341Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The new README paragraph is confined to editing an existing array. It introduces no new token offsets, parser options, reader buffering behavior or stream traversal rules.
           source: proof trace review
 verification:
     assurance_level: B
@@ -224,6 +229,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T06:17:17.291276Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.376087Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:35.376087Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

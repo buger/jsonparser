@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:09.932155Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:21:29.777626Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:97af90f15f37f07535a60e005804def997259844ad8e7fbf0783572c7fe84f12
     reviewed_targets:
         documented_by:
-            README.md: file1:f203c6294bed94e1a92eafcee7529c89
+            README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
@@ -51,6 +51,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Compared both iteration loops with TestIndexedErrorDelivery, TestMissingArrayElementHasNoCallback and the partial object witness. Matched Get errors reach the callback once even at relative offset zero. Missing tokens and rejected numeric grammar stop before that callback.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:21:29.777626Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -169,6 +174,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:09.957101Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.801927Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:21:29.801927Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
