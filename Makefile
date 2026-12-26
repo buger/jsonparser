@@ -27,7 +27,7 @@ test: check-generated
 	$(DRUN) go test $(LDFLAGS) ./ -run $(TEST) -timeout 10s $(ARGS) -v
 
 # Compare against pristine Go source before any instrumentation.
-.PHONY: check-generated test-full
+.PHONY: check-generated check-coverage test-full
 check-generated:
 	@set -eu; work=$$(mktemp -d); trap 'rm -r "$$work"' EXIT; \
 	mkdir -p "$$work/internal/eachkey"; \
@@ -36,8 +36,17 @@ check-generated:
 	(cd "$$work" && ./generate); \
 	diff -u eachkey.go "$$work/eachkey.go"
 
+# Check each build independently so a hit in one cannot mask a miss in another.
+check-coverage:
+	@set -eu; work=$$(mktemp -d); trap 'rm -r "$$work"' EXIT; \
+	for tag in "" appengine appenginevm tinygo; do \
+		echo "Go statement coverage ($${tag:-default})"; \
+		go test -count=1 -tags="$$tag" -coverprofile="$$work/unit.cover" ./...; \
+		awk -f proof/check-coverage.awk "$$work/unit.cover"; \
+	done
+
 # Run the full suite under the race detector separately from Proof instrumentation.
-test-full: check-generated
+test-full: check-generated check-coverage
 	go test ./... -count=1 -race -timeout 5m
 
 # Structure-aware JSON fuzzer (grammar-based, far faster than generic

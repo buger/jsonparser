@@ -6,7 +6,6 @@ import (
 	"go/format"
 	"io/ioutil"
 	"log"
-	"os"
 	"path/filepath"
 	"text/template"
 )
@@ -23,18 +22,15 @@ type callbackVariant struct {
 
 // Generate both implementations of the multi-path callback contract.
 // SYS-REQ-008
-// reqproof:proptest:skip Reads the template from disk and writes eachkey.go, exiting with the generator status. The generated callbacks are tested against decoded paths.
 func main() {
-	os.Exit(run("."))
+	run(".", log.Fatal)
 }
 
 // SYS-REQ-008
-func run(root string) int {
+func run(root string, fatal func(...interface{})) {
 	if err := generate(root); err != nil {
-		log.Print(err)
-		return 1
+		fatal(err)
 	}
-	return 0
 }
 
 // generate reads the shared scanner and writes the two traced functions only

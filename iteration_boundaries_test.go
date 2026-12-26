@@ -64,6 +64,7 @@ func TestEachKeySkipsIncompletePath(t *testing.T) {
 		path []string
 	}{
 		{`{"x" `, []string{"x"}},
+		{`{"other":`, []string{"x"}},
 		{`{"\q":0,"x":1}`, []string{"x"}},
 		{`{"a":[1`, []string{"x"}},
 		{`[bad]`, []string{"[0]", "x"}},

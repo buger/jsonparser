@@ -34,9 +34,7 @@ func TestGeneratorIgnoresLeadingWhitespace(t *testing.T) {
 		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), src, 0644); err != nil {
 			t.Fatal(err)
 		}
-		if status := run(root); status != 0 {
-			t.Fatalf("generator exited %d", status)
-		}
+		run(root, t.Fatal)
 		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
 		if err != nil {
 			t.Fatal(err)
@@ -74,8 +72,13 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if status := run(root); status != 1 {
-			t.Fatalf("accepted invalid input %q", src)
+		var reported []interface{}
+		run(root, func(args ...interface{}) { reported = args })
+		if len(reported) != 1 {
+			t.Fatalf("invalid input %q produced diagnostic %v", src, reported)
+		}
+		if _, ok := reported[0].(error); !ok {
+			t.Fatalf("expected a generation error, got %v", reported)
 		}
 		got, err := ioutil.ReadFile(out)
 		if err != nil || string(got) != "previous" {
@@ -85,7 +88,7 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [property]
-// reqproof:proptest generate, run
+// reqproof:proptest main, generate, run
 func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	root, err := ioutil.TempDir("", "eachkey-variants-")
 	if err != nil {
@@ -96,15 +99,27 @@ func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
+	// Exercise the command exactly as go generate invokes it, in a
+	// temporary project so it can never overwrite the checked-in file.
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(root); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := os.Chdir(cwd); err != nil {
+			t.Fatal(err)
+		}
+	}()
 	for i := 1; i <= 32; i++ {
 		name := string(bytes.Repeat([]byte("x"), i))
 		src := "package jsonparser\n{{range .}}func " + name + "{{.Name}}(i int) {{.ResultType}} {return {{.MatchedResult}}}\n{{end}}"
 		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), []byte(src), 0644); err != nil {
 			t.Fatal(err)
 		}
-		if run(root) != 0 {
-			t.Fatal("valid variant template failed")
-		}
+		main()
 		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
 		if err != nil {
 			t.Fatal(err)
