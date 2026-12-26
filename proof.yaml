@@ -94,6 +94,7 @@ project:
                     go test -modfile=mcdc.mod -count=1 ./...
                     -coverprofile=.proof/coverage/unit.coverprofile
                     -json > .proof/test-results/go-test.json 2>&1
+        fuzz: go test -run '^$' -fuzz '^FuzzEncodedMemberAgreement$' -fuzztime=15s .
     # Fixtures are generated artifacts, not committed to the repo.
     # MC/DC coverage is enforced through test annotations instead.
     # To regenerate locally:
@@ -273,3 +274,14 @@ project:
     verification_scope:
         exclude: null
         include: null
+    evidence_profiles:
+        fuzz:
+            evidence_type: fuzz
+            command: fuzz
+            languages:
+                - go
+            result: proof/evidence/member-fuzz.yaml
+            required_for:
+                - denial_of_service_resistant
+            inputs:
+                git: none

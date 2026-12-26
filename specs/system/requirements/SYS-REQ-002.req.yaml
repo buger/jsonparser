@@ -70,13 +70,13 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:46Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:28:57.169262Z"
+    last_modified_at: "2026-12-26T12:43:22.709064Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:13Z"
         - by: agent:codex
           from: "2026-12-25T10:07:03.178071Z"
-          at: "2026-12-25T10:28:57.169262Z"
+          at: "2026-12-26T12:43:22.709064Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -136,11 +136,21 @@ history:
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
+    - denial_of_service_resistant
     - determinism
     - edge_case
+    - encoding_aware
     - encoding_safety
     - input_domain
+    - polymorphic_type_whitelist
+    - recursion_depth_bounded
+    - reference_cycle_safe
+    - untrusted_input_bounded
 obligation_hazards:
+    - class: denial_of_service_resistant
+      worst_case: Reprocessing the same escape suffix for every decoded rune could make long string reads impractical.
+      severity: medium
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
     - class: determinism
       worst_case: GetString returns a different decoded string across calls on identical well-formed input, corrupting cache keys or byte-equality assumptions at the call site.
       severity: medium
@@ -149,12 +159,32 @@ obligation_hazards:
       worst_case: Decoding an empty body as a missing field can silently replace an intentionally blank identifier.
       severity: low
       graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
+    - class: encoding_aware
+      worst_case: Decoding a surrogate pair twice could turn one character into two replacement runes.
+      severity: medium
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
     - class: encoding_safety
       worst_case: Conflating an escaped lone surrogate with a literal high byte can change the identity of a string during decoding.
       severity: high
       graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
     - class: input_domain
       worst_case: A decoder can confuse an escaped newline with a raw control or replace invalid UTF-8 and change an identifier.
+      severity: high
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
+    - class: polymorphic_type_whitelist
+      worst_case: Interpreting $type as a class name could coerce a string before GetString returns its decoded text.
+      severity: medium
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
+    - class: recursion_depth_bounded
+      worst_case: Stack growth while skipping nested members could prevent a later string from being decoded.
+      severity: high
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
+    - class: reference_cycle_safe
+      worst_case: Resolving a $ref string as an object reference could replace the literal string or repeat the lookup.
+      severity: medium
+      graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
+    - class: untrusted_input_bounded
+      worst_case: Using an unrelated declared length could make GetString read beyond the closing quote.
       severity: high
       graded_fingerprint: sha256:9781c9a1e847bf39981eeb6c6174b96a3834d5cf9ce07435685c38ff87d3d31c
 hazard_review:
@@ -187,6 +217,14 @@ hazard_review:
           rationale: Separate raw high bytes from escaped surrogates. Only a directly located token promises the control sentinel.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:28:58.09623Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:37:56.63615Z"
+    session: CRS-261226-27GR
+    fingerprint_sha: sha256:6dafc30f740c1ded25677bfa1c49b339bacf467ec6f281e0045424dced2086dc
+    via: agent-review
+    counts:
+        emitted: 54
+        dismissed: 54
 verification_state: passing
 lifecycle:
     change_history:
@@ -201,11 +239,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-26T08:37:56.63615Z"
-    session: CRS-261226-27GR
-    fingerprint_sha: sha256:6dafc30f740c1ded25677bfa1c49b339bacf467ec6f281e0045424dced2086dc
-    via: agent-review
-    counts:
-        emitted: 54
-        dismissed: 54

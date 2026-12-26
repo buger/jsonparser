@@ -78,11 +78,11 @@ history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:29:16.627645Z"
+    last_modified_at: "2026-12-26T12:43:16.693031Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:42.789207Z"
-          at: "2026-12-25T10:29:16.627645Z"
+          at: "2026-12-26T12:43:16.693031Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -157,10 +157,15 @@ history:
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
+    - malformed_recovers_or_errors_loudly
 obligation_hazards:
     - class: malformed_input
       worst_case: An iterator can report success after a trailing comma and publish a partial object as complete.
       severity: high
+      graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: Reporting a callback for an incomplete key could attach a value to the wrong member.
+      severity: medium
       graded_fingerprint: sha256:76d3622c79086e7b2367f72b44a676c9bc0c9fed2bd7be86edee8facd06b0037
 hazard_review:
     reviewed_at: "2026-12-25T10:29:17.681924Z"
@@ -187,6 +192,14 @@ hazard_review:
           rationale: Reject a trailing comma or an absent closing brace. Count earlier deliveries and verify the final object error.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:17.681924Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:39:11.908103Z"
+    session: CRS-261226-N2W4
+    fingerprint_sha: sha256:564402c37562ed25b0a86c975bfa15a823dae729fdacfeceabfd88c6b2df79dc
+    via: agent-review
+    counts:
+        emitted: 55
+        dismissed: 55
 verification_state: passing
 lifecycle:
     change_history:
@@ -201,11 +214,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T08:39:11.908103Z"
-    session: CRS-261226-N2W4
-    fingerprint_sha: sha256:564402c37562ed25b0a86c975bfa15a823dae729fdacfeceabfd88c6b2df79dc
-    via: agent-review
-    counts:
-        emitted: 55
-        dismissed: 55

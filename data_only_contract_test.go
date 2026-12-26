@@ -24,6 +24,19 @@ import (
 // STK-REQ-004:reference_cycle_safe:nominal
 // STK-REQ-004:recursion_depth_bounded:nominal
 // STK-REQ-004:untrusted_input_bounded:nominal
+// Verifies: SYS-REQ-001, SYS-REQ-002, SYS-REQ-007, SYS-REQ-089, SYS-REQ-099
+// SYS-REQ-001:polymorphic_type_whitelist:nominal
+// SYS-REQ-002:polymorphic_type_whitelist:nominal
+// SYS-REQ-007:polymorphic_type_whitelist:nominal
+// SYS-REQ-001:reference_cycle_safe:nominal
+// SYS-REQ-002:reference_cycle_safe:nominal
+// SYS-REQ-007:reference_cycle_safe:nominal
+// SYS-REQ-089:recursion_depth_bounded:nominal
+// SYS-REQ-002:recursion_depth_bounded:nominal
+// SYS-REQ-099:recursion_depth_bounded:nominal
+// SYS-REQ-001:untrusted_input_bounded:nominal
+// SYS-REQ-002:untrusted_input_bounded:nominal
+// SYS-REQ-007:untrusted_input_bounded:nominal
 func TestLiteralDataAtNestedPaths(t *testing.T) {
 	for _, tc := range []struct{ depth, size int }{{0, 0}, {3, 31}, {16, 4096}, {65, 65537}} {
 		t.Run(fmt.Sprintf("depth%d/size%d", tc.depth, tc.size), func(t *testing.T) {

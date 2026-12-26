@@ -74,13 +74,13 @@ history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:29:33.657003Z"
+    last_modified_at: "2026-12-26T12:43:22.12077Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:50Z"
         - by: agent:codex
           from: "2026-12-25T10:11:10.094672Z"
-          at: "2026-12-25T10:29:33.657003Z"
+          at: "2026-12-26T12:43:22.12077Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -141,9 +141,14 @@ history:
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
+    - recursion_depth_bounded
 obligation_hazards:
     - class: boundary
       worst_case: Deep nesting can end traversal at the first inner close and silently drop an outer sibling.
+      severity: high
+      graded_fingerprint: sha256:bedbbac1fc52c20dfffa90a8b74119f09b02ee7ebb1f5fd55e573d7570f02f5b
+    - class: recursion_depth_bounded
+      worst_case: Re-entering traversal for each nested value instead of reporting the selected level could exhaust stack space.
       severity: high
       graded_fingerprint: sha256:bedbbac1fc52c20dfffa90a8b74119f09b02ee7ebb1f5fd55e573d7570f02f5b
 hazard_review:
@@ -171,6 +176,14 @@ hazard_review:
           rationale: Exercise 63, 64, 65 and 1024 levels. Verify intact outer array and object members and an unfinished inner container.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:34.773977Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:42:39.271174Z"
+    session: CRS-261226-10PE
+    fingerprint_sha: sha256:6c35944f8aa46313c86ed29b40936a8f50620298f7d754645a849d03dacd3029
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -185,11 +198,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
-defect_review:
-    reviewed_at: "2026-12-26T08:42:39.271174Z"
-    session: CRS-261226-10PE
-    fingerprint_sha: sha256:6c35944f8aa46313c86ed29b40936a8f50620298f7d754645a849d03dacd3029
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53

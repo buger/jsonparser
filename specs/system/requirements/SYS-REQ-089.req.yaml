@@ -64,8 +64,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-21T00:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:55.445093Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T12:43:21.566638Z"
     editors:
         - by: human:cli
           at: "2026-07-26T13:17:40Z"
@@ -75,6 +75,8 @@ history:
           at: "2026-12-25T10:30:20.223774Z"
         - by: agent:independent
           at: "2026-12-25T11:00:55.445093Z"
+        - by: agent:codex
+          at: "2026-12-26T12:43:21.566638Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -121,9 +123,14 @@ history:
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case
+    - recursion_depth_bounded
 obligation_hazards:
     - class: edge_case
       worst_case: In parser.go, searchKeyLocation follows indexed array elements recursively for Get. Exhausting the call stack on an indexed path could terminate the parser process.
+      severity: high
+      graded_fingerprint: sha256:efcf0562113522158bdf74f70c380854f5aca8afe7a58039594b2264d8d28ff3
+    - class: recursion_depth_bounded
+      worst_case: Growing the call stack with every unrelated nested object could stop lookup before the selected sibling.
       severity: high
       graded_fingerprint: sha256:efcf0562113522158bdf74f70c380854f5aca8afe7a58039594b2264d8d28ff3
 hazard_review:
@@ -154,6 +161,14 @@ hazard_review:
           rationale: Nested event data may exceed shallow test fixtures. The tests exercise finite depths and establish no general resource bound.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:30:21.30954Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:42:08.471659Z"
+    session: CRS-261226-37VZ
+    fingerprint_sha: sha256:5edbeb86a986bf105145305a75b9b9fd256ab52e03e73a7dd6f2611a0a2c53a2
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -168,11 +183,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: edge_case
-defect_review:
-    reviewed_at: "2026-12-26T08:42:08.471659Z"
-    session: CRS-261226-37VZ
-    fingerprint_sha: sha256:5edbeb86a986bf105145305a75b9b9fd256ab52e03e73a7dd6f2611a0a2c53a2
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53

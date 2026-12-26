@@ -76,13 +76,13 @@ history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:23:33.468385Z"
+    last_modified_at: "2026-12-26T12:43:16.131938Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:21Z"
         - by: agent:codex
           from: "2026-12-25T10:13:47.561723Z"
-          at: "2026-12-25T10:23:33.468385Z"
+          at: "2026-12-26T12:43:16.131938Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -157,10 +157,15 @@ history:
     ai_edited_since_review: true
 obligation_checklist:
     - malformed_input
+    - malformed_recovers_or_errors_loudly
 obligation_hazards:
     - class: malformed_input
       worst_case: GetString on adversarial input where Get returns an error discards the error and calls ParseString on a stale value slice, panicking with index-out-of-range in the unescape step.
       severity: critical
+      graded_fingerprint: sha256:9c3fc0767db02e56b08fadfc37a6daa547297a6cab102c5147a721ff58e77f74
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: An unfinished Unicode escape could yield a partial successful string and lose the remaining characters.
+      severity: medium
       graded_fingerprint: sha256:9c3fc0767db02e56b08fadfc37a6daa547297a6cab102c5147a721ff58e77f74
 hazard_review:
     reviewed_at: "2026-12-25T10:29:32.284778Z"
@@ -187,6 +192,14 @@ hazard_review:
           rationale: Keep the original scan error before decoding. Invalid escapes in a located value fail in the decoder instead.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:32.284778Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:41:10.050763Z"
+    session: CRS-261226-0VY1
+    fingerprint_sha: sha256:c62b65bec47f30e6bc108a2628f62a5aed0539a0b65ccc81a10f3ecd054c6f43
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -201,11 +214,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T08:41:10.050763Z"
-    session: CRS-261226-0VY1
-    fingerprint_sha: sha256:c62b65bec47f30e6bc108a2628f62a5aed0539a0b65ccc81a10f3ecd054c6f43
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53

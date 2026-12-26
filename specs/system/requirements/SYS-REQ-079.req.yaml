@@ -63,8 +63,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:16.867547Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T12:43:16.407898Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:22Z"
@@ -74,6 +74,8 @@ history:
           at: "2026-12-25T10:28:32.457776Z"
         - by: agent:independent
           at: "2026-12-25T11:00:16.867547Z"
+        - by: agent:codex
+          at: "2026-12-26T12:43:16.407898Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -119,8 +121,13 @@ history:
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
+    - malformed_recovers_or_errors_loudly
     - partial_literal
 obligation_hazards:
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: If GetBoolean accepts a partial literal, the caller could mistake an incomplete value for a valid false result.
+      severity: medium
+      graded_fingerprint: sha256:53fdb53c121d1a18482422ea4bc56f058b545ec36ec1ac2cf8617a3fcd4f3bd6
     - class: partial_literal
       worst_case: In parser.go, GetBoolean checks the token type before ParseBoolean compares the literal. Interpreting a partial false token as a valid flag may enable work the caller meant to disable.
       severity: medium
@@ -153,6 +160,14 @@ hazard_review:
           rationale: A truncated disabled flag must not silently take the value false.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:28:33.457131Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:41:42.649913Z"
+    session: CRS-261226-T1QH
+    fingerprint_sha: sha256:0156ef005060c1859671e1003382fc20cd8dc7c3298c132c401eed1b40aa3cee
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -167,11 +182,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: partial_literal
-defect_review:
-    reviewed_at: "2026-12-26T08:41:42.649913Z"
-    session: CRS-261226-T1QH
-    fingerprint_sha: sha256:0156ef005060c1859671e1003382fc20cd8dc7c3298c132c401eed1b40aa3cee
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53

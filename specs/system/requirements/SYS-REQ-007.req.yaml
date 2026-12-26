@@ -84,11 +84,11 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:56Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-25T10:29:03.042788Z"
+    last_modified_at: "2026-12-26T12:43:23.000655Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:40.125833Z"
-          at: "2026-12-25T10:29:03.042788Z"
+          at: "2026-12-26T12:43:23.000655Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -163,9 +163,34 @@ history:
     ai_edited_since_review: true
 obligation_checklist:
     - boundary
+    - denial_of_service_resistant
+    - encoding_aware
+    - polymorphic_type_whitelist
+    - reference_cycle_safe
+    - untrusted_input_bounded
 obligation_hazards:
     - class: boundary
       worst_case: Appending to an uncapped key or value can overwrite the next member before the next callback.
+      severity: high
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    - class: denial_of_service_resistant
+      worst_case: If ObjectEach restarts its scan at an earlier member after every callback, it may never finish an ordinary document.
+      severity: medium
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    - class: encoding_aware
+      worst_case: A multi-byte key length used as a source offset could shift ObjectEach into the middle of an escape.
+      severity: medium
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    - class: polymorphic_type_whitelist
+      worst_case: Treating $type as a dispatch instruction could suppress ordinary members or change their callback order.
+      severity: medium
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    - class: reference_cycle_safe
+      worst_case: Resolving $ref as a graph edge could visit the same object repeatedly and duplicate callbacks.
+      severity: medium
+      graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
+    - class: untrusted_input_bounded
+      worst_case: Using a member count from ordinary object data could cause callbacks beyond the available array elements.
       severity: high
       graded_fingerprint: sha256:931dd84a6208fba9d81a927fc15a513a184e8302ff68498aec457ebc6068bd7d
 hazard_review:
@@ -193,6 +218,14 @@ hazard_review:
           rationale: Check the capacity of raw and decoded keys as well as values. Appending must leave subsequent callbacks and source bytes intact.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:04.050897Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:38:07.53639Z"
+    session: CRS-261226-HSHG
+    fingerprint_sha: sha256:7ed38304d8f57d17c0357e5d496bd2beaa07565e99f1b021db38c451146c60ba
+    via: agent-review
+    counts:
+        emitted: 56
+        dismissed: 56
 verification_state: passing
 lifecycle:
     change_history:
@@ -212,11 +245,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-26T08:38:07.53639Z"
-    session: CRS-261226-HSHG
-    fingerprint_sha: sha256:7ed38304d8f57d17c0357e5d496bd2beaa07565e99f1b021db38c451146c60ba
-    via: agent-review
-    counts:
-        emitted: 56
-        dismissed: 56

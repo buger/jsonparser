@@ -1,6 +1,6 @@
 id: SYS-REQ-009
 version: 1
-status: approved
+status: review
 priority: shall
 category: functional
 req_type: guarantee
@@ -191,14 +191,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:distribution26
-    last_modified_at: "2026-12-26T06:58:54.575398Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T12:43:23.237474Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
         - by: agent:codex
           from: "2026-12-14T03:50:36.356549Z"
-          at: "2026-12-26T06:55:34.6744Z"
+          at: "2026-12-26T12:43:18.951342Z"
     decisions:
         - field: status
           value: approved
@@ -342,15 +342,26 @@ history:
           basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:
     - boundary
+    - denial_of_service_resistant
+    - encoding_aware
     - idempotency
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nested_mutation
     - no_input_mutation
 obligation_hazards:
     - class: boundary
       worst_case: 'Set on an array-index path component [N] where N >= len(array) silently overwrites element 0 or another existing element the caller did not address, destroying data and returning a mutated document with no error (PR #286 regression class).'
       severity: high
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+    - class: denial_of_service_resistant
+      worst_case: Rebuilding the entire document once per unchanged byte could make a single field edit impractical.
+      severity: medium
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+    - class: encoding_aware
+      worst_case: Writing a decoded key back without JSON quoting could split one member into several members.
+      severity: medium
       graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: idempotency
       worst_case: Repeating a write to the same existing object path can create a duplicate member. An out-of-range append is a separate operation.
@@ -363,6 +374,10 @@ obligation_hazards:
     - class: malformed_input
       worst_case: Set can insert a nameless value into an object when a missing path changes container type. A second comma after an existing separator can also make the saved document unreadable.
       severity: high
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: Replacing an incomplete member as if its boundary were known could overwrite the next field.
+      severity: medium
       graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: nested_mutation
       worst_case: An indexed write through a scalar can overwrite an unrelated sibling array. A successful write must leave every value outside the replaced subtree unchanged.
@@ -404,6 +419,14 @@ hazard_review:
           rationale: A path denotes decoded keys. Compare ordered tokens across replacement, insertion, subtree coercion and append. Include neighboring backing storage.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:06.580599Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:38:10.867646Z"
+    session: CRS-261226-M2CY
+    fingerprint_sha: sha256:e27227f74c478c22cf0604622e3335d537269bc7005bb7dc97fe9ded19023a18
+    via: agent-review
+    counts:
+        emitted: 70
+        dismissed: 70
 nominal_evidence_exemptions:
     - obligation_class: boundary
       reason: 'SYS-REQ-009 models Set''s general mutation contract; the array-index boundary success path (append-at-end beyond length) is decomposed to SYS-REQ-110, which carries the SYS-REQ-110:boundary:nominal witness. SYS-REQ-009''s own FRETish has no boundary-domain valid-input success outcome to witness nominally.'
@@ -460,12 +483,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:16:08.546843Z comment: The expanded separator hazard matches the insertion logic and exact output checks. I reproduced duplicate separators on d6abdb0 and exercised 64 root and nested insertion variants including spare input capacity. This formula models Set path creation and preservation. Existing-array Append has its own contract in SYS-REQ-118.)'
           changed_by: agent:distribution26
+        - date: "2026-12-26T12:43:23.237474Z"
+          from: approved
+          to: review
+          reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
+          changed_by: agent:codex
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-26T08:38:10.867646Z"
-    session: CRS-261226-M2CY
-    fingerprint_sha: sha256:e27227f74c478c22cf0604622e3335d537269bc7005bb7dc97fe9ded19023a18
-    via: agent-review
-    counts:
-        emitted: 70
-        dismissed: 70
