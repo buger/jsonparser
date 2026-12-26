@@ -30,8 +30,8 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:27.493494Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T17:24:23.46378Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
     reviewed_targets:
         documented_by:
@@ -42,7 +42,7 @@ traces:
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
             parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
             parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
-            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
         satisfies:
@@ -97,6 +97,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: README distinguishes a readable child from an unfinished enclosing array. TestSetPathBeyondEOF checked that Set still requires a complete parent before insertion.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:24:23.46378Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
           source: proof trace review
 verification:
     assurance_level: E
@@ -280,6 +285,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T16:16:27.525167Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.466901Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.466901Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

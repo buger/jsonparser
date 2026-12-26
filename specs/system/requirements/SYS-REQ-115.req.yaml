@@ -35,8 +35,8 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:52.698662Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T17:24:23.550698Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
         documented_by:
@@ -63,7 +63,7 @@ traces:
             parser.go:nextTokenConfig: gosym1:3c9cb635c8ab6d7651b19b3615b15151
             parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
             parser.go:scanBlock: gosym1:30879de2b5a24deb3c03df820320bc5c
-            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeysConfig: gosym1:e073f259576cbabdb0fbc4021008dffa
             parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
@@ -130,6 +130,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: The lenient parsing section keeps quote and escape flags independent. TestConfigAllowUnknownEscapes exercised configured decoding. The new selected-container scan respects the configured quote while skipping string contents.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:24:23.550698Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
           source: proof trace review
 verification:
     assurance_level: B
@@ -378,6 +383,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T16:16:52.730534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.570264Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.570264Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

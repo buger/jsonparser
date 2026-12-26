@@ -1,0 +1,184 @@
+schema_version: 1
+branch: integrate-strict-coverage-and-318
+generated_at: "2026-12-26T17:24:22Z"
+reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450473Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450475Z"
+    - requirement: SYS-REQ-017
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
+      approval_fingerprint: sha256:b3ec0f1c2004bcee5ab774d5a4b4dc6b341e9bf7eea30e980f899b1c36dd3f64
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450475Z"
+    - requirement: SYS-REQ-020
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450475Z"
+    - requirement: SYS-REQ-021
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450475Z"
+    - requirement: SYS-REQ-022
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-023
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-024
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-047
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-050
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-056
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450476Z"
+    - requirement: SYS-REQ-068
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450477Z"
+    - requirement: SYS-REQ-089
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:1f65d7a10328c5fcffd20732779fcfa86abdbc789e487b03c83c756c91ea940c
+      approval_fingerprint: sha256:c22f340d4a27f63e39ebda9d9772f716233643aea2fc36a8154b59124d5d40b7
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450477Z"
+    - requirement: SYS-REQ-111
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450477Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:scanreview
+      reason: 'I compared all 256 table entries for scanKeyScope in #318 with its switch cases and prior skip rule. Only the two quote bytes, both bracket pairs and colon need dispatch. Every other byte advances the cursor once without changing path depth, match or offset state. The closing square bracket still reaches the edit check in TestMissingLeafChecksAncestorDelimiters.'
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:0a36ce7aa3a6f063b5b902421902067ba282a1d33544a94773f9ecc936805113
+      reviewed_at: "2026-12-26T17:24:22.450477Z"

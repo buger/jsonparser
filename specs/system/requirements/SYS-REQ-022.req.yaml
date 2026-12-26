@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:13:01.966665Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T17:24:23.227796Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
     reviewed_targets:
         documented_by:
@@ -39,7 +39,7 @@ traces:
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:isIndexComponent: gosym1:1fed0f375dfc9d3f41c55dc44859387d
-            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
         satisfies:
@@ -104,6 +104,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: Reviewed absolute offsets, remaining selector depth, object parent coordinates and bounded child spans in searchKeyLocation and scanKeyScope. The indexed tests exercise a miss through 128 parents, first complete duplicate lookup, exact Set and DeleteFound edits, malformed-array handling, and scope confinement. Matching still decodes names with the supplied config and checks decimal syntax before indexing. Selected reads now match nested delimiters, while the location walk retains partial recovery.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:24:23.227796Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
           source: proof trace review
 verification:
     assurance_level: B
@@ -346,6 +351,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T16:13:02.064636Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.233348Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.233348Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

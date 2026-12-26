@@ -39,8 +39,8 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T16:16:50.913801Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T17:24:23.514738Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
@@ -51,7 +51,7 @@ traces:
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
@@ -113,6 +113,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: README distinguishes zero selectors from an empty member name. TestGetEmptyKeyPathComponent and TestSetEmptyKeyPathComponent exercised the separate lookup and edit paths.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:24:23.514738Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
           source: proof trace review
 verification:
     assurance_level: B
@@ -416,6 +421,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T16:16:50.948561Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.525687Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:24:23.525687Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
