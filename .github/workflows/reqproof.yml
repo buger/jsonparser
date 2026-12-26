@@ -11,8 +11,8 @@ jobs:
     name: Full Go suite with race detector
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version: '1.25'
           cache: false
@@ -21,7 +21,7 @@ jobs:
   audit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -29,18 +29,18 @@ jobs:
       # jsonparser library itself supports Go 1.13+ but the verification
       # tooling needs modern Go for source-to-source rewriting.
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7.1.0
         with:
           go-version: '1.25'
 
       - name: Cache ReqProof solvers
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.proof/solvers
           key: proof-solvers-${{ runner.os }}
 
       - name: Cache ReqProof index
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: |
             .proof/index.db
