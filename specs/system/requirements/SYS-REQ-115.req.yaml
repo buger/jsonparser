@@ -468,10 +468,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.126016Z comment: Checked separate opt-ins for single quotes and unknown escapes, default strict decoding, and escaped versus raw controls across scan boundaries. Config tests exercise path lookup, traversal and mutation without changing default function signatures.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T16:27:18.158165Z"
-    session: CRS-261226-0BS6
-    fingerprint_sha: sha256:137cb588265fd401cada6c8783f97b34d6a61c34dbf5ab5f39225b72ad1f2dbb
+    reviewed_at: "2026-12-26T17:31:38.827763Z"
+    session: CRS-261226-FA7H
+    fingerprint_sha: sha256:e263f60ea37a2b89e9f49771cae3d061b442c2a895b4ce7e1662add101aed3a5
     via: agent-review
     counts:
-        emitted: 26
-        dismissed: 26
+        emitted: 27
+        dismissed: 27

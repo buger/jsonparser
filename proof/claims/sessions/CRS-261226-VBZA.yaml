@@ -1,0 +1,21 @@
+id: CRS-261226-VBZA
+spec_reqids:
+    - SYS-REQ-068
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-068
+      dir: .proof/defect-sessions/CRS-261226-VBZA/cells/SYS-REQ-068
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:638b57b2a151811fd1488e3fe5003922373515e11f8f9d1e77b6c060e1ae94bf
+input_fingerprint:
+    spec_yaml_sha: sha256:b6bb3e86d91b12bb3fbc45936745136eff61bf74d8159bdd62731a1579c50c0a
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:5f6cff829ca5846b29ff861822d522a02072b1857fea6f7c7d6ee436f077a801
+    claims_sha: sha256:ae025fb6e02cae1c31817ed91aaa170d336060f73b0346d7adecd2c00e23b7c6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T17:25:13Z"
+updated_at: "2026-12-26T17:30:37Z"

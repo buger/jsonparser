@@ -178,10 +178,10 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:codex
 defect_review:
-    reviewed_at: "2026-12-26T16:27:18.409765Z"
-    session: CRS-261226-FZYQ
-    fingerprint_sha: sha256:175484df7a1db23c130871c8ae7370ce92d0fe3193f7467458a8c10d371921dc
+    reviewed_at: "2026-12-26T17:31:42.704967Z"
+    session: CRS-261226-ZAZC
+    fingerprint_sha: sha256:d3a54dfec5a82e7debfcc6a560b891197df2f0f3d600fd422ac2889a9981837d
     via: agent-review
     counts:
-        emitted: 24
-        dismissed: 24
+        emitted: 25
+        dismissed: 25

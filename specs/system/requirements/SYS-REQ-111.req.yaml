@@ -540,10 +540,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:25.994554Z comment: Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T16:21:32.982449Z"
-    session: CRS-261226-FGD7
-    fingerprint_sha: sha256:a0e36996f3f0d0699e45d04490d123f7500d35dfc8a61f6f3f9b0b43c0446cb1
+    reviewed_at: "2026-12-26T17:31:36.18891Z"
+    session: CRS-261226-6RJH
+    fingerprint_sha: sha256:b1496d608a83d92772fe837ee5bcc50155f54a4c721df8cf6cbb6359aa0b3688
     via: agent-review
     counts:
-        emitted: 7
-        dismissed: 7
+        emitted: 8
+        dismissed: 8

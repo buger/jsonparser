@@ -386,10 +386,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: boundary
 defect_review:
-    reviewed_at: "2026-12-26T16:22:41.963868Z"
-    session: CRS-261226-N9GA
-    fingerprint_sha: sha256:5985d719e6e932f6363ddc299d23894cf2a423ec34cde3360a48d8f4e18b998f
+    reviewed_at: "2026-12-26T17:29:05.401663Z"
+    session: CRS-261226-4CGA
+    fingerprint_sha: sha256:8e901f4a9682491a40943af0d4a1ab9ed3a50772b420bf226806ac8658d1b5d4
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

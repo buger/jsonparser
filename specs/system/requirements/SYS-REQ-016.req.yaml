@@ -384,10 +384,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: missing_path
 defect_review:
-    reviewed_at: "2026-12-26T16:22:35.081035Z"
-    session: CRS-261226-NB8N
-    fingerprint_sha: sha256:b46193c5bb7faa0432109b9e7455fab22a920997e830ee3c985f8529e1cad9a5
+    reviewed_at: "2026-12-26T17:28:51.679837Z"
+    session: CRS-261226-60A5
+    fingerprint_sha: sha256:5ca97b3ce2d5f0b335b5c96d024bd673206f47404bd30f39c89ec1bed66dd973
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 20
+        dismissed: 20

@@ -1,0 +1,21 @@
+id: CRS-261226-WJRK
+spec_reqids:
+    - SYS-REQ-021
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-021
+      dir: .proof/defect-sessions/CRS-261226-WJRK/cells/SYS-REQ-021
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:53eb937dc55edafd7ad42299481c0deacd4acc68b61c3d1bf1d7c575965640ff
+input_fingerprint:
+    spec_yaml_sha: sha256:556f1778eff92ecc3873454115046dd05108406e3714448de8dc4e2621efd2aa
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:5f6cff829ca5846b29ff861822d522a02072b1857fea6f7c7d6ee436f077a801
+    claims_sha: sha256:ae025fb6e02cae1c31817ed91aaa170d336060f73b0346d7adecd2c00e23b7c6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T17:25:03Z"
+updated_at: "2026-12-26T17:29:03Z"

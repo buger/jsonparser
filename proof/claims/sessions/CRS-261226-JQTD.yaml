@@ -1,0 +1,21 @@
+id: CRS-261226-JQTD
+spec_reqids:
+    - SYS-REQ-036
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-036
+      dir: .proof/defect-sessions/CRS-261226-JQTD/cells/SYS-REQ-036
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:8954d725337b6bf1682b6d8c7320e8217d92b5dca320d0d71cc320b27d1b2954
+input_fingerprint:
+    spec_yaml_sha: sha256:04cf573a7d57ecd3ad8d7b4b139dde9d28a757acbf121107034e3794898b66f9
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:5f6cff829ca5846b29ff861822d522a02072b1857fea6f7c7d6ee436f077a801
+    claims_sha: sha256:ae025fb6e02cae1c31817ed91aaa170d336060f73b0346d7adecd2c00e23b7c6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T17:25:06Z"
+updated_at: "2026-12-26T17:29:36Z"

@@ -301,10 +301,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T16:26:51.734952Z"
-    session: CRS-261226-1G3R
-    fingerprint_sha: sha256:e279efc6ec7c32b7c9265083deab1fa4b0b92ca021bd58275947d416182cb152
+    reviewed_at: "2026-12-26T17:29:19.348799Z"
+    session: CRS-261226-1077
+    fingerprint_sha: sha256:975b68a28f8fa1cf5774e3ff7b3a9f2a29ed1cf88ea2186c325e21c55184e897
     via: agent-review
     counts:
-        emitted: 24
-        dismissed: 24
+        emitted: 25
+        dismissed: 25

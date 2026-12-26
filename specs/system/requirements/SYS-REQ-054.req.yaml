@@ -230,10 +230,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_element
 defect_review:
-    reviewed_at: "2026-12-26T16:27:00.997907Z"
-    session: CRS-261226-9N4F
-    fingerprint_sha: sha256:c0e8fff48eafddd51f20c481068c43d5c931557144af95c96116276fa8bf1156
+    reviewed_at: "2026-12-26T17:30:12.626692Z"
+    session: CRS-261226-VT7B
+    fingerprint_sha: sha256:114d76c3ed4d30363f5b5699c700bd08ce649b285a5b7d5f7d8eb9c0225bdb5b
     via: agent-review
     counts:
-        emitted: 24
-        dismissed: 24
+        emitted: 25
+        dismissed: 25

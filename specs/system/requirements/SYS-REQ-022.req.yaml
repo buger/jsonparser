@@ -443,10 +443,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T16:22:41.808916Z"
-    session: CRS-261226-QCCT
-    fingerprint_sha: sha256:ae7885b3c1452c2c1995ed100e0d5bea8aec1db3e5dcaba59853ec84362faee4
+    reviewed_at: "2026-12-26T17:29:04.818074Z"
+    session: CRS-261226-T9H0
+    fingerprint_sha: sha256:ba06b7b6760df2e3d861940c55d4238ae27df2b9657840a288ec61671f7b1627
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

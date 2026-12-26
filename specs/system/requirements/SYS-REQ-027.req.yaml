@@ -315,10 +315,10 @@ lifecycle:
           changed_by: agent:workflow_coverage
 obligation_class: type_mismatch
 defect_review:
-    reviewed_at: "2026-12-26T16:22:45.523287Z"
-    session: CRS-261226-W2N6
-    fingerprint_sha: sha256:cacde106f44fd02c0fafa5b2992892216f76ac6b210d14d487f9a079e28fe248
+    reviewed_at: "2026-12-26T17:29:18.545001Z"
+    session: CRS-261226-21JE
+    fingerprint_sha: sha256:5b594c21eb2ca959afad3e5732bf4881be088579cc60f367afc91f75af2d86bf
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

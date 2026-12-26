@@ -487,10 +487,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:26.97503Z comment: Verified the empty-name lookup and early transport error cases against the corrected streaming contract. The generated 1024 cases include 512 empty names and compare bytes and decoded text over 31 window sizes. The reader boundary, control, truncation and no-progress tests preserve the other hazards.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T16:20:41.085279Z"
-    session: CRS-261226-4PBA
-    fingerprint_sha: sha256:723b8c80fc5996906250ea9fb4db0fc6ac82ea9a8f7cb35425b695221657a29e
+    reviewed_at: "2026-12-26T17:31:41.442822Z"
+    session: CRS-261226-WWN2
+    fingerprint_sha: sha256:ec8f5487c56c4f3051a1df05868c9e8bdbce3a12694324f4ea01fbde82344186
     via: agent-review
     counts:
-        emitted: 6
-        dismissed: 6
+        emitted: 7
+        dismissed: 7

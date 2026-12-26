@@ -1,0 +1,21 @@
+id: CRS-261226-ABYJ
+spec_reqids:
+    - SYS-REQ-071
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-071
+      dir: .proof/defect-sessions/CRS-261226-ABYJ/cells/SYS-REQ-071
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:2d21b2875d2639fa6e28bd105acc4a4ef892d19083306d9096fed12978d7efe7
+input_fingerprint:
+    spec_yaml_sha: sha256:96ab581c51893d1db4953f1a8e941d94acb0a4f2e122b9cedfc051a0db159229
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:5f6cff829ca5846b29ff861822d522a02072b1857fea6f7c7d6ee436f077a801
+    claims_sha: sha256:ae025fb6e02cae1c31817ed91aaa170d336060f73b0346d7adecd2c00e23b7c6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T17:25:14Z"
+updated_at: "2026-12-26T17:30:42Z"

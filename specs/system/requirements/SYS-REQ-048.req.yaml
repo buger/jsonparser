@@ -354,10 +354,10 @@ lifecycle:
           changed_by: agent:distribution26
 obligation_class: truncated_at_value_boundary
 defect_review:
-    reviewed_at: "2026-12-26T16:23:02.710299Z"
-    session: CRS-261226-HPDC
-    fingerprint_sha: sha256:c0cf3514825137de4cb725e21c6eb3fa5d6f86390efe12285d9e67537f5c2976
+    reviewed_at: "2026-12-26T17:30:00.073053Z"
+    session: CRS-261226-X4FS
+    fingerprint_sha: sha256:6fbd19d32de2b30a3f627379a225af8b5140c7113df021a9e2e9706b94795a03
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

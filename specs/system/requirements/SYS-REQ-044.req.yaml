@@ -253,10 +253,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
 defect_review:
-    reviewed_at: "2026-12-26T16:22:59.106085Z"
-    session: CRS-261226-6523
-    fingerprint_sha: sha256:71bbc787219f97402f4215b12e8b9b06a7cb0cce0f165c9552fc363af5260d14
+    reviewed_at: "2026-12-26T17:29:52.28199Z"
+    session: CRS-261226-WTH0
+    fingerprint_sha: sha256:232dc166750a602c59ec41afb1155b1b6ff6ea90cc0139d6efee258b122f462e
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

@@ -428,10 +428,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.896729Z comment: TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T16:23:50.807507Z"
-    session: CRS-261226-420N
-    fingerprint_sha: sha256:f10ee27a2e23598d12aa7eb2eff629bff1246a5b730a6ec83dbf01a7b08665a1
+    reviewed_at: "2026-12-26T17:31:36.903675Z"
+    session: CRS-261226-FQJ4
+    fingerprint_sha: sha256:77093cf445cf668ab52c3baba295d566e5805b370e87d7c3e0fa05f477876107
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19

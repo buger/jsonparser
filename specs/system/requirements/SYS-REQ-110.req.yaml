@@ -527,10 +527,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:16:09.200751Z comment: The high-severity nested mutation hazard now addresses a duplicated separator as well as lost earlier values. Verified append at and beyond the length of complete arrays and preservation of existing elements, including nested creation with padding. Incomplete parents use the rejection contract in SYS-REQ-068.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T16:27:17.467454Z"
-    session: CRS-261226-38NR
-    fingerprint_sha: sha256:0509c54ab3a79183299793cbcd8d61a9046f3fa57f659798966f432ca1b678e5
+    reviewed_at: "2026-12-26T17:31:36.406046Z"
+    session: CRS-261226-ZZVC
+    fingerprint_sha: sha256:c034b87d8f746dc3ec13070dd3ea387cb639da347c8fab03604c532a821a7722
     via: agent-review
     counts:
-        emitted: 24
-        dismissed: 24
+        emitted: 25
+        dismissed: 25

@@ -1,0 +1,22 @@
+id: CRS-261226-BTX4
+spec_reqids:
+    - SYS-REQ-030
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-030
+      dir: .proof/defect-sessions/CRS-261226-BTX4/cells/SYS-REQ-030
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:4254712c76cd3e7219307517c1c803462f75ce63dc1e7e2971e4b7d211f895ba
+input_fingerprint:
+    spec_yaml_sha: sha256:b0283a488afaeabcfac1f2279835d8a905a2040057723c2b523718477fb4e904
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:468a253dec5c9bc469a2c9bd03881ff8039b0325a7583d15ef25e458f6fea89c
+        parser.go: sha256:5f6cff829ca5846b29ff861822d522a02072b1857fea6f7c7d6ee436f077a801
+    claims_sha: sha256:d7bf9330d2161eaf1741f9980914ce93b3a247ea58fad470e59a59f5c8aed04f
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T17:25:05Z"
+updated_at: "2026-12-26T17:29:23Z"

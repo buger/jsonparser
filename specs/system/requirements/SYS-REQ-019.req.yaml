@@ -250,10 +250,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: empty_input
 defect_review:
-    reviewed_at: "2026-12-26T16:22:38.694152Z"
-    session: CRS-261226-DGSF
-    fingerprint_sha: sha256:6a30af0f39c9dd76b0d4271deb2fd9d1b8035750a7470a457ed1b59419902e2d
+    reviewed_at: "2026-12-26T17:28:58.495588Z"
+    session: CRS-261226-47RF
+    fingerprint_sha: sha256:5ab8244d50d585d3699dedd7a2a65c97f166109d4bb4f0a58c46686390e88427
     via: agent-review
     counts:
-        emitted: 18
-        dismissed: 18
+        emitted: 19
+        dismissed: 19
