@@ -22,12 +22,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:32.328745Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:25.399468Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:9077960831f74921aa476b5b947ac04315a61c18cda926aa96c1133d33c6acbf
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.442958Z"
           reviewed_by: agent:trace-verify
@@ -38,6 +38,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:25.399468Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
           source: proof trace review
 verification:
     assurance_level: E
@@ -106,6 +111,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:32.338583Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.410493Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.410493Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

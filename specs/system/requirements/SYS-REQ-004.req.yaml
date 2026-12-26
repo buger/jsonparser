@@ -26,12 +26,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:28.212699Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:23.949813Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:5edd64991911eef692da392a2acc7fe21f01cdfd8d39eccd221ee323f43d3db0
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             fuzz.go:FuzzGetFloat: gosym1:04a857badb9d563f3e3fd6fb7995cc81
             parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
@@ -54,6 +54,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README addition concerns an encoded Append argument. It introduces no changes to typed numeric or boolean getter conversions, error handling or token boundaries.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:23.949813Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Compared typed getter and raw string reference text with 6fac881. The new examples concern ReaderParser selection and callback byte origins. Neither changes numeric conversion, raw escape preservation, type errors or nil handling.
           source: proof trace review
 verification:
     assurance_level: E
@@ -113,6 +118,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:28.243958Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:23.983711Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:23.983711Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

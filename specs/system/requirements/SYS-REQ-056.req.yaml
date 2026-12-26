@@ -31,12 +31,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:58.828565Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:22.518358Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
@@ -69,6 +69,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked parser.go:mutationEnd and deleteFoundConfig against mutation_prefix_test.go:TestDeleteRequiresClosedParent. The README Delete section covers the unclosed array case and the tests include crossed delimiters.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:22.518358Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: The only additions since 6fac881 cover reader path selection and array callback offsets. They change no Set or Delete target or parent validation rule. The callback slice example reads borrowed bytes without modifying the source.
           source: proof trace review
 verification:
     assurance_level: E
@@ -177,6 +182,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:54:58.856647Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:22.547744Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:22.547744Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

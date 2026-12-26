@@ -29,12 +29,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:13:56.08501Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:22.218551Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
@@ -66,6 +66,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. domain_partitions_test.go:TestDeleteRequiresDelimiterAfterWhitespace covers separators after the value. mutation_prefix_test.go:TestDeleteRequiresEveryEnclosingClose adds missing outer delimiters without relaxing that condition.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:22.218551Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: The only additions since 6fac881 cover reader path selection and array callback offsets. They change no Set or Delete target or parent validation rule. The callback slice example reads borrowed bytes without modifying the source.
           source: proof trace review
 verification:
     assurance_level: E
@@ -225,6 +230,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:13:56.345292Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:22.253852Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:22.253852Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

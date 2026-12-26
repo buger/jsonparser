@@ -26,12 +26,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:28.296064Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:24.011806Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:78c99b2667bc19b9e1676df26c486878cafe21d1622d6f0e56cd5c5328d07730
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             fuzz.go:FuzzGetBoolean: gosym1:ced8b9b78262044d090fbc535415ad3b
             parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
@@ -52,6 +52,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README addition concerns an encoded Append argument. It introduces no changes to typed numeric or boolean getter conversions, error handling or token boundaries.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:24.011806Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Compared typed getter and raw string reference text with 6fac881. The new examples concern ReaderParser selection and callback byte origins. Neither changes numeric conversion, raw escape preservation, type errors or nil handling.
           source: proof trace review
 verification:
     assurance_level: E
@@ -110,6 +115,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:28.326395Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:24.043774Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:24.043774Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

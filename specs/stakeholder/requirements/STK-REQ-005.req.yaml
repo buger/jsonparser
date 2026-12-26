@@ -22,12 +22,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:30.997561Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:21.964258Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:8988033e872d6e302a22dca7c30fb8df9c846bb61c0499d8d3471e8c79a3e039
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.788674Z"
           reviewed_by: agent:trace-verify
@@ -43,6 +43,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: README retains the Set creation rules and array extension at the next available index. The new Append paragraph concerns existing arrays. Checked the separate missing-path Set delegation and preservation of unrelated bytes in TestAppendCreatePath and TestNestedLeafInsertion.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:21.964258Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: The only additions since 6fac881 cover reader path selection and array callback offsets. They change no Set or Delete target or parent validation rule. The callback slice example reads borrowed bytes without modifying the source.
           source: proof trace review
 verification:
     assurance_level: E
@@ -167,6 +172,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:31.012306Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:21.982051Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:21.982051Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

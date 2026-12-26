@@ -21,12 +21,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:27.108513Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:45:13.371788Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:2289d638a7f4ef7c66f42d005feb89f9bcf099a59bc90fd30d5225ba1353941b
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.054475Z"
           reviewed_by: agent:trace-verify
@@ -37,6 +37,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change covers existing-array edits. GetString decoding, escape handling and string input ownership retain their previous text and contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:13.371788Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The streaming examples now distinguish a root read from an empty member. Checked the one-byte comparison with Get, escaped content, array selectors, transport errors and the two key classes at each of 31 window widths.
           source: proof trace review
 verification:
     assurance_level: E
@@ -104,6 +109,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:27.115168Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.378255Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.378255Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -39,12 +39,12 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T08:30:16.150976Z"
-    reviewed_by: agent:jsoncoverage
+    reviewed_at: "2026-12-26T08:45:13.412251Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:4f525a8249d1dee6f857e8a0d86f8ac9
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
@@ -92,6 +92,11 @@ traces:
           reviewed_by: agent:jsoncoverage
           method: inspection
           rationale: Compared the STK-REQ-005 mutation contract and README empty-name example against searchKeyLocation, setConfig and the generated EachKey guards. ReaderParser.Get now reaches readObjectKey even for an empty component. TestReaderParserEmptyKey and TestEmptyComponentContexts distinguish a literal empty member, absent names and array misses.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:13.412251Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The streaming examples now distinguish a root read from an empty member. Checked the one-byte comparison with Get, escaped content, array selectors, transport errors and the two key classes at each of 31 window widths.
           source: proof trace review
 verification:
     assurance_level: B
@@ -321,6 +326,20 @@ history:
           kind: approve
           by: agent:jsoncoverage
           at: "2026-12-26T08:30:26.040056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.440646Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.440646Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

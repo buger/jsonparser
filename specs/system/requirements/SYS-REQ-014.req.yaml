@@ -33,12 +33,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:13:42.147698Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:25.525059Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             escape.go:Escape: gosym1:f5638d52874e85051dcc24ef64af37dd
@@ -80,6 +80,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. escape_test.go:TestUnescapeOverlappingBuffers shifts the output from before to after its input and includes exact overlap. This checks the buffer rule in the string contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:25.525059Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
           source: proof trace review
 verification:
     assurance_level: E
@@ -274,6 +279,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:13:42.743013Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.565253Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.565253Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

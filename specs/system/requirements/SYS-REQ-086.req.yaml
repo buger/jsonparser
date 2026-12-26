@@ -26,12 +26,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:59.674446Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:21.097945Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:1802dc1ab1cf040c23065d762a6625bd758713ca2feca430a6bfb8cbb362b537
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
@@ -57,6 +57,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: parser.go:lookupValue selects the same read path on repeated inputs. parser_hazard_invariants_test.go:TestRepeatedLookupTuple checks the README Get bytes, type, offset and error tuple. The grammar walk runs only for edits.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:21.097945Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Checked the added ReaderParser example against empty-name and root GetString tests and the streaming property across window widths 1 through 31. An empty member is a path segment. This agrees with byte lookup and leaves typed decoding, truncation, nil and type mismatch rules intact.
           source: proof trace review
 verification:
     assurance_level: E
@@ -135,6 +140,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:54:59.697937Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:21.133231Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:21.133231Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

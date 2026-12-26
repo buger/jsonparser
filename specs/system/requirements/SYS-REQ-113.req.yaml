@@ -36,12 +36,12 @@ traces:
         - wildcard_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:14:11.958968Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:45:14.616294Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
@@ -78,6 +78,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. wildcard_test.go:TestSparseWildcardPreservesTypesAndIndices checks match order and types. TestSetWildcardKeepsSelectedArray prevents writes through a later duplicate.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:14.616294Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The array examples distinguish original byte positions from closing indexes and callback counts. Checked [12, "x"] at 1 and 7, duplicate positions, empty arrays, late malformed elements, wildcard and compiled paths, quote extensions and early stops. Object and multi-path callback contracts are unchanged.
           source: proof trace review
 verification:
     assurance_level: B
@@ -271,6 +276,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:14:11.974185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.629982Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.629982Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

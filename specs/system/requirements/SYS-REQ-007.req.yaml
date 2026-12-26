@@ -32,12 +32,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:13:32.502278Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:19.204638Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
@@ -66,6 +66,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. stakeholder_acceptance_test.go:TestExportObjectFields appends to a decoded key and a value and checks exact fields and unchanged source bytes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:19.204638Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Compared the EachArray and adjacent EachObject sections with 6fac881 and replayed the object boundary witnesses. The offset example applies only to array callbacks. It leaves key decoding, object errors, multi-path stopping and container counts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -139,6 +144,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:13:33.052791Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:19.271454Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:19.271454Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

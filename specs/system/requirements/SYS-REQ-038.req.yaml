@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:13:51.306653Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:25.864353Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             escape.go:h2I: gosym1:4bb6c47b36bb254fc19ac2f4907f8620
@@ -61,6 +61,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked docs/verification.md against the regression tests. input_domain_test.go:TestStringControlWordBoundaries checks MalformedValueError from ParseString for bytes 0 through 31 near word boundaries.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:25.864353Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
           source: proof trace review
 verification:
     assurance_level: E
@@ -134,6 +139,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:13:51.736154Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.899409Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:25.899409Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

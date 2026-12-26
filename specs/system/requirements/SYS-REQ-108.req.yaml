@@ -26,12 +26,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:33.537673Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:26.71993Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:99f490b34d1af3390748daedb1deb3531ebb378abc07cb70ef7b3634e6dd0570
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
@@ -57,6 +57,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:26.71993Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
           source: proof trace review
 verification:
     assurance_level: E
@@ -132,6 +137,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:33.555038Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:26.739833Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:26.739833Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

@@ -23,12 +23,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:29.118051Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:45:14.02172Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:496dbc2b3b36ae0812a03b23470d7aca757081ed0d6739ea3c94fe3876929457
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.73815Z"
           reviewed_by: agent:trace-verify
@@ -39,6 +39,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:14.02172Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The array examples distinguish original byte positions from closing indexes and callback counts. Checked [12, "x"] at 1 and 7, duplicate positions, empty arrays, late malformed elements, wildcard and compiled paths, quote extensions and early stops. Object and multi-path callback contracts are unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -106,6 +111,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:29.127786Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.031723Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.031723Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

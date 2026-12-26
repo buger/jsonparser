@@ -28,12 +28,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:55:51.352739Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:46:23.016647Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
@@ -60,6 +60,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: parser.go:setConfig preserves decoded names and accepts Unicode names through the new prefix scan. parser_hazard_invariants_test.go:TestUnicodeMutationIdentity covers successful edits, and my allocation probes included Unicode siblings.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:23.016647Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: The only additions since 6fac881 cover reader path selection and array callback offsets. They change no Set or Delete target or parent validation rule. The callback slice example reads borrowed bytes without modifying the source.
           source: proof trace review
 verification:
     assurance_level: E
@@ -138,6 +143,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:55:51.384614Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:23.04239Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:23.04239Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

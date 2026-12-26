@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:26.347122Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:20.671558Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             parser.go:stringEnd: gosym1:ef3ba54b34afe0f1bada0fe7ce9045cb
             parser.go:stringEndControl: gosym1:d6f90c3daa974ec73757d02f43293172
@@ -47,6 +47,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff adds only the Append anchor and existing-array behavior. Paths, value lookup, byte offsets and missing-path behavior for Get keep their existing documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:20.671558Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Checked the added ReaderParser example against empty-name and root GetString tests and the streaming property across window widths 1 through 31. An empty member is a path segment. This agrees with byte lookup and leaves typed decoding, truncation, nil and type mismatch rules intact.
           source: proof trace review
 verification:
     assurance_level: E
@@ -112,6 +117,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:26.382514Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:20.695568Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:20.695568Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

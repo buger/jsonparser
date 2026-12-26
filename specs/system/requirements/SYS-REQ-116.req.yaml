@@ -39,12 +39,12 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T08:30:17.484249Z"
-    reviewed_by: agent:jsoncoverage
+    reviewed_at: "2026-12-26T08:45:13.476272Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
-            README.md: file1:4f525a8249d1dee6f857e8a0d86f8ac9
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
@@ -110,6 +110,11 @@ traces:
           reviewed_by: agent:jsoncoverage
           method: inspection
           rationale: Checked README streaming semantics and STK-REQ-001, STK-REQ-002 and STK-REQ-004 against Get, GetString and root ArrayEach. TestReaderEmptyNameIsNotTheRoot and TestPropertyStreamingAcrossWindows cover empty names, decoding, duplicate parents and one-byte reads. TestReaderNoProgressLimit and the truncation tests cover stalled and failed reads.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:13.476272Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The streaming examples now distinguish a root read from an empty member. Checked the one-byte comparison with Get, escaped content, array selectors, transport errors and the two key classes at each of 31 window widths.
           source: proof trace review
 verification:
     assurance_level: B
@@ -330,6 +335,20 @@ history:
           kind: approve
           by: agent:jsoncoverage
           at: "2026-12-26T08:30:27.062822Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.494871Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:13.494871Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

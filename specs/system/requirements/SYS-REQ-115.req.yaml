@@ -35,12 +35,12 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:14:13.379965Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T08:45:14.701333Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             config.go:Config.ArrayEach: gosym1:3f375340c7ca430c9efc4fc214416aff
             config.go:Config.Delete: gosym1:0f304aa654c13a25155d87dc7cb6f302
@@ -107,6 +107,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: I checked parser.go:deleteFoundConfig and the README configuration section. The new root check uses nextTokenConfig and mutationEnd with the caller configuration. TestDeleteRequiresEveryEnclosingClose checks nested object and array paths.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:14.701333Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The array examples distinguish original byte positions from closing indexes and callback counts. Checked [12, "x"] at 1 and 7, duplicate positions, empty arrays, late malformed elements, wildcard and compiled paths, quote extensions and early stops. Object and multi-path callback contracts are unchanged.
           source: proof trace review
 verification:
     assurance_level: B
@@ -281,6 +286,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T07:14:13.497307Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.726627Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.726627Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

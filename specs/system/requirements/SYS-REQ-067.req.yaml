@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:33.390542Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:46:26.559373Z"
+    reviewed_by: agent:readmefinal
     reviewed_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
         satisfies:
@@ -53,6 +53,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff asks Append callers for an encoded value without claiming full validation. Raw scalar parsing syntax, numeric ranges and escape processing keep their existing documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:46:26.559373Z"
+          reviewed_by: agent:readmefinal
+          method: inspection
+          rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
           source: proof trace review
 verification:
     assurance_level: E
@@ -112,6 +117,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:33.409644Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:26.57937Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:readmefinal
+          kind: review_stamp
+          by: agent:readmefinal
+          at: "2026-12-26T08:46:26.57937Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

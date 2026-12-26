@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:29.450519Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T08:45:14.317759Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:611a0f4ee7e7b4d6201b5ea05fa8c3f570986415bf0769113dbc94896fbf0d1e
     reviewed_targets:
         documented_by:
-            README.md: file1:d1291dfd46e9558b62356dead15595dd
+            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
@@ -49,6 +49,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T08:45:14.317759Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: The array examples distinguish original byte positions from closing indexes and callback counts. Checked [12, "x"] at 1 and 7, duplicate positions, empty arrays, late malformed elements, wildcard and compiled paths, quote extensions and early stops. Object and multi-path callback contracts are unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -116,6 +121,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:29.477135Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.346091Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T08:45:14.346091Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
