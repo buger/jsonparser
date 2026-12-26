@@ -30,12 +30,13 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:51.937763Z"
+    reviewed_at: "2026-12-26T07:13:26.271355Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
         documented_by:
             README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
             bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
@@ -86,6 +87,38 @@ traces:
             - bytes_unsafe.go
             - control_char_test.go
             - dead_code_audit_test.go
+            - domain_partitions_test.go
+            - fuzz.go
+            - fuzz_native_test.go
+            - input_domain_test.go
+            - mcdc_code_supplement_test.go
+            - mcdc_spec_witnesses_test.go
+            - mcdc_supplement_test.go
+            - navigation_property_test.go
+            - obligation_evidence_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_error_test.go
+            - parser_test.go
+            - path_compiler.go
+            - path_compiler_test.go
+            - property_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-001.req.yaml
+        - reviewed_at: "2026-12-26T07:13:26.271355Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. scope_test.go:TestFirstCompletePathAcrossDuplicateParents checks that Get skips an incomplete first parent and returns the first whole match.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - bytes_safe.go
+            - bytes_unsafe.go
+            - control_char_test.go
+            - dead_code_audit_test.go
+            - docs/verification.md
             - domain_partitions_test.go
             - fuzz.go
             - fuzz_native_test.go
@@ -260,6 +293,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:54:51.99587Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:26.712586Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:26.712586Z"
           ai_generated: true
           basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:

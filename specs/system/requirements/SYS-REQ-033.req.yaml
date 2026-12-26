@@ -29,12 +29,13 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:55.663408Z"
+    reviewed_at: "2026-12-26T07:13:49.034233Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
     reviewed_targets:
         documented_by:
             README.md: docsec2:2ff793b4c256c09b38b421ffd818ad57
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
@@ -70,6 +71,23 @@ traces:
           citations:
             - README.md
             - delete_scope_test.go
+            - mcdc_spec_witnesses_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-005.req.yaml
+        - reviewed_at: "2026-12-26T07:13:49.034233Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. scope_test.go:TestFirstCompletePathAcrossDuplicateParents verifies that Delete removes the first complete match and preserves unrelated members. The new root check handles incomplete documents separately.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - delete_scope_test.go
+            - docs/verification.md
             - mcdc_spec_witnesses_test.go
             - ordered_path_test.go
             - parser.go
@@ -164,6 +182,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:54:55.696286Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:49.267755Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:49.267755Z"
           ai_generated: true
           basis: 'relay: trace review citations, re-checked by the audit'
     ai_edited_since_review: true

@@ -35,7 +35,7 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:55:01.739234Z"
+    reviewed_at: "2026-12-26T07:14:13.379965Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
@@ -53,7 +53,7 @@ traces:
             escape.go:unescapeToUTF8Config: gosym1:2edfeb9836e9e731f8ce7a57d8a6ffa4
             parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
             parser.go:blockEndConfig: gosym1:46afd4c49a3889e5f74845842b5338e9
-            parser.go:deleteFoundConfig: gosym1:339142d3fb6428d89a10f77576fbb827
+            parser.go:deleteFoundConfig: gosym1:923a361b349ee8e4ba12be9cde6794a4
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
             parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
             parser.go:internalGetConfig: gosym1:c6cf2d8f8780f7d70402688eb8d6d877
@@ -102,6 +102,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: parser.go:mutationPrefix checks quoted strings using the active Config. I checked the README Lenient Parsing examples, config_test.go:TestConfigSet and mutation_prefix_test.go:TestMutationGrammar for independent quote and escape options.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T07:14:13.379965Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked parser.go:deleteFoundConfig and the README configuration section. The new root check uses nextTokenConfig and mutationEnd with the caller configuration. TestDeleteRequiresEveryEnclosingClose checks nested object and array paths.
           source: proof trace review
 verification:
     assurance_level: B
@@ -262,6 +267,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:55:01.764889Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:13.497307Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:13.497307Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

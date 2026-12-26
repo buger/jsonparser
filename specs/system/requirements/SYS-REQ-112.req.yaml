@@ -30,12 +30,13 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:30.316489Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T07:14:10.363818Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
             parser.go:GetObjectLen: gosym1:b46586830a9936178aff71c7df2cd531
@@ -71,6 +72,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T07:14:10.363818Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. domain_partitions_test.go:TestRejectJoinedArrayPrimitives checks the length path as well as the iterators for invalid value separators.
           source: proof trace review
 verification:
     assurance_level: B
@@ -263,6 +269,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:30.32991Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:10.495915Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:10.495915Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

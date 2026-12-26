@@ -33,12 +33,13 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:29.353726Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T07:13:35.832779Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
             bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
@@ -82,6 +83,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README diff is limited to editing an existing array with Append. ArrayEach, ObjectEach and EachKey callback ordering, offsets and traversal behavior keep their previous documentation.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T07:13:35.832779Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings covers a string that resembles an array. selector_callback_test.go:TestIndexedErrorDelivery checks error offsets despite leading space.
           source: proof trace review
 verification:
     assurance_level: E
@@ -204,6 +210,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:29.412236Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:36.390939Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:36.390939Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

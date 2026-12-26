@@ -39,12 +39,13 @@ traces:
         - set_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:52.536936Z"
+    reviewed_at: "2026-12-26T07:13:38.433831Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
     reviewed_targets:
         documented_by:
             README.md: docsec2:bf4aa4bb04a236c7f5b74a8f8d852a40
+            docs/verification.md: docsec2:d249774fefda7756c993ac3ec7a28498
         implemented_by:
             append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
             escape.go:SetString: gosym1:278098dbd09e3d52fab3f09f6848491e
@@ -81,6 +82,47 @@ traces:
             - README.md
             - append.go
             - append_closure_test.go
+            - empty_key_path_test.go
+            - escape.go
+            - escape_test.go
+            - fuzz.go
+            - fuzz_native_test.go
+            - grammar_boundaries_test.go
+            - input_domain_test.go
+            - issues_56_107_229_test.go
+            - mcdc_code_supplement_test.go
+            - mcdc_spec_witnesses_test.go
+            - mcdc_supplement_test.go
+            - mutation_prefix_test.go
+            - navigation_property_test.go
+            - obligation_evidence_test.go
+            - parser.go
+            - path_compiler.go
+            - path_compiler_test.go
+            - path_fuzz_test.go
+            - proof/evidence/testdata/ki_regression_test.go
+            - property_test.go
+            - reference_oracle_test.go
+            - scalar_property_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - set_literal_test.go
+            - set_spec_test.go
+            - set_truncated_path_test.go
+            - specs/stakeholder/requirements/STK-REQ-005.req.yaml
+            - storage_contract_test.go
+            - traversal_property_test.go
+            - v131_regression_test.go
+        - reviewed_at: "2026-12-26T07:13:38.433831Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. set_literal_test.go:TestSetLiteralKeyCreation checks that escaping a newly created key produces a single member. parser.go:setConfig preserves unrelated siblings.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - append.go
+            - append_closure_test.go
+            - docs/verification.md
             - empty_key_path_test.go
             - escape.go
             - escape_test.go
@@ -284,6 +326,20 @@ history:
           at: "2026-12-26T06:58:54.581885Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:38.837739Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:38.837739Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:
     - boundary
     - idempotency

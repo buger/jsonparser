@@ -27,12 +27,13 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:27.216381Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T07:14:08.727011Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
         satisfies:
@@ -52,6 +53,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change covers existing-array edits. GetString decoding, escape handling and string input ownership retain their previous text and contract.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T07:14:08.727011Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. input_domain_test.go:TestStringControlWordBoundaries checks that GetString and GetUnsafeString reject raw controls at offsets 0, 7, 8, 15 and 16.
           source: proof trace review
 verification:
     assurance_level: E
@@ -113,6 +119,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:27.245853Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:08.882589Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:14:08.882589Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

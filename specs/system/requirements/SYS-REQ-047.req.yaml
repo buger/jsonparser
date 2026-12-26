@@ -26,12 +26,13 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:57.09075Z"
+    reviewed_at: "2026-12-26T07:13:53.904873Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
+            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
@@ -67,6 +68,11 @@ traces:
           reviewed_by: agent:distribution26
           method: inspection
           rationale: parser.go:isIndexComponent still rejects a leading minus on arrays and leaves object names literal. domain_partitions_test.go:TestNegativeSelectorPartitions checks both cases. The README Get section describes the missing-path result.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T07:13:53.904873Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked docs/verification.md against the regression tests. selector_callback_test.go:TestSignedSelectors expects KeyPathNotFoundError for negative indices including negative zero, while the literal object key still returns 7.
           source: proof trace review
 verification:
     assurance_level: E
@@ -170,6 +176,20 @@ history:
           kind: review_stamp
           by: agent:distribution26
           at: "2026-12-26T06:54:57.129965Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:54.093441Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:13:54.093441Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
