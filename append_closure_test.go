@@ -185,3 +185,31 @@ func TestAppendBoundaryContract(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-118
+// Reject each one-bit change to the observed success row. The two output
+// predicates are independently observed on separate calls, so even the
+// impossible pair (success and rejection) tests the contract's exclusion.
+// MCDC SYS-REQ-118: append_extends_array=F, append_rejects_edit=F, append_target_damaged=F => FALSE
+// MCDC SYS-REQ-118: append_extends_array=T, append_rejects_edit=F, append_target_damaged=T => FALSE
+// MCDC SYS-REQ-118: append_extends_array=T, append_rejects_edit=T, append_target_damaged=F => FALSE
+func TestAppendRejectsContradictoryObservations(t *testing.T) {
+	valid, damaged := []byte("[1]"), []byte("[1,]")
+	out, err := Append(valid, []byte("2"))
+	extended := string(out) == "[1,2]" && err == nil && string(valid) == "[1]"
+	refused := out == nil && err == MalformedArrayError
+	failed, failErr := Append(damaged, []byte("2"))
+	rejected := failed == nil && failErr == MalformedArrayError && string(damaged) == "[1,]"
+	if !extended || refused || !rejected {
+		t.Fatalf("calls returned %q %v and %q %v", out, err, failed, failErr)
+	}
+	accept := func(extended, refused, damaged bool) bool {
+		return extended != damaged && refused == damaged
+	}
+	if !accept(extended, refused, false) || !accept(false, rejected, true) {
+		t.Fatal("contract rejected an observed result")
+	}
+	if accept(false, refused, false) || accept(extended, refused, true) || accept(extended, rejected, false) {
+		t.Fatal("contract accepted a one-bit contradiction")
+	}
+}

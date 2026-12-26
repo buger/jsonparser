@@ -464,15 +464,15 @@ variables:
     - name: delete_input_is_truncated_at_value_boundary
       type: bool
       direction: input
-      description: Input ends before the delimiter of a selected member. Intervening JSON whitespace does not close the member.
+      description: The selected member or element lacks an immediate comma or matching close after optional JSON whitespace. Includes end of input, a wrong closing delimiter and another token without a separator.
     - name: delete_returns_original_input_on_truncated_value
       type: bool
       direction: output
-      description: Delete and DeleteFound preserve the exact bytes when input ends before the next delimiter. DeleteFound also returns false.
+      description: Delete and DeleteFound preserve the original bytes when a comma or the matching close is absent after optional whitespace. DeleteFound also returns false.
     - name: delete_completes_without_panic_on_truncated_value
       type: bool
       direction: output
-      description: True when Delete completes without panicking on input truncated at a value boundary.
+      description: Delete and DeleteFound return without panic for an absent or wrong delimiter after the selected value.
     - name: delete_propagates_internalGet_error
       type: bool
       direction: output
@@ -492,7 +492,7 @@ variables:
     - name: set_input_is_truncated
       type: bool
       direction: input
-      description: True when Set is called on truncated JSON input where path resolution encounters incomplete structural elements.
+      description: Path resolution encounters an unfinished value, an incomplete indexed array or a required parent with no matching close. An unrelated later object member lies outside the selected span.
     - name: set_returns_error_for_truncated_input
       type: bool
       direction: output
@@ -624,7 +624,7 @@ variables:
     - name: set_path_points_beyond_eof
       type: bool
       direction: input
-      description: True when Set is called with a path that resolves to a location beyond the end of available data.
+      description: A missing value or parent lacks a complete span before the end of the input. A crossed delimiter cannot close a parent needed for insertion. An index beyond a complete array is a different case.
     - name: set_returns_error_for_path_beyond_eof
       type: bool
       direction: output
@@ -1268,6 +1268,18 @@ variables:
         merge: last_wins
         commutative: true
         idempotent: true
+    - name: append_target_damaged
+      type: bool
+      direction: input
+      description: For an array addressed through an otherwise valid prefix, the target or an indexed ancestor lacks its matching close or has crossed delimiters, or the target ends in a comma. Ignore delimiters inside quoted strings.
+    - name: append_rejects_edit
+      type: bool
+      direction: output
+      description: Append returns MalformedArrayError with nil output and preserves the entire input allocation.
+    - name: append_extends_array
+      type: bool
+      direction: output
+      description: Append adds exactly one supplied JSON value at the original length. Earlier values and surrounding bytes remain intact. The input allocation stays unchanged.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

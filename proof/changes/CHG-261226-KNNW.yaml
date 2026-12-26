@@ -1,0 +1,67 @@
+id: CHG-261226-KNNW
+type: fix
+title: Check container boundaries before editing JSON
+intent: Require a matching close for edited containers and indexed ancestors. Preserve partial reads, sibling values, input buffers and public signatures. Test every scanner and generator decision.
+problem: Editing a partial or crossed container can overwrite the wrong value. Insertion after a final comma can duplicate the separator.
+owner: agent:codex
+requirements:
+    - SYS-REQ-009
+    - SYS-REQ-048
+    - SYS-REQ-051
+    - SYS-REQ-056
+    - SYS-REQ-068
+    - SYS-REQ-069
+    - SYS-REQ-110
+    - SYS-REQ-115
+    - SYS-REQ-116
+affects:
+    - STK-REQ-005
+    - SYS-REQ-118
+    - SYS-REQ-009
+    - SYS-REQ-051
+    - SYS-REQ-110
+    - SYS-REQ-056
+    - SYS-REQ-068
+    - SYS-REQ-048
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T06:08:12Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T06:15:46.337313Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): STK-REQ-005'
+    - at: "2026-12-26T06:15:54.839418Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-118'
+    - at: "2026-12-26T06:16:08.546843Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-009'
+    - at: "2026-12-26T06:16:08.961032Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-051'
+    - at: "2026-12-26T06:16:09.200751Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-110'
+    - at: "2026-12-26T06:17:21.047723Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-056'
+    - at: "2026-12-26T06:17:21.445163Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-068'
+    - at: "2026-12-26T06:18:27.467824Z"
+      by: agent:distribution26
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-048'

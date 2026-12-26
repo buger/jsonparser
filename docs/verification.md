@@ -165,3 +165,25 @@ review compared all three helper bodies, checked that the public call paths
 still use the same implementations and verified every candidate location
 against the shifted source lines. Both rechecks retain the same candidate
 identities. Repeated decisions do not increase the number of distinct cases.
+
+## Editing incomplete containers
+
+<!-- Documents: SYS-REQ-118 -->
+
+Append requires a matched array close, including each array used for indexing.
+The caller supplies an encoded value. An existing target with a final comma
+returns MalformedArrayError and no output. Creating a missing path uses Set.
+Set reuses a single trailing separator in the parent during insertion.
+These operations do not validate the entire document.
+
+TestAppendToEventLog decodes the successful result as an external caller.
+TestAppendBoundaryContract checks exact bytes and writes to the result
+to test aliasing. TestAppendRejectsContradictoryObservations tests the
+formal predicate with three deliberately inconsistent observations.
+These negative rows test the predicate. They do not represent results
+observed on a correct run.
+
+Run the full race suite and generator comparison with `make test-full`.
+Run the comparison alone with `make check-generated`. The Go tests for
+the generator vary whitespace and the template itself. Proof can instrument
+the checked-in scanners, so the comparison runs before instrumentation.
