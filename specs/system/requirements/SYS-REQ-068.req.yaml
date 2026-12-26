@@ -30,18 +30,19 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.446838Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:59.239687Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
-            parser.go:lookupValue: gosym1:9058729929cdb6886b48952386ad65ac
-            parser.go:mutationEnd: gosym1:567bf457907199509932cbe39fb5f57a
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
-            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
+            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
+            parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
+            parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
+            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -64,6 +65,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:59.239687Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:setConfig checks each usable insertion point before writing. mutation_prefix_test.go:TestMutationGrammar rejects missing or malformed values in the parent. The README Set examples still preserve siblings.
           source: proof trace review
 verification:
     assurance_level: E
@@ -163,6 +169,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.470031Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:59.27214Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:59.27214Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

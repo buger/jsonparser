@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:12.052847Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:54:51.937763Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
         documented_by:
@@ -46,9 +46,9 @@ traces:
             parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
             parser.go:internalGet: gosym1:c37895998f9b5c120a5b5359c06f7e15
             parser.go:lastToken: gosym1:b1fcf1b747ac945f03b5d5a7dc911be4
-            parser.go:lookupValue: gosym1:9058729929cdb6886b48952386ad65ac
+            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
             parser.go:nextToken: gosym1:506a510a2abaa93022b2ac45625cabc7
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:tokenStart: gosym1:496b7c400ce1b8945961325c4323dc0d
             path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
@@ -75,6 +75,37 @@ traces:
           method: inspection
           rationale: Compared searchKeyLocation and lookupValue with the path and offset tests. Reads use the original skip rules and still find later duplicates. TestMutationStopsAtDamagedDuplicate contrasts a complete read with a refused write. The signed, missing, oversized and partial array probes check index recognition and offsets.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:51.937763Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:searchKeyLocation still returns the first complete match for reads. I checked ordered_path_test.go:TestOrderedPathExists, the README Get example and duplicate names. Only mutation callers check prefix grammar.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - bytes_safe.go
+            - bytes_unsafe.go
+            - control_char_test.go
+            - dead_code_audit_test.go
+            - domain_partitions_test.go
+            - fuzz.go
+            - fuzz_native_test.go
+            - input_domain_test.go
+            - mcdc_code_supplement_test.go
+            - mcdc_spec_witnesses_test.go
+            - mcdc_supplement_test.go
+            - navigation_property_test.go
+            - obligation_evidence_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_error_test.go
+            - parser_test.go
+            - path_compiler.go
+            - path_compiler_test.go
+            - property_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-001.req.yaml
 verification:
     assurance_level: B
     formalization_status: valid
@@ -217,6 +248,20 @@ history:
           at: "2026-12-26T06:17:12.107611Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:51.99587Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:51.99587Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:
     - determinism
     - input_domain

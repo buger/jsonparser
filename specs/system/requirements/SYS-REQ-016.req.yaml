@@ -30,16 +30,16 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:17:12.153204Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T06:54:53.251543Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
     reviewed_targets:
         documented_by:
             README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
-            parser.go:lookupValue: gosym1:9058729929cdb6886b48952386ad65ac
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -63,6 +63,28 @@ traces:
           method: inspection
           rationale: Compared searchKeyLocation and lookupValue with the path and offset tests. Reads use the original skip rules and still find later duplicates. TestMutationStopsAtDamagedDuplicate contrasts a complete read with a refused write. The signed, missing, oversized and partial array probes check index recognition and offsets.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:53.251543Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:searchKeyLocation still distinguishes a miss from a damaged mutation prefix. I checked deep_spec_test.go:TestGetNotFoundResult and failed array offsets against the README Get result tuple.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - deep_spec_test.go
+            - domain_partitions_test.go
+            - empty_key_path_test.go
+            - mcdc_spec_witnesses_test.go
+            - navigation_property_test.go
+            - obligation_evidence_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_test.go
+            - proof/evidence/testdata/ki_regression_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-001.req.yaml
+            - sys_req_110_111_witness_test.go
 verification:
     assurance_level: B
     formalization_status: valid
@@ -176,6 +198,20 @@ history:
           at: "2026-12-26T06:17:12.196845Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:53.302704Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:53.302704Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
 obligation_checklist:
     - missing_path
     - nil_safety

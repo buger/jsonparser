@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:19:12.75421Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:56.181284Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
     reviewed_targets:
         documented_by:
@@ -39,7 +39,7 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -63,6 +63,25 @@ traces:
           method: inspection
           rationale: A failed searchKeyLocation returns a negative offset and DeleteFound preserves data with found=false. Ordered path and sibling-array cases check the unrelated-member guarantee in STK-REQ-005.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:56.181284Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:deleteFoundConfig preserves the original slice on a miss. empty_key_path_test.go:TestDeleteEmptyKeyPathComponent and the README Delete example distinguish an empty name from a missing path.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - delete_scope_test.go
+            - empty_key_path_test.go
+            - mcdc_spec_witnesses_test.go
+            - obligation_evidence_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_test.go
+            - property_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-005.req.yaml
 verification:
     assurance_level: E
     formalization_status: valid
@@ -139,6 +158,20 @@ history:
           at: "2026-12-26T06:19:12.800603Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:56.228068Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:56.228068Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case

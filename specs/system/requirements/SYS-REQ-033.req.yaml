@@ -29,8 +29,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:19:12.048389Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:55.663408Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
     reviewed_targets:
         documented_by:
@@ -38,7 +38,7 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -62,6 +62,22 @@ traces:
           method: inspection
           rationale: searchKeyLocation decodes object keys and follows a selected array only under the matched parent. deleteFoundConfig removes that span. Ordered path and escaped-name delete tests cover the addressed updates of STK-REQ-005.
           source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:55.663408Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:deleteFoundConfig now checks the object boundary before removal. I inspected duplicate and escaped names along with mcdc_spec_witnesses_test.go:TestDeletePreservesUnrelatedMembers and the README Delete ordering guarantee.
+          source: proof trace review --citation
+          citations:
+            - README.md
+            - delete_scope_test.go
+            - mcdc_spec_witnesses_test.go
+            - ordered_path_test.go
+            - parser.go
+            - parser_test.go
+            - reference_oracle_test.go
+            - scope_test.go
+            - scoped_oracle_test.go
+            - specs/stakeholder/requirements/STK-REQ-005.req.yaml
 verification:
     assurance_level: E
     formalization_status: valid
@@ -136,6 +152,20 @@ history:
           at: "2026-12-26T06:19:12.085948Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:55.696286Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:55.696286Z"
+          ai_generated: true
+          basis: 'relay: trace review citations, re-checked by the audit'
     ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation

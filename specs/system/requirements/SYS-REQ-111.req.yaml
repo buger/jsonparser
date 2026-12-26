@@ -36,8 +36,8 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T06:21:34.76473Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:55:01.264105Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
@@ -48,9 +48,9 @@ traces:
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
-            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
+            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -78,6 +78,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:55:01.264105Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: The empty selector still names an object member. I compared parser.go:searchKeyLocation with empty_key_path_test.go, parser_test.go, parser_hazard_invariants_test.go:TestEmptyComponentContexts and the empty selector issue in docs/proof-gap-root-cause.md. The README distinguishes names and indices.
           source: proof trace review
 verification:
     assurance_level: B
@@ -229,6 +234,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.790198Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:01.292616Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:01.292616Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

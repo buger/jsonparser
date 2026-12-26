@@ -31,8 +31,8 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.391743Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:58.828565Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
     reviewed_targets:
         documented_by:
@@ -40,8 +40,8 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
-            parser.go:mutationEnd: gosym1:567bf457907199509932cbe39fb5f57a
-            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
+            parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
+            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -64,6 +64,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:58.828565Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked parser.go:mutationEnd and deleteFoundConfig against mutation_prefix_test.go:TestDeleteRequiresClosedParent. The README Delete section covers the unclosed array case and the tests include crossed delimiters.
           source: proof trace review
 verification:
     assurance_level: E
@@ -158,6 +163,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.415777Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:58.856647Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:58.856647Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

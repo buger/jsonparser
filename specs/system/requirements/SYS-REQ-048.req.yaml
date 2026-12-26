@@ -29,14 +29,15 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.166595Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:54:57.595211Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
+            parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -54,6 +55,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:54:57.595211Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:deleteFoundConfig requires the comma or matching close immediately after JSON whitespace. delete_boundary_test.go:TestDeleteRequiresMemberDelimiter checks wrong separators and the README Delete section describes the EOF case.
           source: proof trace review
 verification:
     assurance_level: E
@@ -185,6 +191,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.191554Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:57.626478Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:54:57.626478Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
