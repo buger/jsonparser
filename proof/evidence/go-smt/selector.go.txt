@@ -39,4 +39,3 @@ func isIndexComponent(key string) bool {
 	}
 	return true
 }
-
