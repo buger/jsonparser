@@ -569,7 +569,7 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 // stopped at an incomplete token or container, Set needs the error to
 // avoid guessing where a new member belongs. Get still treats it as a miss.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
 func searchKeyLocation(config Config, data []byte, keys []string, forMutation bool) (int, int, error) {
 	objectStart := -1
 	keyLevel := 0
@@ -1315,7 +1315,7 @@ func internalGetConfig(config Config, data []byte, keys ...string) (value []byte
 	return lookupValue(config, data, keys, false)
 }
 
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-115
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-051, SYS-REQ-068, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-115
 func lookupValue(config Config, data []byte, keys []string, forMutation bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
 	if len(keys) > 0 {
 		offset, _, err = searchKeyLocation(config, data, keys, forMutation)
