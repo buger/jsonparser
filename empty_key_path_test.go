@@ -5,18 +5,10 @@ import (
 	"testing"
 )
 
-// Regression coverage for the empty-string key path component hazard
-// (hazard-sweep finding). A caller passing "" as a path component used to
-// trigger `runtime error: index out of range [0] with length 0` at the
-// unguarded `keys[i][0]` / `p[level][0]` dereference sites in searchKeys,
-// EachKey, createInsertComponent, and calcAllocateSpace. The fix adds the
-// same `len(...) > 0` guard that already existed in Delete (parser.go:835),
-// routing an empty key component through the existing not-found / no-callback
-// / unchanged-payload path instead of panicking.
-//
-// These cases assert panic-free degradation: each entry MUST surface a typed
-// not-found outcome (or, for Set, produce a defined document) rather than
-// crashing the goroutine.
+// An empty component names a literal object member. These tests cover
+// missing members and invalid array selectors. Check the length before
+// indexing a path component, including during a failed lookup.
+// TestReaderParserEmptyKey covers successful lookups with both parsers.
 
 // runNoPanic executes fn and fails the test if it panics, returning the
 // recovered value so callers can also assert on the post-fix result.
@@ -31,12 +23,11 @@ func runNoPanic(t *testing.T, name string, fn func()) {
 }
 
 // =============================================================================
-// Get family — empty key component resolves to KeyPathNotFoundError (SYS-REQ-016)
+// Get family — missing empty member gives KeyPathNotFoundError (SYS-REQ-016)
 // =============================================================================
 
 // Verifies: SYS-REQ-016 [boundary]
-// An empty-string path component is not a resolvable object key or array index;
-// Get must surface KeyPathNotFoundError rather than panicking.
+// None of these documents contains the requested empty member.
 func TestGetEmptyKeyPathComponent(t *testing.T) {
 	cases := []struct {
 		name string
@@ -77,8 +68,7 @@ func TestGetEmptyKeyPathComponent(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-016 [boundary]
-// Typed Get accessors must propagate KeyPathNotFoundError for an empty key
-// component instead of panicking on the underlying searchKeys dereference.
+// Typed getters propagate KeyPathNotFoundError for an absent empty name.
 func TestTypedGetEmptyKeyPathComponent(t *testing.T) {
 	t.Run("GetString", func(t *testing.T) {
 		var err error
@@ -128,7 +118,7 @@ func TestTypedGetEmptyKeyPathComponent(t *testing.T) {
 }
 
 // =============================================================================
-// EachKey — empty key component emits no callback (SYS-REQ-008)
+// EachKey — missing empty member emits no callback (SYS-REQ-008)
 // =============================================================================
 
 // Verifies: SYS-REQ-008 [boundary]
