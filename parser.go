@@ -386,6 +386,10 @@ func blockEnd(data []byte, openSym byte, closeSym byte) int {
 
 var structural = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true}
 
+// keyScanStop marks the bytes that searchKeyLocation handles. A stray
+// closing bracket has to reach the mutation check even during a key scan.
+var keyScanStop = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': true, '}': true, ':': true}
+
 // SYS-REQ-115
 func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int {
 	level := 0
@@ -586,24 +590,13 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
 
 	for i < ln {
-		// Fast-skip non-structural bytes before dispatching to the switch.
-		// Skip control/whitespace (<= 0x20) and bytes > 0x5D that are not '{'
-		// (0x7B) or '}' (0x7D) — the only structural chars handled below that
-		// exceed the 0x5D threshold. '"' (0x22), '\'' (0x27), '[' (0x5B) and
-		// ':' (0x3A) are all <= 0x5D and always reach the switch. This is the
-		// gjson key-scan trick: a single unsigned comparison advances past
-		// value content (true/false/null letters, high bytes) and indentation.
-		for i < ln {
-			c := data[i]
-			if c <= ' ' {
-				i++
-				continue
+		// Fast-skip every byte that the switch below does not handle.
+		// The table also skips digits, commas, '-' and '.', which the
+		// old range check sent to the switch one byte at a time.
+		for ; i < ln; i++ {
+			if keyScanStop[data[i]] {
+				break
 			}
-			if c > ']' && c != '{' && c != '}' {
-				i++
-				continue
-			}
-			break
 		}
 		if i >= ln {
 			break
