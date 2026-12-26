@@ -126,3 +126,50 @@ func TestEditStaysInFirstRoot(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-035, SYS-REQ-048, SYS-REQ-050, SYS-REQ-056
+func TestDeleteRequiresEveryEnclosingClose(t *testing.T) {
+	for _, tc := range []struct {
+		doc, key string
+	}{
+		{`{"outer":{"a":1}`, "a"},
+		{`{"outer":{"a":1}]`, "a"},
+		{`{"outer":{"a":1},"b":[}`, "a"},
+		{" \t" + `{"outer":[1,2]`, "[0]"},
+		{`{"outer":[1,2]]`, "[0]"},
+	} {
+		data := []byte(tc.doc)
+		got, found := DeleteFound(data, "outer", tc.key)
+		if found || string(got) != tc.doc || string(data) != tc.doc {
+			t.Errorf("DeleteFound(%s)=%q,%v", tc.doc, got, found)
+		}
+		if out := Delete(data, "outer", tc.key); string(out) != tc.doc {
+			t.Errorf("Delete(%s)=%q", tc.doc, out)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-035, SYS-REQ-118 [property]
+// reqproof:proptest parser.mutationPrefix
+func TestControlBytesCannotAuthorizeEdits(t *testing.T) {
+	for b := byte(0); b < 32; b++ {
+		for _, n := range []int{0, 7, 8, 16} {
+			text := `"` + strings.Repeat("x", n) + string(b) + `y"`
+			array := []byte("[" + text + "]")
+			if json.Valid(array) || mutationPrefix(DefaultConfig, array, afterValue) {
+				t.Fatalf("accepted raw control in %q", array)
+			}
+			if out, err := Append(array, []byte("2")); err != MalformedArrayError || out != nil {
+				t.Fatalf("Append(%q) = %q, %v", array, out, err)
+			}
+			doc := `{"bad":` + text + `,"ok":[1]}`
+			data := []byte(doc)
+			if out, err := Set(data, []byte("2"), "ok"); err == nil || out != nil {
+				t.Fatalf("Set(%q) = %q, %v", doc, out, err)
+			}
+			if out, found := DeleteFound(data, "ok"); found || string(out) != doc {
+				t.Fatalf("DeleteFound(%q) = %q, %v", doc, out, found)
+			}
+		}
+	}
+}

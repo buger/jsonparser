@@ -179,8 +179,8 @@ later document cannot supply a missing nested match.
 Append checks the grammar of an existing target array. Each array used
 for indexing must have a matching close. A final comma in the target gives
 MalformedArrayError and no output. Set can reuse a single trailing separator
-when it creates a missing member. Delete needs a matching parent close
-even if a comma follows the selected value. A complete local replacement
+when it creates a missing member. Delete needs matching closes for every
+enclosing container even if a comma follows the selected value. A complete local replacement
 can still precede a later, unrelated error. These operations do not
 validate the entire document.
 
@@ -203,7 +203,8 @@ JUnit evidence. It needs Python 3, Go 1.25 or later and a Proof CLI with
 Go loop induction. Proof resolves Z3 and cvc5 and can download missing
 solvers. Set `REQPROOF_NO_DOWNLOAD=1` to require local solvers.
 
-To check a committed snapshot separately, run the command below.
+To replay a trusted commit with its own contracts and Go test fixtures,
+run the command below. Use a revision that includes the replay files.
 Use `--proof /path/to/proof` to select a specific executable.
 
 ```sh
@@ -231,16 +232,16 @@ mutation correctness, or equivalence with another parser.
 
 ## December 26 review
 
-Five reports cover crossed delimiters, incomplete arrays, duplicate
-separators, deletion without a member delimiter and unsafe edits across
-a damaged prefix or parent. Each report records a failing example on an
+Six reports cover crossed delimiters, incomplete arrays, duplicate
+separators, deletion without a member delimiter, unsafe edits across
+a damaged prefix or parent and deletion inside an unclosed outer object. Each report records a failing example on an
 earlier revision and the tests that now cover it.
 
 The first incremental review examined 112 changed requirement bundles
 and one new bundle. The 4,129 entries refer to 77 distinct challenges
 because many requirements share implementation files. The grammar change
 superseded the next 110 plans before finalization. Three more cells were
-replanned when the prefix requirements changed. The final pass examined
+replanned when the prefix requirements changed. The grammar pass examined
 111 bundles with 5,484 entries covering 90 distinct challenges. These are
 local agent reviews with prior reports visible. Abandoned plans contribute
 no evidence.

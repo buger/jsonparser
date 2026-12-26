@@ -1,0 +1,44 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-YX3P
+title: Deletion checks a closed inner parent but can leave an unfinished outer object
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: mutation_prefix_test.go:TestDeleteRequiresEveryEnclosingClose
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-26T07:09:47Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: false
+  missing_test_partition: true
+  notes: Lookup checked each indexed array and deletion checked the immediate object parent. A closed inner container therefore allowed the edit before the scanner checked the closing delimiter of an outer object.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-035
+  - SYS-REQ-048
+  - SYS-REQ-050
+  - SYS-REQ-056
+  affected_code:
+  - parser.go
+evidence:
+  reproduction: At 7e881f6 both Delete and DeleteFound changed five unfinished or crossed outer objects. Two paths ended in an array index. One contained a crossed sibling after the complete inner object.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - mutation_prefix_test.go:TestDeleteRequiresEveryEnclosingClose
+  - mutation_prefix_test.go:TestControlBytesCannotAuthorizeEdits
+  sibling_sweep:
+    scope:
+    - parser.go
+    - mutation_prefix_test.go
+    checked_at: '2026-12-26'
+    reviewer: agent:codex
+    result: clean
+    notes: Scanned the object root to its matching close, retaining existing indexed array checks. Checked all five cases, valid nested edits, closed trailing commas, all raw control bytes near word boundaries, and no-path deletion.

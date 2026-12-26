@@ -1079,9 +1079,12 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	if remainedTok < 0 {
 		return data, false
 	}
-	// A comma can still be followed by an unclosed or crossed sibling.
-	// Array selectors already check the enclosing array during lookup.
-	if parentStart >= 0 && mutationEnd(config, data[parentStart:]) < 0 {
+	// An inner member can be complete while an outer object remains open.
+	// The matched path and checked prefix guarantee a root token. An array
+	// root was checked during indexing. Check an object root through its
+	// matching close, including all nested objects and arrays.
+	root := nextTokenConfig(config, data)
+	if data[root] == '{' && mutationEnd(config, data[root:]) < 0 {
 		return data, false
 	}
 

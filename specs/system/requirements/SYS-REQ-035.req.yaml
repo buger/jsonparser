@@ -8,7 +8,7 @@ fretish: the parser shall always satisfy !delete_path_is_provided | !delete_inpu
 description: |-
     With a path, Delete shall return the original bytes without panicking if malformed, truncated or otherwise unusable input prevents the requested deletion.
 
-    An invalid prefix includes leading garbage, a colon chain before the target, a missing comma and an invalid earlier sibling. Require the matching close of the immediate parent, even after a comma. DeleteFound shall report false on these failures. A final comma in a closed parent can still be removed with the selected member.
+    An invalid prefix includes leading garbage, a colon chain before the target, a missing comma and an invalid earlier sibling. Require matching closes for every object and array that encloses the selection. A closed inner parent cannot compensate for an unfinished outer object, even when a comma follows the selected value. DeleteFound shall report false on these failures. A final comma in a closed parent can still be removed with the selected member.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -95,8 +95,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:distribution26
-    last_modified_at: "2026-12-26T06:58:55.319466Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T07:09:48.006055Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
@@ -105,7 +105,8 @@ history:
         - by: agent:setter
           at: "2026-12-25T10:26:46.95472Z"
         - by: agent:codex
-          at: "2026-12-26T06:55:36.261968Z"
+          from: "2026-12-26T06:55:36.261968Z"
+          at: "2026-12-26T07:09:48.006055Z"
     decisions:
         - field: status
           value: approved
@@ -218,20 +219,20 @@ obligation_hazards:
     - class: malformed_input
       worst_case: Using an invalid predecessor offset could panic Delete or splice an unrelated member, losing evidence the caller needs to diagnose the damaged payload.
       severity: critical
-      graded_fingerprint: sha256:75adfd369c6bd866e5b15744212dba77f719a4e1704d25d15096e57d9c1a8dfb
+      graded_fingerprint: sha256:04898ef99a8277e389bd265e78044395db3892537b0093910236fb01c54f63ed
 hazard_review:
-    reviewed_at: "2026-12-26T06:55:36.967191Z"
+    reviewed_at: "2026-12-26T07:09:48.582799Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:75adfd369c6bd866e5b15744212dba77f719a4e1704d25d15096e57d9c1a8dfb
+    reviewed_fingerprint: sha256:04898ef99a8277e389bd265e78044395db3892537b0093910236fb01c54f63ed
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - malformed_input
-          rationale: TestEditRequiresMemberBoundary and TestDeleteRequiresClosedParent exercise concatenated tokens, crossed sibling closes and unfinished parents. Check the returned bytes and found flag, including a comma followed only by whitespace.
+          rationale: TestEditRequiresMemberBoundary rejects broken prefixes. TestDeleteRequiresEveryEnclosingClose checks object and array children under truncated and crossed object roots. TestDeleteRequiresClosedParent retains the direct member cases. Check unchanged bytes and the found flag.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-26T06:55:36.967191Z"
+          reviewed_at: "2026-12-26T07:09:48.582799Z"
         - category: domain
           disposition: reviewed
           applied:
@@ -253,6 +254,14 @@ hazard_review:
           rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:47.698104Z"
+defect_review:
+    reviewed_at: "2026-12-26T06:59:21.211797Z"
+    session: CRS-261226-WHVD
+    fingerprint_sha: sha256:37dcfe8823fec58706ec10ff15e0aff01d12dcfb747272adad23c5975e7a72b7
+    via: agent-review
+    counts:
+        emitted: 48
+        dismissed: 48
 verification_state: passing
 lifecycle:
     change_history:
@@ -283,11 +292,3 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:21.141506Z comment: TestDeleteRequiresParentBoundary and the incomplete lookup cases confirm that failed removals preserve the data and report no successful edit.)'
           changed_by: agent:distribution26
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T06:59:21.211797Z"
-    session: CRS-261226-WHVD
-    fingerprint_sha: sha256:37dcfe8823fec58706ec10ff15e0aff01d12dcfb747272adad23c5975e7a72b7
-    via: agent-review
-    counts:
-        emitted: 48
-        dismissed: 48

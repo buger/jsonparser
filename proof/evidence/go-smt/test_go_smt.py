@@ -21,10 +21,6 @@ EXPECTED = {
 }
 
 
-def source(name):
-    return (HERE / (name + ".go.txt")).read_text(encoding="utf-8")
-
-
 def contracts(pkg):
     """Keep the proof statements reviewable independently of their names."""
     lines = []
@@ -32,7 +28,7 @@ def contracts(pkg):
         owner = None
         pending = []
         recording = False
-        for line in file.read_text().splitlines():
+        for line in file.read_text(encoding="utf-8").splitlines():
             if line.startswith("func "):
                 owner = line
                 if pending:
@@ -101,8 +97,11 @@ def verify(binary, folder, reports, label, names):
         print(label, solver, len(rows), "checked", flush=True)
 
 
-def controls(pkg):
-    src = (pkg / "parser.go").read_text() + "\n" + (pkg / "reader_parser.go").read_text()
+def controls(pkg, fixtures):
+    def source(name):
+        return (fixtures / (name + ".go.txt")).read_text(encoding="utf-8")
+
+    src = (pkg / "parser.go").read_text(encoding="utf-8") + "\n" + (pkg / "reader_parser.go").read_text(encoding="utf-8")
     selector = source("selector")
     for name in ("isJSONWhitespace", "isContainerWhitespace", "isReaderValueDelimiter", "isIndexComponent"):
         # Compare the complete lemma, loop invariants and helper body, including
@@ -131,7 +130,7 @@ def controls(pkg):
     width = source("width")
     yield "wrong-width", width, source("width_test")
     yield "right-width", change(width, "== 1", "== 2"), source("width_test")
-    esc = (pkg / "escape.go").read_text()
+    esc = (pkg / "escape.go").read_text(encoding="utf-8")
     body = function(esc, "h2I")
     constants = re.findall(r"^const badHex = .+$", esc, re.M)
     if len(constants) != 1:
@@ -175,19 +174,20 @@ class GoLemmaTests(unittest.TestCase):
             for item in [*snapshot.glob("*.go"), snapshot / "go.mod", snapshot / "go.sum"]:
                 if item.exists():
                     shutil.copyfile(item, pkg / item.name)
-            if contracts(pkg) != (HERE / "contracts.txt").read_text():
+            fixtures = snapshot / HERE.relative_to(ROOT)
+            if contracts(pkg) != (fixtures / "contracts.txt").read_text(encoding="utf-8"):
                 raise ValueError("review changed Go proof statements and loop invariants")
             lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
-            full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
+            full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text(encoding="utf-8"))]
             if len(full) != 29 or len(full) != len(set(full)):
                 raise ValueError("missing or duplicate package lemma")
             verify(binary, pkg, reports, "full", set(full))
-            for label, code, test in controls(pkg):
+            for label, code, test in controls(pkg, fixtures):
                 folder = Path(td) / label
                 folder.mkdir()
                 (folder / "go.mod").write_text("module example.com/jsonsmt\n\ngo 1.25\n")
-                (folder / "probe.go").write_text(code)
-                (folder / "probe_test.go").write_text(test)
+                (folder / "probe.go").write_text(code, encoding="utf-8")
+                (folder / "probe_test.go").write_text(test, encoding="utf-8")
                 subprocess.run(["go", "test", "."], cwd=folder, check=True)
                 verify(binary, folder, reports, label, set(lemmas(code)))
         if self.audit:
