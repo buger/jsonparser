@@ -32,12 +32,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:22.246024Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:55.52583Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
@@ -81,6 +81,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README EachObject now expressly distinguishes decoded keys from raw values and retains the key and value capacity limit. objectEachConfig caps decoded keys before invoking the callback.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.52583Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -196,6 +201,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:22.296246Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.532153Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.532153Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

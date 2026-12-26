@@ -26,12 +26,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:47.243011Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T17:59:57.58231Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:68ff0ed6040dd7f8164d6c15c172b0b4ad7fecf40931096c95c7199b59c05e85
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
         implemented_by:
             parser.go:GetUnsafeString: gosym1:ec07bca99f37de346608a47b5f413653
         satisfies:
@@ -61,6 +61,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: The raw string reference still states that escape bytes remain unchanged. TestRepeatedStringViews checked the same raw view across repeated reads.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:57.58231Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -153,6 +158,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T16:16:47.267912Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:57.585377Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:57.585377Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

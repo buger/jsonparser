@@ -21,12 +21,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:18.326172Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:55.1764Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:2289d638a7f4ef7c66f42d005feb89f9bcf099a59bc90fd30d5225ba1353941b
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.054475Z"
           reviewed_by: agent:trace-verify
@@ -52,6 +52,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README GetString describes Unicode escape decoding. The direct control error and raw body preservation remain consistent with the ParseString section. The added raw object value wording directs callers to decoding.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.1764Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -164,6 +169,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:18.335248Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.17906Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.17906Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

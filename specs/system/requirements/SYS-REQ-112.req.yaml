@@ -30,12 +30,12 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:51.450871Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T17:59:57.788502Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
@@ -92,6 +92,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: The container-length section still specifies duplicate counting and wrong-target errors. TestContainerLengthRejectsIncompleteMembers checked malformed primitive boundaries in the selected container.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:57.788502Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: B
@@ -358,6 +363,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T16:16:51.468404Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:57.79252Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:57.79252Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

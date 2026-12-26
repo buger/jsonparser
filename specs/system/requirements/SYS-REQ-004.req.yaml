@@ -26,12 +26,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:21.057593Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:55.451635Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:5edd64991911eef692da392a2acc7fe21f01cdfd8d39eccd221ee323f43d3db0
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
         implemented_by:
             fuzz.go:FuzzGetFloat: gosym1:04a857badb9d563f3e3fd6fb7995cc81
             parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
@@ -69,6 +69,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README float conversion and range helpers distinguish a rounded float64 result from a failed conversion. The new 1e example lies outside the finite successful conversion premise.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.451635Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -170,6 +175,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:21.093925Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.454378Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.454378Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

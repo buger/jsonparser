@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:24.500446Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:55.646673Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:2e754622f94d4b6651ef5982fa41a8e694d54f4bec8d6e6bf308c9224e385f95
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
         implemented_by:
             fuzz.go:FuzzParseBool: gosym1:fbfa43632799b1f426969ee6eddd0bc6
             parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
@@ -69,6 +69,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README Raw token conversion identifies the exact lowercase Boolean literals. The new truex example agrees with the complete byte comparisons in ParseBoolean.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.646673Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -171,6 +176,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:24.539396Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.648718Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.648718Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

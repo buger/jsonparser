@@ -30,12 +30,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:24:23.197621Z"
+    reviewed_at: "2026-12-26T17:59:55.841764Z"
     reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
     reviewed_targets:
         documented_by:
-            README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
+            README.md: docsec2:5bae2860a370f0b54624f96248d06c57
         implemented_by:
             parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
@@ -86,6 +86,11 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.841764Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: B
@@ -280,6 +285,20 @@ history:
           kind: review_stamp
           by: agent:scanreview
           at: "2026-12-26T17:24:23.200343Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.847166Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.847166Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

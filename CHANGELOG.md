@@ -2,11 +2,25 @@
 
 ## Unreleased
 
+This release fixes path selection and updates when object names repeat,
+and brings empty-name lookups in streaming reads in line with `Get`.
+Existing function signatures and array callback offsets are unchanged.
+
+### Compatibility
+
+- `Get` returns the new `UnescapedControlCharacterError` for a raw control
+  byte in a selected string. Direct `ParseString` calls return
+  `MalformedValueError` for the same bytes. Escaped controls remain valid (#307).
+- Use unsigned decimal indexes such as `[1]` for arrays. Signed selectors
+  such as `[+1]` and `[-0]` remain literal names on objects.
+
 ### Performance
 
 - Key searches skip runs of value bytes with a lookup table. The scan
-  still stops at closing brackets so edits can reject an unmatched one.
-  Thanks to @g4lb for the optimization and benchmarks (#318).
+  still stops at closing brackets so edits can reject an unmatched one (#318).
+- Across [six workloads](benchmark/README.md), allocation counts stayed
+  unchanged from v1.7.0. Median times rose by 3.3% to 17.6% across the
+  full set of parser changes.
 
 ### Fixes
 
@@ -53,17 +67,11 @@
 - Appending to an `ObjectEach` callback key cannot overwrite the next field
   (#310). The iterator now rejects a trailing comma (#314) and uses
   `MalformedObjectError` for a missing closing brace (#306).
-- Raw control bytes in directly selected strings now give
-  `UnescapedControlCharacterError` (#307). Direct `ParseString` calls
-  return `MalformedValueError` for these bytes. Escape sequences remain valid.
 - Number grammar and container counts have new regression tests (#305).
   Iterators now reject joined numeric tokens such as `[1;2]` before
   reporting a successful value. Invalid integer syntax returns
   `MalformedValueError` (#306), including fractions and exponents that
   follow an oversized digit sequence in `ParseInt`, `GetInt` and `GetUint64`.
-- Array lookups accept only digits between the brackets. Signed selectors
-  such as `[+1]` and `[-0]` no longer read or delete an element. They
-  remain valid literal names on objects.
 - Array callbacks now receive an element lookup error even when the token
   starts immediately after a comma. An absent element has no callback.
   `ArrayEachErr` includes the error callback in its count.
@@ -74,10 +82,19 @@
 - Documented the existing array callback offsets. For a successful string
   callback, subtract one to locate the first byte of the raw text (#317).
 
-Thanks to @Advaita-G for the empty-name fix and the offset report (#316, #317),
-@danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
-@waw666waw666 (#309), @Boulea7 (#311), @wangentong50-cmyk (#312),
-and @wissaaamm (#314).
+### Thanks to our contributors
+
+- @danish293 fixed key escaping, duplicate-name lookup and callback key
+  handling, and contributed wildcard regression cases (#304, #308, #310, #313).
+- @AmmarBasha2011 added number tests, improved error reporting and caught
+  unescaped control characters in strings (#305, #306, #307).
+- @waw666waw666 fixed wildcard traversal across missing fields (#309).
+- @Boulea7 reported the bracketed-key problem, and @wangentong50-cmyk
+  fixed it and added a compiled-path regression test (#311, #312).
+- @wissaaamm fixed trailing-comma handling in `ObjectEach` (#314).
+- @Advaita-G fixed streaming lookups for empty names and reported the
+  callback offset ambiguity (#316, #317).
+- @g4lb contributed the key-scan lookup table and benchmarks (#318).
 
 ## [v1.7.0] — 2026-12-14
 

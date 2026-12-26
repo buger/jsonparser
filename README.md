@@ -448,42 +448,28 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-On the 28,123-byte fixture, reading fields from two arrays took **16.4 µs**
-in v1.7.0, down from **20.0 µs** in v1.6.1. The measured workload used
-`ArrayEach`, `Get` and `GetInt` with zero heap allocations.
+Reading four fields from a small log record with `EachKey` took **250 ns**
+with zero heap allocations in [8dedff3](https://github.com/buger/jsonparser/commit/8dedff3),
+compared with 232 ns in v1.7.0. Walking two arrays and reading fields from
+a 28,123-byte document took **18.7 µs**, up from 16.6 µs in v1.7.0.
 
-| Workload | v1.6.1 ns/op | v1.7.0 ns/op | v1.7.0 allocs/op |
-|---|---:|---:|---:|
-| Small · `EachObject` | 214 | 210 | 2 |
-| Small · `EachKey` | 230 | 227 | 0 |
-| Small · `Get` | 348 | 335 | 0 |
-| Medium · `EachKey` | 1,663 | 1,559 | 0 |
-| Medium · `Get` | 3,135 | 2,573 | 0 |
-| Large · array traversal | 19,997 | 16,352 | 0 |
-| `EachKey` · 1,024 distinct indexes | 2,579,347 | 90,544 | 24 |
-| `EachKey` · same index 1,024 times | 16,770 | 20,811 | 4 |
-
-Requesting many distinct indexes benefits most from the new array lookup.
-Repeated requests for the same index cost more time and memory. If you
-need the same value repeatedly, read it once and reuse the result.
-
-Medians of five runs on an Apple M4 Max, macOS arm64, Go 1.26.3, one logical
-CPU. See [benchmark details](benchmark/README.md) for allocation measurements,
-streaming results, comparisons with other libraries and reproduction commands.
+These are medians of five runs per version on an Apple M4 Max with Go 1.26.3
+and one logical CPU. See the [benchmark report](benchmark/README.md) for all
+six workloads, allocation counts, reproduction commands and historical results.
 
 ## Formal Verification
 
 <!-- Documents: SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-018, SYS-REQ-019, SYS-REQ-020, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-025, SYS-REQ-026, SYS-REQ-027 -->
 
 [ReqProof](https://reqproof.com) links requirements to implementations and
-tests. The local v1.7.0 review covered 7 stakeholder and 117 system
+tests. The local review of 8dedff3 covered 7 stakeholder and 118 system
 requirements. The two modified condition/decision coverage (MC/DC)
 measurements answer different questions.
 
 | Check | Result |
 |---|---|
-| Requirement MC/DC | The v1.7.0 audit credited tests for 394 of 394 rows across 117 system requirements |
-| Go code MC/DC | 64.2% of decisions and 65.9% of conditions covered |
+| Requirement MC/DC | Tests covered 466 of 466 witness rows across 118 system requirements |
+| Go code MC/DC | 100% of measured decisions and 868 of 868 conditions covered |
 
 A covered row links a test to a Boolean case in the specification. Some
 forbidden cases use a neighboring successful example. This count alone

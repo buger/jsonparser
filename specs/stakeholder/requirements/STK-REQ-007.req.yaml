@@ -22,12 +22,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:19.905084Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:55.29287Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:9077960831f74921aa476b5b947ac04315a61c18cda926aa96c1133d33c6acbf
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.442958Z"
           reviewed_by: agent:trace-verify
@@ -53,6 +53,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README Raw token conversion distinguishes unquoted string bodies from unpadded numeric and Boolean tokens. The example of malformed 1e agrees with its requirement to check conversion errors.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:55.29287Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -166,6 +171,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:19.916799Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.295965Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:55.295965Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

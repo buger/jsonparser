@@ -29,12 +29,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T16:16:29.492128Z"
-    reviewed_by: agent:independent_scope
+    reviewed_at: "2026-12-26T17:59:56.2406Z"
+    reviewed_by: agent:scanreview
     reviewed_fingerprint: sha256:3452299929f04834610f0ed8a1542ad82f8747f648b08a6e03443748d4530f1f
     reviewed_targets:
         documented_by:
-            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
+            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
         implemented_by:
             bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
             parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
@@ -70,6 +70,11 @@ traces:
           reviewed_by: agent:independent_scope
           method: inspection
           rationale: README Raw token conversion requires an integer body, flags a lone sign and separates overflow. The permissive Number classification leaves ParseInt syntax rejection unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T17:59:56.2406Z"
+          reviewed_by: agent:scanreview
+          method: inspection
+          rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -171,6 +176,20 @@ history:
           kind: review_stamp
           by: agent:independent_scope
           at: "2026-12-26T16:16:29.525604Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:56.242576Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:scanreview
+          kind: review_stamp
+          by: agent:scanreview
+          at: "2026-12-26T17:59:56.242576Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
