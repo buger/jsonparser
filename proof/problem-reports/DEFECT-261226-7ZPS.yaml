@@ -1,0 +1,64 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-7ZPS
+title: Nested insertion can leave duplicate separators
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: append_closure_test.go:TestInsertionReusesTrailingComma
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-009
+        - SYS-REQ-069
+        - SYS-REQ-110
+    evidence:
+        verified_by:
+            - append_closure_test.go:TestInsertionReusesTrailingComma
+            - append_closure_test.go:TestInsertionShapeFollowsFirstSelector
+    regression_evidence: present
+    rationale: On d6abdb0 both Set and Append inserted a duplicate separator at object and array boundaries. On 4e6a0d9 the regression tests pass. An independent 64-case sweep over root and nested containers, empty and populated interiors, multilevel paths and padding checked valid JSON and unchanged spare capacity.
+    reviewer: agent:distribution26
+    reviewed_at: "2026-12-26T06:10:56Z"
+history:
+    - at: "2026-12-26T06:09:05Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T06:10:56Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009,SYS-REQ-069,SYS-REQ-110; verified_by=append_closure_test.go:TestInsertionReusesTrailingComma,append_closure_test.go:TestInsertionShapeFollowsFirstSelector; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: Set selected insertion offsets with different logic at the root and below it. Both paths could append another comma after an existing separator.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-069
+        - SYS-REQ-110
+    affected_code:
+        - parser.go
+        - append.go
+evidence:
+    reproduction: At d6abdb0, Set inserted two commas before a new member of an object with a trailing comma. TestInsertionReusesTrailingComma passes at 4e6a0d9.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-069
+        - SYS-REQ-110
+    regression_tests:
+        - append_closure_test.go:TestInsertionReusesTrailingComma
+        - append_closure_test.go:TestInsertionShapeFollowsFirstSelector
+    sibling_sweep:
+        scope:
+            - parser.go
+            - append.go
+            - append_closure_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Compared objects with arrays and empty with populated interiors. Checked both Set and Append for a missing path. Confirmed array creation with an object hint and checked exact output sizes.

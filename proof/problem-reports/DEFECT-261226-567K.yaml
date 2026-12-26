@@ -1,0 +1,62 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-567K
+title: Append can edit a partial array or insert a second comma
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: append_closure_test.go:TestAppendRequiresClosedArray
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+    evidence:
+        verified_by:
+            - append_closure_test.go:TestAppendRequiresClosedArray
+            - append_closure_test.go:TestMutationChecksSkippedPrefix
+    regression_evidence: present
+    rationale: I reproduced an edit through an unfinished outer array and duplicate commas in a named array on d6abdb0. The revised lookup rejects both, preserves the original bytes and still edits a closed target before a later incomplete object member. Replaying a crossed object before a later target also failed safely after the skipped-prefix repair.
+    reviewer: agent:distribution26
+    reviewed_at: "2026-12-26T06:12:07Z"
+history:
+    - at: "2026-12-26T06:09:04Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T06:12:07Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-009,SYS-REQ-110; verified_by=append_closure_test.go:TestAppendRequiresClosedArray,append_closure_test.go:TestMutationChecksSkippedPrefix; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: Append used read lookup. A complete element sufficed even in an unfinished array. The separator check also treated a final comma as data.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+    affected_code:
+        - append.go
+        - parser.go
+        - reader_parser.go
+evidence:
+    reproduction: At d6abdb0, Append changed [[1] through [0] and turned [1,] into [1,,2]. The array closure test passes at 4e6a0d9.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-009
+        - SYS-REQ-110
+    regression_tests:
+        - append_closure_test.go:TestAppendRequiresClosedArray
+    sibling_sweep:
+        scope:
+            - append.go
+            - parser.go
+            - reader_parser.go
+            - append_closure_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Checked root, indexed and named targets, whitespace, commas, crossed closes and closing characters inside strings. Tested missing paths separately through Set.

@@ -1,0 +1,77 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-QYRZ
+title: An indexed mutation can cross a mismatched delimiter
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-115
+    evidence:
+        verified_by:
+            - indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+            - indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
+            - append_closure_test.go:TestEditsRejectCrossedObjectDelimiters
+            - append_closure_test.go:TestMutationChecksSkippedPrefix
+            - append_closure_test.go:TestMutationEndAtEveryDepth
+            - append_closure_test.go:TestMutationStopsAtDamagedDuplicate
+    regression_evidence: present
+    rationale: I reproduced successful edits through crossed delimiters on d6abdb0. A skipped object and a damaged duplicate key still allowed edits on 4e6a0d9. I replayed both against the base and 1127a17, where edits fail safely while Get still reads the complete later value. The property test checks missing and crossed closes through 48 alternating levels under both quoting modes.
+    reviewer: agent:distribution26
+    reviewed_at: "2026-12-26T06:13:58Z"
+history:
+    - at: "2026-12-26T06:09:04Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T06:12:08Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-051,SYS-REQ-056,SYS-REQ-068,SYS-REQ-115; verified_by=indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue,indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes,append_closure_test.go:TestEditsRejectCrossedObjectDelimiters,append_closure_test.go:TestMutationChecksSkippedPrefix,append_closure_test.go:TestMutationEndAtEveryDepth; regression_evidence=present'
+    - at: "2026-12-26T06:13:58Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-051,SYS-REQ-056,SYS-REQ-068,SYS-REQ-115; verified_by=indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue,indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes,append_closure_test.go:TestEditsRejectCrossedObjectDelimiters,append_closure_test.go:TestMutationChecksSkippedPrefix,append_closure_test.go:TestMutationEndAtEveryDepth,append_closure_test.go:TestMutationStopsAtDamagedDuplicate; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: The iterator can reach a bracket inside a damaged object. Counting only one delimiter kind also accepts a crossed pair as the end of the selected value.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-115
+    affected_code:
+        - parser.go
+        - reader_parser.go
+evidence:
+    reproduction: At d6abdb0, Set and DeleteFound edited data after a crossed close. TestIndexedMutationRequiresClosingBracketAfterValue and TestEditsRejectCrossedObjectDelimiters pass at 4e6a0d9.
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-051
+        - SYS-REQ-056
+        - SYS-REQ-068
+        - SYS-REQ-115
+    regression_tests:
+        - indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+        - indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
+        - append_closure_test.go:TestEditsRejectCrossedObjectDelimiters
+    sibling_sweep:
+        scope:
+            - parser.go
+            - reader_parser.go
+            - indexed_mutation_closure_test.go
+            - append_closure_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Compared root and nested targets, absent and oversized indices, adjacent delimiters, quotes in both modes and complete values before an incomplete suffix. The mutation scanner now pairs both delimiter kinds.
