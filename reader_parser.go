@@ -50,12 +50,6 @@ func NewReaderParser(r io.Reader, opts ...Config) *ReaderParser {
 // retain their JSON escapes.
 // SYS-REQ-116
 func (rp *ReaderParser) Get(keys ...string) (value []byte, vt ValueType, err error) {
-	for _, key := range keys {
-		if key == "" {
-			return nil, NotExist, KeyPathNotFoundError
-		}
-	}
-
 	if err := rp.skipWhitespace(); err != nil {
 		if err == io.EOF {
 			return nil, NotExist, KeyPathNotFoundError
