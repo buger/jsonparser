@@ -336,10 +336,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.364428Z comment: Verified sparse expansion, actual container type, match order and missing initial targets against wildcard.go and the nested and sparse wildcard tests. TestPropertyCallbackStops checks terminal wildcard cancellation. Concrete Set paths preserve later writes after a sparse branch.)'
           changed_by: agent:final-high
 defect_review:
-    reviewed_at: "2026-12-25T11:07:37.480431Z"
-    session: CRS-261225-0TNY
-    fingerprint_sha: sha256:f13ed75a0e93d3b4967154ff60df4f37a09523ce6ad252cd9c4eb909c1d2a08d
+    reviewed_at: "2026-12-26T08:43:02.402515Z"
+    session: CRS-261226-Z1F2
+    fingerprint_sha: sha256:d9e3652d19a403cb564b581c77c1a9428c088a7a11621c84e0365ac261e1f296
     via: agent-review
     counts:
-        emitted: 5
-        dismissed: 5
+        emitted: 7
+        dismissed: 7

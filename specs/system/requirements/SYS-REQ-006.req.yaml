@@ -318,14 +318,6 @@ hazard_review:
           rationale: Count the stopping callback and separate graceful EOF from application failure. Check a cancellation on both first and final elements.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:31:58.627605Z"
-defect_review:
-    reviewed_at: "2026-12-26T07:15:18.462567Z"
-    session: CRS-261226-DNNK
-    fingerprint_sha: sha256:baa062369332a11b5d55bfe7dadb5b89a1da193c4f963d1dd1e9fd8453cb8142
-    via: agent-review
-    counts:
-        emitted: 52
-        dismissed: 52
 verification_state: passing
 lifecycle:
     change_history:
@@ -360,3 +352,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.349292Z comment: Reviewed the nonempty-array ordering and early-stop clauses with ArrayEachErr, EachArrayErr and TestPropertyCallbackStops. The count includes the stopping visit. EOF stops successfully and an arbitrary callback error retains identity. SYS-REQ-028 covers zero visits on empty input.)'
           changed_by: agent:reports_now
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T08:37:43.186096Z"
+    session: CRS-261226-A0GY
+    fingerprint_sha: sha256:2f398b573a2c81d3e3430e60c56d43f630b43322fd245180e8fc1d9d275c8337
+    via: agent-review
+    counts:
+        emitted: 55
+        dismissed: 55

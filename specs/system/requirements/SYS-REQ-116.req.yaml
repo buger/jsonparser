@@ -383,14 +383,6 @@ hazard_review:
           rationale: Split tokens across reads. Test empty input, early matches and reader errors. A read window does not bound captured value length.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:44.883303Z"
-defect_review:
-    reviewed_at: "2026-12-26T07:23:23.650431Z"
-    session: CRS-261226-RS0Q
-    fingerprint_sha: sha256:e02a4aa6721e5558a3fd22c8451e8de4013855ca3fe22019a4ca181f470a7522
-    via: agent-review
-    counts:
-        emitted: 60
-        dismissed: 60
 verification_state: passing
 lifecycle:
     change_history:
@@ -414,3 +406,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.942406Z comment: Checked scanString, readMore and captureValue against streamed control bytes, retained values larger than the read window, transport failures and chunk boundaries. TestReaderNoProgressLimit now checks both ErrNoProgress and success one empty read earlier.)'
           changed_by: agent:jsoncoverage
+defect_review:
+    reviewed_at: "2026-12-26T08:37:44.334627Z"
+    session: CRS-261226-T6QE
+    fingerprint_sha: sha256:d861bc7f98ba01375f2309422489d3acafbd55b0bb42f9f458870967ab9af326
+    via: agent-review
+    counts:
+        emitted: 64
+        dismissed: 64

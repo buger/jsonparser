@@ -377,14 +377,6 @@ hazard_review:
           rationale: An empty string is a legal JSON name. Check both present and absent object names in EachKey and the rejection of that selector on an array root.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:46:37.190553Z"
-defect_review:
-    reviewed_at: "2026-12-26T07:23:09.894461Z"
-    session: CRS-261226-J657
-    fingerprint_sha: sha256:b547a7c663ca4364b82a82f5ccff54b0b2a8d5390aa7cfa39d8979c5e945bb52
-    via: agent-review
-    counts:
-        emitted: 63
-        dismissed: 63
 verification_state: passing
 lifecycle:
     change_history:
@@ -428,3 +420,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent at=2026-12-25T10:48:09.279001Z comment: Reviewed the corrected handles_empty_member_in_context output separately from panic freedom. TestEmptyComponentContexts, TestSetPathRequired and the updated EachKey witness distinguish a present empty name, an absent member, a non-object root and zero path segments.)'
           changed_by: agent:jsoncoverage
+defect_review:
+    reviewed_at: "2026-12-26T08:37:45.918753Z"
+    session: CRS-261226-X7ZW
+    fingerprint_sha: sha256:da9a90c0c8e3c33f44b2602d76643eae98f960626214fd73e4269c50117fa0ea
+    via: agent-review
+    counts:
+        emitted: 76
+        dismissed: 76

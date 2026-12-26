@@ -1,0 +1,21 @@
+id: CRS-261226-NRGD
+spec_reqids:
+    - SYS-REQ-102
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-102
+      dir: .proof/defect-sessions/CRS-261226-NRGD/cells/SYS-REQ-102
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:f2a559360f631d132c4dfc4f2873936db3669eb006a09f075a818adca2795be3
+input_fingerprint:
+    spec_yaml_sha: sha256:a8444d9acc172658e6cea0e414c1e24c614587810467db1776a60c541a1fbdb4
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:15f63f607efef7c8099192f57ae3f027592e0cdf3cbc6e30d35869f8a1a5500a
+    claims_sha: sha256:bc4686b0af2a186ac032e28a457738bcad3cea552aabe699bf95d72da4ae85a6
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T08:35:27Z"
+updated_at: "2026-12-26T08:42:39Z"

@@ -1,0 +1,23 @@
+id: CRS-261226-BTE4
+spec_reqids:
+    - SYS-REQ-115
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-115
+      dir: .proof/defect-sessions/CRS-261226-BTE4/cells/SYS-REQ-115
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:ba3b96d506cba55075b429b2bd930531244d11056c859b66e408e5fc201e58f6
+input_fingerprint:
+    spec_yaml_sha: sha256:485a4cd46bf006a6eba1ce4c30a2cc01fde8c9e0c864c405324a855b49354ba0
+    spec_projection: semantic-v3
+    code_fingerprints:
+        config.go: sha256:d517096911773a17a1a662c1d80798c6aaef96c4e2ef4b39e6edfc275f003f0b
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        parser.go: sha256:15f63f607efef7c8099192f57ae3f027592e0cdf3cbc6e30d35869f8a1a5500a
+    claims_sha: sha256:fa9bbb73945401de40f6f583dc654d52be38c0e2d35c876e37ad6a25cce6a15b
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T08:35:29Z"
+updated_at: "2026-12-26T08:43:02Z"
