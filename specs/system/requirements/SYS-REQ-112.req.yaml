@@ -30,8 +30,8 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:02:25.821188Z"
-    reviewed_by: agent:final-high
+    reviewed_at: "2026-12-26T06:17:15.91179Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
@@ -41,7 +41,7 @@ traces:
             parser.go:GetObjectLen: gosym1:b46586830a9936178aff71c7df2cd531
             parser.go:containerStart: gosym1:99693c448aca1fe3e2e274de05e6aa9a
             parser.go:isContainerWhitespace: gosym1:4da2def6c8b9bc345bef3c75fd8c3985
-            parser.go:scanContainerLen: gosym1:e59cceb4de357bc9b7031a1f31351e74
+            parser.go:scanContainerLen: gosym1:d32f68a56f65ddbc43d09c2eec516db5
             parser.go:validContainerPrimitive: gosym1:a57c3c51d14b2d2da942edd464361d73
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
         satisfies:
@@ -61,6 +61,11 @@ traces:
           reviewed_by: agent:final-high
           method: inspection
           rationale: The scanner checks direct primitives with validJSONNumber. TestContainerCountValidationScope, len_uint_test.go and the count witnesses cover nested structure, direct grammar, empty counts, duplicate names and wrong target types.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:15.91179Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Reviewed scanContainerLen alongside the array and object length cases. The scanner still counts complete entries with strict separators and rejects missing closing tokens. The indexed mutation guard is a separate path.
           source: proof trace review
 verification:
     assurance_level: B
@@ -225,6 +230,20 @@ history:
           kind: review_stamp
           by: agent:final-high
           at: "2026-12-25T11:02:25.834399Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:15.927586Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:15.927586Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

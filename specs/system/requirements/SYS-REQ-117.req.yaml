@@ -26,8 +26,8 @@ traces:
     satisfies:
         - STK-REQ-007
         - STK-REQ-003
-    reviewed_at: "2026-12-25T10:40:27.637043Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-26T06:17:13.317691Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:d8b38cddd7cbabb7a3243d834580ef5b74e6ea4f046545eb96e858bba714d60e
     reviewed_targets:
         documented_by:
@@ -38,7 +38,7 @@ traces:
             parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
             parser.go:GetFloatWithRangeError: gosym1:0eb9676e1eca49eb24ed03a64c4e0511
             parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
-            parser.go:ParseFloatWithRangeError: gosym1:68db5ec8035f50189b729633f7be7cbe
+            parser.go:ParseFloatWithRangeError: gosym1:c13dc255a56e71b5065fe8c074b580d7
             parser.go:getFloatToken: gosym1:0161f047eb291b477f83a4732904c539
         satisfies:
             STK-REQ-003: req1:d5ce3bdfc1abfaf1ee8a74b5a6d98d17
@@ -48,6 +48,11 @@ traces:
           reviewed_by: agent:setter
           method: inspection
           rationale: The two float API pairs select legacy zero or signed infinity on range failure. TestFloatOverflowCompatibility checks signs and sentinel identity. TestFloatLookupErrors protects the separate lookup failures. The README gives both return conventions.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:13.317691Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Checked the documented strconv NumError paths in GetUint64 and ParseFloatWithRangeError. Tests separate valid boundaries, signs, invalid syntax and exponent overflow. The opt-in float result retains its signed infinity while legacy callers still receive zero.
           source: proof trace review
 verification:
     assurance_level: E
@@ -105,6 +110,20 @@ history:
           kind: approve
           by: agent:trace-verify
           at: "2026-12-25T10:48:41.330306Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:13.341645Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:13.341645Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

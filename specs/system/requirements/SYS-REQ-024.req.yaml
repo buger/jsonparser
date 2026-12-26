@@ -29,15 +29,14 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:08.727185Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:17:12.498679Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
     reviewed_targets:
         documented_by:
             README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
         implemented_by:
-            parser.go:findKeyStart: gosym1:bef15d004927e5ed0e9a5b3231e09737
-            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -50,6 +49,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:12.498679Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Compared searchKeyLocation and lookupValue with the path and offset tests. Reads use the original skip rules and still find later duplicates. TestMutationStopsAtDamagedDuplicate contrasts a complete read with a refused write. The signed, missing, oversized and partial array probes check index recognition and offsets.
           source: proof trace review
 verification:
     assurance_level: B
@@ -156,6 +160,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:08.758134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:12.530001Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:12.530001Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

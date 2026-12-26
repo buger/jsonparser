@@ -36,7 +36,7 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T05:53:40.309857Z"
+    reviewed_at: "2026-12-26T06:17:15.34114Z"
     reviewed_by: agent:codex
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
@@ -44,15 +44,15 @@ traces:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
-            eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
+            eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
-            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
         satisfies:
-            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+            STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
         - reviewed_at: "2026-12-25T10:48:41.551239Z"
           reviewed_by: agent:independent
@@ -68,6 +68,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: EachKey and EachKeyErr are executable output. Their requirement markers and bodies match the previous version byte for byte. Reviewed the template, variant bindings, cancellation and array calls against both public callbacks. The generator tests also reject syntax, missing input and execution failures without replacing prior output.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:15.34114Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Compared the template, generated loops and dispatcher with both callback tests. A path enters the reverse index once. Array iteration only increases its index. TestGeneratorBindsCallbackVariants checks result types and selected return expressions. The generated source comparison and the callback parity tests cover both outputs.
           source: proof trace review
 verification:
     assurance_level: B
@@ -191,6 +196,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T05:53:40.333834Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:15.368301Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:15.368301Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

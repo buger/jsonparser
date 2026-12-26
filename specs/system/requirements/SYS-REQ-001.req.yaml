@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:08.292689Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:17:12.052847Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
         documented_by:
@@ -42,15 +42,13 @@ traces:
             fuzz.go:FuzzTokenStart: gosym1:55e60c9ae22ff61d696c65dc62f8b3d8
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
             parser.go:ValueType.String: gosym1:2b59fb97ce3d17fc9a25dc5b1b8a304d
-            parser.go:findKeyStart: gosym1:bef15d004927e5ed0e9a5b3231e09737
             parser.go:findTokenStart: gosym1:5eb7340f6e924e8d7c9890d18de4fb8d
-            parser.go:getType: gosym1:7afcc68b196cd01ced757181ef0680b0
             parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
             parser.go:internalGet: gosym1:c37895998f9b5c120a5b5359c06f7e15
             parser.go:lastToken: gosym1:b1fcf1b747ac945f03b5d5a7dc911be4
-            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:lookupValue: gosym1:9058729929cdb6886b48952386ad65ac
             parser.go:nextToken: gosym1:506a510a2abaa93022b2ac45625cabc7
-            parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
+            parser.go:searchKeyLocation: gosym1:75d3e9fc3dff02e00c9b994c6b78e5e9
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:tokenStart: gosym1:496b7c400ce1b8945961325c4323dc0d
             path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
@@ -71,6 +69,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed searchKeyLocation against the attempted-array, valid-syntax and bounds predicates. TestSignedSelectors, TestNegativeSelectorPartitions and the existing scope cases separate signed spellings from valid indexes, literal object names, duplicate recovery and sibling misses.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:12.052847Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Compared searchKeyLocation and lookupValue with the path and offset tests. Reads use the original skip rules and still find later duplicates. TestMutationStopsAtDamagedDuplicate contrasts a complete read with a refused write. The signed, missing, oversized and partial array probes check index recognition and offsets.
           source: proof trace review
 verification:
     assurance_level: B
@@ -198,6 +201,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:08.344085Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:12.107611Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:12.107611Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

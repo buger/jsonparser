@@ -37,8 +37,8 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:03:11.521809Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:17:17.269676Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
@@ -46,27 +46,26 @@ traces:
         implemented_by:
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
-            reader_parser.go:ReaderParser: gosym1:6c2512e3c6690d0f35cff76fde090aac
-            reader_parser.go:ReaderParser.ArrayEach: gosym1:4a4ae7040d52e3a7a0bc2622ebcf75ff
-            reader_parser.go:ReaderParser.Get: gosym1:c151ac732abbed4928900ad00d16378b
+            reader_parser.go:ReaderParser.ArrayEach: gosym1:2a2d1f681508d187cd67d1bd0d416192
+            reader_parser.go:ReaderParser.Get: gosym1:e7b577c0f1f86f2c220973944368d180
             reader_parser.go:ReaderParser.GetString: gosym1:612f773330848bd99fdd4e55bb1c529d
-            reader_parser.go:ReaderParser.captureValue: gosym1:f80d8e8891ed80dcc928e8ae9e6a8ab1
+            reader_parser.go:ReaderParser.captureValue: gosym1:1e97e7b62a78b4ab479cf0b5f66749f1
             reader_parser.go:ReaderParser.discardConsumed: gosym1:ee5027ebd737b447f84cd60ac7e46560
-            reader_parser.go:ReaderParser.findArrayValue: gosym1:8d308e4610d9704a8c8e3f73565f63b0
-            reader_parser.go:ReaderParser.findObjectValue: gosym1:1425afb12e8c8443bb045504bc1c74b2
-            reader_parser.go:ReaderParser.findValue: gosym1:d31dc18b54f48d02ab393ae1e0053c7f
+            reader_parser.go:ReaderParser.findArrayValue: gosym1:dd13e617312bc7b76bc76397c0494e84
+            reader_parser.go:ReaderParser.findObjectValue: gosym1:e6d27fb7ebea731f0a1821b5e3641f57
+            reader_parser.go:ReaderParser.findValue: gosym1:077c02ed006f8ea2d1f9ae92ab045a05
             reader_parser.go:ReaderParser.peekByte: gosym1:86774bc7d079a581c6d458398ae91f9e
-            reader_parser.go:ReaderParser.readMore: gosym1:4b7fa6e5882cdd53db7d1a86dd3ccede
+            reader_parser.go:ReaderParser.readMore: gosym1:e761b64fa0febdf7a3ca41c65920bd0e
             reader_parser.go:ReaderParser.readObjectKey: gosym1:cec559b4c23d3f9b0af4c3d768d54b5b
             reader_parser.go:ReaderParser.scanComposite: gosym1:378dd911f0a7d95fac8cb387c94a11f3
             reader_parser.go:ReaderParser.scanScalar: gosym1:dce462e12bbcff4b83e1d8488a07e634
             reader_parser.go:ReaderParser.scanString: gosym1:1b487c0c69a07ca52c26bf67c0334df3
             reader_parser.go:ReaderParser.scanValue: gosym1:546e2300bb784e46d47c75390b62ad28
             reader_parser.go:ReaderParser.skipValue: gosym1:7a5a0eb6580366d3cc1322c7d56d9d55
-            reader_parser.go:ReaderParser.skipWhitespace: gosym1:7eee9b42c75dec89b19d2ad91ae5a3d1
+            reader_parser.go:ReaderParser.skipWhitespace: gosym1:f80dc6754461f2cf17b29c5d8a326a9e
             reader_parser.go:closingDelimiter: gosym1:d22cfaf56e627220cc05bf20882d0ce5
             reader_parser.go:isReaderValueDelimiter: gosym1:e540f76539983ed2b61f073235dec616
-            reader_parser.go:parseReaderArrayIndex: gosym1:ed881611870224cd7249d12319ff5d07
+            reader_parser.go:parseReaderArrayIndex: gosym1:4faa1b33f7fc58acb3bc4ea10a65cee4
             reader_parser.go:readerTypeError.Error: gosym1:91375d0cc6fb36834a1d8e18d656691c
             reader_parser.go:valueTypeError: gosym1:9f8b3a688125eaee3e11abccb05f3e74
         satisfies:
@@ -88,6 +87,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Reviewed validJSONNumber for empty input and verified the shared selector guard in parseReaderArrayIndex. The joined-number tests cover object and streaming errors. TestSignedSelectors rejects signed reader indexes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:17:17.269676Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Followed readMore and skipWhitespace into Get, captureValue and both container searches. The successful peek supplies the returned byte. Stream boundary tests cover partial and empty reads, reader errors, quoted bytes and selector bounds. Mixed reader comparisons agreed with the previous implementation.
           source: proof trace review
 verification:
     assurance_level: B
@@ -206,6 +210,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:11.540057Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:17.291276Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T06:17:17.291276Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
