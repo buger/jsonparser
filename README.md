@@ -375,10 +375,17 @@ jsonparser.SetWildcard(data, []byte("true"), "users", "[*]", "active")
 ```go
 func Append(data []byte, value []byte, keys ...string) ([]byte, error)
 ```
+<!-- Documents: SYS-REQ-118 -->
 Appends `value` to the end of the JSON array addressed by `keys`. When `keys` is
 empty, `Append` addresses the top-level value. If a keyed path does not exist,
 `Append` creates it as a single-element array using `Set`'s auto-vivification
 behavior. Returns `MalformedArrayError` if the addressed value is not an array.
+
+For an existing array, pass one encoded JSON value. The returned document
+keeps earlier elements and leaves the input buffer unchanged. An unfinished
+array on the indexed path, crossed delimiters in the target, or a final
+comma in that array returns `MalformedArrayError` with no output.
+The edit does not validate the entire document.
 
 ```go
 // Append to an array without knowing its length
