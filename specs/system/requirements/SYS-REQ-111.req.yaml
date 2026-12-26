@@ -39,19 +39,19 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T08:45:13.412251Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T13:02:35.131514Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
+            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
+            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
             reader_parser.go:ReaderParser.Get: gosym1:47322eb1b33b2ce2424ac58a40a3f33b
@@ -97,6 +97,11 @@ traces:
           reviewed_by: agent:codex
           method: inspection
           rationale: The streaming examples now distinguish a root read from an empty member. Checked the one-byte comparison with Get, escaped content, array selectors, transport errors and the two key classes at each of 31 window widths.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:35.131514Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: B
@@ -340,6 +345,20 @@ history:
           kind: review_stamp
           by: agent:codex
           at: "2026-12-26T08:45:13.440646Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:35.146901Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:35.146901Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -29,19 +29,19 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T08:46:22.431844Z"
-    reviewed_by: agent:readmefinal
+    reviewed_at: "2026-12-26T13:02:32.869491Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
     reviewed_targets:
         documented_by:
-            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
+            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
             parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
             parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
-            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
+            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -79,6 +79,11 @@ traces:
           reviewed_by: agent:readmefinal
           method: inspection
           rationale: The only additions since 6fac881 cover reader path selection and array callback offsets. They change no Set or Delete target or parent validation rule. The callback slice example reads borrowed bytes without modifying the source.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:32.869491Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -264,6 +269,20 @@ history:
           kind: review_stamp
           by: agent:readmefinal
           at: "2026-12-26T08:46:22.465801Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:32.879685Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:32.879685Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

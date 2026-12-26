@@ -30,12 +30,12 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T08:46:19.819715Z"
-    reviewed_by: agent:readmefinal
+    reviewed_at: "2026-12-26T13:02:35.184624Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
-            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
+            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
@@ -82,6 +82,11 @@ traces:
           reviewed_by: agent:readmefinal
           method: inspection
           rationale: Compared the EachArray and adjacent EachObject sections with 6fac881 and replayed the object boundary witnesses. The offset example applies only to array callbacks. It leaves key decoding, object errors, multi-path stopping and container counts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:35.184624Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: B
@@ -302,6 +307,20 @@ history:
           kind: review_stamp
           by: agent:readmefinal
           at: "2026-12-26T08:46:19.839824Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:35.196263Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:35.196263Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

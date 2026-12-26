@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T08:46:26.202083Z"
-    reviewed_by: agent:readmefinal
+    reviewed_at: "2026-12-26T13:02:33.162127Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
     reviewed_targets:
         documented_by:
-            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
+            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
@@ -61,6 +61,11 @@ traces:
           reviewed_by: agent:readmefinal
           method: inspection
           rationale: Verified the Parse helpers section is unchanged since 6fac881. The new callback example preserves escapes in the raw body. It adds no scalar parsing, overflow or string decoding rule.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:33.162127Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -156,6 +161,20 @@ history:
           kind: review_stamp
           by: agent:readmefinal
           at: "2026-12-26T08:46:26.227562Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:33.165147Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:33.165147Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

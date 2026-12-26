@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-strict-coverage-26
-generated_at: "2026-12-26T13:00:17Z"
+generated_at: "2026-12-26T13:03:52Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -8,22 +8,52 @@ reviews:
       change_type: fix
       defect_ref: DEFECT-261226-B35M
       reviewer: agent:model_coverage
-      reason: I reproduced the partial match on d326522. When a nested object closes, searchKeyLocation now keeps only the enclosing prefix. TestDuplicateMemberRestoresOnlyEnclosingPath verifies the first complete match, byte offset and sibling preservation. The current lookup and deletion rules already specify this selection.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I reproduced the partial match on d326522. When a nested object closes, searchKeyLocation now keeps only the enclosing prefix. TestDuplicateMemberRestoresOnlyEnclosingPath verifies the first complete match, byte offset and sibling preservation. The current lookup and deletion rules already specify this selection.
       base: origin/master
       requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
       approval_fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:01.288749Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:56.782283Z"
+    - requirement: SYS-REQ-001
+      artifact: specs/system/requirements/SYS-REQ-001.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The description and result predicate match origin/master. TestDuplicateMemberRestoresOnlyEnclosingPath confirms that an incomplete earlier object leaves a later complete match eligible, with its original end offset. The well-formed input and supplied path guards still apply.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
+      artifact_fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
+      reviewed_at: "2026-12-26T13:03:39.012294Z"
+    - requirement: SYS-REQ-002
+      artifact: specs/system/requirements/SYS-REQ-002.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The successful string lookup and well-formed token guards are unchanged. TestStringBodyDomain exercises decoded controls, high bytes and a byte order mark as valid bodies. A raw control fails lookup and follows SYS-REQ-071.
+      base: origin/master
+      requirement_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
+      approval_fingerprint: sha256:b68b1bfb7f0fb138cca4072e62700382bbf04c55772b81270efce04e3b329e58
+      artifact_fingerprint: sha256:b68b1bfb7f0fb138cca4072e62700382bbf04c55772b81270efce04e3b329e58
+      reviewed_at: "2026-12-26T13:03:41.145901Z"
     - requirement: SYS-REQ-003
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
       base: origin/master
       requirement_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
       approval_fingerprint: sha256:5929b581e4aea86d5cb23191b8342f599be23c93d1531298923068adeaf335c3
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:15.974555Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:15.978674Z"
+    - requirement: SYS-REQ-007
+      artifact: specs/system/requirements/SYS-REQ-007.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The existing entry predicate already requires ordered decoded keys, values and types with capacity limited to length. TestObjectEachKeyDoesNotAliasInputBackingArray appends to callback keys and verifies both later delivery and the original storage. The new evidence retains the nonempty valid object guard.
+      base: origin/master
+      requirement_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+      approval_fingerprint: sha256:acbee114cf865d39eaef4c3fdebe8f9449ba6bde8e4bce3efe323a1bc2b4d244
+      artifact_fingerprint: sha256:acbee114cf865d39eaef4c3fdebe8f9449ba6bde8e4bce3efe323a1bc2b4d244
+      reviewed_at: "2026-12-26T13:03:42.708803Z"
     - requirement: SYS-REQ-008
       artifact: internal/eachkey/main.go
       decision: no-authored-change
@@ -38,226 +68,286 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
       base: origin/master
       requirement_fingerprint: sha256:735c522e64557f9461ec4064867b2569da8100fcf65d7bcffe6881dee0afc232
       approval_fingerprint: sha256:7b4f4c330e2b4e7e7d793dfe607b9e427abf610598279f5b8ec3329c3b48e69f
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:04.461869Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:01.517268Z"
     - requirement: SYS-REQ-013
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
       base: origin/master
       requirement_fingerprint: sha256:ec6ed90e4e8f6890b9ded4852ada7ef7773f3461384e19525875745f0e2f3f8d
       approval_fingerprint: sha256:c75d83dfd0697b97c6d59c6ad2950398b2aa23a06462758f15abad03a227231f
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:15.974556Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:15.978676Z"
     - requirement: SYS-REQ-016
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
       approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691071Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.160428Z"
+    - requirement: SYS-REQ-017
+      artifact: parser.go
+      decision: no-authored-change
+      reviewer: agent:model_coverage
+      reason: I traced Get through searchKeyLocation and lookupValue. Their new links identify the search and selected-token checks. TestGetTruncatedReturnsError and TestGetMalformedScopeTerminates passed in both builds. Missing values, malformed targets and recovery before unrelated damage follow the existing incomplete lookup contract.
+      base: origin/master
+      requirement_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
+      approval_fingerprint: sha256:b3ec0f1c2004bcee5ab774d5a4b4dc6b341e9bf7eea30e980f899b1c36dd3f64
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:22.89214Z"
     - requirement: SYS-REQ-020
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
       approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691072Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.160429Z"
     - requirement: SYS-REQ-021
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
       approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.160429Z"
     - requirement: SYS-REQ-022
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
       approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.16043Z"
     - requirement: SYS-REQ-023
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
       approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.16043Z"
     - requirement: SYS-REQ-024
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
       approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.16043Z"
+    - requirement: SYS-REQ-031
+      artifact: specs/system/requirements/SYS-REQ-031.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The output predicate already ties MalformedObjectError for a missing brace to a complete member. The baseline TestObjectEachSupplementalErrors expects MalformedJsonError immediately after the opening brace. TestObjectEachErrorByMemberProgress confirms the same error split and zero or one delivery. The clarified examples remain within the malformed object branch.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:3634b77beaa9e5823583ae0a27bf467b98da82dbeba81ab825112891fcf0865b
+      artifact_fingerprint: sha256:3634b77beaa9e5823583ae0a27bf467b98da82dbeba81ab825112891fcf0865b
+      reviewed_at: "2026-12-26T13:03:44.201145Z"
     - requirement: SYS-REQ-033
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-B35M
       reviewer: agent:model_coverage
-      reason: I reproduced the partial match on d326522. When a nested object closes, searchKeyLocation now keeps only the enclosing prefix. TestDuplicateMemberRestoresOnlyEnclosingPath verifies the first complete match, byte offset and sibling preservation. The current lookup and deletion rules already specify this selection.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I reproduced the partial match on d326522. When a nested object closes, searchKeyLocation now keeps only the enclosing prefix. TestDuplicateMemberRestoresOnlyEnclosingPath verifies the first complete match, byte offset and sibling preservation. The current lookup and deletion rules already specify this selection.
       base: origin/master
       requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
       approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:01.28875Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:56.782284Z"
     - requirement: SYS-REQ-034
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
       approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.16043Z"
     - requirement: SYS-REQ-035
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-YX3P
       reviewer: agent:model_coverage
-      reason: I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
       base: origin/master
       requirement_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
       approval_fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:06.024987Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:03.972546Z"
     - requirement: SYS-REQ-037
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
       base: origin/master
       requirement_fingerprint: sha256:c459ed21e9de228ac073149be2648d495b975381bbdeaff5b19c3afe777d10fe
       approval_fingerprint: sha256:06e723d96f2ec4011ddb5304660296c07af9ddd5c03494a822297ab14a9b3a00
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:15.974557Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:15.978676Z"
+    - requirement: SYS-REQ-038
+      artifact: specs/system/requirements/SYS-REQ-038.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The raw body guard and MalformedValueError outcome match origin/master. ParseString rejects literal controls before decoding and maps failed escape decoding to the same error. TestStringControlWordBoundaries and the incomplete escape test cover those two routes.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:9d229ab1e1791b1ce87f3a4f3917fe7684cbd23a62eb87069f03f7ccb30a2416
+      artifact_fingerprint: sha256:9d229ab1e1791b1ce87f3a4f3917fe7684cbd23a62eb87069f03f7ccb30a2416
+      reviewed_at: "2026-12-26T13:03:45.753784Z"
     - requirement: SYS-REQ-047
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked searchKeyLocation against the object and array selector rules. It restores scope before scanning the next member. The duplicate matrix and selector tests passed for escaped names, literal bracket keys, signed indices, short arrays and missing paths. Each miss still leaves DeleteFound input unchanged.
       base: origin/master
       requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
       approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:02.691073Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:02:59.16043Z"
     - requirement: SYS-REQ-048
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-YX3P
       reviewer: agent:model_coverage
-      reason: I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
       base: origin/master
       requirement_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
       approval_fingerprint: sha256:b2a072637361efdd47002e63c7d4f3e4010da74b6d4f0d6fdd5eda9c09331cd3
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:06.024989Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:03.972548Z"
     - requirement: SYS-REQ-050
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-YX3P
       reviewer: agent:model_coverage
-      reason: I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
       base: origin/master
       requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
       approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:06.024989Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:03.972548Z"
     - requirement: SYS-REQ-051
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-QYRZ
       reviewer: agent:model_coverage
-      reason: I checked the current incomplete path rules against lookupValue, mutationEnd and mutationPrefix. The indexed mutation tests reject crossed closes and unfinished arrays. Set can still edit a complete target before an unrelated unfinished suffix. No additional syntax rule is needed.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the current incomplete path rules against lookupValue, mutationEnd and mutationPrefix. The indexed mutation tests reject crossed closes and unfinished arrays. Set can still edit a complete target before an unrelated unfinished suffix. No additional syntax rule is needed.
       base: origin/master
       requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
       approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:07.982421Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:06.476703Z"
     - requirement: SYS-REQ-056
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-YX3P
       reviewer: agent:model_coverage
-      reason: I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked deleteFoundConfig against the current prefix, separator and closure rules. It checks the selected value and every enclosing delimiter before copying. TestDeleteRequiresEveryEnclosingClose and TestDeleteRequiresMemberDelimiter passed. The nested lookup repair leaves those checks in force.
       base: origin/master
       requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
       approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:06.024989Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:03.972548Z"
     - requirement: SYS-REQ-065
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
       base: origin/master
       requirement_fingerprint: sha256:3a5cca59af6a6226904971d5624bc346782595bc4476cc283294ffb2d6922150
       approval_fingerprint: sha256:d6767b30e18a29dcda0966b1debf8a3afdea22d31c92e1adfa641996a3b84964
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:15.974557Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:15.978676Z"
     - requirement: SYS-REQ-068
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-QYRZ
       reviewer: agent:model_coverage
-      reason: I checked the current incomplete path rules against lookupValue, mutationEnd and mutationPrefix. The indexed mutation tests reject crossed closes and unfinished arrays. Set can still edit a complete target before an unrelated unfinished suffix. No additional syntax rule is needed.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the current incomplete path rules against lookupValue, mutationEnd and mutationPrefix. The indexed mutation tests reject crossed closes and unfinished arrays. Set can still edit a complete target before an unrelated unfinished suffix. No additional syntax rule is needed.
       base: origin/master
       requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
       approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:07.982423Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:06.476705Z"
     - requirement: SYS-REQ-069
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
       base: origin/master
       requirement_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
       approval_fingerprint: sha256:1bc5cbf6a398cfb1cc8f69a4542d0334163744340162cf5cfcd27e529b4ababb
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:04.46187Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:01.51727Z"
     - requirement: SYS-REQ-070
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
       approval_fingerprint: sha256:3203d2d52078f36679e46b19aee9656e74e467f49e31400d9bb745fe3b52551b
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.94546Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.41833Z"
+    - requirement: SYS-REQ-071
+      artifact: specs/system/requirements/SYS-REQ-071.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The malformed input guard includes both a failed Get and failure to decode an otherwise complete token. TestTruncatedStringLayers distinguishes propagation of the original lookup error from MalformedValueError for a short escape. The existing result predicate covers both outcomes.
+      base: origin/master
+      requirement_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
+      approval_fingerprint: sha256:0c9a639f5b9c4b35634ee2350824a78d59153666300b8399f4e38fd2ddf09d4f
+      artifact_fingerprint: sha256:0c9a639f5b9c4b35634ee2350824a78d59153666300b8399f4e38fd2ddf09d4f
+      reviewed_at: "2026-12-26T13:03:47.278144Z"
+    - requirement: SYS-REQ-079
+      artifact: specs/system/requirements/SYS-REQ-079.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: TestPartialBooleans exercises every nonempty shorter prefix of each boolean and both full tokens. GetBoolean propagates UnknownValueTypeError on each prefix. The added malformed input evidence still exercises the existing classification or parse error outcome.
+      base: origin/master
+      requirement_fingerprint: sha256:6e47513c4dc817384c10cef0fdab422dba73d0a09c9e36be1a91f81c505e31cd
+      approval_fingerprint: sha256:b09cff49b1612a3bb24d02237f078cd79f746e61ee6fed5fd335e56e2eef9e62
+      artifact_fingerprint: sha256:b09cff49b1612a3bb24d02237f078cd79f746e61ee6fed5fd335e56e2eef9e62
+      reviewed_at: "2026-12-26T13:03:49.021662Z"
+    - requirement: SYS-REQ-080
+      artifact: specs/system/requirements/SYS-REQ-080.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: GetUnsafeString returns the original Get error before converting any bytes. TestTruncatedStringLayers checks the distinct errors for a missing token and an unfinished string and accepts a complete selection before unrelated damage. The guard remains a failed lookup.
+      base: origin/master
+      requirement_fingerprint: sha256:0a15bf911b002f8c56996b9758a185ac8c2dee30d277b6ddb8b14a0040652d32
+      approval_fingerprint: sha256:52deee9951adceadc231fc8f10506e694141c3a42ca7bb21d74eb4687b1690a7
+      artifact_fingerprint: sha256:52deee9951adceadc231fc8f10506e694141c3a42ca7bb21d74eb4687b1690a7
+      reviewed_at: "2026-12-26T13:03:50.950669Z"
     - requirement: SYS-REQ-085
       artifact: internal/eachkey/main.go
       decision: no-authored-change
@@ -272,32 +362,42 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:1802dc1ab1cf040c23065d762a6625bd758713ca2feca430a6bfb8cbb362b537
       approval_fingerprint: sha256:b113ca5010c1265a890e260c741ad8536016b79595f73e60cc54cc1ee2c3503a
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.945462Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.418332Z"
     - requirement: SYS-REQ-087
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
       approval_fingerprint: sha256:3d7063a54a5be1f8771afc2d2e2d54f88a0ad0964d0c8b2482d462a8dcae8028
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.945462Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.418332Z"
     - requirement: SYS-REQ-088
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
       approval_fingerprint: sha256:a4c7afad31586fbca83cb2135af1344ffa0eaf03b39e5be7a8f1eaf9af83676f
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.945462Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.418332Z"
+    - requirement: SYS-REQ-089
+      artifact: specs/system/requirements/SYS-REQ-089.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:independent_scope
+      reason: The depth threshold remains 64 levels. TestDeepLookupPaths checks object and array cases at 63, 64, 65 and 128 levels, including the exact successful offset and failure on an unfinished selected string. These exercise the existing correct result or error outcome.
+      base: origin/master
+      requirement_fingerprint: sha256:1f65d7a10328c5fcffd20732779fcfa86abdbc789e487b03c83c756c91ea940c
+      approval_fingerprint: sha256:c22f340d4a27f63e39ebda9d9772f716233643aea2fc36a8154b59124d5d40b7
+      artifact_fingerprint: sha256:c22f340d4a27f63e39ebda9d9772f716233643aea2fc36a8154b59124d5d40b7
+      reviewed_at: "2026-12-26T13:03:52.273987Z"
     - requirement: SYS-REQ-097
       artifact: internal/eachkey/main.go
       decision: no-authored-change
@@ -322,42 +422,42 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
       approval_fingerprint: sha256:9987d66ff117501c653e49a80f4056905381f09cb7b6db606990f178469f3dea
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.945462Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.418332Z"
     - requirement: SYS-REQ-101
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the entry guards and copy paths in Get, Set and Delete. TestRepeatedLookupTuple, TestLookupInputOwnership, TestNilLookups, TestIdempotentReplacement and TestNilMutation passed. The scope fix changes no rule for repeat calls, caller storage, nil input or missing path arguments.
       base: origin/master
       requirement_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
       approval_fingerprint: sha256:8571cce733e4951690e98313a9d908fc7abaf9ab7ada7c4123cfd929bb86f58c
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:12.945463Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:10.418333Z"
     - requirement: SYS-REQ-102
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
       base: origin/master
       requirement_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
       approval_fingerprint: sha256:52e71c4d48b65ec5fa664ab85524958b5f3c4084a901b68c9c36faf30d95582b
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:14.83895Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:12.93183Z"
     - requirement: SYS-REQ-110
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced setConfig from full lookup through the longest existing parent and insertion. TestFirstCompletePathAcrossDuplicateParents and TestInsertionReusesTrailingComma preserve sibling bytes and select the correct existing or missing location. The current contracts already cover replacement, one appended element and reuse of the final separator.
       base: origin/master
       requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
       approval_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:04.461871Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:01.51727Z"
     - requirement: SYS-REQ-111
       artifact: internal/eachkey/main.go
       decision: no-authored-change
@@ -372,51 +472,51 @@ reviews:
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
       base: origin/master
       requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
       approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:14.838951Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:12.931831Z"
     - requirement: SYS-REQ-112
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked scanContainerLen against its array and object states. The default branch handles the sole remaining object delimiter state. The length tests still count duplicate names separately, reject malformed direct primitives and count nested containers once. The existing counting rule applies.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked scanContainerLen against its array and object states. The default branch handles the sole remaining object delimiter state. The length tests still count duplicate names separately, reject malformed direct primitives and count nested containers once. The existing counting rule applies.
       base: origin/master
       requirement_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
       approval_fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:17.186969Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:19.206752Z"
     - requirement: SYS-REQ-115
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked name decoding, empty components and the configuration used for quoted delimiters. TestUnicodeMutationIdentity, TestGetEmptyKeyPathComponent and TestIndexedMutationHonorsConfiguredQuotes passed. Parent scope restoration preserves decoded name equality, literal empty names and the existing opt-in quote and escape rules.
       base: origin/master
       requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
       approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:14.838952Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:12.931832Z"
     - requirement: SYS-REQ-117
       artifact: parser.go
       decision: no-authored-change
       reviewer: agent:model_coverage
-      reason: I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I checked the strconv error paths in GetUint64 and ParseFloatWithRangeError. Both float implementations delegate to strconv.ParseFloat. The default and appengine suites passed integer bounds, empty input, syntax and overflow checks. The public conversion results and error contracts remain unchanged.
       base: origin/master
       requirement_fingerprint: sha256:d8b38cddd7cbabb7a3243d834580ef5b74e6ea4f046545eb96e858bba714d60e
       approval_fingerprint: sha256:1b444102f24cd5f12fd9c61cd706a003d85991ede7cd180e7f01104c343b4703
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:15.974557Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:15.978677Z"
     - requirement: SYS-REQ-118
       artifact: parser.go
       decision: no-authored-change
       change_type: fix
       defect_ref: DEFECT-261226-0EZG
       reviewer: agent:model_coverage
-      reason: I traced Append through lookupValue and mutationPrefix. The scanner validates the prefix and the entire selected array before copying the new element. TestAppendBoundaryContract and TestAppendRequiresClosedArray passed. The current description already distinguishes a damaged array from an unrelated incomplete suffix.
+      reason: The new SYS-REQ-017 references in 8b603c0 change only comments. I traced Append through lookupValue and mutationPrefix. The scanner validates the prefix and the entire selected array before copying the new element. TestAppendBoundaryContract and TestAppendRequiresClosedArray passed. The current description already distinguishes a damaged array from an unrelated incomplete suffix.
       base: origin/master
       requirement_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
       approval_fingerprint: sha256:7012fe0f3063b58c53a4c9b2f0c260e2315b500f6a9c244aa8576f628fbf3791
-      artifact_fingerprint: behavior1:a21213595683d6b1c7cdd5f64fc76b5bf5742601fc6564b1059f91a9170e4a8b
-      reviewed_at: "2026-12-26T13:00:10.279287Z"
+      artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
+      reviewed_at: "2026-12-26T13:03:08.492932Z"

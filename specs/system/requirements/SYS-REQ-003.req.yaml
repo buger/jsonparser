@@ -30,12 +30,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T08:46:23.853001Z"
-    reviewed_by: agent:readmefinal
+    reviewed_at: "2026-12-26T13:02:31.301665Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
     reviewed_targets:
         documented_by:
-            README.md: file1:eb56954579c1d7a4f203e03d33a8515f
+            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             fuzz.go:FuzzGetInt: gosym1:4adfaeb9c1ce91ad1eb1e377b0ea15c3
@@ -73,6 +73,11 @@ traces:
           reviewed_by: agent:readmefinal
           method: inspection
           rationale: Compared typed getter and raw string reference text with 6fac881. The new examples concern ReaderParser selection and callback byte origins. Neither changes numeric conversion, raw escape preservation, type errors or nil handling.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:31.301665Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: E
@@ -176,6 +181,20 @@ history:
           kind: review_stamp
           by: agent:readmefinal
           at: "2026-12-26T08:46:23.897773Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:31.328144Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:31.328144Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

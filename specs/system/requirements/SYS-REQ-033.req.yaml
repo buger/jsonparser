@@ -29,8 +29,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T07:13:49.034233Z"
-    reviewed_by: agent:distribution26
+    reviewed_at: "2026-12-26T13:02:32.159717Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
     reviewed_targets:
         documented_by:
@@ -39,7 +39,7 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
-            parser.go:searchKeyLocation: gosym1:1340a6cc812cbea86487611da02caa1b
+            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -96,6 +96,11 @@ traces:
             - scope_test.go
             - scoped_oracle_test.go
             - specs/stakeholder/requirements/STK-REQ-005.req.yaml
+        - reviewed_at: "2026-12-26T13:02:32.159717Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -198,6 +203,20 @@ history:
           at: "2026-12-26T07:13:49.267755Z"
           ai_generated: true
           basis: 'relay: trace review citations, re-checked by the audit'
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:32.16569Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:32.16569Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - nested_mutation

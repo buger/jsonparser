@@ -29,14 +29,16 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:21.563935Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T13:02:31.799722Z"
+    reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
     reviewed_targets:
         documented_by:
             README.md: docsec2:4836b567d13a4ec08b830fd3d2b9a72e
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
+            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
+            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -44,6 +46,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked README Get semantics against root classification, quote removal and errors at EOF. The deep-spec tests distinguish missing paths, truncated targets and recoverable values.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:02:31.799722Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
 verification:
     assurance_level: B
@@ -159,6 +166,20 @@ history:
           kind: approve
           by: agent:independent_scope
           at: "2026-12-26T12:59:04.513106Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:31.806342Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:02:31.806342Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
