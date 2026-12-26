@@ -4,6 +4,14 @@
 
 ### Fixes
 
+- `Get` and array iteration now reject a selected array or object if a
+  nested container has the wrong closing delimiter. For example, `[{"x":1]`
+  returns `MalformedArrayError`. Lookup can still retrieve a complete child
+  from an unfinished parent or skip an unrelated damaged sibling.
+- Paths with repeated array indexes now use an explicit stack. If an
+  indexed element lacks the requested field, lookup can resume at a later
+  duplicate parent while keeping the original byte offsets.
+
 - With duplicate object names, `Get`, `Set` and `DeleteFound` now select
   the first complete path when a literal key like `"[0]"` precedes a
   matching array. In `{"a":{"[0]":0},"a":[{"c":1}]}`, the path
@@ -16,7 +24,7 @@
   malformed input. For example, editing `b` in `{"a":"b":"c"}` now
   fails. Leading garbage no longer authorizes a deletion. Deleting from
   an unfinished object leaves the input unchanged even if a comma follows
-  the selected value. Reads retain their previous behavior.
+  the selected value. These prefix checks apply only to edits.
 - `Append` checks every element of an existing target array before writing.
   A missing separator inside an earlier element now prevents the append.
 - Indexed edits reject mismatched array and object delimiters. A bracket

@@ -1,0 +1,69 @@
+change: CHG-261226-94X1
+schema_version: 1
+id: DEFECT-261226-S1YD
+title: A selected composite could close before a nested element was complete
+introduced_in: faf1425
+source:
+    type: test_failure
+    commit: e8badeb
+    reference: selected_composite_test.go:TestSelectedCompositeRequiresNestedClosers
+classification:
+    surface: error_handling
+    severity: medium
+disposition:
+    status: covered_by_requirement
+    requirements:
+        - SYS-REQ-017
+        - SYS-REQ-026
+        - SYS-REQ-042
+        - SYS-REQ-052
+    evidence:
+        verified_by:
+            - selected_composite_test.go:TestSelectedCompositeRequiresNestedClosers
+            - selected_composite_test.go:TestSelectedCompositeKeepsBestEffortLookup
+            - selected_composite_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
+    regression_evidence: present
+    rationale: The scanners in faf1425 and e8badeb counted only the outer delimiter pair. The e8badeb failures show Get and ArrayEach accepting unfinished nested values. Commit c124c9b checks each pending close on selected values. The regressions pass in both Go configurations and verify exact errors, a single error callback and recovery of complete siblings.
+    reviewer: agent:workflow_coverage
+    reviewed_at: "2026-12-26T16:26:03Z"
+history:
+    - at: "2026-12-26T16:25:04Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T16:26:03Z"
+      by: agent:workflow_coverage
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-017,SYS-REQ-026,SYS-REQ-042,SYS-REQ-052; verified_by=selected_composite_test.go:TestSelectedCompositeRequiresNestedClosers,selected_composite_test.go:TestSelectedCompositeKeepsBestEffortLookup,selected_composite_test.go:TestSelectedCompositeIteratorRejectsDamagedElement; regression_evidence=present'
+root_cause:
+    missing_requirement: false
+    missing_test_partition: true
+    notes: The original trailingBracket scanner in faf1425 counted only the selected delimiter pair. The lookup tests covered a missing outer close but missed an outer close that arrived while a different child delimiter was pending.
+impact_analysis:
+    affected_requirements:
+        - SYS-REQ-017
+        - SYS-REQ-026
+        - SYS-REQ-042
+        - SYS-REQ-052
+    affected_code:
+        - parser.go
+evidence:
+    reproduction: 'On e8badeb Get accepted [{"x":1] as an array ending at byte 8. ArrayEach delivered {"bad":[1} without an error. The same tests reject both after c124c9b.'
+hardening:
+    strengthened_requirements:
+        - SYS-REQ-017
+        - SYS-REQ-026
+        - SYS-REQ-042
+        - SYS-REQ-052
+    regression_tests:
+        - selected_composite_test.go:TestSelectedCompositeRequiresNestedClosers
+        - selected_composite_test.go:TestSelectedCompositeKeepsBestEffortLookup
+        - selected_composite_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
+    sibling_sweep:
+        scope:
+            - parser.go
+            - selected_composite_test.go
+            - lookup_scope_test.go
+        checked_at: '2026-12-26'
+        reviewer: agent:codex
+        result: clean
+        notes: Selected arrays and objects match each expected close. The tests cover both orientations, strings containing delimiters, depth beyond inline storage, callback errors and recovery of complete children and siblings. Indexed lookups keep absolute offsets when resuming an outer scope.
