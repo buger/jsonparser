@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unittest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -94,37 +95,46 @@ def controls(pkg):
         yield label, code, source("hex_test").replace("EXPECT_CORRUPT", str(label == "reversed").lower())
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--revision", default="HEAD")
-    parser.add_argument("--proof", default=os.environ.get("PROOF", "proof"))
-    args = parser.parse_args()
-    binary = Path(shutil.which(args.proof) or args.proof).resolve(strict=True)
-    revision = subprocess.check_output(
-        ["git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}"],
-        cwd=ROOT, text=True).strip()
-    reports = Path(tempfile.mkdtemp(prefix="jsonparser-go-smt-"))
-    print(revision, "reports in", reports, flush=True)
-    subprocess.run([binary, "version"], check=True)
-    with tempfile.TemporaryDirectory() as td:
-        pkg = Path(td) / "full"
-        pkg.mkdir()
-        archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
-        subprocess.run(["tar", "-xf", "-"], input=archive, cwd=pkg, check=True)
-        lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
-        full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
-        if len(full) < 25 or len(full) != len(set(full)):
-            raise ValueError("missing or duplicate package lemma")
-        verify(binary, pkg, reports, "full", set(full))
-        for label, code, test in controls(pkg):
-            folder = Path(td) / label
-            folder.mkdir()
-            (folder / "go.mod").write_text("module example.com/jsonsmt\n\ngo 1.25\n")
-            (folder / "probe.go").write_text(code)
-            (folder / "probe_test.go").write_text(test)
-            subprocess.run(["go", "test", "."], cwd=folder, check=True)
-            verify(binary, folder, reports, label, set(lemmas(code)))
+# Verifies: SYS-REQ-022, SYS-REQ-038, SYS-REQ-116
+class GoLemmaTests(unittest.TestCase):
+    """Run reference comparisons and negative controls on one committed snapshot."""
+
+    revision = "HEAD"
+    proof = os.environ.get("PROOF", "proof")
+
+    def test_go_helpers(self):
+        binary = Path(shutil.which(self.proof) or self.proof).resolve(strict=True)
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "--end-of-options", self.revision + "^{commit}"],
+            cwd=ROOT, text=True).strip()
+        reports = Path(tempfile.mkdtemp(prefix="jsonparser-go-smt-"))
+        print(revision, "reports in", reports, flush=True)
+        subprocess.run([binary, "version"], check=True)
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td) / "full"
+            pkg.mkdir()
+            archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
+            subprocess.run(["tar", "-xf", "-"], input=archive, cwd=pkg, check=True)
+            lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
+            full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
+            if len(full) < 25 or len(full) != len(set(full)):
+                raise ValueError("missing or duplicate package lemma")
+            verify(binary, pkg, reports, "full", set(full))
+            for label, code, test in controls(pkg):
+                folder = Path(td) / label
+                folder.mkdir()
+                (folder / "go.mod").write_text("module example.com/jsonsmt\n\ngo 1.25\n")
+                (folder / "probe.go").write_text(code)
+                (folder / "probe_test.go").write_text(test)
+                subprocess.run(["go", "test", "."], cwd=folder, check=True)
+                verify(binary, folder, reports, label, set(lemmas(code)))
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revision", default=GoLemmaTests.revision)
+    parser.add_argument("--proof", default=GoLemmaTests.proof)
+    args = parser.parse_args()
+    GoLemmaTests.proof = args.proof
+    GoLemmaTests.revision = args.revision
+    unittest.main(argv=[__file__])

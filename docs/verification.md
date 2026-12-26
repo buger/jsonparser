@@ -195,7 +195,7 @@ Go 1.25 or later, a Proof CLI with Go loop induction, Z3 and cvc5. Set
 `PROOF` to the executable path if it is outside PATH.
 
 ```sh
-python3 proof/evidence/go-smt/replay.py --revision HEAD
+python3 proof/evidence/go-smt/test_go_smt.py --revision HEAD
 ```
 
 The replay runs `proof verify-lemma` on the package in a temporary directory.
