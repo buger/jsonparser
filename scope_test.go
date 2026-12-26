@@ -265,3 +265,33 @@ func TestDuplicateMemberRestoresOnlyEnclosingPath(t *testing.T) {
 		}
 	}
 }
+
+// A duplicate name selects an occurrence. Reversing two different values
+// must change the result. Repeating a value must keep the first end offset.
+//
+// Verifies: SYS-REQ-001
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestOrderedMemberSelection(t *testing.T) {
+	for _, firstKey := range []string{`"a"`, `"\u0061"`} {
+		for _, first := range []string{"false", "true"} {
+			for _, second := range []string{"false", "true"} {
+				prefix := "{" + firstKey + ": " + first
+				doc := []byte(prefix + `, "a": ` + second + "}")
+				raw, typ, end, err := Get(doc, "a")
+				if err != nil || typ != Boolean || string(raw) != first || end != len(prefix) || cap(raw) != len(raw) {
+					t.Errorf("Get(%s) = %q, %v, %d, %v with capacity %d, want first token %s ending at %d",
+						doc, raw, typ, end, err, cap(raw), first, len(prefix))
+				}
+				got, err := GetBoolean(doc, "a")
+				if err != nil || got != (first == "true") {
+					t.Errorf("GetBoolean(%s) = %v, %v, want %s", doc, got, err, first)
+				}
+				stream := NewReaderParser(bytes.NewReader(doc), Config{MaxBufferSize: 1})
+				value, kind, err := stream.Get("a")
+				if err != nil || kind != Boolean || string(value) != first {
+					t.Errorf("one-byte reader on %s returned %q, %v, %v, want %s", doc, value, kind, err, first)
+				}
+			}
+		}
+	}
+}

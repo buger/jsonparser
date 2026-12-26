@@ -24,42 +24,22 @@ variables:
       type: bool
       direction: output
       description: Get returns the bytes, type and end offset of the first complete match without error. The returned value has capacity equal to its length.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_missing_path_result_for_well_formed_lookup
       type: bool
       direction: output
       description: True when Get reports the defined not-found outcome for a well-formed lookup whose addressed path does not exist.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_parse_error_for_incomplete_lookup
       type: bool
       direction: output
       description: True when Get reports a parse-related error for an incomplete or truncated lookup input.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_root_value_without_key_path
       type: bool
       direction: output
       description: True when Get returns the closest complete root JSON value for a well-formed input when no key path is provided.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_missing_path_result_for_empty_input
       type: bool
       direction: output
       description: True when Get reports the defined not-found outcome for an empty input with a provided key path.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: path_segment_is_object_key
       type: bool
       direction: input
@@ -130,42 +110,22 @@ variables:
       type: bool
       direction: output
       description: True when Get resolves a valid in-bounds array-index path segment and returns the addressed element.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_invalid_array_index_not_found
       type: bool
       direction: output
       description: True when Get reports the defined not-found outcome for a malformed array-index path segment.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_oob_array_index_not_found
       type: bool
       direction: output
       description: Get returns nil, NotExist, offset -1 and KeyPathNotFoundError after exhausting matching parents. An unrelated array cannot contribute a result.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_value_from_decoded_escaped_key
       type: bool
       direction: output
       description: True when Get resolves an escaped JSON object key by comparing the decoded path segment to the logical key value.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: returns_unquoted_raw_string_contents
       type: bool
       direction: output
       description: True when Get returns JSON string contents without surrounding quotes and without JSON unescaping.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: malformed_input_outside_addressed_token
       type: bool
       direction: input
@@ -178,10 +138,6 @@ variables:
       type: bool
       direction: output
       description: True when Get preserves the corresponding success or not-found lookup result despite malformed input outside the addressed token path.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: addressed_token_shape_is_invalid
       type: bool
       direction: input
@@ -190,10 +146,6 @@ variables:
       type: bool
       direction: output
       description: True when Get returns a value-type classification error for an invalid addressed token shape.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: raw_string_token_is_well_formed
       type: bool
       direction: input
@@ -985,10 +937,6 @@ variables:
       type: bool
       direction: output
       description: True when Set appends the value at the end of the addressed array (the new element's index becomes len(array)) and returns the mutated document, rather than overwriting an existing element or panicking.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: path_component_length
       type: int
       direction: input
@@ -1025,10 +973,6 @@ variables:
       type: bool
       direction: output
       description: True when the parser completes the call without panicking for an empty-string key path component, never reaching an unguarded keys[i][0] / p[level][0] dereference (the OSS-Fuzz 4649128545288192 / hazard-sweep class).
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: addressed_container_is_array_or_object
       type: bool
       direction: input
@@ -1037,42 +981,22 @@ variables:
       type: bool
       direction: output
       description: True when GetArrayLen returns the number of elements in the addressed array (0 for an empty array) or GetObjectLen returns the number of key-value pairs in the addressed object (0 for an empty object), with no caller callback invoked.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: wildcard_path_resolves_to_every_matched_element
       type: bool
       direction: output
       description: Report complete matches in order or perform the concrete updates inside the selected arrays. Preserve later duplicate parents and skip absent inner branches. Stop on callback error.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path
       type: bool
       direction: output
       description: Parsed parts match the requested selectors. A compiled operation and the corresponding direct operation have the same observable result.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: config_lenient_modes_are_opt_in_and_default_remains_strict
       type: bool
       direction: output
       description: The selected string decodes with the configured quote and escape rules. Standard strings remain unchanged under either option.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: reader_parser_provides_incremental_stream_access
       type: bool
       direction: output
       description: ReaderParser returns the requested value or visits the elements in order without first loading unrelated data.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: float_token_overflows
       type: bool
       direction: input
@@ -1237,10 +1161,6 @@ variables:
       type: bool
       direction: output
       description: Get and ReaderParser.Get resolve existing empty object names. Both return KeyPathNotFoundError for an absent name. Delete keeps the input on a miss and EachKey omits a missing match. Set can create an empty member on an object and rejects an empty key on an array root.
-      properties:
-        merge: last_wins
-        commutative: true
-        idempotent: true
     - name: append_target_damaged
       type: bool
       direction: input

@@ -204,7 +204,8 @@ project:
                   enabled: true
                   language: go
                   scope: ./...
-        mcdc_coverage: {}
+        mcdc_coverage:
+            require_verifies_witnesses: true
         proof_complexity_clean:
             max_formalized_requirements: 120
             # #317 models byte position independently of callback order.
@@ -221,9 +222,7 @@ project:
         # missing worst-case surfaces as a finding instead of a silent gap.
         hazard_consequence:
             require_worst_case_scope: all
-        # Keep every remaining check enabled so the audit surface is fully
-        # honest (no silently-disabled gates). Each was verified PASS on this
-        # project; keeping them on catches regressions.
+        # Report fixture and trace issues even when ordinary tests succeed.
         change_evidence_complete:
             enabled: true
         code_signal_obligations_reviewed:
@@ -237,7 +236,7 @@ project:
         property_fixtures_exist:
             enabled: true
         flip_fixtures_exist:
-            enabled: false
+            enabled: true
         fixture_staleness_clean:
             enabled: true
         signal_fixtures_valid:

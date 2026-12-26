@@ -1,0 +1,35 @@
+id: CHG-261226-DSHC
+type: fix
+title: Use parser results as observations, without merge rules
+intent: Check the first complete key selection on both orders of two Boolean values. Keep the original parser guarantees and their witness tests. Remove the unrelated merge rules from twenty result flags.
+problem: The parser returns a result for one call. A result flag has no merge operation. A last-value merge would also change under reversal of different values.
+requirements:
+    - SYS-REQ-001
+    - SYS-REQ-016
+    - SYS-REQ-017
+    - SYS-REQ-018
+    - SYS-REQ-019
+    - SYS-REQ-021
+    - SYS-REQ-022
+    - SYS-REQ-023
+    - SYS-REQ-024
+    - SYS-REQ-025
+    - SYS-REQ-026
+    - SYS-REQ-027
+    - SYS-REQ-110
+    - SYS-REQ-111
+    - SYS-REQ-112
+    - SYS-REQ-113
+    - SYS-REQ-114
+    - SYS-REQ-115
+    - SYS-REQ-116
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T13:22:51Z"
+      by: agent:codex
+      action: created
