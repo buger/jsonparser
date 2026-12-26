@@ -68,7 +68,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:34Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.366568Z"
+    last_modified_at: "2026-12-26T12:39:57.209477Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -79,7 +79,7 @@ history:
           at: "2026-12-25T10:19:26.600102Z"
         - by: agent:codex
           from: "2026-12-26T12:31:11.869742Z"
-          at: "2026-12-26T12:31:14.268861Z"
+          at: "2026-12-26T12:39:57.209477Z"
     decisions:
         - field: status
           value: approved
@@ -133,17 +133,24 @@ history:
 obligation_checklist:
     - api_consistency
     - callback_error_propagation
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nil_safety
     - nominal
+    - polymorphic_type_whitelist
+    - recursion_depth_bounded
+    - reference_cycle_safe
     - sentinel_value_boundary
     - truncated_at_value_boundary
     - truncated_mid_element
     - truncated_mid_structure
+    - untrusted_input_bounded
 obligation_hazards:
     - class: api_consistency
       worst_case: On valid JSON with unique names, if EachKey skips a matching contact after an absent field, it drops an identifier that Get finds.
@@ -152,6 +159,10 @@ obligation_hazards:
     - class: callback_error_propagation
       worst_case: If ObjectEach continues after a callback reports an export failure, later records could reach the output after a requested stop.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: denial_of_service_resistant
+      worst_case: Revisiting the current array item without moving the cursor could prevent callback traversal from finishing.
+      severity: medium
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: determinism
       worst_case: If EachKey reuses a prior match bitmap, repeating a scan with the same paths could omit matching values on the second pass.
@@ -165,6 +176,10 @@ obligation_hazards:
       worst_case: If ArrayEach attempts to read an opening bracket from an empty slice, it can panic before reporting malformed input.
       severity: high
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: encoding_aware
+      worst_case: A decoded key length used as a source offset could shift the next callback into an escape.
+      severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: input_domain
       worst_case: An iterator can drop an element at a line break or count a Unicode separator as an empty member.
       severity: high
@@ -173,9 +188,25 @@ obligation_hazards:
       worst_case: If ObjectEach accepts a trailing comma after one member, an importer could commit the incomplete object after observing its first callback.
       severity: high
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: Reporting a callback for an incomplete key could attach a value to the wrong member.
+      severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: nil_safety
       worst_case: ObjectEach(nil,...) flows through searchKeys nil-slice loop; the subsequent nextToken/data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: polymorphic_type_whitelist
+      worst_case: Treating $type as a dispatch instruction could suppress ordinary members or change their callback order.
+      severity: medium
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: recursion_depth_bounded
+      worst_case: Re-entering traversal for each nested value instead of reporting the selected level could exhaust stack space.
+      severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: reference_cycle_safe
+      worst_case: Resolving $ref as a graph edge could visit the same object repeatedly and duplicate callbacks.
+      severity: medium
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: sentinel_value_boundary
       worst_case: If a missing array path produces offset -1 and iteration indexes that offset, a failed lookup can panic before returning an error.
@@ -191,6 +222,10 @@ obligation_hazards:
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
     - class: truncated_mid_structure
       worst_case: If an object ends after its last complete member without a closing brace, ObjectEach could signal successful completion of an incomplete import.
+      severity: high
+      graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
+    - class: untrusted_input_bounded
+      worst_case: Using a member count from ordinary object data could cause callbacks beyond the available array elements.
       severity: high
       graded_fingerprint: sha256:dbd3de326d6f8bf90ebb6df8afe29e87f161e8d7dd4cee633c6a2078b3f6f8a1
 hazard_review:
@@ -232,9 +267,17 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:46.869173Z"
         - category: domain
           disposition: reviewed
-          rationale: No persistent cursor or application-side callback effects belong to the parser. The library controls callback ordering, slices and errors.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+            - polymorphic_type_whitelist
+            - reference_cycle_safe
+            - recursion_depth_bounded
+            - untrusted_input_bounded
+          rationale: EachKey reports one selected span, and ObjectEach reports an incomplete value. Nested fixtures count callbacks for literal $type and $ref members. Only JSON tree edges, never string contents, determine iteration. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:47.101525Z"
+          reviewed_at: "2026-12-26T12:41:22.746713Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:46.179329Z"
     reviewed_by: agent:codex

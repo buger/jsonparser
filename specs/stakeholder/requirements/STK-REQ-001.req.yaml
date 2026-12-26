@@ -66,7 +66,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.326488Z"
+    last_modified_at: "2026-12-26T12:39:52.65805Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:53Z"
@@ -78,7 +78,7 @@ history:
           at: "2026-12-25T10:19:24.956058Z"
         - by: agent:codex
           from: "2026-12-26T12:31:05.316058Z"
-          at: "2026-12-26T12:31:07.603451Z"
+          at: "2026-12-26T12:39:52.65805Z"
     decisions:
         - field: status
           value: approved
@@ -131,24 +131,35 @@ history:
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - idempotency
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - missing_path
     - negative_array_index
     - nil_safety
     - nominal
+    - polymorphic_type_whitelist
+    - recursion_depth_bounded
+    - reference_cycle_safe
     - sentinel_value_boundary
     - truncated_at_value_boundary
     - truncated_mid_key
     - truncated_mid_structure
     - type_mismatch
+    - untrusted_input_bounded
 obligation_hazards:
     - class: boundary
       worst_case: At the last byte of a root number, mistaking the end offset for a delimiter index could overrun the slice and panic.
+      severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: denial_of_service_resistant
+      worst_case: Revisiting an already scanned value for each input byte could delay completion of a single path lookup.
       severity: medium
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: determinism
@@ -163,6 +174,10 @@ obligation_hazards:
       worst_case: If Get classifies the first token of a zero-length slice without checking its length, a caller can trigger an index panic.
       severity: high
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: encoding_aware
+      worst_case: Misreading an escaped object name could return the value of a different Unicode key.
+      severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: idempotency
       worst_case: If Get strips quotes by overwriting the input, repeating the same lookup can fail or return a different body.
       severity: medium
@@ -175,6 +190,10 @@ obligation_hazards:
       worst_case: If Get accepts a comma as the value in {"a":,}, a caller could process a missing token as an actual field.
       severity: high
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: An unfinished selected string could be reported as a complete value and replace a caller default.
+      severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: missing_path
       worst_case: If an indexed lookup escapes its parent array, a missing contact can resolve to a real identifier from a sibling array.
       severity: medium
@@ -186,6 +205,18 @@ obligation_hazards:
     - class: nil_safety
       worst_case: A nil document gives Get no first byte. Attempting to classify it before checking the length could panic in the caller.
       severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: polymorphic_type_whitelist
+      worst_case: Interpreting a literal $type field as a directive could change the JSON token kind returned by Get.
+      severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: recursion_depth_bounded
+      worst_case: Growing the call stack with every unrelated nested object could stop lookup before the selected sibling.
+      severity: high
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: reference_cycle_safe
+      worst_case: Following a literal $ref back to the root could prevent Get from finishing a finite path.
+      severity: medium
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
     - class: sentinel_value_boundary
       worst_case: If lookup uses a missing-token sentinel of -1 as a byte index, a missing member can cause an index panic.
@@ -206,6 +237,10 @@ obligation_hazards:
     - class: type_mismatch
       worst_case: If Get labels the string "42" as a number, the raw body 42 could pass a numeric check on the wrong JSON type.
       severity: medium
+      graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
+    - class: untrusted_input_bounded
+      worst_case: Using a numeric member value as a storage size could allocate far more memory than the selected JSON span.
+      severity: high
       graded_fingerprint: sha256:0afa025f6bd834c90dbcc1ed213e2dbbdb2ebd4562a02d18d8fdd3136c63bdbd
 hazard_review:
     reviewed_at: "2026-12-25T10:27:43.718713Z"
@@ -249,9 +284,17 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:43.488044Z"
         - category: domain
           disposition: reviewed
-          rationale: The consumer selects input size limits. Literal empty member names have a different reader path. Do not infer universal stream parity from a valid indexed fixture.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+            - polymorphic_type_whitelist
+            - reference_cycle_safe
+            - recursion_depth_bounded
+            - untrusted_input_bounded
+          rationale: Get selects a byte span by decoded key. Compare the raw body with json.Marshal and reject an unfinished selected value. The nested data test checks that $ref and $type are ordinary keys and that lookup follows only the requested path. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:43.718713Z"
+          reviewed_at: "2026-12-26T12:41:21.661937Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:42.789277Z"
     reviewed_by: agent:codex

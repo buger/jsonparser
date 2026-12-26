@@ -65,7 +65,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.396555Z"
+    last_modified_at: "2026-12-26T12:39:58.805218Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:16Z"
@@ -76,7 +76,7 @@ history:
           at: "2026-12-25T10:19:27.711257Z"
         - by: agent:codex
           from: "2026-12-25T10:23:34.060154Z"
-          at: "2026-12-26T12:31:17.307033Z"
+          at: "2026-12-26T12:39:58.805218Z"
     decisions:
         - field: status
           value: approved
@@ -128,15 +128,22 @@ history:
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nil_safety
     - nominal
     - truncated_at_value_boundary
 obligation_hazards:
+    - class: denial_of_service_resistant
+      worst_case: Repeatedly decoding an unrequested string body could prevent timely completion of a raw string read.
+      severity: medium
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: determinism
       worst_case: If raw string conversion retains a stale token length, two reads from the same unchanged buffer could return different byte sequences.
       severity: medium
@@ -149,6 +156,10 @@ obligation_hazards:
       worst_case: GetUnsafeString on a zero-length []byte flows through Get to internalGet to nextToken=-1; the follow-on data[offset] dereference in getType panics on the empty slice.
       severity: high
       graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+    - class: encoding_aware
+      worst_case: Unescaping the unsafe string would change both its byte content and its relationship to the input.
+      severity: medium
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: input_domain
       worst_case: If the raw view decodes a backslash escape or replaces a high byte, a bytewise identifier comparison could match a different key.
       severity: high
@@ -156,6 +167,10 @@ obligation_hazards:
     - class: malformed_input
       worst_case: If GetUnsafeString accepts an actual newline in a quoted token, a caller could emit more than one record while forwarding a single raw value.
       severity: high
+      graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: An incomplete quote could allow the byte view to include text outside the addressed string.
+      severity: medium
       graded_fingerprint: sha256:e4f24ffc0b7cb0a353caa216d3065fb5e0dc80262c328df5366142ff0845e759
     - class: nil_safety
       worst_case: If GetUnsafeString maps a nil slice before checking the lookup error, an absent document could trigger a panic or a false empty result.
@@ -199,9 +214,13 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:49.124871Z"
         - category: domain
           disposition: reviewed
-          rationale: No export or durable retention. Raw string mapping is not Unicode validation or decoding. Do not infer allocated storage ownership.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+          rationale: GetUnsafeString returns the encoded body without the quotes. Check the complete byte sequence before any mutation of its backing slice and reject an unfinished string. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:49.371579Z"
+          reviewed_at: "2026-12-26T12:41:23.365981Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:48.404353Z"
     reviewed_by: agent:codex

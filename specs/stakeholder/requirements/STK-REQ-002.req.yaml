@@ -66,7 +66,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:09:09Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.341342Z"
+    last_modified_at: "2026-12-26T12:39:54.531722Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
@@ -77,7 +77,7 @@ history:
           at: "2026-12-25T10:19:25.546781Z"
         - by: agent:codex
           from: "2026-12-26T12:31:07.924621Z"
-          at: "2026-12-26T12:31:10.289754Z"
+          at: "2026-12-26T12:39:54.531722Z"
     decisions:
         - field: status
           value: approved
@@ -129,17 +129,28 @@ history:
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - encoding_safety
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nil_safety
     - nominal
+    - polymorphic_type_whitelist
+    - recursion_depth_bounded
+    - reference_cycle_safe
     - truncated_escape_sequence
     - type_mismatch
+    - untrusted_input_bounded
 obligation_hazards:
+    - class: denial_of_service_resistant
+      worst_case: Reprocessing the same escape suffix for every decoded rune could make long string reads impractical.
+      severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: determinism
       worst_case: If decoding depends on leftover scratch bytes, two GetString calls on the same escape sequence can yield different names.
       severity: medium
@@ -151,6 +162,10 @@ obligation_hazards:
     - class: empty_input
       worst_case: GetString on a zero-length []byte drives Get to internalGet to nextToken=-1; the follow-on getType dereference panics with index-out-of-range on the empty slice.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: encoding_aware
+      worst_case: Decoding a surrogate pair twice could turn one character into two replacement runes.
+      severity: medium
       graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: encoding_safety
       worst_case: If decoding replaces a literal invalid UTF-8 byte with U+FFFD, distinct byte identifiers could collapse to the same Go string.
@@ -164,9 +179,25 @@ obligation_hazards:
       worst_case: If GetString silently strips the backslash in an unknown escape such as \q, the caller could store a different name without an error.
       severity: high
       graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: An unfinished Unicode escape could yield a partial successful string and lose the remaining characters.
+      severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: nil_safety
       worst_case: GetString(nil, ...) flows straight through Get to internalGet to searchKeys nil-slice loop; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
       severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: polymorphic_type_whitelist
+      worst_case: Interpreting $type as a class name could coerce a string before GetString returns its decoded text.
+      severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: recursion_depth_bounded
+      worst_case: Stack growth while skipping nested members could prevent a later string from being decoded.
+      severity: high
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: reference_cycle_safe
+      worst_case: Resolving a $ref string as an object reference could replace the literal string or repeat the lookup.
+      severity: medium
       graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
     - class: truncated_escape_sequence
       worst_case: Truncated \u escape at end of string ("abc\u31") drives Unescape hex-digit scan past the buffer end; if the bounds check regresses the parser reads past len(data) and panics with slice-bounds error.
@@ -175,6 +206,10 @@ obligation_hazards:
     - class: type_mismatch
       worst_case: If GetString coerces a numeric identifier into text, a caller could silently accept a field of the wrong schema type.
       severity: medium
+      graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
+    - class: untrusted_input_bounded
+      worst_case: Using an unrelated declared length could make GetString read beyond the closing quote.
+      severity: high
       graded_fingerprint: sha256:de4fca064306395290b5a776bca1d97f3cfc40b1fdb090a75938e5f0c6ae50d6
 hazard_review:
     reviewed_at: "2026-12-25T10:27:44.884575Z"
@@ -212,9 +247,17 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:44.657171Z"
         - category: domain
           disposition: reviewed
-          rationale: Historical encoding_aware and malformed_recovers_or_errors_loudly suppressions cite outdated error names. Current SYS-038, 071 and 092 and input_domain tests govern.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+            - polymorphic_type_whitelist
+            - reference_cycle_safe
+            - recursion_depth_bounded
+            - untrusted_input_bounded
+          rationale: GetString decodes the selected body once. Compare against json.Unmarshal, including escaped names and surrogate pairs. A nested object cannot choose the result type or introduce a second lookup via a $ref member. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:44.884575Z"
+          reviewed_at: "2026-12-26T12:41:22.07041Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:43.964995Z"
     reviewed_by: agent:codex

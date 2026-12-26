@@ -67,7 +67,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:21:50Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.4108Z"
+    last_modified_at: "2026-12-26T12:39:59.597958Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -79,7 +79,7 @@ history:
           at: "2026-12-25T10:19:28.2521Z"
         - by: agent:codex
           from: "2026-12-26T12:31:17.694855Z"
-          at: "2026-12-26T12:31:18.897406Z"
+          at: "2026-12-26T12:39:59.597958Z"
     decisions:
         - field: status
           value: approved
@@ -132,12 +132,15 @@ history:
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - encoding_safety
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nil_safety
     - nominal
     - partial_literal
@@ -145,6 +148,10 @@ obligation_checklist:
 obligation_hazards:
     - class: boundary
       worst_case: ParseInt on input like 9223372036854775808 (int64 max+1) must return OverflowIntegerError; if parseInt overflow flag regresses the result silently wraps to a negative int64.
+      severity: medium
+      graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
+    - class: denial_of_service_resistant
+      worst_case: Rescanning the full scalar for each decoded escape could make valid long tokens impractical to convert.
       severity: medium
       graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
     - class: determinism
@@ -159,6 +166,10 @@ obligation_hazards:
       worst_case: ParseInt on a zero-length []byte drives parseInt to ok=false; the caller receives MalformedValueError but a regression silently returns 0 instead, masking the empty-input case.
       severity: medium
       graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
+    - class: encoding_aware
+      worst_case: Confusing encoded string bytes with the decoded value could consume the rune following an escape.
+      severity: medium
+      graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
     - class: encoding_safety
       worst_case: If Escape leaves an embedded quotation mark unescaped, a single text value could terminate early and introduce an unintended field in a surrounding document.
       severity: high
@@ -169,6 +180,10 @@ obligation_hazards:
       graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
     - class: malformed_input
       worst_case: If ParseFloat accepts only the initial 1.2 in 1.2.3, callers could use a partial measurement without noticing the malformed token.
+      severity: medium
+      graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: A conversion that accepts a partial literal could silently turn a malformed scalar into a valid one.
       severity: medium
       graded_fingerprint: sha256:14c8dfaa87edefdd88d53b1a5fff7ee10d716121a527f35e998a8b0813e0b79a
     - class: nil_safety
@@ -220,9 +235,13 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:50.298677Z"
         - category: domain
           disposition: reviewed
-          rationale: Caller extracts the token. No path search or document validation. Historical encoding suppression text conflates invalid UTF-8 with invalid JSON escapes.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+          rationale: ParseString decodes an unquoted scalar body. Compare it with decoding the corresponding complete JSON string, including escapes. Reject unfinished Unicode escapes. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:50.541662Z"
+          reviewed_at: "2026-12-26T12:41:23.662644Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:49.571493Z"
     reviewed_by: agent:codex

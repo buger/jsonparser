@@ -269,7 +269,7 @@ project:
               type: auto
             - path: docs/verification.md
               type: auto
-        threshold: 0
+        threshold: 100
     verification_scope:
         exclude: null
         include: null

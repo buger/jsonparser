@@ -65,7 +65,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:10:33Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.354284Z"
+    last_modified_at: "2026-12-26T12:39:55.328369Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:53:52Z"
@@ -77,7 +77,7 @@ history:
           at: "2026-12-25T10:19:26.068917Z"
         - by: agent:codex
           from: "2026-12-26T12:31:10.623626Z"
-          at: "2026-12-26T12:31:11.565229Z"
+          at: "2026-12-26T12:39:55.328369Z"
     decisions:
         - field: status
           value: approved
@@ -130,11 +130,14 @@ history:
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
+    - denial_of_service_resistant
     - determinism
     - edge_case
     - empty_input
+    - encoding_aware
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - nil_safety
     - nominal
     - partial_literal
@@ -142,6 +145,10 @@ obligation_checklist:
 obligation_hazards:
     - class: boundary
       worst_case: If GetUint64 wraps 18446744073709551616 to zero or GetInt wraps 9223372036854775808 to a negative value, a caller could silently reset a counter.
+      severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    - class: denial_of_service_resistant
+      worst_case: Repeated scans for a scalar after an unrelated string could stall a typed lookup on large records.
       severity: medium
       graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: determinism
@@ -156,6 +163,10 @@ obligation_hazards:
       worst_case: GetInt on a zero-length []byte flows through Get empty-input path; the data[offset] dereference in getType panics with index-out-of-range on the empty slice.
       severity: high
       graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    - class: encoding_aware
+      worst_case: Accepting a non-ASCII digit as a JSON digit could let a typed getter silently change a number.
+      severity: medium
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: input_domain
       worst_case: A helper can treat leading non-JSON space as a digit boundary and turn an invalid numeric field into a usable value.
       severity: high
@@ -163,6 +174,10 @@ obligation_hazards:
     - class: malformed_input
       worst_case: If GetInt accepts only the prefix 12 of the token 12x34, a caller could store a partial count without detecting malformed input.
       severity: high
+      graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: An incomplete boolean could be returned as false with no indication of a conversion failure.
+      severity: medium
       graded_fingerprint: sha256:80d02a4144faf7dcc803c5124eeb368d4aac57aeae0d1a74ec97049633642302
     - class: nil_safety
       worst_case: GetBoolean(nil, ...) flows through Get nil-slice path; getType(nil,0) data[offset] dereference panics with nil-slice index-out-of-range.
@@ -212,9 +227,13 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:45.752881Z"
         - category: domain
           disposition: reviewed
-          rationale: Numeric conversion on input bytes does not enforce application schema. Check JSON whitespace and range contracts before interpreting zero values.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+          rationale: GetInt reads the token after an encoded name and a variable length sibling. A full-width digit and incomplete boolean must fail conversion. Compare the returned integer with the encoded body length. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:45.987344Z"
+          reviewed_at: "2026-12-26T12:41:22.414773Z"
 acceptance_review:
     reviewed_at: "2026-12-25T10:27:45.067857Z"
     reviewed_by: agent:codex

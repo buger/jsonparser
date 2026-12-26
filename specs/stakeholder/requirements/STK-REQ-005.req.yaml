@@ -77,7 +77,7 @@ history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
     last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:31:19.379072Z"
+    last_modified_at: "2026-12-26T12:39:58.020353Z"
     editors:
         - by: human:cli
           at: "2026-07-26T12:54:17Z"
@@ -88,7 +88,7 @@ history:
           at: "2026-12-25T10:19:27.133073Z"
         - by: agent:codex
           from: "2026-12-26T06:13:01.026556Z"
-          at: "2026-12-26T12:31:15.754408Z"
+          at: "2026-12-26T12:39:58.020353Z"
     decisions:
         - field: status
           value: approved
@@ -189,12 +189,15 @@ history:
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
+    - denial_of_service_resistant
     - edge_case
     - empty_input
+    - encoding_aware
     - error_propagation
     - idempotency
     - input_domain
     - malformed_input
+    - malformed_recovers_or_errors_loudly
     - missing_path
     - nested_mutation
     - nil_safety
@@ -205,6 +208,10 @@ obligation_checklist:
     - truncated_at_value_boundary
     - truncated_mid_structure
 obligation_hazards:
+    - class: denial_of_service_resistant
+      worst_case: Rebuilding the entire document once per unchanged byte could make a single field edit impractical.
+      severity: medium
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: edge_case
       worst_case: If Set inserts a comma before the first member in an empty object, the caller receives invalid JSON after a successful edit.
       severity: medium
@@ -212,6 +219,10 @@ obligation_hazards:
     - class: empty_input
       worst_case: If Set indexes a zero-length slice while looking for an opening delimiter, an empty request body could trigger a panic.
       severity: high
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
+    - class: encoding_aware
+      worst_case: Writing a decoded key back without JSON quoting could split one member into several members.
+      severity: medium
       graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: error_propagation
       worst_case: If Set ignores a failed path lookup in a truncated object, stale offsets could overwrite an unrelated member or panic during slicing.
@@ -228,6 +239,10 @@ obligation_hazards:
     - class: malformed_input
       worst_case: If Delete trusts stale offsets after a missing value, the cleanup step could slice beyond the input or corrupt a neighboring member.
       severity: high
+      graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
+    - class: malformed_recovers_or_errors_loudly
+      worst_case: Replacing an incomplete member as if its boundary were known could overwrite the next field.
+      severity: medium
       graded_fingerprint: sha256:365d8dfaa5527d0f552e0a4f5bbff27cad1beadf20ea1b3168727ea75ad9e1d6
     - class: missing_path
       worst_case: If Delete continues from a missing member into the next sibling, removing an absent value could silently destroy an unrelated setting.
@@ -302,9 +317,13 @@ hazard_review:
           reviewed_at: "2026-12-25T10:27:47.988603Z"
         - category: domain
           disposition: reviewed
-          rationale: Set accepts an encoded value while SetString quotes text. The caller owns payload validation. Separator injection through names must not add object members.
+          applied:
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+            - denial_of_service_resistant
+          rationale: Set on the length field must preserve the encoded sibling and leave a valid object. Require an error and no replacement when the selected value is incomplete. Delete and Set have separate malformed input contracts. FuzzEncodedMemberAgreement exercises finite inputs. Callers choose input size limits. The tests do not prove a universal runtime or memory bound.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:27:48.217713Z"
+          reviewed_at: "2026-12-26T12:41:23.072544Z"
 acceptance_review:
     reviewed_at: "2026-12-26T06:14:05.662969Z"
     reviewed_by: agent:codex
