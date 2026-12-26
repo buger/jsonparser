@@ -422,10 +422,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T12:51:10.100088Z"
-    session: CRS-261226-HHEE
-    fingerprint_sha: sha256:e546ce2af993608094b739de97e145c04ed2927ae39033a5864f745a6fe0446e
+    reviewed_at: "2026-12-26T16:26:46.973914Z"
+    session: CRS-261226-XE4J
+    fingerprint_sha: sha256:3c3134771d93fec0ff2abd5ac6dbe745461360bcfcb2ab2b84e74502fc860ad4
     via: agent-review
     counts:
-        emitted: 8
-        dismissed: 8
+        emitted: 25
+        dismissed: 25

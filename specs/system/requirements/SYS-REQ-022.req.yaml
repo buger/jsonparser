@@ -389,14 +389,6 @@ hazard_review:
           rationale: An index too large for the host integer cannot be wrapped into an in-bounds index.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:38.234129Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:50.477896Z"
-    session: CRS-261226-64CD
-    fingerprint_sha: sha256:5c5fef3747f2b6df28a474431a347ab26ff2c4a37bd8041ee2f4ee18921926c1
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -431,3 +423,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:trace-verify at=2026-12-25T11:02:10.023352Z comment: The array guard identifies the parent type independently of selector validity. isIndexComponent checks a nonempty ASCII digit string before Atoi. TestSignedSelectors rejects both signs, including negative zero, and preserves literal object keys. Checked in-range and beyond-length siblings in SYS-021 and SYS-023.)'
           changed_by: agent:independent_scope
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T16:22:41.808916Z"
+    session: CRS-261226-QCCT
+    fingerprint_sha: sha256:ae7885b3c1452c2c1995ed100e0d5bea8aec1db3e5dcaba59853ec84362faee4
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

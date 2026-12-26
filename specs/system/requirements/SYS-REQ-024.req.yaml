@@ -304,14 +304,6 @@ hazard_review:
           rationale: Escaped newlines and literal backslash-n are distinct names. Unescape must preserve that difference.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:39.281804Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:52.767311Z"
-    session: CRS-261226-2F9T
-    fingerprint_sha: sha256:dac44a96ecb233226daa019caf807f6a616e802466e9ef9040787206078396e6
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -341,3 +333,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:13.153371Z comment: TestNominalPathValuesAndCallbackStops uses encoding/json to quote independent names and verifies exact selection through their decoded spelling.)'
           changed_by: agent:independent_scope
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:22:42.245131Z"
+    session: CRS-261226-1ST3
+    fingerprint_sha: sha256:b201774a52136e1daed4609b1b826f81d4d53472b290ccb13e4bca4678029c65
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

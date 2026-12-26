@@ -314,14 +314,6 @@ hazard_review:
           rationale: A later complete match defeats a local miss. Never report an offset for an invalid array candidate or a value in a different sibling.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:15.231761Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:31.286756Z"
-    session: CRS-261226-CRFM
-    fingerprint_sha: sha256:9de08b03610f2c1531a91ba3ef916c21efa3ebf9c423c15e1f2bd131615b5e0a
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -372,3 +364,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:10.898861Z comment: Verified exact nil, NotExist, -1 and KeyPathNotFoundError on a scoped miss. Reproduced false offsets before ff28e4c and verified invalid indexed elements cannot supply a location even with whitespace. Duplicate-path tests still require later complete matches.)'
           changed_by: agent:independent_scope
 obligation_class: missing_path
+defect_review:
+    reviewed_at: "2026-12-26T16:22:35.081035Z"
+    session: CRS-261226-NB8N
+    fingerprint_sha: sha256:b46193c5bb7faa0432109b9e7455fab22a920997e830ee3c985f8529e1cad9a5
+    via: agent-review
+    counts:
+        emitted: 19
+        dismissed: 19

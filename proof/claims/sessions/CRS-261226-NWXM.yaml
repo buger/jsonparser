@@ -1,0 +1,23 @@
+id: CRS-261226-NWXM
+spec_reqids:
+    - SYS-REQ-098
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-098
+      dir: .proof/defect-sessions/CRS-261226-NWXM/cells/SYS-REQ-098
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:c3138ea258911ce5f1ac3e3883af398299f74937e1ce9717e83811dd836f167f
+input_fingerprint:
+    spec_yaml_sha: sha256:a5af37f6c81b5a19b7daf16d814c53b66ed39c8952067a447f2bc4a2641a7895
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:6da706f89bbb3a6735677459fba4931a8a1d849f363859c1c7b7ef4956af1fd6
+        internal/eachkey/main.go: sha256:4bb9ca089af4fb72b2c6c132279486c8339fd798573a7b26f3a15ee74f12dd5d
+        parser.go: sha256:52c21da41af17eb1d6646822b9e24c55e58a23f8cd19b2492e29d291180714f4
+    claims_sha: sha256:21e699d43bf30d377868ff76e4ac101c8937fea87b21ea8a86262e8e30ed8539
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T16:17:21Z"
+updated_at: "2026-12-26T16:20:39Z"

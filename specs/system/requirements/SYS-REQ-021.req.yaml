@@ -300,14 +300,6 @@ hazard_review:
           rationale: By hypothesis this index fits the addressed array. Out-of-range and malformed numbers are outside this successful selection.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:37.195862Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:42.967573Z"
-    session: CRS-261226-KJZN
-    fingerprint_sha: sha256:4c4eb11f8de91f7f4a5e4eee3d52e06b98a49d14a19cf7dbbabdaa416a8e1600
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -337,3 +329,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:12.596605Z comment: TestNominalPathValuesAndCallbackStops selects the expected slot from three possibilities and checks the raw number and decoded typed values.)'
           changed_by: agent:independent_scope
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:22:39.074482Z"
+    session: CRS-261226-SPZN
+    fingerprint_sha: sha256:2d16feed583dfb74205179fc5d00b80ce0447829b07ab6dec4f2195545026a10
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

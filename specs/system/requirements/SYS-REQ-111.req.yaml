@@ -472,14 +472,6 @@ hazard_review:
           rationale: An empty string is a legal JSON name. Check both present and absent object names in EachKey and the rejection of that selector on an array root.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:46:37.190553Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:45:13.138193Z"
-    session: CRS-261226-04WS
-    fingerprint_sha: sha256:422ec80702c21e2cf0e36937ec739c6337bd6a4c5aed42213faae2d1d1aeb0f5
-    via: agent-review
-    counts:
-        emitted: 15
-        dismissed: 14
 verification_state: passing
 lifecycle:
     change_history:
@@ -528,3 +520,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:25.994554Z comment: Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.)'
           changed_by: agent:independent_scope
+defect_review:
+    reviewed_at: "2026-12-26T16:21:32.982449Z"
+    session: CRS-261226-FGD7
+    fingerprint_sha: sha256:a0e36996f3f0d0699e45d04490d123f7500d35dfc8a61f6f3f9b0b43c0446cb1
+    via: agent-review
+    counts:
+        emitted: 7
+        dismissed: 7

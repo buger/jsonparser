@@ -227,14 +227,6 @@ hazard_review:
           rationale: The raw body of a root string must survive stripping just its quotes. A second decode would change literal backslashes.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:34.085089Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:39.621991Z"
-    session: CRS-261226-DJT0
-    fingerprint_sha: sha256:6a4d0c6cdec4fbd96d1f1384c110873f864224fecee987e4fe3373cc41644320
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -279,3 +271,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:11.749961Z comment: Verified the six root kinds directly. TestGetNoKeyPathReturnsRoot and the array witness also check complete containers while the keyed control resolves its member.)'
           changed_by: agent:independent_scope
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:22:35.079254Z"
+    session: CRS-261226-V18N
+    fingerprint_sha: sha256:1f377bf5ce641379392563b4be683bbf6378fb0cd6fdb0049e3b65e76aa7e1dc
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

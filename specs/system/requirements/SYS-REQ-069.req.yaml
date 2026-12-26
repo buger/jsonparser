@@ -267,14 +267,6 @@ hazard_review:
           rationale: Test array indexing and an empty member name inside an existing object. Updating one record must leave the neighboring record unchanged.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T13:13:29.732638Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:41:05.973421Z"
-    session: CRS-261226-M5X3
-    fingerprint_sha: sha256:375753a4cba9a1f7659df4c79fc2d6cf23126c4215ce91f2e97589ad39cd7719
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -289,3 +281,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nested_mutation
+defect_review:
+    reviewed_at: "2026-12-26T16:23:13.844385Z"
+    session: CRS-261226-KPT9
+    fingerprint_sha: sha256:5674c246afd8db2d53935cf6c4e3a47c97240b4096056e1718d4b91955a52f33
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

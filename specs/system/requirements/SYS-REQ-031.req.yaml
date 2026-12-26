@@ -289,14 +289,6 @@ hazard_review:
           rationale: ObjectEach distinguishes a missing first token from failure after a complete member. TestObjectEachErrorByMemberProgress checks both sentinels and the exact sequence of delivered members.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T12:48:43.578988Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:51:11.225048Z"
-    session: CRS-261226-06AT
-    fingerprint_sha: sha256:bcb0ee4a63987d0a1176ea60ddc6c74bce956962df9c3b54315d38ebbae13fee
-    via: agent-review
-    counts:
-        emitted: 5
-        dismissed: 5
 verification_state: passing
 lifecycle:
     change_history:
@@ -327,3 +319,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:workflow_coverage at=2026-12-26T16:14:25.086601Z comment: I checked the member grammar and output predicate against objectEachConfig and validJSONNumber. TestRawMemberValidation observes one raw string before an invalid exponent and zero deliveries for a bad key. TestObjectEachErrorByMemberProgress distinguishes EOF errors before and after a member. Both Go configurations passed.)'
           changed_by: agent:workflow_coverage
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T16:26:52.445535Z"
+    session: CRS-261226-MV54
+    fingerprint_sha: sha256:9d2326277d5e15c6511d9742ea416cc31fe83485d7e9020a52691065214a1b2b
+    via: agent-review
+    counts:
+        emitted: 24
+        dismissed: 24

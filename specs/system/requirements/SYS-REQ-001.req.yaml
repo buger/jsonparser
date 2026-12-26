@@ -436,15 +436,6 @@ hazard_review:
           rationale: Use the first complete path across duplicate names. Compare raw value, type, end offset and capacity. Named recovery is local.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:28:56.895349Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:50:29.791981Z"
-    session: CRS-261226-41TM
-    fingerprint_sha: sha256:f1d5c3f4578dbb0321d8cb07262ed3f0cc971955e2e03ea822985b82d42140b5
-    via: agent-review
-    counts:
-        emitted: 2
-        verified: 1
-        dismissed: 1
 verification_state: passing
 lifecycle:
     change_history:
@@ -495,3 +486,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent_scope at=2026-12-26T12:58:47.071251Z comment: I traced c58e498 through searchKeyLocation and lookupValue. Closing a nested object drops the failed scalar prefix and keeps the enclosing path. The 28 duplicate-parent variants passed with the first complete value, type and exact end offset, including escaped bracket names and absent controls. The focused suite also passed checks for slice capacity, literal $type and $ref fields, encoded keys and local recovery.)'
           changed_by: agent:independent_scope
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:26:29.734029Z"
+    session: CRS-261226-2ZJX
+    fingerprint_sha: sha256:3e0ddaddc084f261f9320383bd20f19ceb15eb14b2e432c138e55b5c73010684
+    via: agent-review
+    counts:
+        emitted: 26
+        dismissed: 26

@@ -216,14 +216,6 @@ hazard_review:
           rationale: An unrelated malformed sibling does not require numeric conversion or text decoding. The issue is isolation of the selected byte span.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:41.34975Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:39:00.636053Z"
-    session: CRS-261226-PN0H
-    fingerprint_sha: sha256:e7e533d33e101c4c49a368c1df6bcf76bfa243f3813e2a18f5bc2276bf1e5df4
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -253,3 +245,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:13.713299Z comment: TestGetIndexAndRecoveryBoundary retains an earlier complete hit and the exact missing tuple despite a damaged sibling.)'
           changed_by: agent:independent_scope
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T16:22:45.237288Z"
+    session: CRS-261226-1E4E
+    fingerprint_sha: sha256:5eeb63b10ce68257ea350a08b377c5f4b4de5476e420f0f320c3fca25e1dd1e3
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

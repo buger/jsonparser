@@ -425,14 +425,6 @@ hazard_review:
           rationale: Exercise quote and escape flags independently and together. Raw controls stay invalid even when both flags are on.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:43.146307Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:43:14.339466Z"
-    session: CRS-261226-BTE4
-    fingerprint_sha: sha256:df7eac2432a7b21f78cc085c845968a73f97ba8853856dd88b3ec7cd8ef77e4c
-    via: agent-review
-    counts:
-        emitted: 61
-        dismissed: 61
 verification_state: passing
 lifecycle:
     change_history:
@@ -456,3 +448,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.126016Z comment: Checked separate opt-ins for single quotes and unknown escapes, default strict decoding, and escaped versus raw controls across scan boundaries. Config tests exercise path lookup, traversal and mutation without changing default function signatures.)'
           changed_by: agent:independent_scope
+defect_review:
+    reviewed_at: "2026-12-26T16:27:18.158165Z"
+    session: CRS-261226-0BS6
+    fingerprint_sha: sha256:137cb588265fd401cada6c8783f97b34d6a61c34dbf5ab5f39225b72ad1f2dbb
+    via: agent-review
+    counts:
+        emitted: 26
+        dismissed: 26

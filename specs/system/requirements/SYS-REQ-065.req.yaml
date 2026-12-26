@@ -230,14 +230,6 @@ hazard_review:
           rationale: An absent measurement must not become a successful zero reading. Check the negative zero token separately and retain its sign bit.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T13:19:34.1233Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:40:51.676428Z"
-    session: CRS-261226-DG3J
-    fingerprint_sha: sha256:79518f8f41b0f10f0c803cf76d6cf7ba03c2347f1fd07f91f84793d968cbd788
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -252,3 +244,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-26T16:23:10.14213Z"
+    session: CRS-261226-64DW
+    fingerprint_sha: sha256:6b04d50c98661f6f69342dcd8e91aae8f5a026fc403f052b785e8ed0cfaa6450
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

@@ -270,14 +270,6 @@ hazard_review:
           rationale: An unclassifiable token has at least one byte. Conversion, overflow and nil handling are separate cases.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:42.383105Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:39:01.094699Z"
-    session: CRS-261226-1C9V
-    fingerprint_sha: sha256:64cc05ac79a9a07605ccf23c4fcd3648ce5f5f800244c448661e273a73d80455
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -322,3 +314,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent_scope at=2026-12-26T15:50:48.327828Z comment: I compared the 20 Boolean output declarations with a1b4606. Each reports one call, so dropping the incompatible commutative and last-wins rules preserves the stated outcomes. I checked lookup successes, misses, empty and incomplete input, selectors and escaped tokens, array extension, empty names, counts, wildcard order, compiled paths, decoding flags and streaming errors. The duplicate Boolean permutations select the first match at its exact offset. All 271 focused tests passed after the e2d09e0 callback changes.)'
           changed_by: agent:workflow_coverage
 obligation_class: type_mismatch
+defect_review:
+    reviewed_at: "2026-12-26T16:22:45.523287Z"
+    session: CRS-261226-W2N6
+    fingerprint_sha: sha256:cacde106f44fd02c0fafa5b2992892216f76ac6b210d14d487f9a079e28fe248
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

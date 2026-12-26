@@ -443,14 +443,6 @@ hazard_review:
           rationale: Appending a new row must not discard historical entries.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:30:45.390757Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:43:04.269694Z"
-    session: CRS-261226-DN54
-    fingerprint_sha: sha256:d62301a413d37bf5f42f8e446079826e80fd30564fa06788deb6444468a87425
-    via: agent-review
-    counts:
-        emitted: 58
-        dismissed: 58
 verification_state: passing
 lifecycle:
     change_history:
@@ -534,3 +526,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:16:09.200751Z comment: The high-severity nested mutation hazard now addresses a duplicated separator as well as lost earlier values. Verified append at and beyond the length of complete arrays and preservation of existing elements, including nested creation with padding. Incomplete parents use the rejection contract in SYS-REQ-068.)'
           changed_by: agent:independent_scope
+defect_review:
+    reviewed_at: "2026-12-26T16:27:17.467454Z"
+    session: CRS-261226-38NR
+    fingerprint_sha: sha256:0509c54ab3a79183299793cbcd8d61a9046f3fa57f659798966f432ca1b678e5
+    via: agent-review
+    counts:
+        emitted: 24
+        dismissed: 24

@@ -271,14 +271,6 @@ hazard_review:
           rationale: With no token to inspect, the empty and nil branches must stop before looking at the opening byte or invoking the callback.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:44.531057Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:39:04.180792Z"
-    session: CRS-261226-ZMDE
-    fingerprint_sha: sha256:077b8e28e476410204ffc5dfc2d07c1a22db2f19fa90b106c2312f823c89a085
-    via: agent-review
-    counts:
-        emitted: 55
-        dismissed: 55
 verification_state: passing
 lifecycle:
     change_history:
@@ -308,3 +300,11 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Recheck the non-array root contract with a successful array traversal and without an exemption.'
           changed_by: agent:codex
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T16:26:51.734952Z"
+    session: CRS-261226-1G3R
+    fingerprint_sha: sha256:e279efc6ec7c32b7c9265083deab1fa4b0b92ca021bd58275947d416182cb152
+    via: agent-review
+    counts:
+        emitted: 24
+        dismissed: 24

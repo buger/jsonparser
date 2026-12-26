@@ -452,10 +452,10 @@ lifecycle:
           changed_by: agent:jsoncoverage
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T08:39:23.734302Z"
-    session: CRS-261226-PCWQ
-    fingerprint_sha: sha256:653e3108e135f5dd4c906f338ada182d0a1a083355a0124deee74671785a8da6
+    reviewed_at: "2026-12-26T16:22:48.674322Z"
+    session: CRS-261226-BA8Q
+    fingerprint_sha: sha256:97ca01d8a3ac072ea9235ce833ffba253ddc8878a01db419f664e680abf4daad
     via: agent-review
     counts:
-        emitted: 53
-        dismissed: 53
+        emitted: 18
+        dismissed: 18

@@ -261,14 +261,6 @@ hazard_review:
           rationale: An omitted destination in a request must not select the root or an empty field. Check an object with an existing empty key with and without the empty segment.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T13:10:53.135008Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:41:08.22585Z"
-    session: CRS-261226-D9M3
-    fingerprint_sha: sha256:c5d23c81c9d6d31c17dea5c12870ea468274b33beeef23aff2268196ec702b60
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -283,3 +275,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: no_path_provided
+defect_review:
+    reviewed_at: "2026-12-26T16:23:16.897759Z"
+    session: CRS-261226-RS7V
+    fingerprint_sha: sha256:45b582ad09fd919afb6c74b77f83f7fcfc2e305a48b95af2e947a3c2fc494419
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

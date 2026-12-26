@@ -284,10 +284,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:15:54.839418Z comment: For an existing array addressed through an otherwise valid prefix, the two formula outcomes make successful extension and rejection exclusive. Replayed damaged targets and indexed ancestors, quoted closes and spare-capacity cases. This review covers structural matching for supplied JSON values through finite tests and a Boolean contract. Full JSON grammar validation lies outside the claim.)'
           changed_by: agent:distribution26
 defect_review:
-    reviewed_at: "2026-12-26T08:43:15.065417Z"
-    session: CRS-261226-M9N2
-    fingerprint_sha: sha256:04c144b3136d76a3f0ee7e509888c3b19e4ae68b6420ba7ea2c92ea1ced39586
+    reviewed_at: "2026-12-26T16:27:21.987881Z"
+    session: CRS-261226-1C3K
+    fingerprint_sha: sha256:d659f37044b5c3df42ef49e52e657ddaaea61b94301feb2e5db07c31a4807be2
     via: agent-review
     counts:
-        emitted: 58
-        dismissed: 58
+        emitted: 24
+        dismissed: 24

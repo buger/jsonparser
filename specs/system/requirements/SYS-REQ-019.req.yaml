@@ -210,14 +210,6 @@ hazard_review:
           rationale: TestGetNilSafety exercises a nil slice before any token can be indexed.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:35.127403Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:39.931485Z"
-    session: CRS-261226-QZ17
-    fingerprint_sha: sha256:4eaeb3bc12bece67255736ae94ae66fcfe5990b02ea8d79c7e64e08da249cb5f
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -257,3 +249,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:12.021746Z comment: Verified the empty-input witnesses check the missing-path tuple, including the exact sentinel and -1 offset. The no-path case remains distinct.)'
           changed_by: agent:independent_scope
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-26T16:22:38.694152Z"
+    session: CRS-261226-DGSF
+    fingerprint_sha: sha256:6a30af0f39c9dd76b0d4271deb2fd9d1b8035750a7470a457ed1b59419902e2d
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

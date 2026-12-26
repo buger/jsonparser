@@ -327,14 +327,6 @@ hazard_review:
           rationale: Compare the last valid index with the length and larger indexes. Continue at a duplicate parent only if its full path matches.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:16.386167Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:50.995227Z"
-    session: CRS-261226-DV26
-    fingerprint_sha: sha256:4dbc23eaed47bd9ce75a25dca4cd7ab29170d5412fc7b03d1a3a3e1b8d961480
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -374,3 +366,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.78716Z comment: Array bounds are assessed over all occurrences under the matched prefix. TestArrayIndexLookupContinuesPastDuplicateMember and TestArrayIndexLookupStillMissesWhenAbsent distinguish a later match from a terminal miss and an unrelated array.)'
           changed_by: agent:independent_scope
 obligation_class: boundary
+defect_review:
+    reviewed_at: "2026-12-26T16:22:41.963868Z"
+    session: CRS-261226-N9GA
+    fingerprint_sha: sha256:5985d719e6e932f6363ddc299d23894cf2a423ec34cde3360a48d8f4e18b998f
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

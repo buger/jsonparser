@@ -458,14 +458,6 @@ hazard_review:
           rationale: Split tokens across reads. Test empty input, early matches and reader errors. A read window does not bound captured value length.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:44.883303Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:37:44.334627Z"
-    session: CRS-261226-T6QE
-    fingerprint_sha: sha256:d861bc7f98ba01375f2309422489d3acafbd55b0bb42f9f458870967ab9af326
-    via: agent-review
-    counts:
-        emitted: 64
-        dismissed: 64
 verification_state: passing
 lifecycle:
     change_history:
@@ -494,3 +486,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:26.97503Z comment: Verified the empty-name lookup and early transport error cases against the corrected streaming contract. The generated 1024 cases include 512 empty names and compare bytes and decoded text over 31 window sizes. The reader boundary, control, truncation and no-progress tests preserve the other hazards.)'
           changed_by: agent:independent_scope
+defect_review:
+    reviewed_at: "2026-12-26T16:20:41.085279Z"
+    session: CRS-261226-4PBA
+    fingerprint_sha: sha256:723b8c80fc5996906250ea9fb4db0fc6ac82ea9a8f7cb35425b695221657a29e
+    via: agent-review
+    counts:
+        emitted: 6
+        dismissed: 6

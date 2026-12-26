@@ -270,14 +270,6 @@ hazard_review:
           rationale: The selected value is incomplete after a nonempty prefix. A nil input has no colon or opening delimiter and follows SYS-REQ-019.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:27:09.14147Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:51:10.654205Z"
-    session: CRS-261226-N1R6
-    fingerprint_sha: sha256:9a86c3666f5c2051d16cedca84f728a3d3d5eaacaaa6710867ba61e9fc4014e0
-    via: agent-review
-    counts:
-        emitted: 5
-        dismissed: 5
 verification_state: passing
 lifecycle:
     change_history:
@@ -328,3 +320,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent_scope at=2026-12-26T12:59:04.257474Z comment: I followed Get through lookupValue and getTypeConfig. The focused tests rejected missing tokens and incomplete escaped-name string values, handled unmatched closers and recovered complete values before trailing damage. A failed array candidate remains a path miss. I verified the recorded source hash and reran FuzzEncodedMemberAgreement for 15 seconds. All 49,563 executions passed. This exercise checks progress on sampled inputs.)'
           changed_by: agent:independent_scope
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T16:22:35.067707Z"
+    session: CRS-261226-ZY36
+    fingerprint_sha: sha256:956269c8b8f7561d827433b8c79a47fe62e92b28f91855fa3441533988094ccf
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

@@ -196,14 +196,6 @@ hazard_review:
           rationale: Escaped quotes must remain escaped in the raw body. Empty text still has two delimiters and a zero-length body.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:40.312776Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:54.065682Z"
-    session: CRS-261226-3SGB
-    fingerprint_sha: sha256:d4605b4c56bf35a23472b31c0bd26bc8116f33f367681275eb0d904eff335378
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -233,3 +225,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:13.455932Z comment: TestGetStringValueRaw and the escaped-body witnesses compare the unquoted bytes. A decoded string would lose the original escape spelling.)'
           changed_by: agent:independent_scope
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:22:45.163804Z"
+    session: CRS-261226-6AK6
+    fingerprint_sha: sha256:cedde87d39c7c050c2f047b42a0a56fe38ae2c684a95240ef946c2ace596000b
+    via: agent-review
+    counts:
+        emitted: 18
+        dismissed: 18

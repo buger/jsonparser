@@ -463,14 +463,6 @@ hazard_review:
           rationale: Compare ordered tokens for decoded and escaped names, then check that unrelated bytes are preserved. Distinguish a parse error with nil output from a path miss. The generated and long encoded examples exercise progress on those inputs only.
           reviewed_by: agent:workflow_coverage
           reviewed_at: "2026-12-26T13:09:17.878746Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:38:10.867646Z"
-    session: CRS-261226-M2CY
-    fingerprint_sha: sha256:e27227f74c478c22cf0604622e3335d537269bc7005bb7dc97fe9ded19023a18
-    via: agent-review
-    counts:
-        emitted: 70
-        dismissed: 70
 verification_state: passing
 lifecycle:
     change_history:
@@ -526,3 +518,11 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T16:26:38.154402Z"
+    session: CRS-261226-YTQZ
+    fingerprint_sha: sha256:d67bab21a2a3c98dad0f188fa4e688d9dfefbc02f9bf726879072f5ca22c3aea
+    via: agent-review
+    counts:
+        emitted: 28
+        dismissed: 28

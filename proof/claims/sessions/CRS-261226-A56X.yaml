@@ -1,0 +1,22 @@
+id: CRS-261226-A56X
+spec_reqids:
+    - SYS-REQ-064
+state: complete
+backend: grok
+model: Codex (GPT-6)
+cells:
+    - req_id: SYS-REQ-064
+      dir: .proof/defect-sessions/CRS-261226-A56X/cells/SYS-REQ-064
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:6acff343674bdc2107ac6899aabf61471a1145fe1e1081b13a55cec3b081f068
+input_fingerprint:
+    spec_yaml_sha: sha256:0e4bd9a5ea55cdd183dd47279732b79cdc9bc9006330df90212c01fd8be81128
+    spec_projection: semantic-v3
+    code_fingerprints:
+        bytes.go: sha256:824ee3447a96ca5a52d1d05b8a5de8b74ed3e76723b3d2852bb66f253a75f385
+        parser.go: sha256:52c21da41af17eb1d6646822b9e24c55e58a23f8cd19b2492e29d291180714f4
+    claims_sha: sha256:250e9252352a3b7918efbc4c033d2d62c328d63533aec2b091b29e284f16f335
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T16:17:14Z"
+updated_at: "2026-12-26T16:27:09Z"

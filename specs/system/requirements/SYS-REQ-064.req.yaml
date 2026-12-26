@@ -213,14 +213,6 @@ hazard_review:
           rationale: A missing retry count must remain distinguishable from a configured zero. Observe the integer result and its error together.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T13:19:32.931149Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:40:42.217743Z"
-    session: CRS-261226-JM25
-    fingerprint_sha: sha256:f5c213592e9b3b0d4a567f479bf02399bba5d77cd3b200d1f484cf37cd5b555e
-    via: agent-review
-    counts:
-        emitted: 54
-        dismissed: 54
 verification_state: passing
 lifecycle:
     change_history:
@@ -245,3 +237,11 @@ lifecycle:
           reason: auto-derived [failing→passing] signals=2; known_issue:KI-2=none | tests_pass:test_status=passing
           changed_by: agent:codex
 obligation_class: empty_input
+defect_review:
+    reviewed_at: "2026-12-26T16:27:09.642784Z"
+    session: CRS-261226-A56X
+    fingerprint_sha: sha256:f329b48e024fc6201bd15e7ee4cd3abc52abcc41af76609c0b5218ee333e3a49
+    via: agent-review
+    counts:
+        emitted: 25
+        dismissed: 25
