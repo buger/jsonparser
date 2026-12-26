@@ -39,22 +39,22 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T17:59:57.754444Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:49.41495Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
-            eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
+            eachkey.go:EachKey: gosym1:20d99b4630e3407a775930c20e8b9fed
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
+            parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
-            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
+            parser.go:setConfig: gosym1:3ca5589aa7e5cf5cb610cec2433f4159
             reader_parser.go:ReaderParser.Get: gosym1:47322eb1b33b2ce2424ac58a40a3f33b
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
@@ -123,6 +123,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:00.660757Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:49.41495Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: B
@@ -456,6 +466,34 @@ history:
           at: "2026-12-26T17:59:57.762918Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.692308Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.692308Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.446574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.446574Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - missing_path
     - nil_safety
@@ -559,10 +597,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:25.994554Z comment: Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T17:31:36.18891Z"
-    session: CRS-261226-6RJH
-    fingerprint_sha: sha256:b1496d608a83d92772fe837ee5bcc50155f54a4c721df8cf6cbb6359aa0b3688
+    reviewed_at: "2026-12-26T20:13:15.503026Z"
+    session: CRS-261226-KJZK
+    fingerprint_sha: sha256:1c7cc1a68a09b98d731238112dd473b436f23b1c0bf3118ee7d81cb8d55e409d
     via: agent-review
     counts:
-        emitted: 8
-        dismissed: 8
+        emitted: 52
+        dismissed: 52

@@ -16,6 +16,7 @@ import (
 func TestEditRequiresMemberBoundary(t *testing.T) {
 	// The prefix can also be complete while the selected member itself
 	// ends inside its value or before the required separator.
+	checkScopedDeletion(t, `{"ok":`, `{"ok":`, false, "ok", "nested")
 	for _, doc := range []string{`{"ok":[1`, `{"ok":[1] "next":2}`} {
 		checkScopedDeletion(t, doc, doc, false, "ok")
 	}
@@ -50,7 +51,7 @@ func TestEditRequiresMemberBoundary(t *testing.T) {
 // MCDC SYS-REQ-048: delete_completes_without_panic_on_truncated_value=T, delete_input_is_truncated_at_value_boundary=T, delete_returns_original_input_on_truncated_value=T => TRUE
 // MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
 func TestDeleteRequiresClosedParent(t *testing.T) {
-	for _, doc := range []string{`{"a":1`, `{"a":[1`, `{"a":1,`, `{"a":1,"b":]}`, `{"a":1, "b":[}`} {
+	for _, doc := range []string{`{"a"  `, `{"a":1`, `{"a":[1`, `{"a":1,`, `{"a":1,"b":]}`, `{"a":1, "b":[}`} {
 		checkScopedDeletion(t, doc, doc, false, "a")
 	}
 }

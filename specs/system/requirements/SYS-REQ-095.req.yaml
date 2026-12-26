@@ -28,12 +28,12 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:57.409479Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:48.554553Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:90309dab7d35a04c019b6ed06b25ba2107a3fd9a7d44038747d8098a5411e273
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
             parser.go:GetBoolean: gosym1:65de8bebcba63ca780e0e7894a81c516
             parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
@@ -70,6 +70,11 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:48.554553Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -178,6 +183,20 @@ history:
           at: "2026-12-26T17:59:57.411321Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.578165Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.578165Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - nil_safety
@@ -229,10 +248,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nil_safety
 defect_review:
-    reviewed_at: "2026-12-26T17:31:18.155044Z"
-    session: CRS-261226-Q5GS
-    fingerprint_sha: sha256:5c184e46675e4143a9590415f6208f307e179adeb9e51cca8804bafb24584fb6
+    reviewed_at: "2026-12-26T20:12:48.669109Z"
+    session: CRS-261226-JW7R
+    fingerprint_sha: sha256:d0548f1361d01704ab7659fed24a14a09394c68246bc42f6aea2c660d7beaf70
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 40
+        dismissed: 40

@@ -26,14 +26,14 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:57.200396Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:48.042545Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
-            eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
+            eachkey.go:EachKey: gosym1:20d99b4630e3407a775930c20e8b9fed
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
@@ -82,6 +82,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:00.487241Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:48.042545Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -233,6 +243,34 @@ history:
           at: "2026-12-26T17:59:57.202742Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.510134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.510134Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.065059Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.065059Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - sentinel_value_boundary
@@ -284,10 +322,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
 defect_review:
-    reviewed_at: "2026-12-26T12:41:19.45174Z"
-    session: CRS-261226-VNDT
-    fingerprint_sha: sha256:aceafd53931adc8a4eae861de4de8757a4831f77b861e550be7feb1543f55efc
+    reviewed_at: "2026-12-26T20:12:21.886404Z"
+    session: CRS-261226-4KCM
+    fingerprint_sha: sha256:31601a33f7cb37ec80a20213e8ca8c5994ca2230bde7aa5079b4b2fa33deccd7
     via: agent-review
     counts:
-        emitted: 6
-        dismissed: 6
+        emitted: 8
+        dismissed: 8

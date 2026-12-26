@@ -39,15 +39,16 @@ traces:
         - reader_parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:57.899494Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:49.712881Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
-            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+            parser.go:jsonNumberEnd: gosym1:53a3e8a39d7bc3b4fda7a92523832932
+            parser.go:validJSONNumber: gosym1:4c439106573093fa7b9a46e59d13573f
             reader_parser.go:NewReaderParser: gosym1:1e3619493ddb17cf061777b7b7688ba3
             reader_parser.go:ReaderParser.ArrayEach: gosym1:2a2d1f681508d187cd67d1bd0d416192
             reader_parser.go:ReaderParser.Get: gosym1:47322eb1b33b2ce2424ac58a40a3f33b
@@ -130,6 +131,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:11.239301Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: validJSONNumber requires jsonNumberEnd to consume the whole token. Leading zeros, empty fractions, incomplete exponents and joined tokens remain invalid. TestValidJSONNumber and TestRejectJoinedArrayPrimitives exercise container and iterator rejection. The streaming reader retains its own buffering and error handling.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:49.712881Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: B
@@ -426,6 +437,34 @@ history:
           at: "2026-12-26T17:59:57.904235Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:11.261205Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:11.261205Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.736137Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.736137Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -506,10 +545,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:26.97503Z comment: Verified the empty-name lookup and early transport error cases against the corrected streaming contract. The generated 1024 cases include 512 empty names and compare bytes and decoded text over 31 window sizes. The reader boundary, control, truncation and no-progress tests preserve the other hazards.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T17:31:41.442822Z"
-    session: CRS-261226-WWN2
-    fingerprint_sha: sha256:ec8f5487c56c4f3051a1df05868c9e8bdbce3a12694324f4ea01fbde82344186
+    reviewed_at: "2026-12-26T20:13:16.738612Z"
+    session: CRS-261226-AWY3
+    fingerprint_sha: sha256:0a387b7f91cde7743b5bc27a3da51c5c9d0c0fd1deba2092693db579640dd7e9
     via: agent-review
     counts:
-        emitted: 7
-        dismissed: 7
+        emitted: 44
+        dismissed: 44

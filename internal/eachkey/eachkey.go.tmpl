@@ -50,6 +50,12 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 	pathsBuf = pathsBuf[0:maxPath]
 
 	for i < ln {
+		for i < ln && !structural[data[i]] {
+			i++
+		}
+		if i == ln {
+			break
+		}
 		switch data[i] {
 		case '"':
 			i++
@@ -63,12 +69,10 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 
 			keyEnd := i - 1
 
-			valueOffset := nextToken(data[i:])
-			if valueOffset == -1 {
+			i = skipJSONSpace(data, i)
+			if i == ln {
 				return {{.MissingResult}}
 			}
-
-			i += valueOffset
 
 			// if string is a key, and key level match
 			if data[i] == ':' {
@@ -103,8 +107,9 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 					}
 
 					pathsBuf[level-1] = bytesToString(&keyUnesc)
+					// Compare the leaf once, then just its ancestors.
 					for pi, p := range paths {
-						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level]) {
+						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level-1]) {
 							continue
 						}
 

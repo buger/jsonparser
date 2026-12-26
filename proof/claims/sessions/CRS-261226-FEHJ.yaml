@@ -1,0 +1,22 @@
+id: CRS-261226-FEHJ
+spec_reqids:
+    - SYS-REQ-083
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-083
+      dir: .proof/defect-sessions/CRS-261226-FEHJ/cells/SYS-REQ-083
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:31414f544163c0e750c76b5c582755ccde9c8bd03c010ea479f4b61f5f65bc2f
+input_fingerprint:
+    spec_yaml_sha: sha256:ec459d7a1c486058e1c8fa36ea5c1c14cd3468ed0414ca93822d9e5abdc44c1e
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:468a253dec5c9bc469a2c9bd03881ff8039b0325a7583d15ef25e458f6fea89c
+        parser.go: sha256:d482aff4fd8717c69d279b0a00e73907bc5a3f668e140e19010db76c3e96fae0
+    claims_sha: sha256:834686608bbe3f18cb0c911abc9e434c5d976b0edd2ab015f6d84f44a171c0f8
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T20:04:36Z"
+updated_at: "2026-12-26T20:12:18Z"

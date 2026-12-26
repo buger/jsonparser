@@ -26,15 +26,16 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:56.278546Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:45.714913Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:2111335d958497208eb4c05b335ad646654109e5a3a080d28cdacdf63f26cda1
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
-            parser.go:scanBlock: gosym1:30879de2b5a24deb3c03df820320bc5c
+            parser.go:scanBlock: gosym1:5af1a58d90ee13c57632765b6a732562
+            parser.go:scanBlockFrom: gosym1:cb9796b5ac0645cd8b8cab66b22a8f67
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -72,6 +73,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:03:56.781937Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:45.714913Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -214,6 +225,34 @@ history:
           at: "2026-12-26T17:59:56.280517Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:56.808661Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:56.808661Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:45.741029Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:45.741029Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_mid_structure
 obligation_hazards:
@@ -273,10 +312,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_structure
 defect_review:
-    reviewed_at: "2026-12-26T17:29:48.726845Z"
-    session: CRS-261226-2G7E
-    fingerprint_sha: sha256:a1325de0eff0323398926f5a3cbba83d5e64f3e118f47df007d1579b1633e0ac
+    reviewed_at: "2026-12-26T20:11:15.168064Z"
+    session: CRS-261226-3A7J
+    fingerprint_sha: sha256:e58cf7c129ea41731610c2084b6eec3cc1e4cbd6b9122716ef850f749a05ed4e
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 40
+        dismissed: 40

@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:24:23.334727Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T19:04:05.095006Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
     reviewed_targets:
         documented_by:
@@ -39,7 +39,8 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
-            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
+            parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
+            parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
@@ -97,6 +98,11 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: 'For #318 I compared all 256 possible input bytes against the old skip condition and the scanKeyScope switch. Each newly skipped byte previously only incremented i. Both quotes still reach configuration and name decoding, including escaped and empty keys. Braces preserve object scope and duplicate recovery, [ retains index parsing and bounded child descent, ] retains the mutation error, and a stray colon still fails. TestIndexedScopeUnwindsToDuplicateParent checks absolute offsets and edits. TestMissingLeafChecksAncestorDelimiters checks unmatched closers.'
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:05.095006Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
           source: proof trace review
 verification:
     assurance_level: E
@@ -230,6 +236,20 @@ history:
           at: "2026-12-26T17:24:23.337236Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:05.138661Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:05.138661Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - edge_case
@@ -284,10 +304,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: missing_path
 defect_review:
-    reviewed_at: "2026-12-26T17:29:32.960824Z"
-    session: CRS-261226-RK8G
-    fingerprint_sha: sha256:de58efa79ad00e8bffd674d8c552410f8f3d7af2966a51c3d052d4e4ccbfd48e
+    reviewed_at: "2026-12-26T20:11:04.164195Z"
+    session: CRS-261226-EMWK
+    fingerprint_sha: sha256:96bb36ac95f154d182db7fb7301dfdb788fafb7d0ec954669acd83edca588562
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 40
+        dismissed: 40

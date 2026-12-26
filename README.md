@@ -448,28 +448,29 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-Reading four fields from a small log record with `EachKey` took **250 ns**
-with zero heap allocations in [8dedff3](https://github.com/buger/jsonparser/commit/8dedff3),
-compared with 232 ns in v1.7.0. Walking two arrays and reading fields from
-a 28,123-byte document took **18.7 µs**, up from 16.6 µs in v1.7.0.
+Reading four fields from a small log record with `EachKey` took **218 ns**
+with zero heap allocations, down from 225 ns in v1.7.0. Walking two arrays
+and reading fields from a 28,123-byte document took **16.5 µs**, up from
+16.3 µs. Three deletions on a medium document took **4.27 µs**, up from
+3.54 µs.
 
-These are medians of five runs per version on an Apple M4 Max with Go 1.26.3
-and one logical CPU. See the [benchmark report](benchmark/README.md) for all
-six workloads, allocation counts, reproduction commands and historical results.
+These are medians of six runs per version on an Apple M4 Max with Go 1.26.3
+and one logical CPU. See the [benchmark report](benchmark/README.md) for
+all twelve workloads, allocation counts and reproduction commands.
 
 ## Formal Verification
 
 <!-- Documents: SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-018, SYS-REQ-019, SYS-REQ-020, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-025, SYS-REQ-026, SYS-REQ-027 -->
 
 [ReqProof](https://reqproof.com) links requirements to implementations and
-tests. The local review of 8dedff3 covered 7 stakeholder and 118 system
+tests. The local review for v1.8.0 covered 7 stakeholder and 118 system
 requirements. The two modified condition/decision coverage (MC/DC)
 measurements answer different questions.
 
 | Check | Result |
 |---|---|
 | Requirement MC/DC | Tests covered 466 of 466 witness rows across 118 system requirements |
-| Go code MC/DC | 100% of measured decisions and 868 of 868 conditions covered |
+| Go code MC/DC | 721 of 721 decisions and 923 of 923 conditions covered |
 
 A covered row links a test to a Boolean case in the specification. Some
 forbidden cases use a neighboring successful example. This count alone

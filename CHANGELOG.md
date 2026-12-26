@@ -18,9 +18,18 @@ Existing function signatures and array callback offsets are unchanged.
 
 - Key searches skip runs of value bytes with a lookup table. The scan
   still stops at closing brackets so edits can reject an unmatched one (#318).
-- Across [six workloads](benchmark/README.md), allocation counts stayed
-  unchanged from v1.7.0. Median times rose by 3.3% to 17.6% across the
-  full set of parser changes.
+- Reading four fields with `EachKey` took 218 ns, down from 225 ns in
+  v1.7.0, with zero allocations. Small-object iteration with `ObjectEach`
+  took 170 ns, down from 211 ns.
+- Four small `Set` calls took 394 ns, down from 457 ns. Four small
+  `Delete` calls took 523 ns, down from 742 ns. Edits reuse checks on earlier
+  members when locating an object key.
+- Ten of twelve workloads were faster than v1.7.0. Large array traversal
+  took 16.5 µs, up from 16.3 µs. Three medium deletions took 4.27 µs,
+  up from 3.54 µs. Deletion checks the prefix and enclosing delimiters
+  before changing the document.
+
+See the [benchmark results and reproduction commands](benchmark/README.md).
 
 ### Fixes
 

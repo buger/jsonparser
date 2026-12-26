@@ -34,18 +34,18 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T17:59:57.724506Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:49.33541Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
-            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
+            parser.go:setConfig: gosym1:3ca5589aa7e5cf5cb610cec2433f4159
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -88,6 +88,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:03.02637Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:49.33541Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: B
@@ -409,6 +419,34 @@ history:
           at: "2026-12-26T17:59:57.729292Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:03.063726Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:03.063726Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.370695Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.370695Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - nested_mutation
@@ -546,10 +584,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:16:09.200751Z comment: The high-severity nested mutation hazard now addresses a duplicated separator as well as lost earlier values. Verified append at and beyond the length of complete arrays and preservation of existing elements, including nested creation with padding. Incomplete parents use the rejection contract in SYS-REQ-068.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T17:31:36.406046Z"
-    session: CRS-261226-ZZVC
-    fingerprint_sha: sha256:c034b87d8f746dc3ec13070dd3ea387cb639da347c8fab03604c532a821a7722
+    reviewed_at: "2026-12-26T20:13:10.761014Z"
+    session: CRS-261226-84JC
+    fingerprint_sha: sha256:bb25f76e9b3b8a6b1602418bdf29bf86271a41c4daaa894de40b4759bcbe85eb
     via: agent-review
     counts:
-        emitted: 25
-        dismissed: 25
+        emitted: 42
+        dismissed: 42

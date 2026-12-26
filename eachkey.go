@@ -39,6 +39,12 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 	pathsBuf = pathsBuf[0:maxPath]
 
 	for i < ln {
+		for i < ln && !structural[data[i]] {
+			i++
+		}
+		if i == ln {
+			break
+		}
 		switch data[i] {
 		case '"':
 			i++
@@ -52,12 +58,10 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 
 			keyEnd := i - 1
 
-			valueOffset := nextToken(data[i:])
-			if valueOffset == -1 {
+			i = skipJSONSpace(data, i)
+			if i == ln {
 				return -1
 			}
-
-			i += valueOffset
 
 			// if string is a key, and key level match
 			if data[i] == ':' {
@@ -85,8 +89,9 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 					}
 
 					pathsBuf[level-1] = bytesToString(&keyUnesc)
+					// Compare the leaf once, then just its ancestors.
 					for pi, p := range paths {
-						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level]) {
+						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level-1]) {
 							continue
 						}
 
@@ -259,6 +264,12 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 	pathsBuf = pathsBuf[0:maxPath]
 
 	for i < ln {
+		for i < ln && !structural[data[i]] {
+			i++
+		}
+		if i == ln {
+			break
+		}
 		switch data[i] {
 		case '"':
 			i++
@@ -272,12 +283,10 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 
 			keyEnd := i - 1
 
-			valueOffset := nextToken(data[i:])
-			if valueOffset == -1 {
+			i = skipJSONSpace(data, i)
+			if i == ln {
 				return nil
 			}
-
-			i += valueOffset
 
 			// if string is a key, and key level match
 			if data[i] == ':' {
@@ -308,8 +317,9 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 					}
 
 					pathsBuf[level-1] = bytesToString(&keyUnesc)
+					// Compare the leaf once, then just its ancestors.
 					for pi, p := range paths {
-						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level]) {
+						if len(p) != level || pathFlags[pi] || string(keyUnesc) != p[level-1] || !sameTree(p, pathsBuf[:level-1]) {
 							continue
 						}
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/bits"
 	"strconv"
 )
 
@@ -312,39 +313,48 @@ func stringEndConfig(config Config, data []byte, quote byte) (int, bool) {
 	return end, escaped
 }
 
+// Replicated bytes for word-at-a-time string scans.
+const (
+	swarLsb            = 0x0101010101010101
+	swarMsb            = 0x8080808080808080
+	broadcastBackslash = uint64('\\') * swarLsb
+	broadcast20        = uint64(0x20) * swarLsb
+)
+
 // stringEndControl is stringEndConfig plus a report of whether the string
 // content holds a byte below 0x20, which RFC 8259 section 7 requires to be
 // escaped. The check rides along in the existing word-at-a-time scan.
 // SYS-REQ-045, SYS-REQ-115
 func stringEndControl(_ Config, data []byte, quote byte) (int, bool, bool) {
-	// Scan eight bytes at a time until a word contains a quote. Remember
-	// earlier backslashes so the byte loop can check escape parity even
-	// when a backslash run crosses a word boundary.
-	const swarLsb = 0x0101010101010101
-	const swarMsb = 0x8080808080808080
+	// Scan little-endian words so the lowest matching bit identifies the
+	// earliest byte. A borrow may set extra bits only after a true hit.
 	broadcastQuote := uint64(quote) * swarLsb
-	broadcastBackslash := uint64('\\') * swarLsb
-	broadcast20 := uint64(0x20) * swarLsb
-
 	i := 0
 	n := len(data)
 	escaped := uint64(0)
-	// control reports whether the string content holds a byte below 0x20.
-	// Only words that lie entirely inside the string are inspected here; the
-	// byte loop below covers the word that holds the closing quote, so bytes
-	// after the string can never be counted.
 	var controlBits uint64
 	for ; i+8 <= n; i += 8 {
 		w := binary.LittleEndian.Uint64(data[i : i+8])
 		xq := w ^ broadcastQuote
 		quoteHit := (xq - swarLsb) & ^xq & swarMsb
-		if quoteHit != 0 {
-			break
-		}
 		xb := w ^ broadcastBackslash
 		bsHit := (xb - swarLsb) & ^xb & swarMsb
+		controlHit := (w - broadcast20) & ^w & swarMsb
+		if quoteHit != 0 {
+			// Only lanes before the first quote belong to this token.
+			// If a backslash precedes it, the scalar scan checks parity
+			// even when the backslashes straddle a word boundary.
+			prefix := (quoteHit & -quoteHit) - 1
+			escaped |= bsHit & prefix
+			controlBits |= controlHit & prefix
+			i += bits.TrailingZeros64(quoteHit) / 8
+			if escaped == 0 {
+				return i + 1, false, controlBits != 0
+			}
+			break
+		}
 		escaped |= bsHit
-		controlBits |= (w - broadcast20) & ^w & swarMsb
+		controlBits |= controlHit
 	}
 	control := controlBits != 0
 	for ; i < n; i++ {
@@ -400,7 +410,18 @@ func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int
 // SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115
 func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool) int {
 	var local [32]byte
-	stack := local[:0]
+	var stack []byte
+	if selected {
+		stack = local[:0]
+	}
+	return scanBlockFrom(config, data, openSym, closeSym, stack)
+}
+
+// A non-nil stack checks both kinds of delimiter and can resume a
+// checked prefix. With a nil stack only count the requested delimiter.
+// SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
+func scanBlockFrom(config Config, data []byte, openSym, closeSym byte, stack []byte) int {
+	selected := stack != nil
 	level := 0
 	i := 0
 	ln := len(data)
@@ -465,16 +486,11 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 	return offset
 }
 
-// mutationEnd accepts a slice starting at an opening brace or bracket.
-// The preloaded buffer has no reader. Match both delimiter kinds without
-// consuming bytes from the next member, even when skipping a sibling.
+// Edits require the same matching nested delimiters as selected reads.
+// In-memory input needs no streaming buffer or per-byte reader calls.
 // SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115
 func mutationEnd(config Config, data []byte) int {
-	check := ReaderParser{buf: data, config: config}
-	if len(data) == 0 || check.scanComposite(true, data[0]) != nil {
-		return -1
-	}
-	return check.pos
+	return scanBlock(config, data, 0, 0, true)
 }
 
 type mutationBoundary byte
@@ -483,6 +499,7 @@ const (
 	beforeValue mutationBoundary = iota
 	afterValue
 	beforeInsertion
+	oneComposite
 )
 
 // mutationPrefix checks the grammar up to the next value, without inspecting
@@ -491,6 +508,16 @@ const (
 // call stack. The stack holds only the expected closing delimiters.
 // SYS-REQ-009, SYS-REQ-035, SYS-REQ-048, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115, SYS-REQ-118
 func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool {
+	_, ok := scanMutation(config, data, boundary, nil)
+	return ok
+}
+
+// scanMutation returns the checked length in oneComposite mode, stopping
+// at the next non-space byte. Other modes only need the validity result.
+// If a deletion supplies the remaining bytes, finish the structural check
+// from the same delimiter stack. Only the prefix needs full grammar checks.
+// SYS-REQ-009, SYS-REQ-035, SYS-REQ-048, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-118
+func scanMutation(config Config, data []byte, boundary mutationBoundary, remaining []byte) (int, bool) {
 	const (
 		value = iota
 		firstValue
@@ -502,23 +529,25 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 	state := value
 	var local [32]byte
 	stack := local[:0]
+	size := len(data)
 	for len(data) != 0 {
 		token := data
 		c := data[0]
 		data = data[1:]
-		if isJSONWhitespace(c) {
+		if jsonSpace[c] {
+			data = data[skipJSONSpace(data, 0):]
 			continue
 		}
 		switch state {
 		case colon:
 			if c != ':' {
-				return false
+				return 0, false
 			}
 			state = value
 			continue
 		case delimiter:
 			if len(stack) == 0 {
-				return false
+				return size - len(token), boundary == oneComposite
 			}
 			if c == ',' {
 				state = value
@@ -528,7 +557,7 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 				continue
 			}
 			if c != stack[len(stack)-1] {
-				return false
+				return 0, false
 			}
 			stack = stack[:len(stack)-1]
 			continue
@@ -544,12 +573,12 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 		if c == '"' || (c == '\'' && config.AllowSingleQuotes) {
 			end, escaped := stringEndConfig(config, data, c)
 			if end < 0 {
-				return false
+				return 0, false
 			}
 			if escaped {
 				var scratch [unescapeStackBufSize]byte
 				if _, err := unescapeConfig(config, data[:end-1], scratch[:]); err != nil {
-					return false
+					return 0, false
 				}
 			}
 			data = data[end:]
@@ -559,7 +588,7 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 			continue
 		}
 		if isKey {
-			return false
+			return 0, false
 		}
 		switch c {
 		case '{':
@@ -571,19 +600,26 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 		default:
 			n := tokenEnd(token)
 			if !validContainerPrimitive(token[:n]) {
-				return false
+				return 0, false
 			}
 			data = token[n:]
 		}
 	}
 	if boundary == beforeInsertion {
 		// A nonempty parent needs exactly one pending close.
-		return len(stack) == 1 && state == delimiter
+		return 0, len(stack) == 1 && state == delimiter
 	}
-	if boundary == afterValue {
-		return len(stack) == 0 && state == delimiter
+	if boundary == afterValue || boundary == oneComposite {
+		return size, len(stack) == 0 && state == delimiter
 	}
-	return state == value || state == firstValue
+	if state != value && state != firstValue {
+		return 0, false
+	}
+	// Array roots have already been checked during indexing.
+	if remaining != nil && len(stack) != 0 && stack[0] == '}' {
+		return 0, scanBlockFrom(config, remaining, 0, 0, stack) >= 0
+	}
+	return 0, true
 }
 
 // A keyScope bounds one indexed element or the original document.
@@ -646,8 +682,6 @@ func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, 
 	// when scanning resumes at the next sibling.
 	keyLevel, lastMatched := level, true
 
-	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
-
 	for i < ln {
 		// Fast-skip every byte that the switch below does not handle.
 		// The table also skips digits, commas, '-' and '.', which the
@@ -676,18 +710,14 @@ func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, 
 			i += strEnd
 			keyEnd := i - 1
 
-			valueOffset := nextTokenConfig(config, data[i:])
-			if valueOffset == -1 {
+			// Scan the gap after the closing quote without reslicing.
+			i = skipJSONSpace(data, i)
+			if i == ln {
 				if level == 0 {
-					// A complete string root has no children.
 					return -1, -1, nil
 				}
 				return -1, -1, MalformedJsonError
 			}
-
-			i += valueOffset
-
-			// if string is a key
 			if data[i] == ':' {
 				if level < 1 {
 					return -1, -1, MalformedJsonError
@@ -695,34 +725,23 @@ func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, 
 
 				key := data[keyBegin:keyEnd]
 
-				// for unescape: if there are no escape sequences, this is cheap; if there are, it is a
-				// bit more expensive, but causes no allocations unless len(key) > unescapeStackBufSize
-				var keyUnesc []byte
-				if !keyEscaped {
-					keyUnesc = key
-				} else if ku, err := unescapeConfig(config, key, stackbuf[:]); err != nil {
-					return -1, -1, MalformedStringEscapeError
-				} else {
-					keyUnesc = ku
-				}
-
-				if level <= len(keys) {
-					if string(keyUnesc) == keys[level-1] {
-						lastMatched = true
-
-						// if key level match
-						if keyLevel == level-1 {
-							keyLevel++
-							// If we found all keys in path
-							if keyLevel == lk {
-								return i + 1, objectStart, nil
-							}
-						}
-					} else {
-						lastMatched = false
+				if keyEscaped {
+					var stackbuf [unescapeStackBufSize]byte
+					decoded, err := unescapeConfig(config, key, stackbuf[:])
+					if err != nil {
+						return -1, -1, MalformedStringEscapeError
 					}
-				} else {
+					key = decoded
+				}
+				if level > lk {
 					return -1, -1, MalformedJsonError
+				}
+				lastMatched = string(key) == keys[level-1]
+				if lastMatched && keyLevel == level-1 {
+					keyLevel++
+					if keyLevel == lk {
+						return i + 1, objectStart, nil
+					}
 				}
 			} else {
 				i--
@@ -1079,7 +1098,14 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return make([]byte, 0), true
 	}
 
-	offset, parentStart, _ := searchKeyLocation(config, data, keys, true)
+	keyStart, offset := plainMember(config, data, keys)
+	if offset >= 0 && keyStart < 0 {
+		return data, false
+	}
+	parentStart := 0
+	if offset < 0 {
+		offset, parentStart, _ = searchKeyLocation(config, data, keys, true)
+	}
 	if offset < 0 {
 		return data, false
 	}
@@ -1088,7 +1114,9 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		return data, false
 	}
 	keyOffset, endOffset := offset+start, offset+end
-	if parentStart >= 0 {
+	if keyStart >= 0 {
+		keyOffset = keyStart
+	} else if parentStart >= 0 {
 		// A bracketed name is still an object key when the matching
 		// container is an object.
 		keySearchStart := parentStart
@@ -1136,20 +1164,24 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	if prevTok < 0 {
 		return data, false
 	}
-	if !mutationPrefix(config, data[:offset], beforeValue) {
-		return data, false
-	}
 	remainedValue := data[endOffset:]
 	remainedTok := nextTokenConfig(config, remainedValue)
 	if remainedTok < 0 {
 		return data, false
 	}
-	// An inner member can be complete while an outer object remains open.
-	// The matched path and checked prefix guarantee a root token. An array
-	// root was checked during indexing. Check an object root through its
-	// matching close, including all nested objects and arrays.
-	root := nextTokenConfig(config, data)
-	if data[root] == '{' && mutationEnd(config, data[root:]) < 0 {
+	// Even a complete member can be inside an unfinished root. Reuse the
+	// checked prefix, including its open delimiters, instead of rescanning it.
+	if keyStart >= 0 {
+		// Each matched key was inside an object, never an array.
+		var stack [32]byte
+		open := stack[:0]
+		for range keys {
+			open = append(open, '}')
+		}
+		if scanBlockFrom(config, data[offset:], 0, 0, open) < 0 {
+			return data, false
+		}
+	} else if _, ok := scanMutation(config, data[:offset], beforeValue, data[offset:]); !ok {
 		return data, false
 	}
 
@@ -1205,25 +1237,31 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		// Find the longest existing parent. An absent prefix can be
 		// created, but a broken one must never become an insertion point.
 		depth := len(keys) - 1
-		for {
-			if depth == 0 {
-				first := nextTokenConfig(config, data)
-				if first < 0 || (data[first] != '{' && data[first] != '[') {
-					return nil, KeyPathNotFoundError
+		checkedRoot := endOffset > 0
+		if checkedRoot {
+			// The first key is absent and the entire root has been checked.
+			depth = 0
+		} else {
+			for {
+				if depth == 0 {
+					first := nextTokenConfig(config, data)
+					if first < 0 || (data[first] != '{' && data[first] != '[') {
+						return nil, KeyPathNotFoundError
+					}
+					if data[first] == '[' && keys[0] == "" {
+						return nil, KeyPathNotFoundError
+					}
 				}
-				if data[first] == '[' && keys[0] == "" {
-					return nil, KeyPathNotFoundError
+				_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
+				if err != KeyPathNotFoundError {
+					break
 				}
+				// An empty path reads the root and cannot report a missing key.
+				depth--
 			}
-			_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
-			if err != KeyPathNotFoundError {
-				break
+			if err != nil {
+				return nil, err
 			}
-			// An empty path reads the root and cannot report a missing key.
-			depth--
-		}
-		if err != nil {
-			return nil, err
 		}
 		pathIsIndex := isIndexComponent(keys[depth])
 
@@ -1248,7 +1286,7 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 				last = lastToken(interior[:last])
 			}
 			if last >= 0 {
-				if !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
+				if !checkedRoot && !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
 					return nil, MalformedJsonError
 				}
 				comma, object = true, false
@@ -1372,9 +1410,100 @@ func internalGetConfig(config Config, data []byte, keys ...string) (value []byte
 	return lookupValue(config, data, keys, false)
 }
 
+// plainMember follows a nonempty path through double-quoted object keys,
+// validating skipped siblings on the way. A match returns the opening
+// quote and the byte after the colon. A checked, nonempty root with no
+// matching first key returns (-1, end). Otherwise return (-1, -1) so
+// the general scanner handles escapes, indexes, duplicates and errors.
+// SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-035, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115, SYS-REQ-118
+func plainMember(config Config, data []byte, keys []string) (int, int) {
+	if len(data) == 0 || data[0] != '{' {
+		return -1, -1
+	}
+	depth := 0
+	for i := 1; ; i++ {
+		i = skipJSONSpace(data, i)
+		if i == len(data) || data[i] != '"' {
+			return -1, -1
+		}
+		start := i
+		n, escaped := stringEndConfig(config, data[i+1:], '"')
+		if n < 0 || escaped {
+			return -1, -1
+		}
+		name := data[i+1 : i+n]
+		i = skipJSONSpace(data, i+n+1)
+		if i == len(data) || data[i] != ':' {
+			return -1, -1
+		}
+		if string(name) == keys[depth] {
+			depth++
+			if depth == len(keys) {
+				return start, i + 1
+			}
+			i = skipJSONSpace(data, i+1)
+			if i == len(data) || data[i] != '{' {
+				return -1, -1
+			}
+			continue
+		}
+		i = skipJSONSpace(data, i+1)
+		if i == len(data) {
+			return -1, -1
+		}
+		switch data[i] {
+		case '"':
+			n, escaped = stringEndConfig(config, data[i+1:], '"')
+			if n < 0 || escaped {
+				return -1, -1
+			}
+			i += n + 1
+		case '{', '[':
+			size, ok := scanMutation(config, data[i:], oneComposite, nil)
+			if !ok {
+				return -1, -1
+			}
+			i += size
+		case 't', 'f', 'n':
+			n = tokenEnd(data[i:])
+			if !validContainerPrimitive(data[i : i+n]) {
+				return -1, -1
+			}
+			i += n
+		default:
+			n = jsonNumberEnd(data[i:])
+			if n < 0 {
+				return -1, -1
+			}
+			i += n
+		}
+		i = skipJSONSpace(data, i)
+		if i == len(data) {
+			return -1, -1
+		}
+		if data[i] == '}' && depth == 0 && skipJSONSpace(data, i+1) == len(data) {
+			return -1, i + 1
+		}
+		if data[i] != ',' {
+			return -1, -1
+		}
+	}
+}
+
 // SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-051, SYS-REQ-068, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-115
 func lookupValue(config Config, data []byte, keys []string, forMutation bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
-	if len(keys) > 0 {
+	prefixChecked := false
+	if forMutation && len(keys) != 0 {
+		start, after := plainMember(config, data, keys)
+		if after >= 0 {
+			if start < 0 {
+				// An edit may use this complete root as its insertion parent.
+				return nil, NotExist, 0, after, KeyPathNotFoundError
+			}
+			offset, prefixChecked = after, true
+		}
+	}
+	if len(keys) > 0 && !prefixChecked {
 		offset, _, err = searchKeyLocation(config, data, keys, forMutation)
 		if forMutation && err != nil {
 			return nil, NotExist, -1, -1, err
@@ -1391,22 +1520,8 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 	}
 
 	offset += nO
-	if forMutation && !mutationPrefix(config, data[:offset], beforeValue) {
+	if forMutation && !prefixChecked && !mutationPrefix(config, data[:offset], beforeValue) {
 		return nil, NotExist, offset, -1, MalformedJsonError
-	}
-	if forMutation && (data[offset] == '[' || data[offset] == '{') {
-		// Match the complete target before editing it. A misplaced brace
-		// cannot close an array, or a bracket an object.
-		typ, malformed := Array, MalformedArrayError
-		if data[offset] == '{' {
-			typ, malformed = Object, MalformedObjectError
-		}
-		size := mutationEnd(config, data[offset:])
-		if size < 0 {
-			return nil, typ, offset, offset, malformed
-		}
-		endOffset = offset + size
-		return data[offset:endOffset:endOffset], typ, offset, endOffset, nil
 	}
 	value, dataType, endOffset, err = getTypeConfig(config, data, offset)
 	if err != nil {
@@ -1678,6 +1793,17 @@ func ObjectEach(data []byte, callback func(key []byte, value []byte, dataType Va
 	return objectEachConfig(DefaultConfig, data, callback, keys...)
 }
 
+var jsonSpace = [256]bool{' ': true, '\n': true, '\r': true, '\t': true}
+
+// skipJSONSpace returns an absolute offset, or len(data) at end of input.
+// SYS-REQ-007, SYS-REQ-008, SYS-REQ-115
+func skipJSONSpace(data []byte, offset int) int {
+	for offset < len(data) && jsonSpace[data[offset]] {
+		offset++
+	}
+	return offset
+}
+
 // SYS-REQ-084, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-007, SYS-REQ-031
 func objectEachConfig(config Config, data []byte, callback func(key []byte, value []byte, dataType ValueType, offset int) error, keys ...string) (err error) {
 	offset := 0
@@ -1691,30 +1817,20 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		}
 	}
 
-	// Validate and skip past opening brace
-	if off := nextTokenConfig(config, data[offset:]); off == -1 {
+	offset = skipJSONSpace(data, offset)
+	if offset == len(data) || data[offset] != '{' {
 		return MalformedObjectError
-	} else if offset += off; data[offset] != '{' {
-		return MalformedObjectError
-	} else {
-		offset++
 	}
-
-	// Skip to the first token inside the object, or stop if we find the ending brace
-	if off := nextTokenConfig(config, data[offset:]); off == -1 {
+	offset = skipJSONSpace(data, offset+1)
+	if offset == len(data) {
 		return MalformedJsonError
-	} else if offset += off; data[offset] == '}' {
+	}
+	if data[offset] == '}' {
 		return nil
 	}
 
-	// Empty objects are handled above, and a closing brace after a value ends
-	// the loop below. At the start of each iteration a key is required.
-	// Every iteration either returns or advances offset past a token, so the loop
-	// always exits via return; the former `offset < len(data)` guard was structurally
-	// always true because internal nextToken/stringEnd calls return errors before
-	// offset can reach len(data).
+	// After a comma, require another key even if the next token is '}'.
 	for {
-		// Step 1: find the next key
 		var key []byte
 
 		// A closing brace here would follow a trailing comma.
@@ -1755,49 +1871,65 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		// Cap the key at its own length before handing it to the callback.
 		// Uncapped, it runs on into the rest of data (or into the unescape
 		// scratch buffer), so an append inside the callback overwrites the
-		// caller's document. internalGet caps every value the same way.
+		// caller's document. Cap the value at the callback below as well.
 		key = key[:len(key):len(key)]
 
-		// Step 2: skip the colon
-		if off := nextTokenConfig(config, data[offset:]); off == -1 {
+		offset = skipJSONSpace(data, offset)
+		if offset == len(data) || data[offset] != ':' {
 			return MalformedJsonError
-		} else if offset += off; data[offset] != ':' {
+		}
+		offset = skipJSONSpace(data, offset+1)
+		if offset == len(data) {
 			return MalformedJsonError
-		} else {
-			offset++
 		}
 
-		// Step 3: find the associated value, then invoke the callback
-		if value, valueType, off, err := config.Get(data[offset:]); err != nil {
-			return err
-		} else if valueType == Number && !validJSONNumber(value) {
-			return MalformedObjectError
-		} else if err := callback(key, value, valueType, offset+off); err != nil { // Invoke the callback here!
-			return err
-		} else {
-			offset += off
-		}
-
-		// Step 4: skip over the next comma to the following token, or stop if we hit the ending brace
-		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedObjectError
-		} else {
-			offset += off
-			switch data[offset] {
-			case '}':
-				return nil // Stop if we hit the close brace
-			case ',':
-				offset++ // Ignore the comma
-			default:
+		// The member is already located. Read it at its absolute offset
+		// without asking Get to look up an empty path for each callback.
+		var value []byte
+		var valueType ValueType
+		c := data[offset]
+		if c == '-' || c-'0' <= 9 {
+			// Locate and validate a numeric token in one pass.
+			n := jsonNumberEnd(data[offset:])
+			if n < 0 {
 				return MalformedObjectError
 			}
-		}
-
-		// Skip to the next token after the comma
-		if off := nextTokenConfig(config, data[offset:]); off == -1 {
-			return MalformedObjectError
+			end := offset + n
+			// Match tokenEnd's delimiter set. A joined token such as
+			// 1;2 must fail before the callback. The enclosing object
+			// still checks its own closing delimiter after the callback.
+			if end < len(data) && !isReaderValueDelimiter(data[end]) {
+				return MalformedObjectError
+			}
+			value = data[offset:end]
+			valueType = Number
+			offset = end
 		} else {
-			offset += off
+			value, valueType, offset, err = getTypeConfig(config, data, offset)
+			if err != nil {
+				return err
+			}
+			if valueType == String {
+				value = value[1 : len(value)-1]
+			}
+		}
+		if err := callback(key, value[:len(value):len(value)], valueType, offset); err != nil {
+			return err
+		}
+		offset = skipJSONSpace(data, offset)
+		if offset == len(data) {
+			return MalformedObjectError
+		}
+		switch data[offset] {
+		case '}':
+			return nil
+		case ',':
+			offset = skipJSONSpace(data, offset+1)
+			if offset == len(data) {
+				return MalformedObjectError
+			}
+		default:
+			return MalformedObjectError
 		}
 	}
 }
@@ -1937,10 +2069,29 @@ func ParseBoolean(b []byte) (bool, error) {
 func ParseString(b []byte) (string, error) {
 	// Direct callers can provide raw string bodies without a prior Get.
 	// Check the encoded bytes, since escapes may decode to valid controls.
-	for _, c := range b {
+	// As in stringEndControl, test eight lanes at once. Here every byte
+	// belongs to the body, so there is no closing quote to mask off.
+	var escaped uint64
+	rest := b
+	for len(rest) >= 8 {
+		w := binary.LittleEndian.Uint64(rest)
+		if (w-broadcast20) & ^w & swarMsb != 0 {
+			return "", MalformedValueError
+		}
+		x := w ^ broadcastBackslash
+		escaped |= (x - swarLsb) & ^x & swarMsb
+		rest = rest[8:]
+	}
+	for _, c := range rest {
 		if c < 0x20 {
 			return "", MalformedValueError
 		}
+		if c == '\\' {
+			escaped = 1
+		}
+	}
+	if escaped == 0 {
+		return string(b), nil
 	}
 	return decodeString(b)
 }
@@ -2316,25 +2467,32 @@ func validContainerPrimitive(value []byte) bool {
 
 // SYS-REQ-031, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
 func validJSONNumber(value []byte) bool {
+	return jsonNumberEnd(value) == len(value)
+}
+
+// jsonNumberEnd returns the length of a number prefix, or -1 on
+// malformed numeric syntax. The caller checks the following delimiter.
+// SYS-REQ-007, SYS-REQ-031, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
+func jsonNumberEnd(value []byte) int {
 	if len(value) == 0 {
-		return false
+		return -1
 	}
 	i := 0
 	if value[i] == '-' {
 		i++
 		if i == len(value) {
-			return false
+			return -1
 		}
 	}
 
 	if value[i] == '0' {
 		i++
 		if i < len(value) && value[i] >= '0' && value[i] <= '9' {
-			return false
+			return -1
 		}
 	} else {
 		if value[i] < '1' || value[i] > '9' {
-			return false
+			return -1
 		}
 		for i < len(value) && value[i] >= '0' && value[i] <= '9' {
 			i++
@@ -2348,7 +2506,7 @@ func validJSONNumber(value []byte) bool {
 			i++
 		}
 		if i == start {
-			return false
+			return -1
 		}
 	}
 
@@ -2362,9 +2520,9 @@ func validJSONNumber(value []byte) bool {
 			i++
 		}
 		if i == start {
-			return false
+			return -1
 		}
 	}
 
-	return i == len(value)
+	return i
 }

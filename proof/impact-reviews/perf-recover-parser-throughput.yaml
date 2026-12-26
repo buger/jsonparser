@@ -1,0 +1,631 @@
+schema_version: 1
+branch: perf-recover-parser-throughput
+generated_at: "2026-12-26T19:04:10Z"
+reviews:
+    - requirement: SYS-REQ-001
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
+      approval_fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.5938Z"
+    - requirement: SYS-REQ-007
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: objectEachConfig advances absolute byte offsets, limits both callback slices to their lengths and strips only the outer string quotes. jsonNumberEnd and the delimiter check reject joined numeric tokens before delivery. TestObjectNumberOffsets checks signed exponents, whitespace, callback counts and slice capacity.
+      base: origin/master
+      requirement_fingerprint: sha256:2e5712bda661f70ca2a07e980f58d5b71684ce538ff4e4938be684f06d2f22be
+      approval_fingerprint: sha256:acbee114cf865d39eaef4c3fdebe8f9449ba6bde8e4bce3efe323a1bc2b4d244
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:58.175607Z"
+    - requirement: SYS-REQ-008
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:3d8efa5a72ed65f1050ea6e4bee9a52f983e473d0c5f79fea00403c978f83881
+      reviewed_at: "2026-12-26T19:04:00.042694Z"
+    - requirement: SYS-REQ-008
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:00.042695Z"
+    - requirement: SYS-REQ-009
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
+      approval_fingerprint: sha256:d0c48357c12478878ad2b7e72daf7c268fa56873285aca1fffcac0bc47d6a398
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159371Z"
+    - requirement: SYS-REQ-010
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:3fb8abd50fc802c7872cff0435feb6306fe7185b2d7c4c59e23c71bebaee9ab5
+      approval_fingerprint: sha256:6a359f25342f9043b7bb1a051db70ececfc3fb002c4dc3bee9964883efda8656
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576271Z"
+    - requirement: SYS-REQ-014
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:38558874db6df765b32c283c90be2cbc47c5f8d2fb74ba72b9fa47b5e386995d
+      approval_fingerprint: sha256:d7ea514325ad8b832c613be79eb0c689ea393871ee89a4e81327fcdc92bea91c
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764683Z"
+    - requirement: SYS-REQ-016
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
+      approval_fingerprint: sha256:4a162b9f96e4e2681e9fccf8dd760c40b4a38a94c201771dc28687aca7b6fa9f
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593801Z"
+    - requirement: SYS-REQ-017
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
+      approval_fingerprint: sha256:b3ec0f1c2004bcee5ab774d5a4b4dc6b341e9bf7eea30e980f899b1c36dd3f64
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:56.301436Z"
+    - requirement: SYS-REQ-020
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:d727c89e1a696e52a16d0ecd745e417838a4781f08d3cd731113beb87d6c5cc7
+      approval_fingerprint: sha256:a2af6fd92a4375b3fe9aa64e9b6893b41fc0293141c3b9cbdfa0a8e060dccc51
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593801Z"
+    - requirement: SYS-REQ-021
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:1b9a39adbd5e939087988ea9d3e9738a2914726ca2f05930bb7228ef19ec4b18
+      approval_fingerprint: sha256:d93d1db819cfbe855b59d7f2b593756e8c2013e655cb1963c5ca6435bdcc81a9
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-022
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:c7fbf6db74443324e045b813e80cdf7aa1e6ead056dfc5b0e4263fa666cdf749
+      approval_fingerprint: sha256:f90ca811fa8199b5053a1c5fb5e6b4f50709b9f2ec1bee115f9889102c1ec209
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-023
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:b71fdbd721fed88507cf0580c6321016bdf7fc483a48672ce2dec5e28c0d4ece
+      approval_fingerprint: sha256:aaee04e0bb6586603444d2ca756ee5b2c842a2ef7a8f17ccd6231d9737bd066d
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-024
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:bb5aad150427cf8815b713fecc1660564844acac3a480adf43733275780102f6
+      approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-026
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:ba4f21d85d67a0d7e1b391e971cf31a8737d0f4b4453b4940f617c82f07ab074
+      approval_fingerprint: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:56.301437Z"
+    - requirement: SYS-REQ-031
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: objectEachConfig advances absolute byte offsets, limits both callback slices to their lengths and strips only the outer string quotes. jsonNumberEnd and the delimiter check reject joined numeric tokens before delivery. TestObjectNumberOffsets checks signed exponents, whitespace, callback counts and slice capacity.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:19c87d14353ff4689420f2707a713497422a22ed31a46b15c2dbdb111543a5c4
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:58.175609Z"
+    - requirement: SYS-REQ-033
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:89795f496be15e04aea6dd50f2f879a92cfa70fd64ef44827f5b9eb0bf8423aa
+      approval_fingerprint: sha256:7a2f0582fc3f663dbe71fe95249c757ee944afd0949b4e839c842aaaece3e64a
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-034
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:d8931b247ba1014299f0c139c5e1bf0951e1dc47fb85819bba9b48414a962057
+      approval_fingerprint: sha256:3890ae75d6a6eea4aae9a4197cc44df7913328460ffdfd0b6da636fcd79f98d6
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-035
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
+      approval_fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-038
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:d60613452d780110a5c1c9c50a53108d7383b3748b2b69d88d722692045248b7
+      approval_fingerprint: sha256:9d229ab1e1791b1ce87f3a4f3917fe7684cbd23a62eb87069f03f7ccb30a2416
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764684Z"
+    - requirement: SYS-REQ-042
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:2111335d958497208eb4c05b335ad646654109e5a3a080d28cdacdf63f26cda1
+      approval_fingerprint: sha256:ac865914d1458a4ef1b43cc29e36a1a9f4252fa15182326b93a8e0e2abc179e2
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:56.301437Z"
+    - requirement: SYS-REQ-045
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: The lowest quote bit bounds the control and backslash masks. Earlier escapes still trigger the parity scan, including across words, and missing closing quotes still return -1. Configured quote and escape behavior remains in the scanner and decoder. TestStringControlWordBoundaries and TestSelectedCompositeQuotedAndDeep exercise this boundary.
+      base: origin/master
+      requirement_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+      approval_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:08.932372Z"
+    - requirement: SYS-REQ-046
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:aadf31df00d48f029d9d4dbe6c2337971833f1bd1e06138d04f43acb33b92283
+      approval_fingerprint: sha256:39b4bf3e91032da6f862bd827c1c6887b7360cff136d4d88fda581fcc64bc317
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:56.301437Z"
+    - requirement: SYS-REQ-047
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:ee838a13d2f70f929bdf4ae33f4d54989f4d8cb4f00f7367cd5270ce9a71a443
+      approval_fingerprint: sha256:e759a7e12af05072fe7db2f527c21a17bb560a16ec1fc45b3aebc067f1cac9d4
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-048
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
+      approval_fingerprint: sha256:b2a072637361efdd47002e63c7d4f3e4010da74b6d4f0d6fdd5eda9c09331cd3
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-050
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:bdddb061dcc7eb3aa9b7d398a10866528dfd67b190b0a3e9cdf8296566f6328f
+      approval_fingerprint: sha256:11eabe4db6e5fcb06a12694c9cf814b0cfdfbc94d717e6c0778c39d0bb4fcf47
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159372Z"
+    - requirement: SYS-REQ-055
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: validJSONNumber requires jsonNumberEnd to consume the whole token. Leading zeros, empty fractions, incomplete exponents and joined tokens remain invalid. TestValidJSONNumber and TestRejectJoinedArrayPrimitives exercise container and iterator rejection. The streaming reader retains its own buffering and error handling.
+      base: origin/master
+      requirement_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
+      approval_fingerprint: sha256:ba8978fcd6f62dec17dedc34423695c7f7eb399b98b52615f780c52535089ba8
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:10.757255Z"
+    - requirement: SYS-REQ-056
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: DeleteFound reuses a verified object path or the grammar scanner stack and checks remaining enclosing delimiters. The separate separator check and fresh output allocation remain. TestCheckedMemberBoundaries verifies preserved source bytes, misses and crossed outer closes through depth 64, and TestDeleteRequiresClosedParent checks truncation.
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:04.576273Z"
+    - requirement: SYS-REQ-060
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
+      approval_fingerprint: sha256:05d327eef96e1b53e542357812c0fbccdbb88a9b8395fd51a515d067ba823c83
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764685Z"
+    - requirement: SYS-REQ-063
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:3d7faefe719777c65cdcb3af2edbd830d9db975b68796442804d9e5dbec7979d
+      approval_fingerprint: sha256:764f214c6d5c43503d7445e2cad66ca528de669ac3c5d150c430b8331ffe9057
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764685Z"
+    - requirement: SYS-REQ-067
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:282d24cf2984e828c6d87e9b1827f63cc632125544f4ce9cee336d7dd53f9407
+      approval_fingerprint: sha256:81589deabeee03503761daf04124502d54de38326cef911bb4a5b81976b78b0c
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764685Z"
+    - requirement: SYS-REQ-068
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-069
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:cd178d0d049c9c1ffc55c06a705d4ac8705a7f12186aa1b97f59f66779451681
+      approval_fingerprint: sha256:b53194e1134a18b11ee688dc02a5c73af67725f2d8f5e1821f60a24a87c93d3a
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-070
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:5bdd9630d58870660a927752dbe3d138b5b115f8e52f9b41fe190d6819ec2880
+      approval_fingerprint: sha256:1cf5c39a6096e23e25185a03391ce1d60c4dd519c53456b1e58f24de72e6d410
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-084
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: objectEachConfig advances absolute byte offsets, limits both callback slices to their lengths and strips only the outer string quotes. jsonNumberEnd and the delimiter check reject joined numeric tokens before delivery. TestObjectNumberOffsets checks signed exponents, whitespace, callback counts and slice capacity.
+      base: origin/master
+      requirement_fingerprint: sha256:f4aee70e8e9a01af010fdf449cd17a535204b49917dedcf0faef7e80fec0c695
+      approval_fingerprint: sha256:fd793cd70159fecae428c0770c305a3c99a39f9bd8dbd5272083adb40371123d
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:58.175609Z"
+    - requirement: SYS-REQ-085
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
+      approval_fingerprint: sha256:6c9d03711d12aa60148f48ff8972ef5c26f33ff812a75d180e5d6a96e50cb4b2
+      artifact_fingerprint: behavior1:3d8efa5a72ed65f1050ea6e4bee9a52f983e473d0c5f79fea00403c978f83881
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-086
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:1802dc1ab1cf040c23065d762a6625bd758713ca2feca430a6bfb8cbb362b537
+      approval_fingerprint: sha256:b113ca5010c1265a890e260c741ad8536016b79595f73e60cc54cc1ee2c3503a
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-087
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
+      approval_fingerprint: sha256:3d7063a54a5be1f8771afc2d2e2d54f88a0ad0964d0c8b2482d462a8dcae8028
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-088
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+      base: origin/master
+      requirement_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
+      approval_fingerprint: sha256:a4c7afad31586fbca83cb2135af1344ffa0eaf03b39e5be7a8f1eaf9af83676f
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:47.593802Z"
+    - requirement: SYS-REQ-089
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom counts the requested delimiter for skipped siblings and uses a growing, typed closer stack for selected composites. It still reports incomplete spans with -1. TestSelectedCompositeRequiresNestedClosers, TestSelectedCompositeKeepsBestEffortLookup and TestSelectedCompositeQuotedAndDeep exercise this distinction.
+      base: origin/master
+      requirement_fingerprint: sha256:1f65d7a10328c5fcffd20732779fcfa86abdbc789e487b03c83c756c91ea940c
+      approval_fingerprint: sha256:c22f340d4a27f63e39ebda9d9772f716233643aea2fc36a8154b59124d5d40b7
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:03:56.301437Z"
+    - requirement: SYS-REQ-097
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:3d8efa5a72ed65f1050ea6e4bee9a52f983e473d0c5f79fea00403c978f83881
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-097
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-098
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:3d8efa5a72ed65f1050ea6e4bee9a52f983e473d0c5f79fea00403c978f83881
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-098
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-100
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:7db2c91da3024a45c60910e1697b4883064f2e0a23a311138cb17a1a665cedf7
+      approval_fingerprint: sha256:9987d66ff117501c653e49a80f4056905381f09cb7b6db606990f178469f3dea
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-101
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
+      approval_fingerprint: sha256:8571cce733e4951690e98313a9d908fc7abaf9ab7ada7c4123cfd929bb86f58c
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-102
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
+      approval_fingerprint: sha256:52e71c4d48b65ec5fa664ab85524958b5f3c4084a901b68c9c36faf30d95582b
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-106
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:b2170bb200b4d7e416810ffef198d77edcaeebbb3ed82499710c66fa4d004f02
+      approval_fingerprint: sha256:57f389b1ad04a56d1f20cf27b1e476ad63376a9472bbfc89be66de32ac6a17b8
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764685Z"
+    - requirement: SYS-REQ-107
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+      base: origin/master
+      requirement_fingerprint: sha256:aa4c7098cdbcc02d2ef701ee995470ba04bbadb2a19151d0533799c026524114
+      approval_fingerprint: sha256:d65da0106630bfe5e941360494ed4f34e4ef4b3d808e67d3cb08a7814b7ab1f0
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:06.764685Z"
+    - requirement: SYS-REQ-110
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
+      approval_fingerprint: sha256:038a935b72ae4679af89e6f2c75f4ec83ada69807a59aea4fc129ec32223e958
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159373Z"
+    - requirement: SYS-REQ-111
+      artifact: eachkey.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: behavior1:3d8efa5a72ed65f1050ea6e4bee9a52f983e473d0c5f79fea00403c978f83881
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-111
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:00.042696Z"
+    - requirement: SYS-REQ-112
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: validJSONNumber requires jsonNumberEnd to consume the whole token. Leading zeros, empty fractions, incomplete exponents and joined tokens remain invalid. TestValidJSONNumber and TestRejectJoinedArrayPrimitives exercise container and iterator rejection. The streaming reader retains its own buffering and error handling.
+      base: origin/master
+      requirement_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
+      approval_fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:10.757256Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: The lowest quote bit bounds the control and backslash masks. Earlier escapes still trigger the parity scan, including across words, and missing closing quotes still return -1. Configured quote and escape behavior remains in the scanner and decoder. TestStringControlWordBoundaries and TestSelectedCompositeQuotedAndDeep exercise this boundary.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:08.932373Z"
+    - requirement: SYS-REQ-116
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: validJSONNumber requires jsonNumberEnd to consume the whole token. Leading zeros, empty fractions, incomplete exponents and joined tokens remain invalid. TestValidJSONNumber and TestRejectJoinedArrayPrimitives exercise container and iterator rejection. The streaming reader retains its own buffering and error handling.
+      base: origin/master
+      requirement_fingerprint: sha256:d2e8f66405a1140f3206aee418edeb7aa6e2b86a3fb65c56a2aea0a3cf0e639c
+      approval_fingerprint: sha256:6dd743b2c8ec1d70b86dff21f6e5c5ad64263984569a52cae2a749ec4c1fedb1
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:10.757256Z"
+    - requirement: SYS-REQ-118
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+      base: origin/master
+      requirement_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
+      approval_fingerprint: sha256:7012fe0f3063b58c53a4c9b2f0c260e2315b500f6a9c244aa8576f628fbf3791
+      artifact_fingerprint: behavior1:55154a02549a578aabcb31719336f5a41f1072848204457da362f379d2d67eaf
+      reviewed_at: "2026-12-26T19:04:02.159374Z"

@@ -30,17 +30,18 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:56.082701Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:45.157751Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
-            parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
-            parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+            parser.go:jsonNumberEnd: gosym1:53a3e8a39d7bc3b4fda7a92523832932
+            parser.go:objectEachConfig: gosym1:9e6613029bbbe2961ef2496af4e57608
+            parser.go:validJSONNumber: gosym1:4c439106573093fa7b9a46e59d13573f
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -83,6 +84,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:03:58.588583Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: objectEachConfig advances absolute byte offsets, limits both callback slices to their lengths and strips only the outer string quotes. jsonNumberEnd and the delimiter check reject joined numeric tokens before delivery. TestObjectNumberOffsets checks signed exponents, whitespace, callback counts and slice capacity.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:45.157751Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -268,6 +279,34 @@ history:
           at: "2026-12-26T17:59:56.085249Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:58.625935Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:58.625935Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:45.196439Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:45.196439Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
     - malformed_recovers_or_errors_loudly
@@ -339,10 +378,10 @@ lifecycle:
           changed_by: agent:workflow_coverage
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T17:29:25.523893Z"
-    session: CRS-261226-CZND
-    fingerprint_sha: sha256:05d8be46bc168d8c8fe1026b5961946ca51e074348354761f1bfba509aaf0cc7
+    reviewed_at: "2026-12-26T20:11:01.298056Z"
+    session: CRS-261226-CBQC
+    fingerprint_sha: sha256:128762eb998a19151f59b06d861d2f0593609b3fe3e456cb47910cc58779d7e0
     via: agent-review
     counts:
-        emitted: 25
-        dismissed: 25
+        emitted: 41
+        dismissed: 41

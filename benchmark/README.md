@@ -1,34 +1,48 @@
 # jsonparser benchmarks
 
-## Key lookups and iteration since v1.7.0
+## Lookups, iteration and edits in v1.8.0
 
-We compared v1.7.0 with [8dedff3](https://github.com/buger/jsonparser/commit/8dedff387b150b9501f6488519774009c3a21e31)
-on an Apple M4 Max running macOS arm64 and Go 1.26.3. Both builds used
-the same benchmark files. We measured each workload five times per
-version, reversing the version order on alternate rounds. The table shows
-medians. The allocation counts and bytes per operation were identical
-for both versions in each workload.
+On an Apple M4 Max with macOS arm64 and Go 1.26.3, ten of twelve workloads
+took less time than in v1.7.0. Large traversal took 1.1% longer, a small
+difference compared with run-to-run variation. Three deletions on the
+medium fixture took 20.8% longer. The parser now checks preceding members
+and verifies that enclosing delimiters match before deleting a value.
 
-| Payload and operation | v1.7.0 ns/op | 8dedff3 ns/op | Time change | B/op | allocs/op |
+Times are medians in nanoseconds per operation over six rounds using one
+logical CPU. Negative changes mean less time. The last two columns show
+v1.8.0 allocations. Both medium struct benchmarks previously allocated
+400 bytes in ten allocations. Other allocation figures were unchanged.
+
+| Payload and operation | v1.7.0 ns/op | v1.8.0 ns/op | Time change | B/op | allocs/op |
 |---|---:|---:|---:|---:|---:|
-| Small · `Get` and `GetInt` | 341.2 | 352.5 | +3.3% | 0 | 0 |
-| Small · `EachKey` | 232.1 | 249.9 | +7.7% | 0 | 0 |
-| Small · `ObjectEach` | 219.1 | 257.6 | +17.6% | 64 | 2 |
-| Medium · field lookup | 2,565 | 2,845 | +10.9% | 0 | 0 |
-| Medium · `EachKey` | 1,614 | 1,710 | +5.9% | 0 | 0 |
-| Large · array traversal | 16,555 | 18,730 | +13.1% | 0 | 0 |
+| Small · `Get` and `GetInt` | 334.6 | 288.2 | −13.9% | 0 | 0 |
+| Small · `EachKey` | 224.7 | 217.9 | −3.0% | 0 | 0 |
+| Small · `EachKey` into struct | 277.4 | 272.9 | −1.6% | 64 | 2 |
+| Small · `ObjectEach` into struct | 211.3 | 170.3 | −19.4% | 64 | 2 |
+| Small · four `Set` calls | 457.2 | 393.6 | −13.9% | 768 | 4 |
+| Small · four `Delete` calls | 742.2 | 523.1 | −29.5% | 591 | 3 |
+| Medium · field lookup | 2,553 | 2,414.5 | −5.4% | 0 | 0 |
+| Medium · `EachKey` | 1,575.5 | 1,479 | −6.1% | 0 | 0 |
+| Medium · `EachKey` into struct | 1,927.5 | 1,818 | −5.7% | 272 | 9 |
+| Medium · `ObjectEach` into struct | 2,498 | 2,310 | −7.5% | 272 | 9 |
+| Medium · three `Delete` calls | 3,535.5 | 4,270.5 | +20.8% | 9,983 | 3 |
+| Large · array traversal | 16,306.5 | 16,480 | +1.1% | 0 | 0 |
 
-The large fixture contains 28,123 bytes. The benchmark walks two arrays
-and reads fields from their elements. These timings include all parser
-changes since v1.7.0 and do not isolate the lookup table in #318.
+Each deletion benchmark resets the fixture once per iteration. The small
+workload removes three fields and looks up one absent key (`stt`). The
+large benchmark walks two arrays in a 28,123-byte document. These results
+compare all changes since v1.7.0 and do not isolate the lookup table in #318.
 
-To reproduce, use separate checkouts of the two revisions and copy the
-`benchmark` directory from 8dedff3 into each checkout. Run this command
-from each root once per round, alternating which version runs first.
+We used the same benchmark files from [5d2086b](https://github.com/buger/jsonparser/commit/5d2086be73123ec3b35af1e13b95426684d0388c)
+in separate checkouts of v1.7.0, 5d2086b and the optimized parser. To
+repeat the comparison, copy that revision's `benchmark` directory into
+each clean checkout. Run the following command from each root, reversing
+the order on alternate rounds and rotating the starting version every
+two rounds.
 
 ```sh
-(cd benchmark && GOTOOLCHAIN=go1.26.3 go test -run '^$' -cpu=1 -benchmem -count=1 -benchtime=300ms \
-  -bench '^Benchmark(JsonParser(Small|Medium|Large)|JsonParserEachKeyManual(Small|Medium)|JsonParserObjectEachStructSmall)$' .)
+(cd benchmark && GOTOOLCHAIN=go1.26.3 go test -run '^$' -cpu=1 -benchmem -count=1 -benchtime=180ms \
+  -bench '^BenchmarkJsonParser.*$' .)
 ```
 
 ## Historical results for v1.7.0

@@ -33,24 +33,25 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:55.553448Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:43.760105Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
             bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
-            eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
-            eachkey.go:EachKeyErr: gosym1:8f2f7a3eb8c3937d589113aebf4199cb
+            eachkey.go:EachKey: gosym1:20d99b4630e3407a775930c20e8b9fed
+            eachkey.go:EachKeyErr: gosym1:a28beaa66760ef7e33fbff0a6c182c9b
             fuzz.go:FuzzEachKey: gosym1:19f763d6a91ecf8ac1a3c75a0feb4fbd
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             internal/eachkey/main.go:main: gosym1:f6ca1c32395f037d66f30c159c82a645
             internal/eachkey/main.go:run: gosym1:6134ee1a5b6faceeb2b2d84174bba68f
             parser.go:hasArrayPath: gosym1:7828a53aea599ef05aeb0d03221945a1
             parser.go:sameTree: gosym1:250234eaa8696ef5abc0949d82b6fb56
+            parser.go:skipJSONSpace: gosym1:84f9178e402b0884ea63e9d8095c87ad
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -108,6 +109,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:00.374508Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Both generated EachKey loops preserve the switch cases, compare the decoded leaf once and check all ancestors. skipJSONSpace advances over four JSON whitespace bytes. The end guard preserves outstanding misses and nil behavior. TestEachKeySharedLeafAndTrailingSpace and the empty-key tests cover callback filtering. Set and Delete still treat empty object names literally.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:43.760105Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -309,6 +320,34 @@ history:
           at: "2026-12-26T17:59:55.563843Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.438093Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:00.438093Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:43.821736Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:43.821736Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - api_consistency
     - edge_case
@@ -368,10 +407,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T17:28:34.756078Z"
-    session: CRS-261226-9JYB
-    fingerprint_sha: sha256:da9e946cfe1c487215509783b668975ea50a14e6eee5a5eece17b41af42bfc87
+    reviewed_at: "2026-12-26T20:10:22.611924Z"
+    session: CRS-261226-SCJ5
+    fingerprint_sha: sha256:4eb2b720b622a047ba9cc94120d4f3d2881fca1d9faf5831215c082df93efa5f
     via: agent-review
     counts:
-        emitted: 7
-        dismissed: 7
+        emitted: 49
+        dismissed: 49

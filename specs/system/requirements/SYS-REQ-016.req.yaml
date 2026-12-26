@@ -30,16 +30,16 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:55.722656Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:44.192938Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:def9f8ab19e79aea746c728e02479c69318c00bf6e1bd6a8692c94e66faafa4b
     reviewed_targets:
         documented_by:
-            README.md: docsec2:5bae2860a370f0b54624f96248d06c57
+            README.md: docsec2:aeb10dc65d02bb1801608cba48dc9ef2
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
-            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
-            parser.go:scanKeyScope: gosym1:6c2885b9d22dc5d1ca283294bbdf66ee
+            parser.go:lookupValue: gosym1:2ddf4a4074e01fd1a770b8f2d436f3f4
+            parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
@@ -105,6 +105,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:03:48.057711Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:44.192938Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: B
@@ -307,6 +317,34 @@ history:
           at: "2026-12-26T17:59:55.726287Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:48.105561Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:48.105561Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:44.240387Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:44.240387Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - missing_path
     - nil_safety
@@ -403,10 +441,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: missing_path
 defect_review:
-    reviewed_at: "2026-12-26T17:28:51.679837Z"
-    session: CRS-261226-60A5
-    fingerprint_sha: sha256:5ca97b3ce2d5f0b335b5c96d024bd673206f47404bd30f39c89ec1bed66dd973
+    reviewed_at: "2026-12-26T20:10:31.657194Z"
+    session: CRS-261226-A5QD
+    fingerprint_sha: sha256:0d3acc4f1c020f0117aa73d935854ff32483aec9e1da18cdc14a5ce87235e538
     via: agent-review
     counts:
-        emitted: 20
-        dismissed: 20
+        emitted: 40
+        dismissed: 40

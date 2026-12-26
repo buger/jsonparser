@@ -29,17 +29,17 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:57.66451Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:49.185395Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:aa4c7098cdbcc02d2ef701ee995470ba04bbadb2a19151d0533799c026524114
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
             parser.go:ParseBoolean: gosym1:46d8e737766ab97a17f554a8dd219a34
             parser.go:ParseFloat: gosym1:e74b33059040df47c68b6b052c543506
             parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
-            parser.go:ParseString: gosym1:cc036111cbdcc38a49bbca37be70c102
+            parser.go:ParseString: gosym1:8e69ed8b41ce0a12cc6a2386ae8d01a9
         satisfies:
             STK-REQ-007: req1:446f7fc1eb1412c927cedc59cbcfd24c
     review_history:
@@ -72,6 +72,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:04:07.508827Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: ParseString checks raw controls in whole words and in the scalar tail. It returns the original byte spelling as a Go string only when there are no escapes, including empty and nil bodies. The existing decoder handles truncated and odd backslash runs. TestParseStringWordLanes covers every byte in 24 positions and escaped newlines.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:49.185395Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -180,6 +190,34 @@ history:
           at: "2026-12-26T17:59:57.666341Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:07.531173Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:04:07.531173Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.20904Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:49.20904Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - nil_safety
@@ -231,10 +269,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nil_safety
 defect_review:
-    reviewed_at: "2026-12-26T17:31:32.928286Z"
-    session: CRS-261226-SPME
-    fingerprint_sha: sha256:c227474931e4ede99ce93290be04c16922bb083d4c6d37904dc171959e32c099
+    reviewed_at: "2026-12-26T20:13:09.958788Z"
+    session: CRS-261226-HVJC
+    fingerprint_sha: sha256:fe7e0ae79a8744c8d078bdbcd232da93af279ae12552a0ac586891f2dff9c2fe
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 40
+        dismissed: 40

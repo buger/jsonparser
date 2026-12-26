@@ -26,15 +26,15 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T17:59:57.248517Z"
-    reviewed_by: agent:scanreview
+    reviewed_at: "2026-12-26T20:14:48.145476Z"
+    reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:ae5994d33a53999fce2fb241bd0937199e1cc2150cfa79d0af2dda72441e3a35
     reviewed_targets:
         documented_by:
-            README.md: file1:7d8c85cde6a7b898aa3951e0302eecfd
+            README.md: file1:24b8af024bc327f207424cf41e373b5b
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
-            parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
+            parser.go:lookupValue: gosym1:2ddf4a4074e01fd1a770b8f2d436f3f4
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -77,6 +77,16 @@ traces:
           reviewed_by: agent:scanreview
           method: inspection
           rationale: Only README.md documentation links changed. Against 8dedff3 I verified that the API examples, lookup and error rules, scanner conventions and requirement annotations are unchanged. Five runs per version give EachKey medians of 232.1 and 249.9 ns and two-array traversal of 16,555 and 18,730 ns. The 8dedff3 audit reports seven stakeholder and 118 system requirements, 466 covered witness rows, 100% measured decisions and 868 of 868 raw conditions. These measurements leave the linked contracts unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T19:03:48.616089Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanKeyScope still compares decoded names at the active level, keeps indexed descent and duplicate resumption, and skips only JSON whitespace. lookupValue enables prefix reuse only for edits. Read offsets, capped slices, input bytes and missing-path errors stay unchanged, including nil input. Reviewed TestLookupByteDomain and TestNegativeArrayIndex.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T20:14:48.145476Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
           source: proof trace review
 verification:
     assurance_level: E
@@ -214,6 +224,34 @@ history:
           at: "2026-12-26T17:59:57.250765Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:48.639493Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T19:03:48.639493Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.17015Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-26T20:14:48.17015Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - idempotency
@@ -271,10 +309,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: idempotency
 defect_review:
-    reviewed_at: "2026-12-26T17:31:06.48886Z"
-    session: CRS-261226-3Q2N
-    fingerprint_sha: sha256:8d8289527b5ab1306084580fc0e8dde9787fb7e4024385f21e3e5b011a27ef91
+    reviewed_at: "2026-12-26T20:12:31.896822Z"
+    session: CRS-261226-A054
+    fingerprint_sha: sha256:c6a0ec04472cd1c4784d95aab02c3710822206925cdca07a644ec12c3be69c5b
     via: agent-review
     counts:
-        emitted: 19
-        dismissed: 19
+        emitted: 40
+        dismissed: 40
