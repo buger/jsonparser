@@ -1,0 +1,21 @@
+id: CHG-261226-P61X
+type: fix
+title: Restore path depth when a duplicate member changes container kind
+intent: Keep only the enclosing prefix when leaving a nested object. Verify first complete path selection and unchanged siblings across reader, byte lookup, replacement and deletion.
+problem: A scalar under an object key named [0] leaves a partial path match live when the next sibling is an array. Get misses a complete path and Set can update the wrong occurrence.
+owner: agent:codex
+requirements:
+    - SYS-REQ-001
+    - SYS-REQ-009
+    - SYS-REQ-010
+    - SYS-REQ-033
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T12:51:47Z"
+      by: agent:codex
+      action: created

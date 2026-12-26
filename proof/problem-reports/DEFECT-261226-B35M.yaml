@@ -1,0 +1,17 @@
+change: CHG-261226-P61X
+schema_version: 1
+id: DEFECT-261226-B35M
+title: A literal bracket key can block a matching array in a later duplicate object member
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember/literal_index_before_array
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-26T12:51:54Z"
+      by: agent:codex
+      action: created
