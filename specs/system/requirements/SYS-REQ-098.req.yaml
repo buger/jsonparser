@@ -28,15 +28,15 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T11:02:25.214952Z"
-    reviewed_by: agent:final-high
+    reviewed_at: "2026-12-26T05:54:08.799245Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
-            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
+            internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
             parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
@@ -53,6 +53,11 @@ traces:
           reviewed_by: agent:final-high
           method: inspection
           rationale: TestNilTraversal asserts both iterator errors, no callbacks and the EachKey minus-one sentinel. Checked the opening-token guards and the empty generated scan in both source and template.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T05:54:08.799245Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: Reviewed the generator bindings and template against eachkey.go, including the final-token boundary, path completion and nil scan. The generator test renders the same bytes across 16 inputs. TestEachKeyEOFCompletion checks sentinel handling. TestRepeatedTraversalTrace and TestNilTraversal check callback order, nil returns and callback suppression for EachKey, ArrayEach and ObjectEach. Both shared iterator implementations retain their empty-input guards. These focused tests passed.
           source: proof trace review
 verification:
     assurance_level: E
@@ -103,6 +108,20 @@ history:
           kind: review_stamp
           by: agent:final-high
           at: "2026-12-25T11:02:25.250226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T05:54:08.823063Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T05:54:08.823063Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

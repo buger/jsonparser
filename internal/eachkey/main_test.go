@@ -9,6 +9,7 @@ import (
 )
 
 // Verifies: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
+// reqproof:proptest main.generate
 func TestGeneratedCallbacksMatchSource(t *testing.T) {
 	templateBytes, err := ioutil.ReadFile("eachkey.go.tmpl")
 	if err != nil {
@@ -27,9 +28,10 @@ func TestGeneratedCallbacksMatchSource(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	// The test only writes to a private tree. A second generation must
-	// produce the same file even when there is already an output file.
-	for _, src := range [][]byte{templateBytes, append([]byte(" \n"), templateBytes...)} {
+	// Leading whitespace must neither change the formatted code nor
+	// accumulate across repeated writes to the same file.
+	for i := 0; i < 16; i++ {
+		src := append(bytes.Repeat([]byte(" \t\n"), i), templateBytes...)
 		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), src, 0644); err != nil {
 			t.Fatal(err)
 		}

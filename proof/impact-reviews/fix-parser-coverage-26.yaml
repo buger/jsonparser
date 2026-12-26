@@ -1,0 +1,54 @@
+schema_version: 1
+branch: fix-parser-coverage-26
+generated_at: "2026-12-26T05:54:08Z"
+reviews:
+    - requirement: SYS-REQ-008
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
+      reviewed_at: "2026-12-26T05:54:08.345877Z"
+    - requirement: SYS-REQ-085
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      base: origin/master
+      requirement_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
+      approval_fingerprint: sha256:6c9d03711d12aa60148f48ff8972ef5c26f33ff812a75d180e5d6a96e50cb4b2
+      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
+      reviewed_at: "2026-12-26T05:54:08.345879Z"
+    - requirement: SYS-REQ-097
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
+      reviewed_at: "2026-12-26T05:54:08.345879Z"
+    - requirement: SYS-REQ-098
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
+      reviewed_at: "2026-12-26T05:54:08.345879Z"
+    - requirement: SYS-REQ-111
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:distribution26
+      reason: Compared both callback variants and the rendered scanner with the previous EachKey and EachKeyErr implementation. The same public signatures, callback order, array dispatch, completion offsets, EOF handling and nil or empty path behavior remain. A fresh render matches eachkey.go byte for byte across 16 template whitespace variants. Generator and focused traversal, empty key, callback and public declaration tests passed.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:c5ea364b658de57e7f466fd2e3792c81acd571f37c0b07863375d4912e84d567
+      artifact_fingerprint: behavior1:1558052e034cfc375ad0b4f94a3017a12b75cadbe8e41aa3e4c1b3f01278b79c
+      reviewed_at: "2026-12-26T05:54:08.345879Z"

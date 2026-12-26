@@ -36,8 +36,8 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-25T11:03:10.481674Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T05:53:40.309857Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
@@ -45,7 +45,7 @@ traces:
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:da871362055ba465b1bc86c85d3e63f3
-            internal/eachkey/eachkey.go.tmpl: file1:82982e5083c0068c80187e1a2ba6d769
+            internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:calcAllocateSpace: gosym1:86e661eff6ecf9d9992b209778357dc6
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
             parser.go:searchKeyLocation: gosym1:454adbc8a38fa2a0683a9b5c98833cfb
@@ -63,6 +63,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked both generated scans and the shared template for native-width links and the same array selector rule. Signed and empty names do not select an array. Error delivery and the grammar exception have separate tests in selector_callback_test.go.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T05:53:40.309857Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: EachKey and EachKeyErr are executable output. Their requirement markers and bodies match the previous version byte for byte. Reviewed the template, variant bindings, cancellation and array calls against both public callbacks. The generator tests also reject syntax, missing input and execution failures without replacing prior output.
           source: proof trace review
 verification:
     assurance_level: B
@@ -172,6 +177,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T11:03:10.505157Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T05:53:40.333834Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T05:53:40.333834Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

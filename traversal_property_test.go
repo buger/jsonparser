@@ -57,7 +57,7 @@ func TestPropertyContainerSizesAndAppend(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006, SYS-REQ-007, SYS-REQ-115 [property]
-// reqproof:proptest config.Config, config.Lenient, config.DefaultConfig, config.Get, config.GetString, config.Set, config.Delete
+// reqproof:proptest config.Get, config.GetString, config.Set, config.Delete
 // reqproof:proptest config.ArrayEach, config.ObjectEach, parser.arrayEachConfig, parser.objectEachConfig, aliases.EachArray, aliases.EachObject
 func TestPropertyConfigAndTraversal(t *testing.T) {
 	r := newRNG(jsonSeed + 59)

@@ -10,7 +10,7 @@ import (
 )
 
 // Verifies: SYS-REQ-116 [property]
-// reqproof:proptest reader_parser.ReaderParser, reader_parser.NewReaderParser, reader_parser.Get, reader_parser.GetString, reader_parser.ArrayEach
+// reqproof:proptest reader_parser.NewReaderParser, reader_parser.Get, reader_parser.GetString, reader_parser.ArrayEach
 // reqproof:proptest reader_parser.findValue, reader_parser.findObjectValue, reader_parser.findArrayValue, reader_parser.parseReaderArrayIndex, reader_parser.readObjectKey
 // reqproof:proptest reader_parser.captureValue, reader_parser.skipValue, reader_parser.scanValue, reader_parser.scanString, reader_parser.scanComposite, reader_parser.closingDelimiter
 // reqproof:proptest reader_parser.scanScalar, reader_parser.isReaderValueDelimiter, reader_parser.skipWhitespace, reader_parser.peekByte, reader_parser.readMore, reader_parser.discardConsumed

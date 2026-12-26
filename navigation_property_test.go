@@ -11,7 +11,7 @@ import (
 )
 
 // Verifies: SYS-REQ-009, SYS-REQ-114 [property]
-// reqproof:proptest path_compiler.CompiledPath, path_compiler.CompilePath, path_compiler.ParsePath, path_compiler.Parts, path_compiler.pathHintCap
+// reqproof:proptest path_compiler.CompilePath, path_compiler.ParsePath, path_compiler.Parts, path_compiler.pathHintCap
 // reqproof:proptest path_compiler.parseQuotedPathKey, path_compiler.parseBracketPathComponent
 // reqproof:proptest path_compiler.Get, path_compiler.GetString, path_compiler.GetInt, path_compiler.Set, path_compiler.Delete, path_compiler.ArrayEach, path_compiler.EachKey
 func TestPropertyCompiledPaths(t *testing.T) {
