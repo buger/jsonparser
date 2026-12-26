@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.578584Z"
+    reviewed_at: "2026-12-26T16:16:29.471791Z"
     reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:7ff7abaf78a16d9fc1fd6dbd25006edbbe2d210fa41480c55a16c2445b195b80
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
         satisfies:
@@ -56,6 +56,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:29.471791Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: README still identifies GetString as the decoded string accessor. TestGetStringTypeMismatch verified rejection of non-string targets including null.
           source: proof trace review
 verification:
     assurance_level: E
@@ -134,6 +139,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.58133Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:29.500964Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:29.500964Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

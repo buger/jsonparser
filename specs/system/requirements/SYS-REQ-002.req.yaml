@@ -26,12 +26,12 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.257976Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:20.229332Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:3d4ecf0f84cb0d49a28b82f7c67320c39eb1ffff0c325f32c7247f853183ea0a
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             fuzz.go:FuzzGetString: gosym1:8754d7fbebe1ac12eaa2b51c5faa8374
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
@@ -62,6 +62,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:20.229332Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README GetString and Raw token conversion distinguish decoding of escaped controls, literal high bytes and the direct raw-control error. Object traversal now points explicitly to ParseString for raw values.
           source: proof trace review
 verification:
     assurance_level: E
@@ -151,6 +156,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.267805Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:20.273816Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:20.273816Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

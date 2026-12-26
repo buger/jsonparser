@@ -27,12 +27,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:34.049352Z"
+    reviewed_at: "2026-12-26T16:16:33.821555Z"
     reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:f4aee70e8e9a01af010fdf449cd17a535204b49917dedcf0faef7e80fec0c695
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
@@ -59,6 +59,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:33.821555Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: The revised object iteration text distinguishes an unfinished opening brace from a missing close after a member. TestObjectEachTruncatedMidStructure required a failure instead of silently completing.
           source: proof trace review
 verification:
     assurance_level: E
@@ -137,6 +142,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:34.057872Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:33.850682Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:33.850682Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

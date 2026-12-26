@@ -29,8 +29,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.799722Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:13:01.683633Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
     reviewed_targets:
         documented_by:
@@ -38,7 +38,9 @@ traces:
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
-            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
+            parser.go:scanBlock: gosym1:30879de2b5a24deb3c03df820320bc5c
+            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -51,6 +53,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:01.683633Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Reviewed absolute offsets, remaining selector depth, object parent coordinates and bounded child spans in searchKeyLocation and scanKeyScope. The indexed tests exercise a miss through 128 parents, first complete duplicate lookup, exact Set and DeleteFound edits, malformed-array handling, and scope confinement. Matching still decodes names with the supplied config and checks decimal syntax before indexing. Selected reads now match nested delimiters, while the location walk retains partial recovery.
           source: proof trace review
 verification:
     assurance_level: B
@@ -198,6 +205,20 @@ history:
           kind: approve
           by: agent:independent_scope
           at: "2026-12-26T15:50:48.545797Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:01.718914Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:01.718914Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

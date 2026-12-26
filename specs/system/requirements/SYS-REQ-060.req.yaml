@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.162127Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:37.581455Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:de0a2029fa92ce13b466b1fc69c78ac02274a77c98c0e25c07643f6f88cdb088
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:decodeSingleUnicodeEscape: gosym1:5819e8c17ecedf4c8c800bb0d2b30fc3
@@ -66,6 +66,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:37.581455Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README explicitly gives MalformedValueError for an unfinished escape. That includes a trailing backslash and incomplete Unicode hex digits in a raw string body.
           source: proof trace review
 verification:
     assurance_level: E
@@ -175,6 +180,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.165147Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:37.615918Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:37.615918Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

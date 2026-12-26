@@ -28,19 +28,20 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:34.604961Z"
+    reviewed_at: "2026-12-26T16:16:41.821823Z"
     reviewed_by: agent:model_coverage
     reviewed_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             eachkey.go:EachKey: gosym1:84608b52b8481960ce9352e432e012b3
             internal/eachkey/main.go:generate: gosym1:7e494ea048c74aaf6555cef4d8955abc
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
-            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachConfig: gosym1:68b70e5fa615fdc0fb920ce7979a2f11
             parser.go:objectEachConfig: gosym1:30e8d0fbb405e1a42d363a0f7319645e
+            parser.go:walkArray: gosym1:6c2e69cac095f5aea5ad4edc8a597b37
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -78,6 +79,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:41.821823Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I traced the ordinary array route through arrayEachConfig and walkArray with locating disabled. TestRepeatedTraversalTrace compared callback sequences across array, object and multipath calls. Both builds repeated the same events. The README advice to use request indexes remains compatible with repeatability for identical inputs.
           source: proof trace review
 verification:
     assurance_level: E
@@ -198,6 +204,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:34.6108Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:41.874037Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T16:16:41.874037Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

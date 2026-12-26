@@ -27,19 +27,20 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.006975Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:17.581137Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:6e3c484863db13722b086c6205bcf0a1fc0ff60e9bb26121b52b89536e7448e1
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
-            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachConfig: gosym1:68b70e5fa615fdc0fb920ce7979a2f11
             parser.go:arrayEachErr: gosym1:a04414489d031a614c3fb1134834d15c
             parser.go:validJSONNumber: gosym1:70ad929e52b72c85243c44e01a6d16e9
+            parser.go:walkArray: gosym1:6c2e69cac095f5aea5ad4edc8a597b37
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -77,6 +78,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:17.581137Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: Checked the link from arrayEachConfig into walkArray in public iteration mode. The numeric grammar guard precedes callback delivery and the next token must be a comma or closing bracket, as in arrayEachErr. README describes joined numbers and TestRejectJoinedArrayPrimitives passed.
           source: proof trace review
 verification:
     assurance_level: E
@@ -192,6 +198,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.017282Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:17.610386Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:17.610386Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

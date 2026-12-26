@@ -30,12 +30,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.301665Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:20.62304Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:ce3251f46cf7bccfe970b8f0212f98aa8e16837c4f429ab7466147ba2c0f0063
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             fuzz.go:FuzzGetInt: gosym1:4adfaeb9c1ce91ad1eb1e377b0ea15c3
@@ -78,6 +78,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:20.62304Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README GetInt and GetUint64 distinguish signed values and large unsigned IDs. Raw conversion separates overflow from malformed syntax. The revised Number tag example does not promise integer conversion.
           source: proof trace review
 verification:
     assurance_level: E
@@ -195,6 +200,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.328144Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:20.666783Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:20.666783Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

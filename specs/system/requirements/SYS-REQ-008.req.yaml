@@ -33,12 +33,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.521642Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:22.704607Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
@@ -98,6 +98,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:22.704607Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README EachKey preserves path-indexed callback handling and EachKeyErr describes EOF cancellation. The adjacent object key decoding change does not alter multipath callback identity or missing-path behavior.
           source: proof trace review
 verification:
     assurance_level: E
@@ -269,6 +274,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.540711Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:22.769143Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:22.769143Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

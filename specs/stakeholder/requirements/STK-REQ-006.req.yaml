@@ -20,12 +20,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.065427Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:19.583091Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:9685f977605e3daff52e60b5f74f0cf9599622419c811226f7b9a5eeac6fcb53
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
     review_history:
         - reviewed_at: "2026-12-25T10:47:20.109125Z"
           reviewed_by: agent:trace-verify
@@ -46,6 +46,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:19.583091Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README GetUnsafeString still preserves escape spelling and distinguishes borrowed input from App Engine and TinyGo copies. The raw-control error still applies before conversion.
           source: proof trace review
 verification:
     assurance_level: E
@@ -144,6 +149,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.072407Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:19.591183Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:19.591183Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

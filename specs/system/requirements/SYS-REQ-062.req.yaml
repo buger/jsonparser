@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.224135Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:39.092027Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:6c2d1403507335e3453978bd937fceb330d54405e17b44d6db3f11bb63adce55
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
@@ -60,6 +60,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:39.092027Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README describes U+FFFD for a lone surrogate. The non-low following escape case in decodeUnicodeEscape consumes six bytes, preserving the next escape for a separate rune or pair.
           source: proof trace review
 verification:
     assurance_level: E
@@ -235,6 +240,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.22783Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:39.119474Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:39.119474Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

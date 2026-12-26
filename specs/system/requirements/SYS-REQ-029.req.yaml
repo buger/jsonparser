@@ -29,12 +29,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.030081Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:26.333469Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:e2766a38f372821c31d7f158bccab8ab2e8a6029d422adb697d09b014de4b9df
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
@@ -60,6 +60,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:26.333469Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README EachArray distinguishes the result-bearing iterator from its alias and shows raw value bytes. The new structured read rule agrees with returning an error on incomplete selected elements. The non-array root guard remains before delivery.
           source: proof trace review
 verification:
     assurance_level: E
@@ -203,6 +208,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:32.035429Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:26.369437Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:26.369437Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

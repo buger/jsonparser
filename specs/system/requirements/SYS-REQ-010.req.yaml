@@ -29,12 +29,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.569712Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:23.295863Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:3fb8abd50fc802c7872cff0435feb6306fe7185b2d7c4c59e23c71bebaee9ab5
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             fuzz.go:FuzzDelete: gosym1:667f07d807be2d6e96892e3748de44f7
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
@@ -72,6 +72,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:23.295863Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README Delete and DeleteFound distinguish removing the root, a missing path returning original bytes and a successful removal. The extra read validation applies to the selected lookup, leaving the source ownership rule intact.
           source: proof trace review
 verification:
     assurance_level: E
@@ -235,6 +240,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.582415Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:23.33715Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:23.33715Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

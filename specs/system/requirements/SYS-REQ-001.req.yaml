@@ -30,8 +30,8 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.137437Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:13:01.456904Z"
+    reviewed_by: agent:codex
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
         documented_by:
@@ -44,12 +44,13 @@ traces:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
             parser.go:ValueType.String: gosym1:2b59fb97ce3d17fc9a25dc5b1b8a304d
             parser.go:findTokenStart: gosym1:5eb7340f6e924e8d7c9890d18de4fb8d
-            parser.go:getTypeConfig: gosym1:ffab0e3b3b82a553b75793b26b46e4a3
+            parser.go:getTypeConfig: gosym1:77102efdc9ee0d3dcbb587511479cacc
             parser.go:internalGet: gosym1:c37895998f9b5c120a5b5359c06f7e15
             parser.go:lastToken: gosym1:b1fcf1b747ac945f03b5d5a7dc911be4
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
             parser.go:nextToken: gosym1:506a510a2abaa93022b2ac45625cabc7
-            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
+            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeys: gosym1:05d9122790f94d7f2e602f09c2af1527
             parser.go:tokenStart: gosym1:496b7c400ce1b8945961325c4323dc0d
             path_compiler.go:CompiledPath.Get: gosym1:02583f61212e514982cbcdef4e8a567a
@@ -143,6 +144,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:01.456904Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Reviewed absolute offsets, remaining selector depth, object parent coordinates and bounded child spans in searchKeyLocation and scanKeyScope. The indexed tests exercise a miss through 128 parents, first complete duplicate lookup, exact Set and DeleteFound edits, malformed-array handling, and scope confinement. Matching still decodes names with the supplied config and checks decimal syntax before indexing. Selected reads now match nested delimiters, while the location walk retains partial recovery.
           source: proof trace review
 verification:
     assurance_level: B
@@ -355,6 +361,20 @@ history:
           kind: approve
           by: agent:independent_scope
           at: "2026-12-26T15:50:48.428207Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:01.521197Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:01.521197Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

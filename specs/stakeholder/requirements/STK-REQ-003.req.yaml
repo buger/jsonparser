@@ -20,12 +20,12 @@ variables: []
 traces:
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:30.946373Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:18.63294Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:7dc2b48b92d3741eca309767efbc6e53e7d8351a44493dd9fa7271c8aeea6ae4
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
     review_history:
         - reviewed_at: "2026-12-25T10:47:19.395698Z"
           reviewed_by: agent:trace-verify
@@ -46,6 +46,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:18.63294Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README keeps the signed, unsigned, floating and Boolean helper APIs distinct. The new 1e example accurately demonstrates that a Number tag alone cannot ensure a successful typed conversion.
           source: proof trace review
 verification:
     assurance_level: E
@@ -145,6 +150,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:30.952136Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:18.644007Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:18.644007Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

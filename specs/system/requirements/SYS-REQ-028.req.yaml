@@ -28,12 +28,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.001621Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:25.916278Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:611a0f4ee7e7b4d6201b5ea05fa8c3f570986415bf0769113dbc94896fbf0d1e
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
@@ -59,6 +59,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:25.916278Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README EachArray describes one callback per element. walkArray exits at the initial closing bracket before entering the callback loop, preserving zero calls on empty arrays.
           source: proof trace review
 verification:
     assurance_level: E
@@ -154,6 +159,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:32.004807Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:25.949643Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:25.949643Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -26,12 +26,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.589748Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:31.463191Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             parser.go:stringEnd: gosym1:ef3ba54b34afe0f1bada0fe7ce9045cb
             parser.go:stringEndControl: gosym1:d6f90c3daa974ec73757d02f43293172
@@ -57,6 +57,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:31.463191Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README Formal Verification explicitly identifies a negative stringEnd result as incomplete. The string scanner callers continue to test this before stripping quotes or advancing.
           source: proof trace review
 verification:
     assurance_level: E
@@ -150,6 +155,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:32.594617Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:31.492052Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:31.492052Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

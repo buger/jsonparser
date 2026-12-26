@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:20:45.859749Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:41.298518Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:046fc2cd4c725b880469deb7d9ccda827f5e6435e1d0a549490357bb100bfee8
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             bytes.go:parseInt: gosym1:a431b0adf9bb8294d1304d5ef9bb2cd4
             parser.go:ParseInt: gosym1:6ac31afe3ff5789746814f8b5e0c383a
@@ -64,6 +64,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: The shared length check matches parseInt on nil and non-nil empty slices. ParseInt maps that case to zero and MalformedValueError. Both build modes passed the integer witnesses and accepted the digit zero. The README and STK-REQ-007 describe this boundary.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:41.298518Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README specifies zero and MalformedValueError for empty raw numeric input. Empty ParseInt remains distinct from a zero digit token and from magnitude overflow.
           source: proof trace review
 verification:
     assurance_level: E
@@ -156,6 +161,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:20:45.885527Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:41.363088Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:41.363088Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

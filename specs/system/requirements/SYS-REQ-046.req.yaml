@@ -26,15 +26,16 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.634739Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:31.863116Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:aadf31df00d48f029d9d4dbe6c2337971833f1bd1e06138d04f43acb33b92283
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             parser.go:blockEnd: gosym1:c4eff1bcb6a21193a4b5309cdc1f076e
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
+            parser.go:scanBlock: gosym1:30879de2b5a24deb3c03df820320bc5c
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -57,6 +58,16 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:04.74519Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Checked arrayEachConfig delegation and walkArray entry checks, numeric validation, visitor errors, iteration order and closing offsets. Only internal location walks may skip an unrelated damaged span. scanBlock requires both delimiter kinds in a selected composite. The new tests exercise crossed closes, quoted brackets, earlier callbacks, recoverable siblings and the separate raw type classifier.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:31.863116Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README retains the blockEnd sentinel rule and now explains matching nested closes. The selected scan returns a negative end for crossed delimiters and getTypeConfig maps it to a container error before slicing.
           source: proof trace review
 verification:
     assurance_level: E
@@ -152,6 +163,34 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:32.640756Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:04.784001Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:04.784001Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:31.89117Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:31.89117Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

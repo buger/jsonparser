@@ -39,19 +39,20 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:31.428593Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:21.829604Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:6bbd565524bb666d2145d143ca5fd114431b6c723116638c8fde7ecf31f2dd0f
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             aliases.go:EachArray: gosym1:8b13d418ae3236f06846457f89594e3c
             aliases.go:EachArrayErr: gosym1:c056b70891a911468fe283ed51553b25
             parser.go:ArrayEach: gosym1:b4fc6958ab5eeba47983f2602cf5792d
             parser.go:ArrayEachErr: gosym1:9d1fd904b1d4bba87ec05323b956132e
-            parser.go:arrayEachConfig: gosym1:16c2669502172df8b14094d0fc16cf15
+            parser.go:arrayEachConfig: gosym1:68b70e5fa615fdc0fb920ce7979a2f11
             parser.go:arrayEachErr: gosym1:a04414489d031a614c3fb1134834d15c
+            parser.go:walkArray: gosym1:6c2e69cac095f5aea5ad4edc8a597b37
         satisfies:
             STK-REQ-004: req1:45db1e0593a2f47245d1832fe1704786
     review_history:
@@ -89,6 +90,16 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:04.101284Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Checked arrayEachConfig delegation and walkArray entry checks, numeric validation, visitor errors, iteration order and closing offsets. Only internal location walks may skip an unrelated damaged span. scanBlock requires both delimiter kinds in a selected composite. The new tests exercise crossed closes, quoted brackets, earlier callbacks, recoverable siblings and the separate raw type classifier.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:21.829604Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README EachArray preserves the byte offsets for raw strings including the empty-body adjustment. The alias and early-stop guidance remains consistent with walkArray and the counted visitor.
           source: proof trace review
 verification:
     assurance_level: E
@@ -314,6 +325,34 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:31.444108Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:04.168103Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:04.168103Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:21.881628Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:21.881628Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

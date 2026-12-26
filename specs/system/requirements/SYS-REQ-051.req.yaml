@@ -29,19 +29,20 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.869491Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:33.439639Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
             parser.go:lookupValue: gosym1:489c408cc7a6955406b9788e468cf0b2
             parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
             parser.go:mutationPrefix: gosym1:bb9abf1ef7e8800b37ab13a9abc7ccbb
-            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
+            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -84,6 +85,16 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:02.459487Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Reviewed absolute offsets, remaining selector depth, object parent coordinates and bounded child spans in searchKeyLocation and scanKeyScope. The indexed tests exercise a miss through 128 parents, first complete duplicate lookup, exact Set and DeleteFound edits, malformed-array handling, and scope confinement. Matching still decodes names with the supplied config and checks decimal syntax before indexing. Selected reads now match nested delimiters, while the location walk retains partial recovery.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:33.439639Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README Set requires a complete replacement and distinguishes the affected subtree. The new selected delimiter rule accords with the mutation scan that rejects unclosed indexed arrays or targets before replacement.
           source: proof trace review
 verification:
     assurance_level: E
@@ -283,6 +294,34 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:32.879685Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:02.500195Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:02.500195Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:33.475907Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:33.475907Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

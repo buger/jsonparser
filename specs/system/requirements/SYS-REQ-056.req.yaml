@@ -31,17 +31,18 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.047539Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:16:35.131102Z"
+    reviewed_by: agent:independent_scope
     reviewed_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
             parser.go:mutationEnd: gosym1:e2545fa1672951cfb1155b028b30df71
-            parser.go:searchKeyLocation: gosym1:2f233b4b57ece9ffe02ece2881510c6a
+            parser.go:scanKeyScope: gosym1:70ef3253ec2c11ab71a425cb8eb4cc18
+            parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -79,6 +80,16 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:13:02.578116Z"
+          reviewed_by: agent:codex
+          method: inspection
+          rationale: Reviewed absolute offsets, remaining selector depth, object parent coordinates and bounded child spans in searchKeyLocation and scanKeyScope. The indexed tests exercise a miss through 128 parents, first complete duplicate lookup, exact Set and DeleteFound edits, malformed-array handling, and scope confinement. Matching still decodes names with the supplied config and checks decimal syntax before indexing. Selected reads now match nested delimiters, while the location walk retains partial recovery.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T16:16:35.131102Z"
+          reviewed_by: agent:independent_scope
+          method: inspection
+          rationale: README Delete keeps original bytes when an enclosing array is unfinished. The selected composite clarification is consistent with mutationEnd checking matching delimiters while skipping quoted bytes.
           source: proof trace review
 verification:
     assurance_level: E
@@ -215,6 +226,34 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.052659Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:02.630023Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:codex
+          kind: review_stamp
+          by: agent:codex
+          at: "2026-12-26T16:13:02.630023Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:35.163277Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:independent_scope
+          kind: review_stamp
+          by: agent:independent_scope
+          at: "2026-12-26T16:16:35.163277Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
