@@ -4,9 +4,13 @@
 
 ### Fixes
 
-- Edits reject a missing separator or malformed scalar before a target
-  member. Deleting from an unfinished object leaves the input unchanged
-  even if a comma follows the selected value.
+- Edits check the JSON prefix before a target. This changes behavior on
+  malformed input. For example, editing `b` in `{"a":"b":"c"}` now
+  fails. Leading garbage no longer authorizes a deletion. Deleting from
+  an unfinished object leaves the input unchanged even if a comma follows
+  the selected value. Reads retain their previous behavior.
+- `Append` checks every element of an existing target array before writing.
+  A missing separator inside an earlier element now prevents the append.
 - Indexed edits reject mismatched array and object delimiters. A bracket
   inside a damaged object can no longer authorize a write. Reads still
   return a complete element before a later error.

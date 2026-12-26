@@ -27,21 +27,25 @@ impact_analysis:
   - SYS-REQ-051
   - SYS-REQ-056
   - SYS-REQ-068
+  - SYS-REQ-118
   affected_code:
   - parser.go
+  - append.go
 evidence:
-  reproduction: At d1099aa the three edit APIs reached ok after a missing comma or invalid primitive, and DeleteFound reported success for an unfinished object ending after the first comma and for two crossed sibling closes.
+  reproduction: At d1099aa the three edit APIs reached ok after a missing comma or invalid primitive, and DeleteFound reported success for an unfinished object ending after the first comma and for two crossed sibling closes. At 272e25a the first fix still accepted true followed directly by an object before ok. A closing byte alone cannot establish the prefix grammar.
 hardening:
   strengthened_requirements: *id001
   regression_tests:
   - mutation_prefix_test.go:TestEditRequiresMemberBoundary
   - mutation_prefix_test.go:TestDeleteRequiresClosedParent
   - mutation_prefix_test.go:TestEditAfterCompleteSibling
+  - mutation_prefix_test.go:TestMutationGrammar
   sibling_sweep:
     scope:
     - parser.go
+    - append.go
     - mutation_prefix_test.go
     checked_at: '2026-12-26'
     reviewer: agent:codex
     result: clean
-    notes: Checked malformed scalars, missing separators, unmatched closes, complete padded siblings of each JSON kind, truncated remainders and the historical trailing comma cases. Edit lookup now checks the left boundary and deletion checks the enclosing delimiters. The API still permits complete reads before a later error.
+    notes: Checked malformed scalars, missing separators, unmatched closes, complete padded siblings of each JSON kind, truncated remainders and the historical trailing comma cases. The iterative grammar check covers all preceding siblings and the existing array for Append. TestMutationGrammar compares complete cases with encoding/json.Valid. Deletion checks the enclosing delimiters. The API still permits complete reads before a later error.

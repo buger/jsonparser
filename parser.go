@@ -452,32 +452,113 @@ func mutationEnd(config Config, data []byte) int {
 	return check.pos
 }
 
-// mutationMemberBoundary checks the left edge of a candidate member.
-// Container and string closes have already been scanned. Before crossing
-// a comma, check the preceding scalar too. Keep the historical treatment
-// of a colon chain, where a quoted value can itself introduce a member.
-// SYS-REQ-009, SYS-REQ-035, SYS-REQ-048, SYS-REQ-051
-func mutationMemberBoundary(prefix []byte) bool {
-	i := lastToken(prefix)
-	if i < 0 {
-		return false
-	}
-	switch prefix[i] {
-	case '{', ':':
-		return true
-	case ',':
-		prev := lastToken(prefix[:i])
-		if prev < 0 {
+type mutationBoundary byte
+
+const (
+	beforeValue mutationBoundary = iota
+	afterValue
+	beforeInsertion
+)
+
+// mutationPrefix checks the grammar up to the next value, without inspecting
+// unrelated bytes after that value. Complete mode checks one entire value.
+// Keep traversal iterative so a deeply nested sibling cannot exhaust the Go
+// call stack. The stack holds only the expected closing delimiters.
+// SYS-REQ-009, SYS-REQ-035, SYS-REQ-048, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115, SYS-REQ-118
+func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool {
+	const (
+		value = iota
+		firstValue
+		firstKey
+		key
+		colon
+		delimiter
+	)
+	state := value
+	var local [32]byte
+	stack := local[:0]
+	for len(data) != 0 {
+		token := data
+		c := data[0]
+		data = data[1:]
+		if isJSONWhitespace(c) {
+			continue
+		}
+		switch state {
+		case colon:
+			if c != ':' {
+				return false
+			}
+			state = value
+			continue
+		case delimiter:
+			if len(stack) == 0 {
+				return false
+			}
+			if c == ',' {
+				state = value
+				if stack[len(stack)-1] == '}' {
+					state = key
+				}
+				continue
+			}
+			if c != stack[len(stack)-1] {
+				return false
+			}
+			stack = stack[:len(stack)-1]
+			continue
+		case firstKey, firstValue:
+			if c == stack[len(stack)-1] {
+				stack = stack[:len(stack)-1]
+				state = delimiter
+				continue
+			}
+		}
+		isKey := state == key || state == firstKey
+		state = delimiter
+		if c == '"' || (c == '\'' && config.AllowSingleQuotes) {
+			end, escaped := stringEndConfig(config, data, c)
+			if end < 0 {
+				return false
+			}
+			if escaped {
+				var scratch [unescapeStackBufSize]byte
+				if _, err := unescapeConfig(config, data[:end-1], scratch[:]); err != nil {
+					return false
+				}
+			}
+			data = data[end:]
+			if isKey {
+				state = colon
+			}
+			continue
+		}
+		if isKey {
 			return false
 		}
-		switch prefix[prev] {
-		case '"', '\'', '}', ']':
-			return true
+		switch c {
+		case '{':
+			stack = append(stack, '}')
+			state = firstKey
+		case '[':
+			stack = append(stack, ']')
+			state = firstValue
+		default:
+			n := tokenEnd(token)
+			if !validContainerPrimitive(token[:n]) {
+				return false
+			}
+			data = token[n:]
 		}
-		start := bytes.LastIndexByte(prefix[:i], ':') + 1
-		return validContainerPrimitive(bytes.TrimLeft(prefix[start:i], " \r\t\n"))
 	}
-	return false
+	if boundary == beforeInsertion {
+		// A nonempty parent needs exactly one pending close.
+		return len(stack) == 1 && state == delimiter
+	}
+	if boundary == afterValue {
+		return len(stack) == 0 && state == delimiter
+	}
+	return state == value || state == firstValue
 }
 
 // searchKeyLocation returns the value offset and the opening brace of its
@@ -560,9 +641,6 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 					return -1, -1, MalformedJsonError
 				}
 
-				if forMutation && !mutationMemberBoundary(data[:keyBegin-1]) {
-					return -1, -1, MalformedObjectError
-				}
 				key := data[keyBegin:keyEnd]
 
 				// for unescape: if there are no escape sequences, this is cheap; if there are, it is a
@@ -990,6 +1068,12 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	// We need to remove remaining trailing comma if we delete last element in the object.
 	// Extract nextToken once to avoid the redundant double call in the original code.
 	prevTok := lastToken(data[:keyOffset])
+	if prevTok < 0 {
+		return data, false
+	}
+	if !mutationPrefix(config, data[:offset], beforeValue) {
+		return data, false
+	}
 	remainedValue := data[endOffset:]
 	remainedTok := nextTokenConfig(config, remainedValue)
 	if remainedTok < 0 {
@@ -1008,12 +1092,10 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	// produced malformed JSON output (found by FuzzPathMutation,
 	// e.g. Delete("[0,0 ]", "[1]") -> "[0, ]"). The array close is now
 	// covered symmetrically with the object close.
-	if prevTok > -1 && (remainedValue[remainedTok] == '}' || remainedValue[remainedTok] == ']') && data[prevTok] == ',' {
+	if (remainedValue[remainedTok] == '}' || remainedValue[remainedTok] == ']') && data[prevTok] == ',' {
 		newOffset = prevTok
-	} else if prevTok > -1 {
-		newOffset = prevTok + 1
 	} else {
-		newOffset = 0
+		newOffset = prevTok + 1
 	}
 
 	// Allocate the exact result size so neither the copy operation nor later
@@ -1098,6 +1180,9 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 				last = lastToken(interior[:last])
 			}
 			if last >= 0 {
+				if !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
+					return nil, MalformedJsonError
+				}
 				comma, object = true, false
 				startOffset, depthOffset = insert, endOffset-1
 			} else if depth == 0 && object {
@@ -1240,6 +1325,9 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 	}
 
 	offset += nO
+	if forMutation && !mutationPrefix(config, data[:offset], beforeValue) {
+		return nil, NotExist, offset, -1, MalformedJsonError
+	}
 	if forMutation && (data[offset] == '[' || data[offset] == '{') {
 		// Match the complete target before editing it. A misplaced brace
 		// cannot close an array, or a bracket an object.

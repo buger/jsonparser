@@ -9,6 +9,9 @@ package jsonparser
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-118
 func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 	_, dataType, startOffset, endOffset, err := lookupValue(DefaultConfig, data, keys, true)
+	if err == MalformedJsonError {
+		return nil, MalformedArrayError
+	}
 	if err != nil {
 		if err != KeyPathNotFoundError {
 			return nil, err
@@ -22,19 +25,13 @@ func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 		return Set(data, arrayValue, keys...)
 	}
 
-	if dataType != Array {
+	if dataType != Array || !mutationPrefix(DefaultConfig, data[startOffset:endOffset], afterValue) {
 		return nil, MalformedArrayError
 	}
 
 	closeOffset := endOffset - 1
-	// Mutation lookup has matched both delimiters. An existing final
-	// comma is not an element and adding another would corrupt the array.
-	interior := data[startOffset+1 : closeOffset]
-	last := lastToken(interior)
-	hasElements := last >= 0
-	if hasElements && interior[last] == ',' {
-		return nil, MalformedArrayError
-	}
+	// The complete array check excludes a final comma.
+	hasElements := lastToken(data[startOffset+1:closeOffset]) >= 0
 	extraSpace := len(value)
 	if hasElements {
 		extraSpace++

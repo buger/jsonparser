@@ -141,11 +141,11 @@ var deleteTests = []DeleteTest{
 		path: []string{"a"},
 		data: `{"a":1 `,
 	},
-	{ // This test dels the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
-		desc: "malformed 'colon chain', delete b",
+	{
+		desc: "a quoted value following a colon cannot introduce a second member",
 		json: `{"a":"b":"c"}`,
 		path: []string{"b"},
-		data: `{"a":}`,
+		data: `{"a":"b":"c"}`,
 	},
 	{
 		desc: "Delete object without inner array",
@@ -264,7 +264,7 @@ var deleteTests = []DeleteTest{
 		desc: "OSS-Fuzz variant: leading comma + empty string then object must not panic in Delete",
 		json: `,""{"test":0}`,
 		path: []string{"test"},
-		data: `}`,
+		data: `,""{"test":0}`,
 	},
 	{
 		// The path is matched against the unescaped JSON key, as in Get.
@@ -447,13 +447,12 @@ var setTests = []SetTest{
 		isFound: true,
 		data:    `{"a":2 `,
 	},
-	{ // This test sets the key instead of returning a parse error, as checking for the malformed JSON would reduce performance (this is not ideal)
-		desc:    "malformed 'colon chain', set second string",
+	{
+		desc:    "reject a colon chain before the selected value",
 		json:    `{"a":"b":"c"}`,
 		path:    []string{"b"},
 		setData: `"d"`,
-		isFound: true,
-		data:    `{"a":"b":"d"}`,
+		isErr:   true,
 	},
 	{
 		desc:    "set indexed path to object on empty JSON",
