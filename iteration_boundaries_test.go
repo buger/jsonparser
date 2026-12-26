@@ -193,3 +193,31 @@ func TestArrayEachWildcardImplicitSelection(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-031
+func TestObjectEachErrorByMemberProgress(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  error
+		calls int
+	}{
+		{"{", MalformedJsonError, 0},
+		{"{ \n\t", MalformedJsonError, 0},
+		{`{"x":1`, MalformedObjectError, 1},
+		{`{"x":1  `, MalformedObjectError, 1},
+		{`{"x":1,}`, MalformedObjectError, 1},
+		{`{"x":1}`, nil, 1},
+	} {
+		calls := 0
+		err := ObjectEach([]byte(tc.input), func(key, value []byte, kind ValueType, offset int) error {
+			calls++
+			if string(key) != "x" || string(value) != "1" || kind != Number {
+				t.Errorf("%q unexpected member %q %q (%v)", tc.input, key, value, kind)
+			}
+			return nil
+		})
+		if err != tc.want || calls != tc.calls {
+			t.Errorf("%q: got %d callbacks and %v, want %d and %v", tc.input, calls, err, tc.calls, tc.want)
+		}
+	}
+}

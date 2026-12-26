@@ -1,6 +1,6 @@
 id: SYS-REQ-029
 version: 1
-status: approved
+status: review
 priority: shall
 category: functional
 req_type: guarantee
@@ -89,8 +89,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:20.459269Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T12:50:01.458266Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:09:57.04151Z"
@@ -99,7 +99,8 @@ history:
           from: "2026-12-25T10:20:42.849351Z"
           at: "2026-12-25T10:26:43.754518Z"
         - by: agent:codex
-          at: "2026-12-25T10:38:42.526179Z"
+          from: "2026-12-25T10:38:42.526179Z"
+          at: "2026-12-26T12:50:01.123071Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:lookup
@@ -232,10 +233,14 @@ hazard_review:
           rationale: With no token to inspect, the empty and nil branches must stop before looking at the opening byte or invoking the callback.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:44.531057Z"
-nominal_evidence_exemptions:
-    - obligation_class: non_array_root_no_callback
-      reason: 'SYS-REQ-029 models ONLY a failure/rejection outcome (malformed_array_input_returns_error); there is no valid-input success outcome to witness nominally. The non_array_root_no_callback obligation is a negative contract: the callback must NOT fire on non-array input. The adversarial witness TestArrayEachNonArrayRootNoCallback_SYS029 (annotated SYS-REQ-029:non_array_root_no_callback:negative) is the canonical evidence shape — a nominal witness would require a valid-input happy-path that does not exist in this requirement''s scope.'
-      reviewer: human:buger
+defect_review:
+    reviewed_at: "2026-12-26T08:39:04.180792Z"
+    session: CRS-261226-ZMDE
+    fingerprint_sha: sha256:077b8e28e476410204ffc5dfc2d07c1a22db2f19fa90b106c2312f823c89a085
+    via: agent-review
+    counts:
+        emitted: 55
+        dismissed: 55
 verification_state: passing
 lifecycle:
     change_history:
@@ -259,12 +264,9 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-27T06:53:20Z comment: Re-approved after ArrayEach non-array-root fix (DEFECT-260727-ARR1): non_array_root_no_callback obligation added; nominal_evidence_exemption recorded (FRETish models only failure outcome).)'
           changed_by: agent:lookup
+        - date: "2026-12-26T12:50:01.458266Z"
+          from: approved
+          to: review
+          reason: '[fix/strict-coverage-26] Recheck the non-array root contract with a successful array traversal and without an exemption.'
+          changed_by: agent:codex
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T08:39:04.180792Z"
-    session: CRS-261226-ZMDE
-    fingerprint_sha: sha256:077b8e28e476410204ffc5dfc2d07c1a22db2f19fa90b106c2312f823c89a085
-    via: agent-review
-    counts:
-        emitted: 55
-        dismissed: 55
