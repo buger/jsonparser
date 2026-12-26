@@ -7,7 +7,7 @@ import (
 
 // Config controls opt-in parsing extensions. The zero value is strict and
 // accepts only RFC 8259 JSON strings and escapes.
-// SYS-REQ-115
+// Documents: SYS-REQ-115
 type Config struct {
 	AllowSingleQuotes   bool // #160: accept 'key':'value' alongside "key":"value"
 	AllowUnknownEscapes bool // #115: accept unknown escape sequences instead of erroring
@@ -16,11 +16,11 @@ type Config struct {
 
 // DefaultConfig is the strict parser configuration used by package-level
 // functions.
-// SYS-REQ-115
+// Documents: SYS-REQ-115
 var DefaultConfig = Config{}
 
 // Lenient accepts single-quoted strings and unknown escape sequences.
-// SYS-REQ-115
+// Documents: SYS-REQ-115
 var Lenient = Config{
 	AllowSingleQuotes:   true,
 	AllowUnknownEscapes: true,

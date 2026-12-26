@@ -19,7 +19,7 @@ const (
 // The sliding window is bounded by Config.MaxBufferSize while skipping input.
 // A returned value (or one ArrayEach element) may exceed that size because its
 // complete byte slice must remain available to the caller.
-// SYS-REQ-116
+// Documents: SYS-REQ-116
 type ReaderParser struct {
 	reader   io.Reader
 	buf      []byte

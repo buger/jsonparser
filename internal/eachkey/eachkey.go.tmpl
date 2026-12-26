@@ -10,17 +10,20 @@ import (
 	"strconv"
 )
 
+{{/*
+The generator binds the callback-specific contracts to the generated functions.
+// Documents: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
+*/ -}}
 {{range . -}}
 {{if .ErrorCallback -}}
 // EachKeyErr finds the requested paths and allows the callback to stop
 // iteration by returning an error. io.EOF stops iteration gracefully.
 // Leave paths and their components unchanged until EachKeyErr returns.
-// SYS-REQ-008
 {{else -}}
 // EachKey calls cb for each requested path it finds in data.
 // Leave paths and their components unchanged until EachKey returns.
-// SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
 {{end -}}
+// {{.Requirements}}
 func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCallback}} error{{end}}, paths ...[]string) {{.ResultType}} {
 	var level, pathsMatched, i int
 	ln := len(data)

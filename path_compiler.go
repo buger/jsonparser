@@ -166,7 +166,7 @@ func parseBracketPathComponent(path string, start int) (string, int, error) {
 }
 
 // CompiledPath stores a parsed path for repeated operations.
-// SYS-REQ-114
+// Documents: SYS-REQ-114
 type CompiledPath struct {
 	parts []string
 }

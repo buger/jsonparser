@@ -6,11 +6,13 @@ import (
 	"go/format"
 	"io/ioutil"
 	"log"
+	"path/filepath"
 	"text/template"
 )
 
 type callbackVariant struct {
 	Name          string
+	Requirements  string
 	ResultType    string
 	MissingResult string
 	MatchedResult string
@@ -22,27 +24,34 @@ type callbackVariant struct {
 // SYS-REQ-008
 // reqproof:proptest:skip Reads the template from disk and writes eachkey.go, exiting on I/O failure. The generated callbacks are tested against decoded paths.
 func main() {
-	source, err := ioutil.ReadFile("internal/eachkey/eachkey.go.tmpl")
-	if err != nil {
+	if err := generate("."); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// generate reads the shared scanner and writes the two traced functions only
+// after both variants have rendered and the result is valid Go.
+// Implements: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
+func generate(root string) error {
+	source, err := ioutil.ReadFile(filepath.Join(root, "internal", "eachkey", "eachkey.go.tmpl"))
+	if err != nil {
+		return err
 	}
 	tmpl, err := template.New("eachkey").Parse(string(source))
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	variants := []callbackVariant{
-		{Name: "EachKey", ResultType: "int", MissingResult: "-1", MatchedResult: "i", ArrayCall: "arrOff, _ := ArrayEach"},
-		{Name: "EachKeyErr", ResultType: "error", MissingResult: "nil", MatchedResult: "nil", ErrorCallback: true, ArrayCall: "arrOff, _, _ := arrayEachErr"},
+		{Name: "EachKey", Requirements: "SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111", ResultType: "int", MissingResult: "-1", MatchedResult: "i", ArrayCall: "arrOff, _ := ArrayEach"},
+		{Name: "EachKeyErr", Requirements: "SYS-REQ-008", ResultType: "error", MissingResult: "nil", MatchedResult: "nil", ErrorCallback: true, ArrayCall: "arrOff, _, _ := arrayEachErr"},
 	}
 	var output bytes.Buffer
 	if err := tmpl.Execute(&output, variants); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	formatted, err := format.Source(output.Bytes())
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-	if err := ioutil.WriteFile("eachkey.go", formatted, 0644); err != nil {
-		log.Fatal(err)
-	}
+	return ioutil.WriteFile(filepath.Join(root, "eachkey.go"), formatted, 0644)
 }
