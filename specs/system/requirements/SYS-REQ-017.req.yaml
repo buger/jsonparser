@@ -62,17 +62,17 @@ verification:
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-12-26T12:59:04.257474Z"
-        comment: 'I followed Get through lookupValue and getTypeConfig. The focused tests rejected missing tokens and incomplete escaped-name string values, handled unmatched closers and recovered complete values before trailing damage. A failed array candidate remains a path miss. I verified the recorded source hash and reran FuzzEncodedMemberAgreement for 15 seconds. All 49,563 executions passed. This exercise checks progress on sampled inputs.'
+        reviewed_at: "2026-12-26T15:50:48.327828Z"
+        comment: 'I compared the 20 Boolean output declarations with a1b4606. Each reports one call, so dropping the incompatible commutative and last-wins rules preserves the stated outcomes. I checked lookup successes, misses, empty and incomplete input, selectors and escaped tokens, array extension, empty names, counts, wildcard order, compiled paths, decoding flags and streaming errors. The duplicate Boolean permutations select the first match at its exact offset. All 271 focused tests passed after the e2d09e0 callback changes.'
         fingerprint: sha256:b3ec0f1c2004bcee5ab774d5a4b4dc6b341e9bf7eea30e980f899b1c36dd3f64
-        declarations_fingerprint: sha256:9744e2e96a6201e6f97cc44697785d9696fa71a9259c61c3e3b1edc10fe62a56
+        declarations_fingerprint: sha256:633b20ab6f85fa8303e5949d2ee1e74909553c72258a48d56679c2cc25cbc039
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
         actor_source: env
         motivation:
             kind: chg
-            ref: CHG-261226-D4CW
+            ref: CHG-261226-DSHC
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -90,11 +90,15 @@ verification:
               ref: CHG-261225-5SN3
               superseded_at: "2026-12-26T12:59:04.257474Z"
               superseded_by: agent:independent_scope
+            - kind: chg
+              ref: CHG-261226-D4CW
+              superseded_at: "2026-12-26T15:50:48.327828Z"
+              superseded_by: agent:independent_scope
 history:
     created_by: human:cli
     created_at: "2026-04-14T00:00:00Z"
     last_modified_by: agent:independent_scope
-    last_modified_at: "2026-12-26T12:59:04.403438Z"
+    last_modified_at: "2026-12-26T15:50:48.368103Z"
     editors:
         - by: agent:codex
           at: "2026-12-25T10:09:09.758029Z"
@@ -182,6 +186,20 @@ history:
           at: "2026-12-26T13:02:31.806342Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T15:50:48.327828Z"
+          kind: approve
+          by: agent:independent_scope
+          at: "2026-12-26T15:50:48.545797Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:independent_scope
+          at: "2026-12-26T15:50:48.545797Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - denial_of_service_resistant
     - malformed_input
@@ -231,6 +249,14 @@ hazard_review:
           rationale: The selected value is incomplete after a nonempty prefix. A nil input has no colon or opening delimiter and follows SYS-REQ-019.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:27:09.14147Z"
+defect_review:
+    reviewed_at: "2026-12-26T12:51:10.654205Z"
+    session: CRS-261226-N1R6
+    fingerprint_sha: sha256:9a86c3666f5c2051d16cedca84f728a3d3d5eaacaaa6710867ba61e9fc4014e0
+    via: agent-review
+    counts:
+        emitted: 5
+        dismissed: 5
 verification_state: passing
 lifecycle:
     change_history:
@@ -269,12 +295,15 @@ lifecycle:
           to: review
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
+        - date: "2026-12-26T12:59:04.257474Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: agent:independent_scope
+          actor_source: env
+        - date: "2026-12-26T15:50:48.327828Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:independent_scope at=2026-12-26T12:59:04.257474Z comment: I followed Get through lookupValue and getTypeConfig. The focused tests rejected missing tokens and incomplete escaped-name string values, handled unmatched closers and recovered complete values before trailing damage. A failed array candidate remains a path miss. I verified the recorded source hash and reran FuzzEncodedMemberAgreement for 15 seconds. All 49,563 executions passed. This exercise checks progress on sampled inputs.)'
+          changed_by: agent:independent_scope
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T12:51:10.654205Z"
-    session: CRS-261226-N1R6
-    fingerprint_sha: sha256:9a86c3666f5c2051d16cedca84f728a3d3d5eaacaaa6710867ba61e9fc4014e0
-    via: agent-review
-    counts:
-        emitted: 5
-        dismissed: 5

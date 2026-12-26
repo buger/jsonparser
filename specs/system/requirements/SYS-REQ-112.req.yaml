@@ -93,31 +93,35 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:final-high
+        reviewer: agent:independent_scope
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-25T11:02:22.896729Z"
-        comment: 'TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.'
+        reviewed_at: "2026-12-26T15:50:48.327828Z"
+        comment: 'I compared the 20 Boolean output declarations with a1b4606. Each reports one call, so dropping the incompatible commutative and last-wins rules preserves the stated outcomes. I checked lookup successes, misses, empty and incomplete input, selectors and escaped tokens, array extension, empty names, counts, wildcard order, compiled paths, decoding flags and streaming errors. The duplicate Boolean permutations select the first match at its exact offset. All 271 focused tests passed after the e2d09e0 callback changes.'
         fingerprint: sha256:d1bae8627eaa3f2907d772e8688ae8fbe2c4e0c234b7508451b5692c6335c331
-        declarations_fingerprint: sha256:49ec3c5447bc402c4076c420b8c097e7dbdb5e42ba8a7cc657bbbc2c0d23f77c
+        declarations_fingerprint: sha256:6d8210f66d0064d5acd22bb94ad27a983a797dc5e0bff9fe25bcd813f0fa7809
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
         actor_source: env
         motivation:
             kind: chg
-            ref: CHG-261225-5SN3
+            ref: CHG-261226-DSHC
         motivation_history:
             - kind: chg
               ref: CHG-260728-RKTS
               superseded_at: "2026-12-25T10:40:12.071376Z"
               superseded_by: agent:setter
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-26T15:50:48.327828Z"
+              superseded_by: agent:independent_scope
 history:
     created_by: human:cli
     created_at: "2026-07-28T08:28:57Z"
-    last_modified_by: agent:final-high
-    last_modified_at: "2026-12-25T11:02:22.913108Z"
+    last_modified_by: agent:independent_scope
+    last_modified_at: "2026-12-26T15:50:48.403088Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:48.726586Z"
@@ -323,6 +327,20 @@ history:
           at: "2026-12-26T13:02:35.196263Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T15:50:48.327828Z"
+          kind: approve
+          by: agent:independent_scope
+          at: "2026-12-26T15:50:48.995573Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:independent_scope
+          at: "2026-12-26T15:50:48.995573Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -367,6 +385,14 @@ hazard_review:
           rationale: Separate direct primitive validation from structural skipping of nested containers. Check an unclosed nested array, mismatched closer, empty container, duplicate name and truncated direct exponent.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:58:50.829979Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:43:05.027027Z"
+    session: CRS-261226-X4B3
+    fingerprint_sha: sha256:af929d92fb4f65d1f74d3083445f448b4e34e00b3047474bd45873ac42017d43
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -385,11 +411,8 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:12.071376Z comment: Both count accessors now partition valid containers from errors. Verified zero with KeyPathNotFoundError for a missing or mistyped target, container-specific errors on incomplete exponents, and separate duplicate member counts. Checked the scanner against direct root and nested probes.)'
           changed_by: agent:final-high
-defect_review:
-    reviewed_at: "2026-12-26T08:43:05.027027Z"
-    session: CRS-261226-X4B3
-    fingerprint_sha: sha256:af929d92fb4f65d1f74d3083445f448b4e34e00b3047474bd45873ac42017d43
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
+        - date: "2026-12-26T15:50:48.327828Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.896729Z comment: TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.)'
+          changed_by: agent:independent_scope
