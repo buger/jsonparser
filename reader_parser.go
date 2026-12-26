@@ -56,7 +56,7 @@ func (rp *ReaderParser) Get(keys ...string) (value []byte, vt ValueType, err err
 		}
 	}
 
-	if err := rp.skipWhitespace(); err != nil {
+	if _, err := rp.skipWhitespace(); err != nil {
 		if err == io.EOF {
 			return nil, NotExist, KeyPathNotFoundError
 		}
@@ -114,15 +114,11 @@ func (rp *ReaderParser) GetString(keys ...string) (string, error) {
 // Memory use is bounded by the largest element plus the sliding read window.
 // SYS-REQ-116
 func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)) error {
-	if err := rp.skipWhitespace(); err != nil {
+	b, err := rp.skipWhitespace()
+	if err != nil {
 		if err == io.EOF {
 			return MalformedObjectError
 		}
-		return err
-	}
-
-	b, err := rp.peekByte(false)
-	if err != nil {
 		return err
 	}
 	if b != '[' {
@@ -130,14 +126,11 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 	}
 	rp.pos++
 
-	if err := rp.skipWhitespace(); err != nil {
+	b, err = rp.skipWhitespace()
+	if err != nil {
 		if err == io.EOF {
 			return MalformedArrayError
 		}
-		return err
-	}
-	b, err = rp.peekByte(false)
-	if err != nil {
 		return err
 	}
 	if b == ']' {
@@ -162,14 +155,11 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 			return valueErr
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return MalformedArrayError
 			}
-			return err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return err
 		}
 		switch b {
@@ -182,14 +172,11 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 			return MalformedArrayError
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return MalformedArrayError
 			}
-			return err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return err
 		}
 		if b == ']' {
@@ -203,7 +190,8 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 // duplicate key. A found result leaves the final value in the sliding buffer.
 // SYS-REQ-116
 func (rp *ReaderParser) findValue(keys []string, depth int) (bool, []byte, error) {
-	if err := rp.skipWhitespace(); err != nil {
+	b, err := rp.skipWhitespace()
+	if err != nil {
 		if err == io.EOF {
 			return false, nil, MalformedJsonError
 		}
@@ -212,11 +200,6 @@ func (rp *ReaderParser) findValue(keys []string, depth int) (bool, []byte, error
 	if depth == len(keys) {
 		raw, err := rp.captureValue()
 		return err == nil, raw, err
-	}
-
-	b, err := rp.peekByte(false)
-	if err != nil {
-		return false, nil, err
 	}
 	switch b {
 	case '{':
@@ -235,14 +218,11 @@ func (rp *ReaderParser) findValue(keys []string, depth int) (bool, []byte, error
 func (rp *ReaderParser) findObjectValue(keys []string, depth int) (bool, []byte, error) {
 	rp.pos++ // opening {
 
-	if err := rp.skipWhitespace(); err != nil {
+	b, err := rp.skipWhitespace()
+	if err != nil {
 		if err == io.EOF {
 			return false, nil, MalformedObjectError
 		}
-		return false, nil, err
-	}
-	b, err := rp.peekByte(false)
-	if err != nil {
 		return false, nil, err
 	}
 	if b == '}' {
@@ -256,14 +236,11 @@ func (rp *ReaderParser) findObjectValue(keys []string, depth int) (bool, []byte,
 			return false, nil, err
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return false, nil, MalformedJsonError
 			}
-			return false, nil, err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return false, nil, err
 		}
 		if b != ':' {
@@ -277,7 +254,7 @@ func (rp *ReaderParser) findObjectValue(keys []string, depth int) (bool, []byte,
 				return found, raw, err
 			}
 		} else {
-			if err := rp.skipWhitespace(); err != nil {
+			if _, err := rp.skipWhitespace(); err != nil {
 				if err == io.EOF {
 					return false, nil, MalformedJsonError
 				}
@@ -288,14 +265,11 @@ func (rp *ReaderParser) findObjectValue(keys []string, depth int) (bool, []byte,
 			}
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return false, nil, MalformedObjectError
 			}
-			return false, nil, err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return false, nil, err
 		}
 		switch b {
@@ -308,14 +282,11 @@ func (rp *ReaderParser) findObjectValue(keys []string, depth int) (bool, []byte,
 			return false, nil, MalformedObjectError
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return false, nil, MalformedObjectError
 			}
-			return false, nil, err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return false, nil, err
 		}
 		if b == '}' {
@@ -335,14 +306,11 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 	}
 
 	rp.pos++ // opening [
-	if err := rp.skipWhitespace(); err != nil {
+	b, err := rp.skipWhitespace()
+	if err != nil {
 		if err == io.EOF {
 			return false, nil, MalformedArrayError
 		}
-		return false, nil, err
-	}
-	b, err := rp.peekByte(false)
-	if err != nil {
 		return false, nil, err
 	}
 	if b == ']' {
@@ -362,14 +330,11 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 			}
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return false, nil, MalformedArrayError
 			}
-			return false, nil, err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return false, nil, err
 		}
 		switch b {
@@ -382,14 +347,11 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 			return false, nil, MalformedArrayError
 		}
 
-		if err := rp.skipWhitespace(); err != nil {
+		b, err = rp.skipWhitespace()
+		if err != nil {
 			if err == io.EOF {
 				return false, nil, MalformedArrayError
 			}
-			return false, nil, err
-		}
-		b, err = rp.peekByte(false)
-		if err != nil {
 			return false, nil, err
 		}
 		if b == ']' {
@@ -404,7 +366,8 @@ func parseReaderArrayIndex(key string) (int, bool) {
 		return 0, false
 	}
 	index, err := strconv.Atoi(key[1 : len(key)-1])
-	return index, err == nil && index >= 0
+	// isIndexComponent admits only unsigned decimal digits.
+	return index, err == nil
 }
 
 // SYS-REQ-116
@@ -440,7 +403,7 @@ func (rp *ReaderParser) readObjectKey(wanted string) (bool, error) {
 
 // SYS-REQ-116
 func (rp *ReaderParser) captureValue() ([]byte, error) {
-	if err := rp.skipWhitespace(); err != nil {
+	if _, err := rp.skipWhitespace(); err != nil {
 		if err == io.EOF {
 			return nil, MalformedJsonError
 		}
@@ -596,15 +559,17 @@ func isReaderValueDelimiter(b byte) bool {
 	return isJSONWhitespace(b) || b == ',' || b == '}' || b == ']'
 }
 
+// skipWhitespace leaves the first non-space byte in the window and returns
+// it to the caller. The next read of that byte cannot require more input.
 // SYS-REQ-116
-func (rp *ReaderParser) skipWhitespace() error {
+func (rp *ReaderParser) skipWhitespace() (byte, error) {
 	for {
 		b, err := rp.peekByte(false)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if !isJSONWhitespace(b) {
-			return nil
+			return b, nil
 		}
 		rp.pos++
 	}
@@ -642,9 +607,6 @@ func (rp *ReaderParser) readMore() error {
 	}
 	if readSize > maxBufferSize {
 		readSize = maxBufferSize
-	}
-	if readSize < 1 {
-		readSize = 1
 	}
 
 	oldLen := len(rp.buf)

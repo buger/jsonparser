@@ -8,9 +8,9 @@ package jsonparser
 //
 // SYS-REQ-009, SYS-REQ-110
 func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
-	_, dataType, startOffset, endOffset, err := internalGet(data, keys...)
+	_, dataType, startOffset, endOffset, err := lookupValue(DefaultConfig, data, keys, true)
 	if err != nil {
-		if err != KeyPathNotFoundError || len(keys) == 0 {
+		if err != KeyPathNotFoundError {
 			return nil, err
 		}
 
@@ -27,11 +27,14 @@ func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 	}
 
 	closeOffset := endOffset - 1
-	if closeOffset <= startOffset || closeOffset >= len(data) || data[closeOffset] != ']' {
+	// Mutation lookup has matched both delimiters. An existing final
+	// comma is not an element and adding another would corrupt the array.
+	interior := data[startOffset+1 : closeOffset]
+	last := lastToken(interior)
+	hasElements := last >= 0
+	if hasElements && interior[last] == ',' {
 		return nil, MalformedArrayError
 	}
-
-	hasElements := nextToken(data[startOffset+1:closeOffset]) != -1
 	extraSpace := len(value)
 	if hasElements {
 		extraSpace++

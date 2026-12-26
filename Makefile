@@ -26,8 +26,18 @@ profile:
 test:
 	$(DRUN) go test $(LDFLAGS) ./ -run $(TEST) -timeout 10s $(ARGS) -v
 
+# Compare against pristine Go source before any instrumentation.
+.PHONY: check-generated test-full
+check-generated:
+	@set -eu; work=$$(mktemp -d); trap 'rm -r "$$work"' EXIT; \
+	mkdir -p "$$work/internal/eachkey"; \
+	cp internal/eachkey/eachkey.go.tmpl "$$work/internal/eachkey/"; \
+	go build -o "$$work/generate" ./internal/eachkey; \
+	(cd "$$work" && ./generate); \
+	diff -u eachkey.go "$$work/eachkey.go"
+
 # Run the full suite under the race detector separately from Proof instrumentation.
-test-full:
+test-full: check-generated
 	go test ./... -count=1 -race -timeout 5m
 
 # Structure-aware JSON fuzzer (grammar-based, far faster than generic

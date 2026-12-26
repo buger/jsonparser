@@ -444,7 +444,7 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 // stopped at an incomplete token or container, Set needs the error to
 // avoid guessing where a new member belongs. Get still treats it as a miss.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
 func searchKeyLocation(config Config, data []byte, keys []string, forMutation bool) (int, int, error) {
 	objectStart := -1
 	keyLevel := 0
@@ -577,7 +577,18 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 			// initially true for a root array). An object may have a literal
 			// key such as "[0]", so decide here, not at the preceding colon.
 			arraySkip := -1
-			if lastMatched && keyLevel == level && level >= 0 && level < lk && isIndexComponent(keys[level]) {
+			if forMutation {
+				// A read can use a complete element of an unfinished array.
+				// Edits must match both kinds of delimiter, even if iteration
+				// succeeded. A bracket in a damaged object cannot close this
+				// array. With no reader, the scan stays inside the input.
+				check := ReaderParser{buf: data[i:], config: config}
+				if check.scanComposite(true, '[') != nil {
+					return -1, -1, MalformedArrayError
+				}
+				arraySkip = check.pos
+			}
+			if level >= 0 && level < lk && lastMatched && keyLevel == level && isIndexComponent(keys[level]) {
 				keyLen := len(keys[level])
 				if aIdx, err := strconv.Atoi(keys[level][1 : keyLen-1]); err == nil {
 					var curIdx int
@@ -599,13 +610,6 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 					})
 
 					if valueFound != nil {
-						// Reads can use a complete element of an unfinished array.
-						// Mutation needs every enclosing array to close. Only
-						// rescan on iteration errors, since even a closed array
-						// can fail iteration (for example, a trailing comma).
-						if arrayErr != nil && forMutation && blockEndConfig(config, data[i:], '[', ']') < 0 {
-							return -1, -1, MalformedArrayError
-						}
 						subIndex, parent, err := searchKeyLocation(config, valueFound, keys[level+1:], forMutation)
 						if err != nil && forMutation {
 							return -1, -1, err
@@ -870,7 +874,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	if offset < 0 {
 		return data, false
 	}
-	_, _, start, end, err := internalGetConfig(config, data[offset:])
+	_, _, start, end, err := lookupValue(config, data[offset:], nil, true)
 	if err != nil {
 		return data, false
 	}
@@ -889,63 +893,27 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 			return data, false
 		}
 		keyOffset = parentStart + key
-		tokEnd := tokenEnd(data[endOffset:])
-		tokStart := findTokenStart(data[:keyOffset], ","[0])
+	}
 
-		if endOffset+tokEnd >= len(data) {
-			// tokenEnd sentinel: no delimiter found, input is truncated
-			return data, false
-		}
-
-		// tokenEnd stops at the first delimiter or the end of the slice.
-		idx := endOffset + tokEnd
-		// Scan forward from idx through any JSON whitespace to find the next
-		// real token. The original check only matched a single ' ' byte
-		// before the comma, so inputs like '{"a":1,\n"b":2}' or '[0,0  ,0]'
-		// (multiple whitespace bytes) bypassed the cleanup and left a
-		// dangling comma sequence. Found by FuzzPathMutation.
-		nextTokIdx := idx
-		for nextTokIdx < len(data) && isJSONWhitespace(data[nextTokIdx]) {
-			nextTokIdx++
-		}
-		if nextTokIdx == len(data) {
-			// Whitespace alone cannot close the selected member.
-			return data, false
-		}
-		if data[nextTokIdx] == ',' {
-			endOffset = nextTokIdx + 1
-		} else if len(data) > idx && data[idx] == '}' && data[tokStart] == ',' {
-			keyOffset = tokStart
-		}
+	// Object members and array elements share the same delimiter rule.
+	// Whitespace on its own does not close a truncated document.
+	idx := endOffset + tokenEnd(data[endOffset:])
+	nextTokIdx := idx
+	for nextTokIdx < len(data) && isJSONWhitespace(data[nextTokIdx]) {
+		nextTokIdx++
+	}
+	if nextTokIdx == len(data) {
+		return data, false
+	}
+	if data[nextTokIdx] == ',' {
+		endOffset = nextTokIdx + 1
 	} else {
-		tokEnd := tokenEnd(data[endOffset:])
-		tokStart := findTokenStart(data[:keyOffset], ","[0])
-
-		if endOffset+tokEnd >= len(data) {
-			// tokenEnd sentinel: no delimiter found, input is truncated
-			return data, false
+		close := byte(']')
+		if parentStart >= 0 {
+			close = '}'
 		}
-
-		// tokenEnd stops at the first delimiter or the end of the slice.
-		idx := endOffset + tokEnd
-		// Scan forward from idx through any JSON whitespace to find the next
-		// real token (mirrors the object-branch cleanup above). The original
-		// check only matched a single ' ' byte before the comma, so inputs
-		// like '[0,0  ,0]' or '[0,0\n\n,0]' bypassed the cleanup. Found by
-		// FuzzPathMutation.
-		nextTokIdx := idx
-		for nextTokIdx < len(data) && isJSONWhitespace(data[nextTokIdx]) {
-			nextTokIdx++
-		}
-		if len(data) > idx && data[idx] == ',' {
-			endOffset += tokEnd + 1
-		} else if len(data) > nextTokIdx && data[nextTokIdx] == ',' {
-			// Symmetric with the object-branch case above: when the bytes
-			// after the deleted element are "<ws>+," (one or more JSON
-			// whitespace bytes then a comma), advance endOffset past all
-			// of them so the trailing comma is removed with the element.
-			endOffset += nextTokIdx - idx + tokEnd + 1
-		} else if len(data) > idx && data[idx] == ']' && data[tokStart] == ',' {
+		tokStart := findTokenStart(data[:keyOffset], ',')
+		if data[idx] == close && data[tokStart] == ',' {
 			keyOffset = tokStart
 		}
 	}
@@ -1022,133 +990,50 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 			startOffset = start
 			depth++
 		}
-		comma := true
-		object := false
-		// KI-3: when the path's next component expects one container type but
-		// the existing structure is the other (array-index [N] under an object,
-		// or an object key under an array), auto-coerce the container to the
-		// type expected by the path and proceed with fresh insertion. The
-		// mismatched container is treated as if it needs to be (re)created, so
-		// the output is always valid JSON.
-		coerceTopLevel := false
-		coerceStart := 0
-		topLevelArrayAppend := false
-		topLevelArrayEmpty := false
-		topLevelArrayStart := 0
-		topLevelArrayInsertOffset := 0
-		if endOffset == -1 {
-			firstToken := nextTokenConfig(config, data)
-			if firstToken < 0 {
+		// Use one insertion rule for root and nested containers. Resolve the
+		// actual root span instead of guessing that the last byte closes it.
+		pathIsIndex := isIndexComponent(keys[depth])
+		if depth == 0 {
+			first := nextTokenConfig(config, data)
+			if first < 0 || (data[first] != '{' && data[first] != '[') {
 				return nil, KeyPathNotFoundError
 			}
-			pathIsIndex := isIndexComponent(keys[0])
-			// The empty name is valid on an object. Preserve the missing-path
-			// error on non-object roots by excluding it from coercion.
-			pathIsObjectKey := len(keys[0]) > 0 && !pathIsIndex
-			dataIsObject := data[firstToken] == '{'
-			dataIsArray := data[firstToken] == '['
-			if (pathIsIndex && dataIsObject) || (pathIsObjectKey && dataIsArray) {
-				// SYS-REQ-009: cross-type Set at the top level — replace the
-				// mismatched container with a fresh container of the type the
-				// path expects, then perform a fresh insertion.
-				coerceTopLevel = true
-				coerceStart = firstToken
-				comma = false
-				object = !pathIsIndex
-				endOffset = lastToken(data)
-			} else if pathIsIndex && dataIsArray {
-				// SYS-REQ-110: a missing index in a top-level array appends at
-				// the array's end, just as it does for a nested array.
-				arrayEnd := blockEndConfig(config, data[firstToken:], '[', ']')
-				if arrayEnd == -1 {
-					return nil, MalformedArrayError
-				}
-				endOffset = firstToken + arrayEnd - 1
-				topLevelArrayAppend = true
-				topLevelArrayStart = firstToken
-				topLevelArrayInsertOffset = endOffset
-
-				interior := data[firstToken+1 : endOffset]
-				lastInteriorToken := lastToken(interior)
-				if lastInteriorToken == -1 {
-					// createInsertComponent wraps an index component in brackets
-					// when comma is false, so replace the empty root array.
-					comma = false
-					topLevelArrayEmpty = true
-				} else if interior[lastInteriorToken] == ',' {
-					// Replace a trailing comma (and any whitespace after it)
-					// with the normal comma-prefixed append component.
-					beforeComma := lastToken(interior[:lastInteriorToken])
-					if beforeComma == -1 {
-						comma = false
-						topLevelArrayEmpty = true
-					} else {
-						topLevelArrayInsertOffset = firstToken + 1 + lastInteriorToken
-					}
-				}
-			} else if !dataIsObject {
-				// Non-container input and the degenerate empty-key-on-non-object
-				// case are rejected.
+			if data[first] == '[' && keys[0] == "" {
 				return nil, KeyPathNotFoundError
-			} else {
-				// Don't need a comma if the input is an empty object
-				secondToken := firstToken + 1 + nextTokenConfig(config, data[firstToken+1:])
-				if data[secondToken] == '}' {
-					comma = false
-				}
-				// Set the top level key at the end (accounting for any trailing whitespace)
-				// This assumes last token is valid like '}', could check and return error
-				endOffset = lastToken(data)
+			}
+			_, _, startOffset, endOffset, err = lookupValue(config, data, nil, true)
+			if err != nil {
+				return nil, err
 			}
 		}
+
+		// Replace a scalar or incompatible container in full. Otherwise
+		// insert just before the close, preserving the surrounding siblings.
 		depthOffset := endOffset
-		if depth != 0 {
-			trailing := keys[depth:]
-			pathIsIndex := len(trailing) > 0 && isIndexComponent(trailing[0])
-			containerIsObject := data[startOffset] == '{'
-			containerIsArray := data[startOffset] == '['
-			if (pathIsIndex && containerIsObject) || (!pathIsIndex && containerIsArray) {
-				// SYS-REQ-009: cross-type Set under a subpath — replace the
-				// mismatched container (data[startOffset:depthOffset]) with a
-				// fresh container of the type the path expects. startOffset and
-				// depthOffset already bound the existing container, so keep them
-				// and let createInsertComponent build the replacement.
-				comma = false
-				object = !pathIsIndex
-			} else {
-				// if subpath is a non-empty object, add to it
-				// or if subpath is a non-empty array, add to it
-				// guard: nextToken returns -1 on truncated input; bounds-check the computed offset.
-				subObjOff := startOffset + 1 + nextTokenConfig(config, data[startOffset+1:])
-				// The array-append condition must fire for ANY non-empty array
-				// (scalar, string, bool, null, nested, or object elements), not
-				// just arrays whose first element happens to be '{'. The former
-				// `data[subObjOff] == '{'` check silently destroyed scalar
-				// arrays on beyond-length Set (SYS-REQ-110 violation: the whole
-				// array was replaced with a single-element [value]).
-				if (containerIsObject && subObjOff >= 0 && subObjOff < len(data) && data[subObjOff] != '}') ||
-					(containerIsArray && subObjOff >= 0 && subObjOff < len(data) && data[subObjOff] != ']' && pathIsIndex) {
-					depthOffset--
-					startOffset = depthOffset
-					// otherwise, over-write it with a new object
-				} else {
-					comma = false
-					object = true
-				}
+		comma := false
+		object := !pathIsIndex
+		open := byte('{')
+		if pathIsIndex {
+			open = '['
+		}
+		if data[startOffset] == open {
+			interior := data[startOffset+1 : endOffset-1]
+			last := lastToken(interior)
+			insert := endOffset - 1
+			if last >= 0 && interior[last] == ',' {
+				// An existing final comma supplies the separator. Replace
+				// it with the normal insertion prefix, including for Set
+				// calls that create a missing path on behalf of Append.
+				insert = startOffset + 1 + last
+				last = lastToken(interior[:last])
 			}
-		} else {
-			if coerceTopLevel {
-				startOffset = coerceStart
-				depthOffset = endOffset + 1
-			} else if topLevelArrayAppend {
-				if topLevelArrayEmpty {
-					startOffset = topLevelArrayStart
-					depthOffset = endOffset + 1
-				} else {
-					startOffset = topLevelArrayInsertOffset
-				}
-			} else {
-				startOffset = depthOffset
+			if last >= 0 {
+				comma, object = true, false
+				startOffset, depthOffset = insert, endOffset-1
+			} else if depth == 0 && object {
+				// Preserve the original padding inside an empty root object.
+				object = false
+				startOffset, depthOffset = insert, endOffset-1
 			}
 		}
 		insertComponent := createInsertComponent(keys[depth:], setValue, comma, object)
@@ -1267,10 +1152,10 @@ func internalGetConfig(config Config, data []byte, keys ...string) (value []byte
 }
 
 // SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068, SYS-REQ-086, SYS-REQ-087, SYS-REQ-088, SYS-REQ-115
-func lookupValue(config Config, data []byte, keys []string, forSet bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
+func lookupValue(config Config, data []byte, keys []string, forMutation bool) (value []byte, dataType ValueType, offset, endOffset int, err error) {
 	if len(keys) > 0 {
-		offset, _, err = searchKeyLocation(config, data, keys, forSet)
-		if forSet && err != nil {
+		offset, _, err = searchKeyLocation(config, data, keys, forMutation)
+		if forMutation && err != nil {
 			return nil, NotExist, -1, -1, err
 		}
 		if offset == -1 {
@@ -1285,6 +1170,20 @@ func lookupValue(config Config, data []byte, keys []string, forSet bool) (value 
 	}
 
 	offset += nO
+	if forMutation && (data[offset] == '[' || data[offset] == '{') {
+		// Match the complete target before editing it. A misplaced brace
+		// cannot close an array, or a bracket an object.
+		typ, malformed := Array, MalformedArrayError
+		if data[offset] == '{' {
+			typ, malformed = Object, MalformedObjectError
+		}
+		check := ReaderParser{buf: data[offset:], config: config}
+		if check.scanComposite(true, data[offset]) != nil {
+			return nil, typ, offset, offset, malformed
+		}
+		endOffset = offset + check.pos
+		return data[offset:endOffset:endOffset], typ, offset, endOffset, nil
+	}
 	value, dataType, endOffset, err = getTypeConfig(config, data, offset)
 	if err != nil {
 		return value, dataType, offset, endOffset, err
@@ -1814,7 +1713,8 @@ func ParseFloatWithRangeError(b []byte) (float64, error) {
 	if err == nil {
 		return v, nil
 	}
-	if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+	// Both parseFloat implementations delegate to strconv.ParseFloat.
+	if err.(*strconv.NumError).Err == strconv.ErrRange {
 		return v, OverflowFloatError
 	}
 	return 0, MalformedValueError
@@ -1888,8 +1788,8 @@ func GetUint64(data []byte, keys ...string) (uint64, error) {
 		return n, nil
 	}
 
-	var numErr *strconv.NumError
-	if errors.As(parseErr, &numErr) && numErr.Err == strconv.ErrRange {
+	// strconv.ParseUint returns a *NumError on every failure.
+	if parseErr.(*strconv.NumError).Err == strconv.ErrRange {
 		return 0, OverflowIntegerError
 	}
 	return 0, MalformedValueError
@@ -2110,7 +2010,7 @@ func scanContainerLen(data []byte, offset int, open byte) (int, error) {
 				return 0, malformedErr
 			}
 
-		case scanObjectDelimiter:
+		default: // scanObjectDelimiter is the sole remaining state.
 			if isContainerWhitespace(c) {
 				continue
 			}

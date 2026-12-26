@@ -4,6 +4,13 @@
 
 ### Fixes
 
+- Indexed edits reject mismatched array and object delimiters. A bracket
+  inside a damaged object can no longer authorize a write. Reads still
+  return a complete element before a later error.
+- Creating a missing path with `Set` or `Append` replaces a final comma
+  instead of adding a second one. Direct `Append` rejects a target array
+  with a trailing comma and returns `MalformedArrayError`.
+
 - `Set` escapes new object names and preserves siblings when creating a
   literal key such as `[typescript]` (#304, #311, #312). It reports an
   error when truncated input leaves no safe insertion point.

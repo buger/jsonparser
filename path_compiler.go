@@ -48,7 +48,8 @@ func ParsePath(jsonPath string) ([]string, error) {
 	// Count both dot-separated keys and bracket components.
 	parts := make([]string, 0, pathHintCap(1+strings.Count(jsonPath, ".")+strings.Count(jsonPath, "["), len(jsonPath)))
 
-	for pos := 0; pos < len(jsonPath); {
+	// Input is nonempty here. Each dot must be followed by a component.
+	for pos := 0; ; {
 		switch jsonPath[pos] {
 		case '.':
 			return nil, errMalformedPath
@@ -70,9 +71,6 @@ func ParsePath(jsonPath string) ([]string, error) {
 				}
 				pos++
 			}
-			if start == pos {
-				return nil, errMalformedPath
-			}
 			parts = append(parts, jsonPath[start:pos])
 		}
 
@@ -86,7 +84,7 @@ func ParsePath(jsonPath string) ([]string, error) {
 		}
 
 		if pos == len(jsonPath) {
-			break
+			return parts, nil
 		}
 		if jsonPath[pos] != '.' {
 			return nil, errMalformedPath
@@ -97,11 +95,6 @@ func ParsePath(jsonPath string) ([]string, error) {
 			return nil, errMalformedPath
 		}
 	}
-
-	if len(parts) == 0 {
-		return nil, errMalformedPath
-	}
-	return parts, nil
 }
 
 // SYS-REQ-114

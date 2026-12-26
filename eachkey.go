@@ -171,9 +171,8 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 					arrOff, _ := ArrayEach(data[i:], func(value []byte, dataType ValueType, offset int, err error) {
 						for link := arrIdxHeads[curIdx]; link != 0; link = next[link-1] {
 							pi := link - 1
-							if pathFlags[pi] {
-								continue
-							}
+							// The reverse pass links each unmatched path once,
+							// and this callback visits each index only once.
 							p := paths[pi]
 
 							if level == len(p) {
@@ -405,9 +404,8 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 					arrOff, _, _ := arrayEachErr(data[i:], func(value []byte, dataType ValueType, offset int, err error) error {
 						for link := arrIdxHeads[curIdx]; link != 0; link = next[link-1] {
 							pi := link - 1
-							if pathFlags[pi] {
-								continue
-							}
+							// The reverse pass links each unmatched path once,
+							// and this callback visits each index only once.
 							p := paths[pi]
 
 							if level == len(p) {

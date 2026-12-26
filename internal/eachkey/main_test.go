@@ -9,16 +9,16 @@ import (
 )
 
 // Verifies: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
-// reqproof:proptest main.generate
+// reqproof:proptest main.generate, main.run
 func TestGeneratedCallbacksMatchSource(t *testing.T) {
 	templateBytes, err := ioutil.ReadFile("eachkey.go.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := ioutil.ReadFile(filepath.Join("..", "..", "eachkey.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The source tree can contain instrumented Go. Compare the rendered
+	// variants with the unmodified template here. The test-full target
+	// separately checks the checked-in file against fresh generation.
+	var want []byte
 	root, err := ioutil.TempDir("", "eachkey-")
 	if err != nil {
 		t.Fatal(err)
@@ -35,12 +35,18 @@ func TestGeneratedCallbacksMatchSource(t *testing.T) {
 		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), src, 0644); err != nil {
 			t.Fatal(err)
 		}
-		if err := generate(root); err != nil {
-			t.Fatal(err)
+		if status := run(root); status != 0 {
+			t.Fatalf("generator exited %d", status)
 		}
 		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if i == 0 {
+			if !bytes.Contains(got, []byte("func EachKey(")) || !bytes.Contains(got, []byte("func EachKeyErr(")) {
+				t.Fatal("missing callback variant")
+			}
+			want = got
 		}
 		if !bytes.Equal(want, got) {
 			t.Fatal("scanner differs from generated output, run go generate .")
@@ -69,7 +75,7 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if err := generate(root); err == nil {
+		if status := run(root); status != 1 {
 			t.Fatalf("accepted invalid input %q", src)
 		}
 		got, err := ioutil.ReadFile(out)
