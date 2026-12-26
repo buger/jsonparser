@@ -20,9 +20,9 @@ disposition:
             - delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
             - delete_boundary_test.go:TestDeleteFinalPaddedMember
     regression_evidence: present
-    rationale: I reproduced all six unauthorized removals on d6abdb0 and 1127a17. On 8628cbf deletion checks the immediately following comma or matching close after JSON whitespace. Both regression tests pass. I also exercised 192 combinations of scalar and composite values, whitespace, first and last members, missing and crossed closes. Rejected input and spare capacity were unchanged.
+    rationale: I reproduced all six unauthorized removals on d6abdb0 and 1127a17. On 8628cbf deletion checks the immediately following comma or matching close after JSON whitespace. Both regression tests pass. I also exercised 192 combinations of scalar and composite values, whitespace, first and last members, missing and crossed closes. Each rejected deletion preserved the input and the bytes in its spare capacity.
     reviewer: agent:distribution26
-    reviewed_at: "2026-12-26T06:18:10Z"
+    reviewed_at: "2026-12-26T06:29:50Z"
 history:
     - at: "2026-12-26T06:16:32Z"
       by: agent:codex
@@ -31,6 +31,10 @@ history:
       by: agent:distribution26
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement; requirements=SYS-REQ-010,SYS-REQ-048,SYS-REQ-056; verified_by=delete_boundary_test.go:TestDeleteRequiresMemberDelimiter,delete_boundary_test.go:TestDeleteFinalPaddedMember; regression_evidence=present'
+    - at: "2026-12-26T06:29:50Z"
+      by: agent:distribution26
+      action: dispositioned
+      detail: 'problem-report disposition: covered_by_requirement'
 root_cause:
     missing_requirement: false
     missing_test_partition: true
