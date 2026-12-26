@@ -200,14 +200,6 @@ hazard_review:
           rationale: Updating a partial settings document must not return corrupted JSON as a successful write.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:28:19.363451Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:34:55.971173Z"
-    session: CRS-261225-3W2F
-    fingerprint_sha: sha256:415700cde25e07efa0d434ddcfbe96deb11df2dc4c9e1da2260773568a6d9772
-    via: agent-review
-    counts:
-        emitted: 29
-        dismissed: 29
 verification_state: passing
 lifecycle:
     change_history:
@@ -227,3 +219,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: sentinel_value_boundary
+defect_review:
+    reviewed_at: "2026-12-26T06:25:28.884347Z"
+    session: CRS-261226-BBTB
+    fingerprint_sha: sha256:bc095e10888cc14cf6ec30143446dfb3055239532f4ab66b93b43e750c91f64d
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

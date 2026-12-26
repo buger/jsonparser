@@ -193,14 +193,6 @@ hazard_review:
           rationale: Preserve incomplete objects and arrays, including nested arrays with complete initial elements. Test earlier reads independently.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:28.727113Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:34:34.419158Z"
-    session: CRS-261225-JSP5
-    fingerprint_sha: sha256:dc9383e60a6d41fd663f141ce92d909d4be26ea81107fb65c3f189b8dafa1223
-    via: agent-review
-    counts:
-        emitted: 29
-        dismissed: 29
 verification_state: passing
 lifecycle:
     change_history:
@@ -220,3 +212,11 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: truncated_mid_structure
+defect_review:
+    reviewed_at: "2026-12-26T06:25:09.920663Z"
+    session: CRS-261226-JM2A
+    fingerprint_sha: sha256:67cba4bde6221c7a1bdf7e88e4df45d7c36dc7256e9d3d9b2bb9872175b3342e
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

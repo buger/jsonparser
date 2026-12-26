@@ -1,0 +1,22 @@
+id: CRS-261226-DPGD
+spec_reqids:
+    - SYS-REQ-055
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-055
+      dir: .proof/defect-sessions/CRS-261226-DPGD/cells/SYS-REQ-055
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:c325f9fdce6bcc886299f1c6f39551104ae9099e08b138c120d9ad84d2d59075
+input_fingerprint:
+    spec_yaml_sha: sha256:44aa675a9dcd51271e1887a2136ed530523e33470fcf7ec35f6b167cfe138fd7
+    spec_projection: semantic-v3
+    code_fingerprints:
+        aliases.go: sha256:f73e2addca295fd63074fd4d3ef925fe652664bfd040ed717e1ea1bd6c1b029b
+        parser.go: sha256:95eef9fecded8b859e0f959a1e7e407370a7e83fa6e5bb92d19010b3f1e36a71
+    claims_sha: sha256:af54b072cc331982280031ca4d4c6aa36ab5ef7fb0c1a699a20168f5e0982636
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:18:28Z"
+updated_at: "2026-12-26T06:24:56Z"

@@ -1,0 +1,21 @@
+id: CRS-261226-PRTK
+spec_reqids:
+    - SYS-REQ-019
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-019
+      dir: .proof/defect-sessions/CRS-261226-PRTK/cells/SYS-REQ-019
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:235ddea5fd3e2bbab642c04c0acf55715825c10c18a601f5f2b49912050f8026
+input_fingerprint:
+    spec_yaml_sha: sha256:0f6bcb6ae0cd9fbd08a665003b4fc7316636d5331fc971ee21c7ddaa38f2a1c3
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:95eef9fecded8b859e0f959a1e7e407370a7e83fa6e5bb92d19010b3f1e36a71
+    claims_sha: sha256:ef8be91285dcf36d816a58d8e3c992948abfaf0e135e2207b346999ff44a7472
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:18:13Z"
+updated_at: "2026-12-26T06:23:54Z"

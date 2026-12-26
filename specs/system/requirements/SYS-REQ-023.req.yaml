@@ -277,10 +277,10 @@ lifecycle:
           changed_by: agent:setter
 obligation_class: boundary
 defect_review:
-    reviewed_at: "2026-12-25T11:33:24.157553Z"
-    session: CRS-261225-SJSN
-    fingerprint_sha: sha256:2a1f351dd66839a3353d2e464d3ea53c74937a0807c1b3b8be3594b0087ddc51
+    reviewed_at: "2026-12-26T06:24:07.9991Z"
+    session: CRS-261226-DFS3
+    fingerprint_sha: sha256:c2eeea8a6a9ef91638649e6f977388d96e5189b07e0085dd459115ccd0946b3c
     via: agent-review
     counts:
-        emitted: 29
-        dismissed: 29
+        emitted: 36
+        dismissed: 36

@@ -226,14 +226,6 @@ hazard_review:
           rationale: An incomplete parent already contains a selected prefix. The risk is a one-past-end boundary, not integer conversion or decoding.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:56.249719Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:34:15.273495Z"
-    session: CRS-261225-FZ88
-    fingerprint_sha: sha256:161438d444b3aa0c609e5b99619bb65e2738e408f0c0b3d4b027ddbae6b6ec8f
-    via: agent-review
-    counts:
-        emitted: 29
-        dismissed: 29
 verification_state: passing
 lifecycle:
     change_history:
@@ -264,3 +256,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:22.720823Z comment: Reproduced the trailing-whitespace bug before 4465954. Rechecked numbers, booleans, strings and arrays followed by whitespace at EOF. Each preserved all bytes and returned found=false.)'
           changed_by: agent:distribution26
 obligation_class: truncated_at_value_boundary
+defect_review:
+    reviewed_at: "2026-12-26T06:23:17.585626Z"
+    session: CRS-261226-00VT
+    fingerprint_sha: sha256:60906e3c97488f1df44f49d8efc9f647417a34584cecbfc0e91638bbdeb2e344
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

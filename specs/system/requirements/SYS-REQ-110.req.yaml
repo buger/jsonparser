@@ -349,14 +349,6 @@ hazard_review:
           rationale: Appending a new row must not discard historical entries.
           reviewed_by: agent:lookup
           reviewed_at: "2026-12-25T10:30:45.390757Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:36:40.012185Z"
-    session: CRS-261225-Z7SC
-    fingerprint_sha: sha256:f0e67c420ad28ea60d8a162c2bd2792c5810544d78459c35426e1e035461430b
-    via: agent-review
-    counts:
-        emitted: 30
-        dismissed: 30
 verification_state: passing
 lifecycle:
     change_history:
@@ -435,3 +427,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.552441Z comment: The digit-only path test still permits equal and larger indexes. Root and nested Set append without overwriting existing mixed values. Rechecked the root and nested regression paths against setConfig.)'
           changed_by: agent:distribution26
+defect_review:
+    reviewed_at: "2026-12-26T06:27:32.240896Z"
+    session: CRS-261226-ZMD4
+    fingerprint_sha: sha256:130a604427ec42d825583d6dbb21e810bae5a7c7e5163e0ca4d3580f7cf08e99
+    via: agent-review
+    counts:
+        emitted: 40
+        dismissed: 40

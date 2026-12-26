@@ -246,14 +246,6 @@ hazard_review:
           rationale: The truncated input includes a structural prefix. This duty governs the availability of the parent boundary before allocation.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:59.851556Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:34:19.808556Z"
-    session: CRS-261225-X5WF
-    fingerprint_sha: sha256:616789d0a0680b51fac2464d801d04685262402ca70e56d3918b5159d59cf20f
-    via: agent-review
-    counts:
-        emitted: 29
-        dismissed: 29
 verification_state: passing
 lifecycle:
     change_history:
@@ -284,3 +276,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:23.324801Z comment: TestSetMissingPathNeedsCompleteParent distinguishes creation in complete parents from truncated object and array insertion, with nil output on failure. A complete target before unrelated damage remains replaceable.)'
           changed_by: agent:distribution26
 obligation_class: truncated_at_value_boundary
+defect_review:
+    reviewed_at: "2026-12-26T06:24:55.627094Z"
+    session: CRS-261226-WAD5
+    fingerprint_sha: sha256:fdf05b53d866a994db7d665ee9254dd8d2e087624957464c9919978c0edcec0b
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36

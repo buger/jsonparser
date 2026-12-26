@@ -173,3 +173,11 @@ lifecycle:
           to: review
           reason: The Append guard, hazard categories and exact outcome witness now support independent review across malformed targets and successful extension.
           changed_by: agent:distribution26
+defect_review:
+    reviewed_at: "2026-12-26T06:23:12.397058Z"
+    session: CRS-261226-F19G
+    fingerprint_sha: sha256:33b7b8e67ae11c6048aeb0c75e6c0574075716662866a930c29b45456dd049cc
+    via: agent-review
+    counts:
+        emitted: 4
+        dismissed: 4

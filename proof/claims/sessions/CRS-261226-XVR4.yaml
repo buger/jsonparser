@@ -1,0 +1,21 @@
+id: CRS-261226-XVR4
+spec_reqids:
+    - SYS-REQ-114
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-114
+      dir: .proof/defect-sessions/CRS-261226-XVR4/cells/SYS-REQ-114
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:d3f4580963fd349aba23d093ab4abab4fbc4d417020051a85edf048fcf3ac5e7
+input_fingerprint:
+    spec_yaml_sha: sha256:59fc3b1bf293d42ff967b92e67f035ae3228615678cf88d96d9c6ab43725f160
+    spec_projection: semantic-v3
+    code_fingerprints:
+        path_compiler.go: sha256:53f2c253d53662ae34afaefca9ec402d1c10e3c5aa0e975b166e1f57335bbd81
+    claims_sha: sha256:f518e2d6eeab37f5477bf853abd76b552343f5239f6531d382264d826bcf4609
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:18:43Z"
+updated_at: "2026-12-26T06:27:27Z"

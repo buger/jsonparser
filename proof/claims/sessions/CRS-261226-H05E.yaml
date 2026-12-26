@@ -1,0 +1,23 @@
+id: CRS-261226-H05E
+spec_reqids:
+    - SYS-REQ-111
+state: complete
+backend: grok
+model: GPT-6 Codex
+cells:
+    - req_id: SYS-REQ-111
+      dir: .proof/defect-sessions/CRS-261226-H05E/cells/SYS-REQ-111
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:06dc8d032eb888baa4b5e357204ebfc3f5450376c303b35d50bfe449293dfc15
+input_fingerprint:
+    spec_yaml_sha: sha256:1ef5082cd839705186165979139dea42e0e3b739be114fa55f400d91cd457f6e
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:6da706f89bbb3a6735677459fba4931a8a1d849f363859c1c7b7ef4956af1fd6
+        internal/eachkey/main.go: sha256:196d1a61b08fc380b01cdb5e22ca3c04244d66405882104b35dd2a2b930379fd
+        parser.go: sha256:95eef9fecded8b859e0f959a1e7e407370a7e83fa6e5bb92d19010b3f1e36a71
+    claims_sha: sha256:f05a7d8b7691ac518be949ae091d9f9bded748aa03d021ff87290bb6f4c95ec3
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-26T06:18:42Z"
+updated_at: "2026-12-26T06:27:22Z"

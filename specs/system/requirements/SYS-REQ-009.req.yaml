@@ -256,14 +256,6 @@ hazard_review:
           rationale: A path denotes decoded keys. Compare ordered tokens across replacement, insertion, subtree coercion and append. Include neighboring backing storage.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:06.580599Z"
-defect_review:
-    reviewed_at: "2026-12-25T11:32:56.718379Z"
-    session: CRS-261225-HC1D
-    fingerprint_sha: sha256:b6fc1b15cf14415027399a40ee3d93d59dc8968a9fc8944a1921b623d82cbc46
-    via: agent-review
-    counts:
-        emitted: 40
-        dismissed: 40
 nominal_evidence_exemptions:
     - obligation_class: boundary
       reason: 'SYS-REQ-009 models Set''s general mutation contract; the array-index boundary success path (append-at-end beyond length) is decomposed to SYS-REQ-110, which carries the SYS-REQ-110:boundary:nominal witness. SYS-REQ-009''s own FRETish has no boundary-domain valid-input success outcome to witness nominally.'
@@ -316,3 +308,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:19.578182Z comment: Checked literal bracket precedence, quoted and escaped member creation, mismatched subtree replacement and appending against Set, SetString and Append. Storage tests guard adjacent bytes and sibling data.)'
           changed_by: agent:distribution26
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T06:23:19.804274Z"
+    session: CRS-261226-FKPJ
+    fingerprint_sha: sha256:d9f24d9b38ca019b4b754f6c0a01d9dbdcc2a404c76fb2a3fa1e7cd1d825047c
+    via: agent-review
+    counts:
+        emitted: 51
+        dismissed: 51

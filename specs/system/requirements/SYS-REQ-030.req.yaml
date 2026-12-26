@@ -173,10 +173,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: empty_input
 defect_review:
-    reviewed_at: "2026-12-25T11:33:39.211756Z"
-    session: CRS-261225-72Z9
-    fingerprint_sha: sha256:a4f76dcc02e95762f8c735cf04c9d3270b057081c26de6d27a55298c5779d028
+    reviewed_at: "2026-12-26T06:24:16.192964Z"
+    session: CRS-261226-GP0N
+    fingerprint_sha: sha256:7e082e936e7a86581fc08f3b9ffe8ddf930f7fa8bb012b17feb160021816ddc9
     via: agent-review
     counts:
-        emitted: 30
-        dismissed: 30
+        emitted: 37
+        dismissed: 37
