@@ -11,6 +11,9 @@ import (
 // Issue #317. The raw content of a string begins one byte before the
 // historical callback offset. Each token below occurs only once in data.
 // Verifies: SYS-REQ-006, SYS-REQ-113, SYS-REQ-114
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestArrayCallbackByteOffsets(t *testing.T) {
 	const array = `[12, "x", "", "a\"b\u0041", "雪🐱", true, null, {"a":1}, [3]]`
 	elements := []struct {
@@ -33,6 +36,15 @@ func TestArrayCallbackByteOffsets(t *testing.T) {
 		compiled, err := CompilePath(tc.path)
 		if err != nil {
 			t.Fatal(err)
+		}
+		parts := compiled.Parts()
+		if len(parts) != len(tc.keys) {
+			t.Fatalf("%s compiled to %q, want %q", tc.path, parts, tc.keys)
+		}
+		for i, key := range tc.keys {
+			if parts[i] != key {
+				t.Fatalf("%s part %d = %q, want %q", tc.path, i, parts[i], key)
+			}
 		}
 		wildcard := append(tc.keys, "[*]")
 		t.Run(tc.path, func(t *testing.T) {
@@ -105,15 +117,21 @@ func TestArrayCallbackByteOffsets(t *testing.T) {
 
 // An indexed lookup uses the callback offset to reconstruct the quoted
 // token. Get then reports the end of that token, including the closing quote.
+// The first case exercises well-formed JSON. The others require opt-in decoding.
 // Verifies: SYS-REQ-001, SYS-REQ-021, SYS-REQ-115, SYS-REQ-006
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-021: array_index_is_in_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_value_from_in_bounds_array_index=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=T, array_callback_receives_elements_in_order=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE
 func TestArrayOffsetIndexedStringLookup(t *testing.T) {
 	for _, tc := range []struct {
-		config Config
-		tokens []string
+		config  Config
+		tokens  []string
+		decoded []string
 	}{
-		{Config{}, []string{`""`, `"雪\"x"`, `"[]"`}},
-		{Config{AllowUnknownEscapes: true}, []string{`"a\q"`, `"b\z"`}},
-		{Config{AllowSingleQuotes: true}, []string{`''`, `'雪\'x'`, `'[]'`}},
+		{Config{}, []string{`""`, `"雪\"x"`, `"[]"`}, []string{"", `雪"x`, "[]"}},
+		{Config{AllowUnknownEscapes: true}, []string{`"a\q"`, `"b\z"`}, []string{"aq", "bz"}},
+		{Config{AllowSingleQuotes: true}, []string{`''`, `'雪\'x'`, `'[]'`}, []string{"", "雪'x", "[]"}},
 	} {
 		const prefix = `{"groups":[{"items":[ `
 		data := []byte(prefix + strings.Join(tc.tokens, ", ") + ` ]}]}`)
@@ -124,15 +142,26 @@ func TestArrayOffsetIndexedStringLookup(t *testing.T) {
 			}
 			token := tc.tokens[calls]
 			key := "[" + strconv.Itoa(calls) + "]"
-			calls++
 			start := bytes.Index(data, []byte(token))
-			if err != nil || typ != String || offset != start+2 || string(value) != token[1:len(token)-1] || !bytes.Equal(data[offset-1:offset-1+len(value)], value) {
+			if err != nil || typ != String || offset != start+2 || cap(value) != len(value) || string(value) != token[1:len(token)-1] || !bytes.Equal(data[offset-1:offset-1+len(value)], value) {
 				t.Fatalf("%s: callback (%q, %v, %d, %v) for %s at %d", key, value, typ, offset, err, token, start)
 			}
-			got, kind, end, err := tc.config.Get(data, "groups", "[0]", "items", key)
-			if err != nil || kind != String || !bytes.Equal(got, value) || end != start+len(token) || string(data[offset-2:end]) != token {
+			keys := []string{"groups", "[0]", "items", key}
+			got, kind, end, err := tc.config.Get(data, keys...)
+			if err != nil || kind != String || cap(got) != len(got) || !bytes.Equal(got, value) || end != start+len(token) || string(data[offset-2:end]) != token {
 				t.Fatalf("%s: Get returned (%q, %v, %d, %v) for %s at %d", key, got, kind, end, err, token, start)
 			}
+			if decoded, e := tc.config.GetString(data, keys...); e != nil || decoded != tc.decoded[calls] {
+				t.Fatalf("%s: GetString returned (%q, %v), want %q", key, decoded, e, tc.decoded[calls])
+			}
+			if tc.config.AllowSingleQuotes || tc.config.AllowUnknownEscapes {
+				if _, e := GetString(data[offset-2 : end]); e == nil {
+					t.Fatalf("%s: strict decoding accepted %s", key, token)
+				}
+			} else if raw, typ, next, e := Get(data, keys...); e != nil || typ != String || next != end || cap(raw) != len(raw) || !bytes.Equal(raw, value) {
+				t.Fatalf("%s: package Get returned (%q, %v, %d, %v)", key, raw, typ, next, e)
+			}
+			calls++
 		}, "groups", "[0]", "items")
 		if err != nil || calls != len(tc.tokens) || closeAt != len(data)-4 {
 			t.Fatalf("array end %d, %v after %d calls for %s", closeAt, err, calls, data)
@@ -141,6 +170,8 @@ func TestArrayOffsetIndexedStringLookup(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-052, SYS-REQ-115
+// MCDC SYS-REQ-052: array_element_error_returned=T, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=F, string_extension_is_rejected=T, string_extension_permitted=F => TRUE
 func TestArrayOffsetMalformedString(t *testing.T) {
 	const prefix = "{\"a\":[ \r\n\t"
 	for _, tc := range []struct {
@@ -149,8 +180,10 @@ func TestArrayOffsetMalformedString(t *testing.T) {
 	}{
 		{`"unfinished`, MalformedStringError},
 		{"\"a\nb\"]}", UnescapedControlCharacterError},
+		{"\"a\nb\",9]}", UnescapedControlCharacterError},
 		{`'unfinished`, MalformedStringError},
 		{"'a\nb']}", UnescapedControlCharacterError},
+		{"'a\nb',9]}", UnescapedControlCharacterError},
 	} {
 		data := []byte(prefix + tc.token)
 		calls := 0
@@ -158,6 +191,9 @@ func TestArrayOffsetMalformedString(t *testing.T) {
 			calls++
 			if value != nil || typ != String || offset != len(prefix) || err != tc.want {
 				t.Fatalf("%q: got (%q, %v, %d, %v)", data, value, typ, offset, err)
+			}
+			if decoded, e := Lenient.GetString(data[offset:]); decoded != "" || e != tc.want {
+				t.Fatalf("lenient decoding at %d returned (%q, %v), want %v", offset, decoded, e, tc.want)
 			}
 		}
 		if tc.token[0] == '\'' {
@@ -181,10 +217,25 @@ func TestArrayOffsetMalformedString(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-052, SYS-REQ-113, SYS-REQ-114
+// MCDC SYS-REQ-052: array_element_error_returned=T, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => TRUE
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=F, wildcard_path_resolves_to_every_matched_element=F, wildcard_reports_target_error=T => TRUE
+// MCDC SYS-REQ-114: compiled_jsonpath_resolves_to_same_result_as_equivalent_key_path=T, invalid_path_fails_compilation=F, path_syntax_is_valid=T => TRUE
 func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 	path, err := CompilePath("$.a")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if parts := path.Parts(); len(parts) != 1 || parts[0] != "a" {
+		t.Fatalf("compiled $.a to %q", parts)
+	}
+	// A non-array wildcard target fails before any callback. An element
+	// error in an actual array below must instead reach the visitor.
+	n, err := ArrayEachWildcard([]byte(`{"a":"[1,tru]"}`), func(int, []byte, ValueType, int, error) error {
+		t.Fatal("unexpected callback for a string target")
+		return nil
+	}, "a", "[*]")
+	if n != 0 || err != MalformedArrayError {
+		t.Fatalf("non-array wildcard target returned (%d, %v)", n, err)
 	}
 	const prefix = "{\"a\":[1,\r\n\t"
 	for _, tc := range []struct {
@@ -195,6 +246,7 @@ func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 		{`"unfinished`, String, MalformedStringError},
 		{"\"one\ntwo\"]}", String, UnescapedControlCharacterError},
 		{`tru]}`, Unknown, UnknownValueTypeError},
+		{`tru,3]}`, Unknown, UnknownValueTypeError},
 	} {
 		data := []byte(prefix + tc.token)
 		calls := 0
@@ -252,6 +304,7 @@ func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: an empty array has no elements to visit]
 func TestArrayEmptyClosingOffset(t *testing.T) {
 	data := []byte(" [\r\n\t ] ")
 	end, err := ArrayEach(data, func([]byte, ValueType, int, error) { t.Fatal("unexpected empty-array callback") })
