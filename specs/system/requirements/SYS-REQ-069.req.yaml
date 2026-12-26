@@ -33,9 +33,9 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.445667Z"
+    reviewed_at: "2026-12-26T13:13:58.103414Z"
     reviewed_by: agent:model_coverage
-    reviewed_fingerprint: sha256:c41a7a81ec674f6abee224fca70ddbe1bc8c5af1f9e75ee1eb5ba33e544bfa44
+    reviewed_fingerprint: sha256:cd178d0d049c9c1ffc55c06a705d4ac8705a7f12186aa1b97f59f66779451681
     reviewed_targets:
         documented_by:
             README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
@@ -74,6 +74,11 @@ traces:
           reviewed_by: agent:model_coverage
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T13:13:58.103414Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I checked Set and setConfig for nested insertion, replacement and rejection. The new guard excludes missing arguments, unusable paths, damaged spans and existing leaves. The ten logical rows isolate all eight conditions. The tests check exact returned bytes and preserve unrelated values at each ancestor.
           source: proof trace review
 verification:
     assurance_level: E
@@ -184,6 +189,20 @@ history:
           kind: review_stamp
           by: agent:model_coverage
           at: "2026-12-26T13:02:33.448798Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:13:58.128439Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:13:58.128439Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
