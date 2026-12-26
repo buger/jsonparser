@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy (append_target_damaged & append_rejects_edit & !append_extends_array) | (!append_target_damaged & !append_rejects_edit & append_extends_array)
-description: For an existing array and a valid encoded value, Append shall add one element at the original length. Keep earlier elements, surrounding bytes and the input allocation intact. Require a valid prefix up to the first array on the path. Reject an unfinished target or indexed ancestor, crossed array delimiters and a final comma in the target. Return MalformedArrayError with no output and preserve the input on these failures.
+description: |-
+    For an existing array and a valid encoded value, Append shall add one element at the original length. Keep earlier elements, surrounding bytes and the input allocation intact. Require a valid prefix up to the first array on the path. Reject an unfinished target or indexed ancestor, crossed array delimiters and a final comma in the target. Return MalformedArrayError with no output and preserve the input on these failures.
+
+    Require valid syntax up to the selected array and throughout its elements. An invalid prefix gives an error and no output. With a valid prefix, malformed element syntax in the target counts as array damage. A complete target can precede an incomplete unrelated member.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -69,12 +72,12 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-12-26T06:12:58.334122Z"
-    last_modified_by: agent:distribution26
-    last_modified_at: "2026-12-26T06:15:54.854479Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T06:55:37.610739Z"
     editors:
         - by: agent:codex
           from: "2026-12-26T06:12:58.334122Z"
-          at: "2026-12-26T06:14:03.215345Z"
+          at: "2026-12-26T06:55:37.610739Z"
     decisions:
         - field: status
           value: approved
@@ -126,29 +129,29 @@ obligation_hazards:
     - class: boundary
       worst_case: Adding a separator to an empty array can create a leading comma. A second final comma can invalidate a populated array.
       severity: high
-      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+      graded_fingerprint: sha256:6b19033525c538c3a346b284d57778e41b0340c7930ed1269674a1020973b5c6
     - class: malformed_input
       worst_case: A misplaced bracket in a nested object can redirect insertion into another field and leave a corrupt record.
       severity: high
-      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+      graded_fingerprint: sha256:6b19033525c538c3a346b284d57778e41b0340c7930ed1269674a1020973b5c6
     - class: no_input_mutation
       worst_case: Appending into unused capacity can overwrite the first byte of the next message in a shared buffer.
       severity: high
-      graded_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+      graded_fingerprint: sha256:6b19033525c538c3a346b284d57778e41b0340c7930ed1269674a1020973b5c6
 hazard_review:
-    reviewed_at: "2026-12-26T06:14:12.460731Z"
+    reviewed_at: "2026-12-26T06:55:38.14038Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:f3d2e5cf8ffa73f067cc5c06f8ff46beb1314f29020f25ecf15408038ffec25b
+    reviewed_fingerprint: sha256:6b19033525c538c3a346b284d57778e41b0340c7930ed1269674a1020973b5c6
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - malformed_input
             - boundary
-          rationale: Exercise empty and nonempty arrays, crossed pairs, quoted delimiters, a final comma and a completed element inside an unfinished ancestor.
+          rationale: Check nested element syntax, concatenated values and quoted delimiters. TestMutationGrammar compares complete inputs to encoding/json.Valid. TestAppendBoundaryContract checks damage, the input allocation, empty arrays and nested targets.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-26T06:14:12.460731Z"
+          reviewed_at: "2026-12-26T06:55:38.14038Z"
         - category: property
           disposition: reviewed
           applied:

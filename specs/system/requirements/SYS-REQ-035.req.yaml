@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !delete_path_is_provided | !delete_input_is_unusable_for_requested_path | (delete_returns_original_input_on_unusable_input & delete_completes_without_panic)
-description: With a path, Delete shall return the original bytes without panicking if malformed, truncated or otherwise unusable input prevents the requested deletion.
+description: |-
+    With a path, Delete shall return the original bytes without panicking if malformed, truncated or otherwise unusable input prevents the requested deletion.
+
+    An invalid prefix includes leading garbage, a colon chain before the target, a missing comma and an invalid earlier sibling. Require the matching close of the immediate parent, even after a comma. DeleteFound shall report false on these failures. A final comma in a closed parent can still be removed with the selected member.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -87,8 +90,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:lookup
-    last_modified_at: "2026-12-25T10:40:21.148027Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T06:55:36.261968Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
@@ -96,6 +99,8 @@ history:
           at: "2026-12-25T10:09:57.85468Z"
         - by: agent:setter
           at: "2026-12-25T10:26:46.95472Z"
+        - by: agent:codex
+          at: "2026-12-26T06:55:36.261968Z"
     decisions:
         - field: status
           value: approved
@@ -166,20 +171,20 @@ obligation_hazards:
     - class: malformed_input
       worst_case: Using an invalid predecessor offset could panic Delete or splice an unrelated member, losing evidence the caller needs to diagnose the damaged payload.
       severity: critical
-      graded_fingerprint: sha256:7729d3f36fa0c59e99db2ec1a6a21736742779a9753bc95513f3046ecfaacba5
+      graded_fingerprint: sha256:75adfd369c6bd866e5b15744212dba77f719a4e1704d25d15096e57d9c1a8dfb
 hazard_review:
-    reviewed_at: "2026-12-25T10:26:46.949285Z"
-    reviewed_by: agent:setter
+    reviewed_at: "2026-12-26T06:55:36.967191Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:7729d3f36fa0c59e99db2ec1a6a21736742779a9753bc95513f3046ecfaacba5
+    reviewed_fingerprint: sha256:75adfd369c6bd866e5b15744212dba77f719a4e1704d25d15096e57d9c1a8dfb
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - malformed_input
-          rationale: TestDeleteUnterminatedChild and the malformed prefix cases exercise refusal to edit an unresolved byte range.
-          reviewed_by: agent:setter
-          reviewed_at: "2026-12-25T10:26:46.949285Z"
+          rationale: TestEditRequiresMemberBoundary and TestDeleteRequiresClosedParent exercise concatenated tokens, crossed sibling closes and unfinished parents. Check the returned bytes and found flag, including a comma followed only by whitespace.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T06:55:36.967191Z"
         - category: domain
           disposition: reviewed
           applied:
@@ -201,6 +206,14 @@ hazard_review:
           rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:47.698104Z"
+defect_review:
+    reviewed_at: "2026-12-26T06:24:29.123282Z"
+    session: CRS-261226-TA9K
+    fingerprint_sha: sha256:5a8378721c78bf04c4360a11962b5ff1193a5598d00cf59b74cd3420ac47beb0
+    via: agent-review
+    counts:
+        emitted: 36
+        dismissed: 36
 verification_state: passing
 lifecycle:
     change_history:
@@ -220,11 +233,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=2; known_issue:KI-1=none | tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T06:24:29.123282Z"
-    session: CRS-261226-TA9K
-    fingerprint_sha: sha256:5a8378721c78bf04c4360a11962b5ff1193a5598d00cf59b74cd3420ac47beb0
-    via: agent-review
-    counts:
-        emitted: 36
-        dismissed: 36

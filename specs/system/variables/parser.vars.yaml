@@ -332,7 +332,7 @@ variables:
     - name: delete_input_is_unusable_for_requested_path
       type: bool
       direction: input
-      description: True when Delete cannot safely resolve the requested path because the input is malformed, truncated, or otherwise unusable for that deletion request.
+      description: True if the edit cannot locate a safe span. Include leading garbage, an invalid member prefix, a missing separator after the selected value or a missing or crossed parent close.
     - name: delete_returns_document_without_target
       type: bool
       direction: output
@@ -1271,7 +1271,7 @@ variables:
     - name: append_target_damaged
       type: bool
       direction: input
-      description: For an array addressed through an otherwise valid prefix, the target or an indexed ancestor lacks its matching close or has crossed delimiters, or the target ends in a comma. Ignore delimiters inside quoted strings.
+      description: For an existing array reached through a valid prefix, its contents violate the array grammar or its matching close is missing. A crossed delimiter or missing close in any indexed ancestor also counts. Ignore quoted delimiters.
     - name: append_rejects_edit
       type: bool
       direction: output

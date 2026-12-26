@@ -13,6 +13,8 @@ description: |-
     Leave the input and any spare capacity unchanged. Append adds one encoded value to an existing array. Without keys it targets the root. For a missing path it creates a single-element array. A non-array target gives MalformedArrayError.
 
     Append requires a matching close for each indexed array and for its target. Reject a final comma in the target with MalformedArrayError. When creating a missing path, Set and Append reuse one final separator in the parent.
+
+    Set requires a valid prefix through the start of the selected value. For insertion, check earlier siblings before adding the missing member. A malformed prefix gives an error and no output. Keep a complete match before an unrelated unfinished suffix. The path formula covers structurally usable input. Prefix failures use the malformed input rule, separate from a missing path.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -147,14 +149,14 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:distribution26
-    last_modified_at: "2026-12-26T06:16:08.571436Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T06:55:34.6744Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
         - by: agent:codex
           from: "2026-12-14T03:50:36.356549Z"
-          at: "2026-12-26T06:09:51.978325Z"
+          at: "2026-12-26T06:55:34.6744Z"
     decisions:
         - field: status
           value: approved
@@ -258,32 +260,32 @@ obligation_hazards:
     - class: boundary
       worst_case: 'Set on an array-index path component [N] where N >= len(array) silently overwrites element 0 or another existing element the caller did not address, destroying data and returning a mutated document with no error (PR #286 regression class).'
       severity: high
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: idempotency
       worst_case: Repeating a write to the same existing object path can create a duplicate member. An out-of-range append is a separate operation.
       severity: medium
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: input_domain
       worst_case: A key that contains a quote can create a second member and replace an unrelated setting in the next decoder.
       severity: high
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: malformed_input
       worst_case: Set can insert a nameless value into an object when a missing path changes container type. A second comma after an existing separator can also make the saved document unreadable.
       severity: high
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: nested_mutation
       worst_case: An indexed write through a scalar can overwrite an unrelated sibling array. A successful write must leave every value outside the replaced subtree unchanged.
       severity: high
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     - class: no_input_mutation
       worst_case: An insertion can overwrite the next record in spare capacity held by the caller.
       severity: high
-      graded_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
 hazard_review:
-    reviewed_at: "2026-12-26T06:09:52.250439Z"
+    reviewed_at: "2026-12-26T06:55:35.448273Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:a461b4b9cb0062bc894e04330de15811c30cf2d7c880a6865a1e287f1a766c2e
+    reviewed_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
     categories:
         - category: scenario
           disposition: reviewed
@@ -292,9 +294,9 @@ hazard_review:
             - input_domain
             - malformed_input
             - nested_mutation
-          rationale: Check a missing path under an empty or populated parent with a final separator. Check Append on a selected array separately. Require an error for a crossed close and keep input bytes intact.
+          rationale: Exercise a colon chain, leading garbage, adjacent values, invalid escapes, missing commas and a malformed nested sibling. For valid input compare replacement, subtree creation, duplicate resolution and insertion after a final separator.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-26T06:09:52.250439Z"
+          reviewed_at: "2026-12-26T06:55:35.448273Z"
         - category: property
           disposition: reviewed
           applied:
@@ -311,6 +313,14 @@ hazard_review:
           rationale: A path denotes decoded keys. Compare ordered tokens across replacement, insertion, subtree coercion and append. Include neighboring backing storage.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:06.580599Z"
+defect_review:
+    reviewed_at: "2026-12-26T06:23:19.804274Z"
+    session: CRS-261226-FKPJ
+    fingerprint_sha: sha256:d9f24d9b38ca019b4b754f6c0a01d9dbdcc2a404c76fb2a3fa1e7cd1d825047c
+    via: agent-review
+    counts:
+        emitted: 51
+        dismissed: 51
 nominal_evidence_exemptions:
     - obligation_class: boundary
       reason: 'SYS-REQ-009 models Set''s general mutation contract; the array-index boundary success path (append-at-end beyond length) is decomposed to SYS-REQ-110, which carries the SYS-REQ-110:boundary:nominal witness. SYS-REQ-009''s own FRETish has no boundary-domain valid-input success outcome to witness nominally.'
@@ -363,11 +373,3 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:19.578182Z comment: Checked literal bracket precedence, quoted and escaped member creation, mismatched subtree replacement and appending against Set, SetString and Append. Storage tests guard adjacent bytes and sibling data.)'
           changed_by: agent:distribution26
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-26T06:23:19.804274Z"
-    session: CRS-261226-FKPJ
-    fingerprint_sha: sha256:d9f24d9b38ca019b4b754f6c0a01d9dbdcc2a404c76fb2a3fa1e7cd1d825047c
-    via: agent-review
-    counts:
-        emitted: 51
-        dismissed: 51
