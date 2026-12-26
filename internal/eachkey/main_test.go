@@ -9,8 +9,7 @@ import (
 )
 
 // Verifies: SYS-REQ-008, SYS-REQ-085, SYS-REQ-097, SYS-REQ-098, SYS-REQ-111
-// reqproof:proptest generate, run
-func TestGeneratedCallbacksMatchSource(t *testing.T) {
+func TestGeneratorIgnoresLeadingWhitespace(t *testing.T) {
 	templateBytes, err := ioutil.ReadFile("eachkey.go.tmpl")
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +48,7 @@ func TestGeneratedCallbacksMatchSource(t *testing.T) {
 			want = got
 		}
 		if !bytes.Equal(want, got) {
-			t.Fatal("scanner differs from generated output, run go generate .")
+			t.Fatal("extra whitespace changed the formatted scanner")
 		}
 	}
 }
@@ -81,6 +80,39 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 		got, err := ioutil.ReadFile(out)
 		if err != nil || string(got) != "previous" {
 			t.Fatalf("input %q changed previous output to %q (%v)", src, got, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-008 [property]
+// reqproof:proptest generate, run
+func TestGeneratorBindsCallbackVariants(t *testing.T) {
+	root, err := ioutil.TempDir("", "eachkey-variants-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(root)
+	dir := filepath.Join(root, "internal", "eachkey")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 32; i++ {
+		name := string(bytes.Repeat([]byte("x"), i))
+		src := "package jsonparser\n{{range .}}func " + name + "{{.Name}}(i int) {{.ResultType}} {return {{.MatchedResult}}}\n{{end}}"
+		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if run(root) != 0 {
+			t.Fatal("valid variant template failed")
+		}
+		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		compact := string(bytes.Join(bytes.Fields(got), nil))
+		want := "packagejsonparserfunc" + name + "EachKey(iint)int{returni}func" + name + "EachKeyErr(iint)error{returnnil}"
+		if compact != want {
+			t.Fatalf("unexpected callbacks for %q: %s", name, got)
 		}
 	}
 }

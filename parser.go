@@ -906,7 +906,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		if lk == 1 {
 			// Keep the root scanner's handling of malformed prefixes.
 			parentStart = 0
-		} else if blockEndConfig(config, data[parentStart:], '{', '}') < 0 {
+		} else if mutationEnd(config, data[parentStart:]) < 0 {
 			return data, false
 		}
 		key, err := findKeyStartConfig(config, data[parentStart:offset], keys[lk-1])
@@ -918,8 +918,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 
 	// Object members and array elements share the same delimiter rule.
 	// Whitespace on its own does not close a truncated document.
-	idx := endOffset + tokenEnd(data[endOffset:])
-	nextTokIdx := idx
+	nextTokIdx := endOffset
 	for nextTokIdx < len(data) && isJSONWhitespace(data[nextTokIdx]) {
 		nextTokIdx++
 	}
@@ -933,8 +932,13 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		if parentStart >= 0 {
 			close = '}'
 		}
+		if data[nextTokIdx] != close {
+			return data, false
+		}
 		tokStart := findTokenStart(data[:keyOffset], ',')
-		if data[idx] == close && data[tokStart] == ',' {
+		// Keep padding before the close. The cleanup below removes
+		// the preceding comma in that case.
+		if endOffset == nextTokIdx && data[tokStart] == ',' {
 			keyOffset = tokStart
 		}
 	}
@@ -996,37 +1000,30 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 			// problem parsing the data
 			return nil, err
 		}
-		// The full path already missed. Resolve only proper prefixes,
-		// and stop insertion if a selected prefix failed to parse.
-		var depth int
-		for i := range keys[:len(keys)-1] {
-			_, _, start, end, sErr := lookupValue(config, data, keys[:i+1], true)
-			if sErr == KeyPathNotFoundError {
+		// Find the longest existing parent. An absent prefix can be
+		// created, but a broken one must never become an insertion point.
+		depth := len(keys) - 1
+		for {
+			if depth == 0 {
+				first := nextTokenConfig(config, data)
+				if first < 0 || (data[first] != '{' && data[first] != '[') {
+					return nil, KeyPathNotFoundError
+				}
+				if data[first] == '[' && keys[0] == "" {
+					return nil, KeyPathNotFoundError
+				}
+			}
+			_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
+			if err != KeyPathNotFoundError {
 				break
 			}
-			if sErr != nil {
-				return nil, sErr
-			}
-			endOffset = end
-			startOffset = start
-			depth++
+			// An empty path reads the root and cannot report a missing key.
+			depth--
 		}
-		// Use one insertion rule for root and nested containers. Resolve the
-		// actual root span instead of guessing that the last byte closes it.
+		if err != nil {
+			return nil, err
+		}
 		pathIsIndex := isIndexComponent(keys[depth])
-		if depth == 0 {
-			first := nextTokenConfig(config, data)
-			if first < 0 || (data[first] != '{' && data[first] != '[') {
-				return nil, KeyPathNotFoundError
-			}
-			if data[first] == '[' && keys[0] == "" {
-				return nil, KeyPathNotFoundError
-			}
-			_, _, startOffset, endOffset, err = lookupValue(config, data, nil, true)
-			if err != nil {
-				return nil, err
-			}
-		}
 
 		// Replace a scalar or incompatible container in full. Otherwise
 		// insert just before the close, preserving the surrounding siblings.

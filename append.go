@@ -6,7 +6,7 @@ package jsonparser
 // does not exist, Append creates it as a single-element array using Set's
 // auto-vivification behavior.
 //
-// SYS-REQ-009, SYS-REQ-110
+// SYS-REQ-009, SYS-REQ-110, SYS-REQ-118
 func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 	_, dataType, startOffset, endOffset, err := lookupValue(DefaultConfig, data, keys, true)
 	if err != nil {

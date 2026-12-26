@@ -144,3 +144,45 @@ func TestMutationStopsAtDamagedDuplicate(t *testing.T) {
 		t.Fatalf("GetInt = %d, %v", got, err)
 	}
 }
+
+// Verifies: SYS-REQ-118 [boundary], STK-REQ-005
+// STK-REQ-005:AC-004:acceptance
+// SYS-REQ-118:malformed_input:nominal
+// SYS-REQ-118:malformed_input:negative
+// SYS-REQ-118:boundary:nominal
+// SYS-REQ-118:boundary:negative
+// SYS-REQ-118:no_input_mutation:nominal
+// SYS-REQ-118:no_input_mutation:negative
+// MCDC SYS-REQ-118: append_extends_array=F, append_rejects_edit=T, append_target_damaged=T => TRUE
+// MCDC SYS-REQ-118: append_extends_array=T, append_rejects_edit=F, append_target_damaged=F => TRUE
+func TestAppendBoundaryContract(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		keys     []string
+	}{
+		{`[]`, `[2]`, nil},
+		{`{"k":[1],"r":3}`, `{"k":[1,2],"r":3}`, []string{"k"}},
+		{`[["]"],1]`, `[["]",2],1]`, []string{"[0]"}},
+		{`[[1]`, "", []string{"[0]"}},
+		{`{"k":[1, ]}`, "", []string{"k"}},
+		{`[{"a":[}]`, "", nil},
+		{`[1`, "", nil},
+	} {
+		const tail = "next record"
+		storage := []byte(tc.in + tail)
+		got, err := Append(storage[:len(tc.in)], []byte("2"), tc.keys...)
+		if tc.want == "" {
+			if err != MalformedArrayError || got != nil {
+				t.Errorf("Append(%s) returned %q, %v", tc.in, got, err)
+			}
+		} else if err != nil || string(got) != tc.want {
+			t.Errorf("Append(%s) returned %q, %v, want %s", tc.in, got, err, tc.want)
+		}
+		if len(got) != 0 {
+			got[0] = '!'
+		}
+		if string(storage) != tc.in+tail {
+			t.Errorf("Append(%s) changed input or spare capacity", tc.in)
+		}
+	}
+}
