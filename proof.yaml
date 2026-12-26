@@ -276,6 +276,8 @@ project:
               type: auto
             - path: README.md
               type: auto
+            - path: docs/verification.md
+              type: auto
         threshold: 0
     verification_scope:
         exclude: null
