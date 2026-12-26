@@ -1,4 +1,4 @@
-"""Check a committed Go snapshot and falsify four deliberate control edits."""
+"""Check Go sources and falsify four deliberate control edits."""
 import argparse
 import json
 import os
@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as xml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -40,7 +41,7 @@ def verify(binary, folder, reports, label, names):
     for solver in SOLVERS:
         proc = subprocess.run(
             [binary, "verify-lemma", ".", "--solver", solver, "--show-query",
-             "--timeout", "5s", "--no-download", "--format", "json"],
+             "--timeout", "5s", "--format", "json"],
             cwd=folder, capture_output=True, timeout=300)
         prefix = reports / (label + "-" + solver)
         prefix.with_suffix(".json").write_bytes(proc.stdout)
@@ -95,26 +96,34 @@ def controls(pkg):
         yield label, code, source("hex_test").replace("EXPECT_CORRUPT", str(label == "reversed").lower())
 
 
-# Verifies: SYS-REQ-022, SYS-REQ-038, SYS-REQ-116
 class GoLemmaTests(unittest.TestCase):
-    """Run reference comparisons and negative controls on one committed snapshot."""
+    """Run reference comparisons and negative controls on one snapshot."""
 
-    revision = "HEAD"
-    proof = os.environ.get("PROOF", "proof")
+    revision = None
+    proof = os.environ.get("PROOF_BIN") or os.environ.get("PROOF", "proof")
 
+    # Verifies: SYS-REQ-022, SYS-REQ-038, SYS-REQ-116
     def test_go_helpers(self):
         binary = Path(shutil.which(self.proof) or self.proof).resolve(strict=True)
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "--verify", "--end-of-options", self.revision + "^{commit}"],
-            cwd=ROOT, text=True).strip()
+        revision = None
+        if self.revision:
+            revision = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "--end-of-options", self.revision + "^{commit}"],
+                cwd=ROOT, text=True).strip()
         reports = Path(tempfile.mkdtemp(prefix="jsonparser-go-smt-"))
-        print(revision, "reports in", reports, flush=True)
+        print(revision or "working tree", "reports in", reports, flush=True)
         subprocess.run([binary, "version"], check=True)
         with tempfile.TemporaryDirectory() as td:
             pkg = Path(td) / "full"
             pkg.mkdir()
-            archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
-            subprocess.run(["tar", "-xf", "-"], input=archive, cwd=pkg, check=True)
+            if revision:
+                archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
+                subprocess.run(["tar", "-xf", "-"], input=archive, cwd=pkg, check=True)
+            else:
+                # Isolate the lemma cache and verify the same working sources as the audit.
+                for item in [*ROOT.glob("*.go"), ROOT / "go.mod", ROOT / "go.sum"]:
+                    if item.exists():
+                        shutil.copyfile(item, pkg / item.name)
             lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
             full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
             if len(full) < 25 or len(full) != len(set(full)):
@@ -134,7 +143,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", default=GoLemmaTests.revision)
     parser.add_argument("--proof", default=GoLemmaTests.proof)
+    parser.add_argument("--junit", type=Path)
     args = parser.parse_args()
     GoLemmaTests.proof = args.proof
     GoLemmaTests.revision = args.revision
-    unittest.main(argv=[__file__])
+    outcome = unittest.main(argv=[__file__], exit=False).result
+    if args.junit:
+        # Export unittest's actual outcome. No skipped or empty run can pass.
+        suite = xml.Element("testsuite", name="jsonparser", tests=str(outcome.testsRun),
+                            failures=str(len(outcome.failures)), errors=str(len(outcome.errors)))
+        if outcome.testsRun != 1 or outcome.skipped:
+            raise RuntimeError("expected one executed solver test")
+        case = xml.SubElement(suite, "testcase", name="test_go_helpers",
+                              classname="test_go_smt.GoLemmaTests",
+                              file=Path(__file__).resolve().relative_to(ROOT).as_posix())
+        for status, problems in (("failure", outcome.failures), ("error", outcome.errors)):
+            for _, message in problems:
+                xml.SubElement(case, status).text = message
+        args.junit.parent.mkdir(parents=True, exist_ok=True)
+        xml.ElementTree(suite).write(args.junit, encoding="utf-8", xml_declaration=True)
+    raise SystemExit(0 if outcome.wasSuccessful() else 1)

@@ -190,9 +190,13 @@ the checked-in scanners, so the comparison runs before instrumentation.
 
 ## Checking Go helpers with two solvers
 
-The command below reads Go sources from the named commit. It needs Python 3,
-Go 1.25 or later, a Proof CLI with Go loop induction, Z3 and cvc5. Set
-`PROOF` to the executable path if it is outside PATH.
+The standard audit runs the Go lemma suite on the working tree and records
+JUnit evidence. It needs Python 3, Go 1.25 or later and a Proof CLI with
+Go loop induction. Proof resolves Z3 and cvc5 and can download missing
+solvers. Set `REQPROOF_NO_DOWNLOAD=1` to require local solvers.
+
+To check a committed snapshot separately, run the command below.
+Use `--proof /path/to/proof` to select a specific executable.
 
 ```sh
 python3 proof/evidence/go-smt/test_go_smt.py --revision HEAD
@@ -208,8 +212,7 @@ Go tests check each byte against the independent oracle where applicable.
 The replay also requires concrete counterexamples for reversed uppercase
 hex digits, an omitted carriage return, a plus sign and a wrong UTF-8 length.
 Each run prints the location of its solver reports. Missing answers, unknown
-results and marked approximations fail the replay. This is a separate check
-of selected helper properties. It does not prove full JSON grammar agreement,
+results and marked approximations fail the replay. The results cover selected helper properties. It does not prove full JSON grammar agreement,
 mutation correctness, or equivalence with another parser.
 
 ## December 26 review

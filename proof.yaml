@@ -73,6 +73,11 @@ project:
         # engine needs a discoverable go test command it can instrument and
         # rerun, then collect fingerprints). Mirrors the reqforge schema.
         tests:
+            go-lemmas:
+                language: python
+                command: python3 proof/evidence/go-smt/test_go_smt.py --junit .proof/test-results/go-lemmas.xml
+                results:
+                    - .proof/test-results/go-lemmas.xml
             go:
                 language: go
                 command: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
