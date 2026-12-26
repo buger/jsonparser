@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- `ReaderParser.Get` and `GetString` find a member whose name is the empty
+  string, as in `{"":1}`. They reported it as missing, unlike `Get`. Thanks to @Advaita-G (#316).
 - Edits check the JSON prefix before a target. This changes behavior on
   malformed input. For example, editing `b` in `{"a":"b":"c"}` now
   fails. Leading garbage no longer authorizes a deletion. Deleting from
