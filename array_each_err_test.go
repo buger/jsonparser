@@ -231,7 +231,7 @@ func TestEachKeyErr(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006
-// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_receives_elements_in_order=F, array_callback_offsets_locate_values=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: wrong target gives zero callbacks]
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=F, array_callback_receives_elements_in_order=F, array_callback_offsets_locate_values=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: wrong target gives zero callbacks]
 func TestMCDC_SYS_REQ_006_WrongType(t *testing.T) {
 	n, e := ArrayEachErr([]byte("false"), func([]byte, ValueType, int, error) error { t.Fatal("not an array"); return nil })
 	if n != 0 || e != MalformedArrayError {
@@ -275,9 +275,9 @@ func TestMCDC_SYS_REQ_006_AllValues(t *testing.T) {
 func TestMCDC_SYS_REQ_006_RejectExtraCallbacks(t *testing.T) {
 	stop := errors.New("cancel")
 	calls := 0
-	n, e := ArrayEachErr([]byte(`[1,2,3]`), func(v []byte, _ ValueType, _ int, _ error) error {
+	n, e := ArrayEachErr([]byte(`[1,2,3]`), func(v []byte, _ ValueType, offset int, _ error) error {
 		calls++
-		if string(v) != "1" {
+		if offset != 1 || string(v) != "1" {
 			t.Fatal(v)
 		}
 		return stop
@@ -291,7 +291,10 @@ func TestMCDC_SYS_REQ_006_RejectExtraCallbacks(t *testing.T) {
 // MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=T, array_callback_offsets_locate_values=T, array_stop_count_and_error_correct=T, array_visitor_requests_stop=T => TRUE
 func TestMCDC_SYS_REQ_006_LastElementEOF(t *testing.T) {
 	calls := 0
-	n, e := EachArrayErr([]byte(`[true,false]`), func(v []byte, _ ValueType, _ int, _ error) error {
+	n, e := EachArrayErr([]byte(`[true,false]`), func(v []byte, _ ValueType, offset int, _ error) error {
+		if offset != 1+5*calls {
+			t.Fatalf("offset %d at %d", offset, calls)
+		}
 		calls++
 		if string(v) == "false" {
 			return io.EOF
@@ -304,7 +307,7 @@ func TestMCDC_SYS_REQ_006_LastElementEOF(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-006
-// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F, array_callback_offsets_locate_values=T, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: empty array gives zero callbacks]
+// MCDC SYS-REQ-006: addressed_array_is_empty=T, addressed_array_is_well_formed=T, array_callback_receives_elements_in_order=F, array_callback_offsets_locate_values=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => TRUE [no-action: empty array gives zero callbacks]
 func TestMCDC_SYS_REQ_006_NoValues(t *testing.T) {
 	n, e := ArrayEachErr([]byte(" [ ]"), func([]byte, ValueType, int, error) error { t.Fatal("empty array"); return nil })
 	if n != 0 || e != nil {
@@ -327,5 +330,35 @@ func TestMCDC_SYS_REQ_006_OffsetWithoutReordering(t *testing.T) {
 	})
 	if err != nil || len(offsets) != 2 || offsets[0] != 3 || offsets[1] != 8 {
 		t.Fatalf("offsets %v, err %v", offsets, err)
+	}
+}
+
+// Verifies: SYS-REQ-006
+// MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => FALSE
+func TestMCDC_SYS_REQ_006_RejectReorderedPositions(t *testing.T) {
+	// Reversing two callbacks swaps both their values and their byte
+	// positions. Reject the reversed sequence with independent checks.
+	type item struct {
+		raw    string
+		offset int
+	}
+	var got []item
+	_, err := ArrayEach([]byte(`["a",12]`), func(v []byte, _ ValueType, offset int, err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, item{string(v), offset})
+	})
+	if err != nil || len(got) != 2 {
+		t.Fatal(err, got)
+	}
+	check := func(a, b item) (bool, bool) {
+		return a.raw == "a" && b.raw == "12", a.offset == 3 && b.offset == 5
+	}
+	if order, positions := check(got[0], got[1]); !order || !positions {
+		t.Fatal(got)
+	}
+	if order, positions := check(got[1], got[0]); order || positions {
+		t.Fatal("accepted reversed callbacks")
 	}
 }
