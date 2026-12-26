@@ -26,15 +26,15 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:23.229235Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:19:16.502388Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:ef7d511576618a94f1a755c709e32eaa9cb6075739a4f798b836b5b52d98df9c
     reviewed_targets:
         documented_by:
             README.md: file1:f203c6294bed94e1a92eafcee7529c89
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
-            parser.go:lookupValue: gosym1:6400a1e1f3a5c3502fcc3e641c7577a8
+            parser.go:lookupValue: gosym1:9058729929cdb6886b48952386ad65ac
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
     review_history:
@@ -42,6 +42,11 @@ traces:
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked Get and its read-only lookup flow against the repeatability, ownership, nil and nesting tests in parser_hazard_invariants_test.go. README identifies the returned slice as borrowed.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:19:16.502388Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: lookupValue handles a failed named search or absent root token before indexing the input. TestNilLookups checks both nil-input results under STK-REQ-001.
           source: proof trace review
 verification:
     assurance_level: E
@@ -78,6 +83,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:23.25046Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:19:16.530056Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:19:16.530056Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

@@ -27,8 +27,8 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-25T10:47:35.938799Z"
-    reviewed_by: agent:trace-verify
+    reviewed_at: "2026-12-26T06:19:18.667354Z"
+    reviewed_by: agent:smt26
     reviewed_fingerprint: sha256:c4642e858c776eed797d3022631010818df6040a6f02d7f1fec221099d84ceda
     reviewed_targets:
         documented_by:
@@ -36,14 +36,19 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
-            parser.go:setConfig: gosym1:797bdeaa3ae7fb285860a1b2d0fc1c96
+            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
         satisfies:
-            STK-REQ-005: req1:46bae07792f640dc2d89ba8e19d83118
+            STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
         - reviewed_at: "2026-12-25T10:47:35.938799Z"
           reviewed_by: agent:trace-verify
           method: inspection
           rationale: Checked README mutation behavior and Set/Delete against parser_hazard_invariants_test.go for repeated replacement, nil documents and Unicode member identity.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:19:18.667354Z"
+          reviewed_by: agent:smt26
+          method: inspection
+          rationale: setConfig rejects a missing target in empty input before indexing. TestNilMutation checks Set failure, nil path deletion and empty root deletion for the STK-REQ-005 mutation contract.
           source: proof trace review
 verification:
     assurance_level: E
@@ -81,6 +86,20 @@ history:
           kind: review_stamp
           by: agent:trace-verify
           at: "2026-12-25T10:47:35.959729Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:19:18.695885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:smt26
+          kind: review_stamp
+          by: agent:smt26
+          at: "2026-12-26T06:19:18.695885Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
