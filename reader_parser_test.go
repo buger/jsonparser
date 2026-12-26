@@ -339,12 +339,25 @@ func TestReaderEmptyNameIsNotTheRoot(t *testing.T) {
 	if got, kind, err := reader().Get(); err != nil || kind != Object || string(got) != data {
 		t.Fatalf("root = %q, %v, %v", got, kind, err)
 	}
+	var typeErr *readerTypeError
 	if got, err := reader().GetString(); got != "" || err == nil {
 		t.Fatalf("expected object type error, got %q, %v", got, err)
-	} else if typ, ok := err.(*readerTypeError); !ok || typ.want != "string" || typ.value != data {
+	} else if !errors.As(err, &typeErr) || typeErr.want != "string" || typeErr.value != data {
 		t.Fatalf("unexpected type error %v", err)
 	}
-	if got, err := NewReaderParser(strings.NewReader(`"root"`)).GetString(); err != nil || got != "root" {
+	oneByte := func(doc string) *ReaderParser {
+		return NewReaderParser(iotest.OneByteReader(strings.NewReader(doc)))
+	}
+	if got, err := oneByte(`null`).GetString(); got != "" || err != NullValueError {
+		t.Fatalf("null root = %q, %v", got, err)
+	}
+	if got, err := oneByte(`{"a":"wrong"}`).GetString("a", ""); got != "" || err != KeyPathNotFoundError {
+		t.Fatalf("empty member below scalar = %q, %v", got, err)
+	}
+	if got, err := oneByte(`{"a":{"":"ab"}}`).GetString("a", ""); got != "ab" || err != nil {
+		t.Fatalf("nested empty name = %q, %v", got, err)
+	}
+	if got, err := oneByte(`"r\u006fot"`).GetString(); err != nil || got != "root" {
 		t.Fatalf("root string = %q, %v", got, err)
 	}
 	if got, err := NewReaderParser(strings.NewReader(`"root"`)).GetString(""); got != "" || err != KeyPathNotFoundError {

@@ -2,6 +2,7 @@ package jsonparser
 
 import (
 	"bytes"
+	"io"
 	"strconv"
 	"strings"
 	"testing"
@@ -82,6 +83,8 @@ func TestArrayCallbackByteOffsets(t *testing.T) {
 			}
 			calls = 0
 			end, err = DefaultConfig.ArrayEach(data, check, tc.keys...)
+			checkResult(end, err, closeAt)
+			end, err = Lenient.ArrayEach(data, check, tc.keys...)
 			checkResult(end, err, closeAt)
 			end, err = compiled.ArrayEach(data, check)
 			checkResult(end, err, closeAt)
@@ -204,23 +207,35 @@ func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 				t.Fatalf("%q callback %d: %q, %v, %d, %v", data, calls, v, k, off, e)
 			}
 		}
-		if _, e := ArrayEach(data, check, "a"); e != tc.want || calls != 2 {
-			t.Fatalf("direct %q: %v, %d", data, e, calls)
+		// On this second element the return value is the cursor after the
+		// comma. Only the callback skips whitespace to the malformed token.
+		cursor := strings.IndexByte(prefix, ',') + 1
+		if end, e := ArrayEach(data, check, "a"); end != cursor || e != tc.want || calls != 2 {
+			t.Fatalf("direct %q: offset %d, error %v, calls %d", data, end, e, calls)
 		}
 		calls = 0
-		if _, e := Lenient.ArrayEach(data, check, "a"); e != tc.want || calls != 2 {
-			t.Fatalf("lenient %q: %v, %d", data, e, calls)
+		if end, e := Lenient.ArrayEach(data, check, "a"); end != cursor || e != tc.want || calls != 2 {
+			t.Fatalf("lenient %q: offset %d, error %v, calls %d", data, end, e, calls)
+		}
+		// The visitor sees the parser error before deciding whether to stop.
+		for _, stop := range []struct{ visitor, want error }{
+			{nil, tc.want}, {io.EOF, nil}, {io.ErrClosedPipe, io.ErrClosedPipe},
+		} {
+			calls = 0
+			n, e := ArrayEachErr(data, func(v []byte, k ValueType, off int, e error) error {
+				check(v, k, off, e)
+				if e != nil {
+					return stop.visitor
+				}
+				return nil
+			}, "a")
+			if e != stop.want || calls != 2 || n != 2 {
+				t.Fatalf("stoppable %q, visitor %v: %v, %d, %d", data, stop.visitor, e, n, calls)
+			}
 		}
 		calls = 0
-		if n, e := ArrayEachErr(data, func(v []byte, k ValueType, off int, e error) error {
-			check(v, k, off, e)
-			return nil
-		}, "a"); e != tc.want || calls != 2 || n != 2 {
-			t.Fatalf("stoppable %q: %v, %d, %d", data, e, n, calls)
-		}
-		calls = 0
-		if _, e := path.ArrayEach(data, check); e != tc.want || calls != 2 {
-			t.Fatalf("compiled %q: %v, %d", data, e, calls)
+		if end, e := path.ArrayEach(data, check); end != cursor || e != tc.want || calls != 2 {
+			t.Fatalf("compiled %q: offset %d, error %v, calls %d", data, end, e, calls)
 		}
 		calls = 0
 		n, e := ArrayEachWildcard(data, func(index int, v []byte, k ValueType, off int, e error) error {
