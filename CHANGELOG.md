@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- `ReaderParser.Get` and `GetString` find a member whose name is the empty
+  string, as in `{"":1}`. They reported it as missing, unlike `Get`.
 - `Set` escapes new object names and preserves siblings when creating a
   literal key such as `[typescript]` (#304, #311, #312). It reports an
   error when truncated input leaves no safe insertion point.

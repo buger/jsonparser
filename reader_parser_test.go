@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 // Verifies: SYS-REQ-116 (incremental path lookup)
@@ -291,5 +292,31 @@ func TestReaderNoProgressLimit(t *testing.T) {
 	r = &pauseReader{empty: maxConsecutiveEmptyReads - 1}
 	if v, e := NewReaderParser(r).GetString(); e != nil || v != "ok" || r.calls != maxConsecutiveEmptyReads {
 		t.Fatal(v, e, r.calls)
+	}
+}
+
+// SYS-REQ-116
+func TestReaderParserEmptyKey(t *testing.T) {
+	tests := []struct {
+		data string
+		keys []string
+	}{
+		{`{"":1}`, []string{""}},
+		{`{"a":0,"":{"b":"x"}}`, []string{"", "b"}},
+		{`{"a":{"":[7,8]}}`, []string{"a", "", "[1]"}},
+		{`{"":{"":true}}`, []string{"", ""}},
+		{`{"a":1}`, []string{""}},
+		{`{"a":1}`, []string{"a", ""}},
+		{`[1,2]`, []string{""}},
+		{`{}`, []string{""}},
+		{``, []string{""}},
+	}
+	for _, tt := range tests {
+		want, wantType, _, wantErr := Get([]byte(tt.data), tt.keys...)
+		got, gotType, err := NewReaderParser(iotest.OneByteReader(strings.NewReader(tt.data))).Get(tt.keys...)
+		if string(got) != string(want) || gotType != wantType || err != wantErr {
+			t.Errorf("Get(%q) in %s = %q, %v, %v; package-level Get returns %q, %v, %v",
+				tt.keys, tt.data, got, gotType, err, want, wantType, wantErr)
+		}
 	}
 }
