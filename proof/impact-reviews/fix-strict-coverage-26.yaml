@@ -1,0 +1,54 @@
+schema_version: 1
+branch: fix-strict-coverage-26
+generated_at: "2026-12-26T12:38:02Z"
+reviews:
+    - requirement: SYS-REQ-008
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:cache_coverage
+      reason: 05baa34 replaces the generator's internal integer exit code with an injected fatal callback. I built the parent and changed commands and confirmed each rendered exactly the checked-in EachKey and EachKeyErr. Both exited 1 on an invalid template without changing the prior file. Generator and EachKey tests passed. The callback, selection and error contracts are unchanged.
+      base: origin/master
+      requirement_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
+      approval_fingerprint: sha256:481358a5fe03be74bb8e207073a7f102b0089a462de0e61345e897880020c58b
+      artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
+      reviewed_at: "2026-12-26T12:37:59.349948Z"
+    - requirement: SYS-REQ-085
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:cache_coverage
+      reason: I reviewed the generator entry change in 05baa34 and compared its output to the parent and checked-in eachkey.go byte for byte. No scanner or completion offset changed. TestEachKeyEOFCompletion and TestEachKeySentinelHandling passed, so the final scalar and classification error contract still applies.
+      base: origin/master
+      requirement_fingerprint: sha256:17e4fe7dfa7cd1110a558abcc33853c7be6c796a16dccf8a30c9f4743cf0eb2b
+      approval_fingerprint: sha256:6c9d03711d12aa60148f48ff8972ef5c26f33ff812a75d180e5d6a96e50cb4b2
+      artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
+      reviewed_at: "2026-12-26T12:38:00.065095Z"
+    - requirement: SYS-REQ-097
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:cache_coverage
+      reason: 05baa34 changes generator error reporting only. I verified byte-identical scanner generation before and after and checked the template's ordered path dispatch. TestRepeatedTraversalTrace passed. No iteration order or callback value requirement changed.
+      base: origin/master
+      requirement_fingerprint: sha256:d8b854c82e73d9008aa637d320031dab476500412d44ad908d56ff3f5d632a74
+      approval_fingerprint: sha256:6c342070d3b3664f371d060a5722908a897a95ff901aa09cce3ae7af05fffb7b
+      artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
+      reviewed_at: "2026-12-26T12:38:00.799859Z"
+    - requirement: SYS-REQ-098
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:cache_coverage
+      reason: Both revisions of the generator emitted the identical checked-in scanner. The EachKey loop still makes no iteration for a nil slice and returns -1. TestNilTraversal passed. The generator error callback in 05baa34 has no bearing on nil-input parser callbacks.
+      base: origin/master
+      requirement_fingerprint: sha256:e1db1713286fff3ca4bdd3984bad729f6aa7bfad3d4627d82cfe711ca5730692
+      approval_fingerprint: sha256:423f7b0eaf80bfc15736b7b361b40850057ac2bb6f3d42b145a544737779451e
+      artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
+      reviewed_at: "2026-12-26T12:38:01.520045Z"
+    - requirement: SYS-REQ-111
+      artifact: internal/eachkey/main.go
+      decision: no-authored-change
+      reviewer: agent:cache_coverage
+      reason: In 05baa34 only the generator entry and its error path changed. I checked the guard for an empty path component before array index access and compared both rendered scanners with eachkey.go. They were identical. TestEachKeyEmptyKeyPathComponent passed, and the literal empty member and missing path behavior is unchanged.
+      base: origin/master
+      requirement_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
+      approval_fingerprint: sha256:33d205763300a6f03b7e39d7f74f9e1694bca461c4abd8f0359e4148f1fd4868
+      artifact_fingerprint: behavior1:d09a94760dce7c6dd8fe0aaba827c0b5330950bf673d307d3226ed2875268c6a
+      reviewed_at: "2026-12-26T12:38:02.230039Z"

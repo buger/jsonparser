@@ -33,6 +33,9 @@ check-generated:
 	mkdir -p "$$work/internal/eachkey"; \
 	cp internal/eachkey/eachkey.go.tmpl "$$work/internal/eachkey/"; \
 	go build -o "$$work/generate" ./internal/eachkey; \
+	mkdir "$$work/missing"; \
+	status=0; (cd "$$work/missing" && ../generate) 2>"$$work/diagnostic" || status=$$?; \
+	test "$$status" = 1 && test -s "$$work/diagnostic" && test ! -e "$$work/missing/eachkey.go" || { echo "unexpected generator failure behavior"; exit 1; }; \
 	(cd "$$work" && ./generate); \
 	diff -u eachkey.go "$$work/eachkey.go"
 

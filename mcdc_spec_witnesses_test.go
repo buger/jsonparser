@@ -2,7 +2,9 @@ package jsonparser
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -2876,7 +2878,7 @@ func TestMCDC_SYS_REQ_085_Row3_SentinelHandled(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------------
-// SYS-REQ-061 (ParseString missing low surrogate returns error)
+// SYS-REQ-061 (ParseString missing low surrogate produces a replacement rune)
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-061
@@ -2888,15 +2890,28 @@ func TestMCDC_SYS_REQ_061_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-061
-// Per DEFECT-260727-SNGT, a lone high surrogate is malformed and now matches
-// encoding/json (U+FFFD substitution, no error) rather than returning an error.
-//mcdc:ignore:defensive SYS-REQ-061: raw_string_has_missing_low_surrogate=T, substitutes_replacement_for_missing_low_surrogate=F => FALSE -- Unreachable in the correct build: the escape.go fix (DEFECT-260727-SNGT) always substitutes U+FFFD for a lone high surrogate, so when raw_string_has_missing_low_surrogate=T the substitutes_replacement_for_missing_low_surrogate output is always T (witnessed by Row 3 below). The (T,F) violation row can only occur in the pre-fix build that returned an error. Positive path Row 1 (F,F) and the substitution-when-triggered Row 3 (T,T) are both witnessed. [reviewed: human:buger]
+// MCDC SYS-REQ-061: raw_string_has_missing_low_surrogate=T, substitutes_replacement_for_missing_low_surrogate=F => FALSE
+func TestMCDC_SYS_REQ_061_Row2_RejectLostSurrogate(t *testing.T) {
+	// Each high surrogate must contribute a replacement rune. Compare the
+	// entire decoded string so dropping the trailing high surrogate fails.
+	for high := 0xD800; high <= 0xDBFF; high++ {
+		raw := fmt.Sprintf(`prefix\u%04X`, high)
+		var want string
+		if err := json.Unmarshal([]byte(`"`+raw+`"`), &want); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ParseString([]byte(raw))
+		if err != nil || got != want {
+			t.Fatalf("ParseString(%q) = %q, %v, want %q", raw, got, err, want)
+		}
+	}
+}
 
 // Verifies: SYS-REQ-061
 // MCDC SYS-REQ-061: raw_string_has_missing_low_surrogate=T, substitutes_replacement_for_missing_low_surrogate=T => TRUE
 // Lone high surrogate → U+FFFD substitution (DEFECT-260727-SNGT supersedes the
 // error-return obligation).
-func TestMCDC_SYS_REQ_061_Row3_MissingLowSurrogateError(t *testing.T) {
+func TestMCDC_SYS_REQ_061_Row3_MissingLowSurrogateReplacement(t *testing.T) {
 	got, err := ParseString([]byte(`\uD800x`))
 	if err != nil {
 		t.Fatalf("expected no error on lone high surrogate (U+FFFD substitution), got %v", err)
@@ -2907,7 +2922,7 @@ func TestMCDC_SYS_REQ_061_Row3_MissingLowSurrogateError(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------------
-// SYS-REQ-062 (ParseString invalid low surrogate returns error)
+// SYS-REQ-062 (ParseString invalid low surrogate produces a replacement rune)
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-062
@@ -2919,16 +2934,28 @@ func TestMCDC_SYS_REQ_062_Row1_TriggerFalse(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-062
-// Per DEFECT-260727-SNGT, a high surrogate followed by an out-of-range second
-// escape is a lone high surrogate → U+FFFD + U+FFFD (the second escape is itself
-// a lone high), matching encoding/json (no error).
-//mcdc:ignore:defensive SYS-REQ-062: raw_string_has_invalid_low_surrogate=T, substitutes_replacement_for_invalid_low_surrogate=F => FALSE -- Unreachable in the correct build: the escape.go fix (DEFECT-260727-SNGT) always substitutes U+FFFD for a high surrogate followed by an invalid low surrogate, so when raw_string_has_invalid_low_surrogate=T the substitutes_replacement_for_invalid_low_surrogate output is always T (witnessed by Row 3 below). The (T,F) violation row can only occur in the pre-fix build that returned an error. Positive path Row 1 (F,F) and the substitution-when-triggered Row 3 (T,T) are both witnessed. [reviewed: human:buger]
+// MCDC SYS-REQ-062: raw_string_has_invalid_low_surrogate=T, substitutes_replacement_for_invalid_low_surrogate=F => FALSE
+func TestMCDC_SYS_REQ_062_Row2_RejectLostSurrogate(t *testing.T) {
+	// Each high surrogate must contribute a replacement rune. Compare the
+	// entire decoded string so swallowing a following escape also fails.
+	for high := 0xD800; high <= 0xDBFF; high++ {
+		raw := fmt.Sprintf(`prefix\u%04X`, high) + `\u0041`
+		var want string
+		if err := json.Unmarshal([]byte(`"`+raw+`"`), &want); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ParseString([]byte(raw))
+		if err != nil || got != want {
+			t.Fatalf("ParseString(%q) = %q, %v, want %q", raw, got, err, want)
+		}
+	}
+}
 
 // Verifies: SYS-REQ-062
 // MCDC SYS-REQ-062: raw_string_has_invalid_low_surrogate=T, substitutes_replacement_for_invalid_low_surrogate=T => TRUE
 // Lone high surrogate → U+FFFD substitution (DEFECT-260727-SNGT supersedes the
 // error-return obligation).
-func TestMCDC_SYS_REQ_062_Row3_InvalidLowSurrogateError(t *testing.T) {
+func TestMCDC_SYS_REQ_062_Row3_InvalidLowSurrogateReplacement(t *testing.T) {
 	got, err := ParseString([]byte(`\uD800\uD800`))
 	if err != nil {
 		t.Fatalf("expected no error on high+high surrogates (U+FFFD substitution), got %v", err)

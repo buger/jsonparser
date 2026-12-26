@@ -88,7 +88,7 @@ func TestGeneratorRejectsInvalidTemplate(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-008 [property]
-// reqproof:proptest main, generate, run
+// reqproof:proptest generate, run
 func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	root, err := ioutil.TempDir("", "eachkey-variants-")
 	if err != nil {
@@ -99,10 +99,57 @@ func TestGeneratorBindsCallbackVariants(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	// Exercise the command exactly as go generate invokes it, in a
-	// temporary project so it can never overwrite the checked-in file.
+	for i := 1; i <= 32; i++ {
+		name := string(bytes.Repeat([]byte("x"), i))
+		src := "package jsonparser\n{{range .}}func " + name + "{{.Name}}(i int) {{.ResultType}} {return {{.MatchedResult}}}\n{{end}}"
+		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+		run(root, t.Fatal)
+		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		compact := string(bytes.Join(bytes.Fields(got), nil))
+		want := "packagejsonparserfunc" + name + "EachKey(iint)int{returni}func" + name + "EachKeyErr(iint)error{returnnil}"
+		if compact != want {
+			t.Fatalf("unexpected callbacks for %q: %s", name, got)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-008 [property]
+// reqproof:proptest main
+func TestGeneratorCommandMatchesDirectGeneration(t *testing.T) {
+	// Go 1.13 has no t.Chdir. Keep the process-wide directory change in
+	// this sequential test, with the real template validated before main.
 	cwd, err := os.Getwd()
 	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := ioutil.ReadFile("eachkey.go.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := ioutil.TempDir("", "eachkey-command-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(root)
+	dir := filepath.Join(root, "internal", "eachkey")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), src, 0644); err != nil {
+		t.Fatal(err)
+	}
+	run(root, t.Fatal)
+	out := filepath.Join(root, "eachkey.go")
+	want, err := ioutil.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(out); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chdir(root); err != nil {
@@ -113,21 +160,9 @@ func TestGeneratorBindsCallbackVariants(t *testing.T) {
 			t.Fatal(err)
 		}
 	}()
-	for i := 1; i <= 32; i++ {
-		name := string(bytes.Repeat([]byte("x"), i))
-		src := "package jsonparser\n{{range .}}func " + name + "{{.Name}}(i int) {{.ResultType}} {return {{.MatchedResult}}}\n{{end}}"
-		if err := ioutil.WriteFile(filepath.Join(dir, "eachkey.go.tmpl"), []byte(src), 0644); err != nil {
-			t.Fatal(err)
-		}
-		main()
-		got, err := ioutil.ReadFile(filepath.Join(root, "eachkey.go"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		compact := string(bytes.Join(bytes.Fields(got), nil))
-		want := "packagejsonparserfunc" + name + "EachKey(iint)int{returni}func" + name + "EachKeyErr(iint)error{returnnil}"
-		if compact != want {
-			t.Fatalf("unexpected callbacks for %q: %s", name, got)
-		}
+	main()
+	got, err := ioutil.ReadFile(out)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("command did not reproduce generated source: %v", err)
 	}
 }
