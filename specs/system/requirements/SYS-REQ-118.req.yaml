@@ -166,13 +166,6 @@ hazard_review:
           rationale: Compare the exact element sequence before and after the edit. The caller supplies encoded values. The operation does not validate all JSON syntax.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T06:13:00.740996Z"
-lifecycle:
-    change_history:
-        - date: "2026-12-26T06:15:54.618873Z"
-          from: draft
-          to: review
-          reason: The Append guard, hazard categories and exact outcome witness now support independent review across malformed targets and successful extension.
-          changed_by: agent:distribution26
 defect_review:
     reviewed_at: "2026-12-26T06:23:12.397058Z"
     session: CRS-261226-F19G
@@ -181,3 +174,16 @@ defect_review:
     counts:
         emitted: 4
         dismissed: 4
+verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-12-26T06:15:54.618873Z"
+          from: draft
+          to: review
+          reason: The Append guard, hazard categories and exact outcome witness now support independent review across malformed targets and successful extension.
+          changed_by: agent:distribution26
+        - date: "2026-12-26T06:30:32.418005Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
+          changed_by: agent:auto-derive
