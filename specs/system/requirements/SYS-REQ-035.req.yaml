@@ -33,7 +33,7 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:54:56.615637Z"
+    reviewed_at: "2026-12-26T07:12:42.219552Z"
     reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
     reviewed_targets:
@@ -67,6 +67,11 @@ traces:
           method: inspection
           rationale: parser.go:deleteFoundConfig checks the prefix and enclosing delimiters before allocation. mutation_prefix_test.go:TestDeleteRequiresClosedParent and the README Delete section cover incomplete parents and unchanged output.
           source: proof trace review
+        - reviewed_at: "2026-12-26T07:12:42.219552Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: I checked parser.go:deleteFoundConfig and mutationEnd, the README Delete section and mutation_prefix_test.go:TestDeleteRequiresEveryEnclosingClose. Checking only the immediate parent missed open outer objects. I reproduced five failures on 7e881f6 and verified the root scan on 170c24b with 96 independent nested cases.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -76,9 +81,9 @@ verification:
         role: lead_engineer
         roles:
             - lead_engineer
-        reviewed_at: "2026-12-26T06:58:55.291264Z"
-        comment: I reproduced deletion from an open parent. TestDeleteRequiresClosedParent and TestEditStaysInFirstRoot now confirm the unchanged input and false flag. The predicate covers unsafe splices. It does not require validation of every unrelated sibling.
-        fingerprint: sha256:6bd1c8b90fc6f4472183464ad19eea52e073d147232e15f63b39f859356277b6
+        reviewed_at: "2026-12-26T07:12:44.425818Z"
+        comment: The unusable input predicate covers any unmatched enclosing close. I reproduced five false successes on 7e881f6. TestDeleteRequiresEveryEnclosingClose and 96 independent nested probes confirm no change on failure and correct removal on valid input. This concerns delimiter balance and safe spans. It does not certify the entire JSON grammar.
+        fingerprint: sha256:78bb69d836e08dcc9bae09392ccd11d122842a1213cedae8aec53fb43126197a
         declarations_fingerprint: sha256:49c689d35a106bdc841f32f1b3984ed82b2a063b11409c41f47ffe931ff391ed
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
@@ -95,8 +100,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T07:09:48.006055Z"
+    last_modified_by: agent:distribution26
+    last_modified_at: "2026-12-26T07:12:44.458526Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
@@ -213,6 +218,55 @@ history:
           at: "2026-12-26T06:58:55.343969Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:12:42.545616Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T07:12:42.545616Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.reviewed_at
+          value: "2026-12-26T07:12:44.425818Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T07:12:44.460499Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: verification.review.fingerprint
+          value: sha256:78bb69d836e08dcc9bae09392ccd11d122842a1213cedae8aec53fb43126197a
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T07:12:44.460499Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: lifecycle.change_history
+          value: changed
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T07:12:44.460499Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_by
+          value: agent:distribution26
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T07:12:44.460499Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: history.last_modified_at
+          value: "2026-12-26T07:12:44.458526Z"
+          kind: approve
+          by: agent:distribution26
+          at: "2026-12-26T07:12:44.460499Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
 obligation_hazards:
@@ -290,5 +344,10 @@ lifecycle:
           from: approved
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:lookup at=2026-12-25T10:40:21.141506Z comment: TestDeleteRequiresParentBoundary and the incomplete lookup cases confirm that failed removals preserve the data and report no successful edit.)'
+          changed_by: agent:distribution26
+        - date: "2026-12-26T07:12:44.425818Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:58:55.291264Z comment: I reproduced deletion from an open parent. TestDeleteRequiresClosedParent and TestEditStaysInFirstRoot now confirm the unchanged input and false flag. The predicate covers unsafe splices. It does not require validation of every unrelated sibling.)'
           changed_by: agent:distribution26
 obligation_class: malformed_input
