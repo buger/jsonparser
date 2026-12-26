@@ -1,0 +1,16 @@
+// reqproof:lemma exact_hex func(c byte) bool {
+//   return h2I(c) == referenceHex(c)
+// }
+func referenceHex(c byte) int {
+    n := int(c)
+    if c >= 'a' && c <= 'f' {
+        n = n - 32
+    }
+    if n >= 65 && n <= 70 {
+        return n - 55
+    }
+    if n >= 48 && n <= 57 {
+        return n - 48
+    }
+    return -1
+}

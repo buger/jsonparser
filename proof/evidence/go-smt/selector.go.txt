@@ -1,0 +1,42 @@
+package jsonsmt
+
+// reqproof:lemma space_spec func(b byte) bool {
+//   return isJSONWhitespace(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32)
+// }
+func isJSONWhitespace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+// reqproof:lemma space_consistent func(b byte) bool {
+//   return isJSONWhitespace(b) == isContainerWhitespace(b)
+// }
+func isContainerWhitespace(c byte) bool {
+	return c == ' ' || c == '\n' || c == '\r' || c == '\t'
+}
+
+// reqproof:lemma delim_spec func(b byte) bool {
+//   return isReaderValueDelimiter(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32 || b == 44 || b == 93 || b == 125)
+// }
+func isReaderValueDelimiter(b byte) bool {
+	return isJSONWhitespace(b) || b == ',' || b == '}' || b == ']'
+}
+
+// reqproof:lemma no_signed func(s string) bool {
+//   if len(s) < 3 { return true }
+//   return !(s[1] == '+' || s[1] == '-') || !isIndexComponent(s)
+// }
+func isIndexComponent(key string) bool {
+	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
+		return false
+	}
+	inner := key[1 : len(key)-1]
+	for i := 0; i < len(inner); i++ {
+		// reqproof:invariant 0 <= i
+		// reqproof:invariant i <= len(inner)
+		if inner[i] < '0' || inner[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+

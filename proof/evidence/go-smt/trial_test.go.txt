@@ -1,0 +1,19 @@
+package jsonsmt
+import "testing"
+
+func TestObserve(t *testing.T) {
+    const expectMissingCR = EXPECT_MISSING_CR
+    const expectPlus = EXPECT_PLUS
+    for n := 0; n < 256; n++ {
+        b := byte(n)
+        ws := (b >= 9 && b <= 10) || b == 13 || b == 32
+        container := ws && !(expectMissingCR && b == 13)
+        delim := ws || b == 44 || b == 93 || b == 125
+        if isJSONWhitespace(b) != ws || isContainerWhitespace(b) != container || isReaderValueDelimiter(b) != delim {
+            t.Fatalf("unexpected classification at byte %d", n)
+        }
+    }
+    if isIndexComponent("[+]") != expectPlus || isIndexComponent("[+1]") != expectPlus || isIndexComponent("[-0]") || !isIndexComponent("[10]") {
+        t.Fatal("unexpected index classification")
+    }
+}

@@ -1,0 +1,6 @@
+package jsonsmt
+import "testing"
+func TestWidth(t *testing.T) {
+   t.Logf("Go length of é is %d",width("é"))
+   if width("é")!=2 {t.Fatal("unexpected width")}
+}

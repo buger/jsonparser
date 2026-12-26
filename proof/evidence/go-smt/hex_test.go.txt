@@ -1,0 +1,20 @@
+package jsonsmt
+import (
+    "strconv"
+    "testing"
+)
+func TestHex(t *testing.T) {
+    changed := 0
+    for n := 0; n < 256; n++ {
+        c := byte(n)
+        v, err := strconv.ParseInt(string([]byte{c}),16,16)
+        if err != nil { v = -1 }
+        if int(v) != referenceHex(c) { t.Fatalf("reference disagrees with strconv at %d",n) }
+        if got := h2I(c); got != int(v) {
+            changed++
+            if !EXPECT_CORRUPT || c < 'A' || c > 'F' { t.Fatalf("unexpected difference for %q",c) }
+            t.Logf("%c decoded to %d, want %d",c,got,v)
+        }
+    }
+    if (EXPECT_CORRUPT && changed != 6) || (!EXPECT_CORRUPT && changed != 0) { t.Fatal(changed) }
+}

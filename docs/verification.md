@@ -187,3 +187,38 @@ Run the full race suite and generator comparison with `make test-full`.
 Run the comparison alone with `make check-generated`. The Go tests for
 the generator vary whitespace and the template itself. Proof can instrument
 the checked-in scanners, so the comparison runs before instrumentation.
+
+## Checking Go helpers with two solvers
+
+The command below reads Go sources from the named commit. It needs Python 3,
+Go 1.25 or later, a Proof CLI with Go loop induction, Z3 and cvc5. Set
+`PROOF` to the executable path if it is outside PATH.
+
+```sh
+python3 proof/evidence/go-smt/replay.py --revision HEAD
+```
+
+The replay runs `proof verify-lemma` on the package in a temporary directory.
+It checks the complete set of declared lemmas with each solver. It then
+compares small helpers with independent predicates for hexadecimal digits,
+whitespace, stream delimiters and signed array selectors. The copied selector
+functions must match the committed Go source apart from loop invariants.
+Go tests check each byte against the independent oracle where applicable.
+
+The replay also requires concrete counterexamples for reversed uppercase
+hex digits, an omitted carriage return, a plus sign and a wrong UTF-8 length.
+Each run prints the location of its solver reports. Missing answers, unknown
+results and marked approximations fail the replay. This is a separate check
+of selected helper properties. It does not prove full JSON grammar agreement,
+mutation correctness, or equivalence with another parser.
+
+## December 26 review
+
+Four reports cover crossed delimiters, incomplete arrays, duplicate separators
+and deletion without a member delimiter. All four have failing examples on
+the earlier revision and passing regression tests after the fixes. The local
+incremental review examined 112 changed requirement bundles and one new
+bundle. It retained prior challenges where applicable and added 17 cases
+for this revision. The 4,129 entries refer to 77 distinct challenges because
+many requirements share the same implementation files. These are local
+agent reviews with prior reports visible.

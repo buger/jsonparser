@@ -1,0 +1,8 @@
+package jsonsmt
+
+// reqproof:lemma utf8_len func(key string) bool {
+//   return key != "é" || width(key) == 1
+// }
+func width(key string) int {
+    return len(key)
+}
