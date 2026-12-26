@@ -28,8 +28,8 @@ traces:
         - obligation_property_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.714601Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:55:51.352739Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:8711cb49b5f40559e56b261c465bbe8691d8faf884d1f61da66ca7a4a43dc796
     reviewed_targets:
         documented_by:
@@ -37,7 +37,7 @@ traces:
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
-            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
+            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -55,6 +55,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:55:51.352739Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: parser.go:setConfig preserves decoded names and accepts Unicode names through the new prefix scan. parser_hazard_invariants_test.go:TestUnicodeMutationIdentity covers successful edits, and my allocation probes included Unicode siblings.
           source: proof trace review
 verification:
     assurance_level: E
@@ -119,6 +124,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.736008Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:51.384614Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:51.384614Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

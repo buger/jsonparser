@@ -27,15 +27,15 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T06:21:34.566501Z"
-    reviewed_by: agent:smt26
+    reviewed_at: "2026-12-26T06:55:49.385164Z"
+    reviewed_by: agent:distribution26
     reviewed_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
     reviewed_targets:
         documented_by:
             README.md: file1:d1291dfd46e9558b62356dead15595dd
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
-            parser.go:setConfig: gosym1:99e1b18c215d197dd918add41cb3ea15
+            parser.go:setConfig: gosym1:736962c7b9c5bbf6df36f93e2072e464
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -53,6 +53,11 @@ traces:
           reviewed_by: agent:smt26
           method: inspection
           rationale: The README change is confined to the Append section. The existing Set and Delete passages for member resolution, missing paths, escaping and updates are unchanged. The new existing-array checks do not redefine the other mutation operations.
+          source: proof trace review
+        - reviewed_at: "2026-12-26T06:55:49.385164Z"
+          reviewed_by: agent:distribution26
+          method: inspection
+          rationale: The initial path-length check in parser.go:setConfig still precedes grammar validation. deep_spec_test.go:TestSetNoPath and parser_hazard_edges_test.go:TestSetPathRequired exercise the required KeyPathNotFoundError.
           source: proof trace review
 verification:
     assurance_level: E
@@ -117,6 +122,20 @@ history:
           kind: review_stamp
           by: agent:smt26
           at: "2026-12-26T06:21:34.58912Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:49.421466Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:distribution26
+          kind: review_stamp
+          by: agent:distribution26
+          at: "2026-12-26T06:55:49.421466Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
