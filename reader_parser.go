@@ -47,8 +47,9 @@ func NewReaderParser(r io.Reader, opts ...Config) *ReaderParser {
 
 // Get returns the value addressed by keys without loading the whole document.
 // As with the package-level Get, string values are returned without quotes but
-// retain their JSON escapes.
-// SYS-REQ-116
+// retain their JSON escapes. An empty key selects an empty object name.
+// With no keys, Get reads the root value.
+// SYS-REQ-116, SYS-REQ-111
 func (rp *ReaderParser) Get(keys ...string) (value []byte, vt ValueType, err error) {
 	if _, err := rp.skipWhitespace(); err != nil {
 		if err == io.EOF {

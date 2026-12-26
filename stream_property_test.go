@@ -24,6 +24,11 @@ func TestPropertyStreamingAcrossWindows(t *testing.T) {
 			return NewReaderParser(bytes.NewReader(data), Config{MaxBufferSize: width})
 		}
 		key := fmt.Sprintf("k\t\\%d", i)
+		// Cover an empty name independently of the read window. The
+		// expected value comes from the generated text, not another lookup.
+		if i%2 == 0 {
+			key = ""
+		}
 		number := r.Int63()
 		text := strings.Repeat("雪\n\"}]", r.Intn(25)) + strconv.Itoa(i)
 		quoted, _ := json.Marshal(text)

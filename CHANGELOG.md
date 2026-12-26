@@ -5,7 +5,7 @@
 ### Fixes
 
 - `ReaderParser.Get` and `GetString` find a member whose name is the empty
-  string, as in `{"":1}`. They reported it as missing, unlike `Get`. Thanks to @Advaita-G (#316).
+  string, as in `{"":1}`. They reported it as missing, unlike `Get` (#316).
 - Edits check the JSON prefix before a target. This changes behavior on
   malformed input. For example, editing `b` in `{"a":"b":"c"}` now
   fails. Leading garbage no longer authorizes a deletion. Deleting from
@@ -49,7 +49,13 @@
   `ArrayEachErr` includes the error callback in its count.
 - `Unescape` works when the output starts inside the input buffer.
 
-Thanks to @danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
+### Documentation
+
+- Documented the existing array callback offsets. For a successful string
+  callback, subtract one to locate the first byte of the raw text (#317).
+
+Thanks to @Advaita-G for the empty-name fix and the offset report (#316, #317),
+@danish293 (#304, #308, #310, #313), @AmmarBasha2011 (#305–307),
 @waw666waw666 (#309), @Boulea7 (#311), @wangentong50-cmyk (#312),
 and @wissaaamm (#314).
 

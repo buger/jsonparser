@@ -1,0 +1,53 @@
+change: CHG-261226-R9R9
+schema_version: 1
+id: DEFECT-261226-ARTT
+title: Array callback documentation leaves the string byte offset ambiguous
+introduced_in: unknown
+source:
+    type: manual_review
+    reference: array_offset_test.go:TestArrayCallbackByteOffsets
+classification:
+    surface: runtime_code
+    severity: low
+disposition:
+    status: open
+history:
+    - at: "2026-12-26T08:23:16Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: true
+  missing_test_partition: true
+  notes: The docs compared the callback with Get without defining offset units or string quotes. The test suite could accept correctly ordered bytes from a different input position. The compatibility contract is the existing offset, not a runtime change.
+impact_analysis:
+  affected_requirements:
+  - SYS-REQ-006
+  - SYS-REQ-052
+  affected_code:
+  - parser.go
+  - wildcard.go
+  - aliases.go
+  - config.go
+  - path_compiler.go
+evidence:
+  reproduction: 'In #317 the second callback on [12, "x"] gives 7 for content at 6. A raw slice at 7 selects the closing quote. The first non-string offset is 1.'
+hardening:
+  strengthened_requirements:
+  - SYS-REQ-006
+  regression_tests:
+  - array_offset_test.go:TestArrayCallbackByteOffsets
+  - array_offset_test.go:TestArrayOffsetMalformedString
+  - array_each_err_test.go:TestMCDC_SYS_REQ_006_OffsetWithoutReordering
+  sibling_sweep:
+    scope:
+    - parser.go
+    - wildcard.go
+    - aliases.go
+    - config.go
+    - path_compiler.go
+    - array_offset_test.go
+    - array_each_err_test.go
+    checked_at: '2026-12-26'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked eight public entry points, repeated values, multibyte and escaped strings, empty strings, selected arrays, malformed tokens and opening quote reconstruction. Preserve the established offsets and separate success from error positions.

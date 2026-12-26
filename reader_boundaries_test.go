@@ -75,7 +75,8 @@ func TestReaderMalformedPathAndDelimiter(t *testing.T) {
 		input, key string
 		want       error
 	}{
-		{`{"":1}`, "", KeyPathNotFoundError},
+		{`{"x":1}`, "", KeyPathNotFoundError},
+		{`{"":1}`, "x", KeyPathNotFoundError},
 		{`{}`, "x", KeyPathNotFoundError},
 		{`42`, "x", KeyPathNotFoundError},
 		{`{"\u0061":0}`, "x", KeyPathNotFoundError},

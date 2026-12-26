@@ -5,7 +5,10 @@ priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy !path_component_is_empty_string | (handles_empty_member_in_context & completes_without_panic_on_empty_key_component)
-description: An empty component names a literal object member and never selects an array index. Missing reads return KeyPathNotFoundError. EachKey skips missing names and Delete preserves the document. Set accepts empty names on objects and rejects them on non-object roots. Nested paths retain the usual container replacement rules.
+description: |-
+    An empty component names a literal object member and never selects an array index. Missing reads return KeyPathNotFoundError. EachKey skips missing names and Delete preserves the document. Set accepts empty names on objects and rejects them on non-object roots. Nested paths retain the usual container replacement rules.
+
+    Get and ReaderParser.Get shall apply the same empty name rule. Zero keys select the root.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -107,8 +110,8 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-07-26T17:13:04Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T10:48:09.316563Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T08:16:44.372711Z"
     editors:
         - by: human:cli
           at: "2026-07-26T18:11:33Z"
@@ -123,6 +126,9 @@ history:
           at: "2026-12-25T10:46:36.029951Z"
         - by: agent:trace-verify
           at: "2026-12-25T10:46:36.422542Z"
+        - by: agent:codex
+          from: "2026-12-26T08:16:43.952552Z"
+          at: "2026-12-26T08:16:44.372711Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:independent
@@ -264,29 +270,29 @@ obligation_hazards:
     - class: missing_path
       worst_case: In parser.go, searchKeyLocation could interpret an empty name as array index zero. Delete could remove the first record when a caller asks for an absent field.
       severity: high
-      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
+      graded_fingerprint: sha256:8cec3a89aa79a7fd373555415b02074249c3cc7d25045bde8a70a29b954d35c5
     - class: nil_safety
       worst_case: Reading the first byte of an empty name before the length guard in parser.go isIndexComponent would panic on a valid path.
       severity: high
-      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
+      graded_fingerprint: sha256:8cec3a89aa79a7fd373555415b02074249c3cc7d25045bde8a70a29b954d35c5
     - class: no_path_provided
-      worst_case: Conflating zero arguments with one empty name during Set root dispatch in parser.go could lose an intended insertion.
+      worst_case: Confusing an empty member with zero keys can select the whole document, overwrite the root or hide a valid streaming value.
       severity: medium
-      graded_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
+      graded_fingerprint: sha256:8cec3a89aa79a7fd373555415b02074249c3cc7d25045bde8a70a29b954d35c5
 hazard_review:
-    reviewed_at: "2026-12-25T10:46:37.190553Z"
+    reviewed_at: "2026-12-26T08:16:44.748069Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:a82b03756e37f0fa4c1e02e4301a84a5a03d453e19e9a9befdd3ee5f63468d2a
+    reviewed_fingerprint: sha256:8cec3a89aa79a7fd373555415b02074249c3cc7d25045bde8a70a29b954d35c5
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - missing_path
             - no_path_provided
-          rationale: TestEmptyComponentContexts checks a literal empty member, an unresolved name, an array root and a nested container.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:30:46.749963Z"
+          rationale: Check a root read against a single empty key on the same object. Compare a missing name and an array index miss. Set retains its separate root replacement rules.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T08:16:44.748069Z"
         - category: property
           disposition: reviewed
           rationale: Zero arguments and a single empty component must retain distinct meanings.
@@ -304,6 +310,14 @@ hazard_review:
           rationale: An empty string is a legal JSON name. Check both present and absent object names in EachKey and the rejection of that selector on an array root.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:46:37.190553Z"
+defect_review:
+    reviewed_at: "2026-12-26T07:23:09.894461Z"
+    session: CRS-261226-J657
+    fingerprint_sha: sha256:b547a7c663ca4364b82a82f5ccff54b0b2a8d5390aa7cfa39d8979c5e945bb52
+    via: agent-review
+    counts:
+        emitted: 63
+        dismissed: 63
 verification_state: passing
 lifecycle:
     change_history:
@@ -342,11 +356,3 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:leonidbugaev at=2026-07-26T17:48:48Z comment: Added hazard gradings for no_path_provided + nil_safety obligation classes.)'
           changed_by: agent:independent
-defect_review:
-    reviewed_at: "2026-12-26T07:23:09.894461Z"
-    session: CRS-261226-J657
-    fingerprint_sha: sha256:b547a7c663ca4364b82a82f5ccff54b0b2a8d5390aa7cfa39d8979c5e945bb52
-    via: agent-review
-    counts:
-        emitted: 63
-        dismissed: 63

@@ -1,0 +1,44 @@
+change: CHG-261226-R9R9
+schema_version: 1
+id: DEFECT-261226-N9TX
+title: A streaming lookup rejects a valid empty object name before reading the stream
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: reader_parser_test.go:TestReaderParserEmptyKey
+classification:
+    surface: runtime_code
+    severity: medium
+disposition:
+    status: open
+history:
+    - at: "2026-12-26T08:23:16Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: false
+  missing_test_partition: true
+  notes: ReaderParser.Get treated every empty component as an invalid selector. SYS-REQ-116 repeated that assumption. Its test contradicted the literal empty name rule of SYS-REQ-111. Generated streaming paths always used nonempty keys.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-111
+  - SYS-REQ-116
+  affected_code:
+  - reader_parser.go
+evidence:
+  reproduction: 'At 6fac881 the one-byte reader in #316 missed four present paths that Get returned. The cases include a repeated empty name and an array under an empty name.'
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - reader_parser_test.go:TestReaderParserEmptyKey
+  - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
+  - stream_property_test.go:TestPropertyStreamingAcrossWindows
+  sibling_sweep:
+    scope:
+    - reader_parser.go
+    - reader_parser_test.go
+    - stream_property_test.go
+    checked_at: '2026-12-26'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked zero arguments, absent members, arrays, one-byte reads, single quotes, escaped values and early reader errors. Half of the 1024 generated streaming examples now use an empty key. GetString checks generated text independently of Get.

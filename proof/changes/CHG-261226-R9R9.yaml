@@ -1,0 +1,26 @@
+upstream:
+    repo: buger/jsonparser
+    pr: 316
+    commit: 36c2b397bfac24b86ec6c08f33622cc3b504a2af
+id: CHG-261226-R9R9
+type: fix
+title: Align empty-name streaming reads and specify array callback offsets
+intent: Resolve an empty member name in streaming reads and document how callback offsets locate bytes for every value type.
+problem: ReaderParser rejected a valid object member (#316). The string offset has no explicit slicing contract (#317).
+non_goals:
+    - Do not move existing callback offsets or change the public API.
+owner: agent:codex
+requirements:
+    - SYS-REQ-116
+    - SYS-REQ-111
+    - SYS-REQ-006
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T08:13:36Z"
+      by: agent:codex
+      action: created

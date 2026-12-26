@@ -119,6 +119,10 @@ sliding-window target is 64 MiB. Customize it with
 `jsonparser.Config{MaxBufferSize: size}`. A single returned value or array
 element may exceed that target because its complete bytes are supplied to the
 caller. Create a new `ReaderParser` for each lookup or array traversal.
+`Get()` reads the root. `Get("")` selects the member with an empty name.
+For example, `GetString("packages", "", "name")` reads the root package name
+in `{"packages":{"":{"name":"demo"}}}`.
+
 `ReaderParser` also honors `AllowSingleQuotes` and `AllowUnknownEscapes`.
 
 ## Reference
@@ -221,6 +225,25 @@ func EachArray(data []byte, cb func(value []byte, dataType ValueType, offset int
 offset and error. Use `ArrayEach` to check both return values. Use `EachArrayErr` to
 stop early or `EachArrayWildcard` for wildcard paths. The aliases `ArrayEach`,
 `ArrayEachErr` and `ArrayEachWildcard` remain available.
+
+For a successful array callback, the offset counts bytes from the start of
+the original input. It points to the first byte of a non-string value.
+For strings, the offset is two bytes after the opening quote, even for
+an empty string. Subtract one to locate the raw string content. For example,
+in `[12, "x"]` the offsets are 1 and 7. The byte `x` is at index 6.
+
+```go
+// Inside the callback, after checking err.
+start := offset
+if dataType == jsonparser.String {
+    start--
+}
+raw := data[start : start+len(value)] // Same bytes as value, including any escapes.
+```
+
+This convention applies to the array callback aliases and wildcard variants.
+On a malformed token the error callback reports the token start. The offset
+returned by `ArrayEach` itself locates the closing bracket on success.
 
 ### **`EachObject`**
 

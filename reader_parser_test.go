@@ -295,7 +295,9 @@ func TestReaderNoProgressLimit(t *testing.T) {
 	}
 }
 
-// SYS-REQ-116
+// Verifies: SYS-REQ-116, SYS-REQ-111
+// SYS-REQ-111:missing_path:nominal
+// SYS-REQ-116:boundary:nominal
 func TestReaderParserEmptyKey(t *testing.T) {
 	tests := []struct {
 		data string
@@ -318,5 +320,27 @@ func TestReaderParserEmptyKey(t *testing.T) {
 			t.Errorf("Get(%q) in %s = %q, %v, %v; package-level Get returns %q, %v, %v",
 				tt.keys, tt.data, got, gotType, err, want, wantType, wantErr)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-116, SYS-REQ-111
+// SYS-REQ-116:empty_input:negative
+// SYS-REQ-111:no_path_provided:nominal
+func TestReaderEmptyNameIsNotTheRoot(t *testing.T) {
+	const data = `{"":"a\u0062","tail":true}`
+	reader := func() *ReaderParser {
+		return NewReaderParser(iotest.OneByteReader(strings.NewReader(data)))
+	}
+	if got, kind, err := reader().Get(); err != nil || kind != Object || string(got) != data {
+		t.Fatalf("root = %q, %v, %v", got, kind, err)
+	}
+	if got, err := reader().GetString(""); err != nil || got != "ab" {
+		t.Fatalf("empty name = %q, %v", got, err)
+	}
+	if got, err := NewReaderParser(strings.NewReader(`{'':'x'}`), Lenient).GetString(""); err != nil || got != "x" {
+		t.Fatalf("single quotes = %q, %v", got, err)
+	}
+	if _, _, err := NewReaderParser(iotest.ErrReader(io.ErrUnexpectedEOF)).Get(""); err != io.ErrUnexpectedEOF {
+		t.Fatalf("empty name must not hide transport error: %v", err)
 	}
 }

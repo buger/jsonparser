@@ -8,7 +8,9 @@ fretish: the parser shall always satisfy (reader_can_supply_requested_value & re
 description: |-
     ReaderParser shall read incrementally for Get, GetString and root ArrayEach. Deliver complete values across chunk boundaries. Retain the active value and read window.
 
-    MaxBufferSize limits the read size, not the entire captured value. Preserve reader errors and terminate after repeated empty reads. Report raw controls in strings. ReaderParser.Get rejects empty names.
+    MaxBufferSize limits the read size, not the entire captured value. Preserve reader errors and terminate after repeated empty reads. Report raw controls in strings.
+
+    An empty key shall select an empty object name in Get and GetString. Preserve the distinction between zero keys and one empty key.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -132,12 +134,12 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-07-28T00:00:00Z"
-    last_modified_by: agent:setter
-    last_modified_at: "2026-12-25T10:40:12.953155Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T08:16:45.504746Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:49.855262Z"
-          at: "2026-12-25T10:19:40.431887Z"
+          at: "2026-12-26T08:16:45.504746Z"
     decisions:
         - field: verification.review.reviewer
           value: agent:setter
@@ -272,26 +274,26 @@ obligation_checklist:
     - malformed_input
 obligation_hazards:
     - class: nominal
-      worst_case: ReaderParser returns a different value or ValueType than the byte-slice parser for the same path because incremental matching loses nesting or quote state at a read boundary.
+      worst_case: An early path check in ReaderParser.Get can hide an empty member before reading the stream. A caller can lose root package metadata or miss an input error.
       severity: medium
-      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+      graded_fingerprint: sha256:4e70797664e8395b164b499f90e18e2524e372f1638e03c7ad2976fab21b3d42
     - class: boundary
       worst_case: A key, escape sequence, scalar, string, or composite value crossing the sliding-window boundary is truncated, duplicated, or skipped, returning corrupt value bytes or retaining the whole stream.
       severity: medium
-      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+      graded_fingerprint: sha256:4e70797664e8395b164b499f90e18e2524e372f1638e03c7ad2976fab21b3d42
     - class: empty_input
       worst_case: An empty or nil reader causes a panic or an unbounded read loop instead of returning the defined not-found or malformed-input result.
       severity: medium
-      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+      graded_fingerprint: sha256:4e70797664e8395b164b499f90e18e2524e372f1638e03c7ad2976fab21b3d42
     - class: malformed_input
       worst_case: A truncated string, array, or object is treated as complete and yielded to the caller, or the parser loops forever waiting for a delimiter after stream EOF.
       severity: high
-      graded_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+      graded_fingerprint: sha256:4e70797664e8395b164b499f90e18e2524e372f1638e03c7ad2976fab21b3d42
 hazard_review:
-    reviewed_at: "2026-12-25T10:29:44.883303Z"
+    reviewed_at: "2026-12-26T08:16:45.896615Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:31b0172d8dbbb2a8be86a2d41277cdbc36706f71a01a7ffd272c880696a741e4
+    reviewed_fingerprint: sha256:4e70797664e8395b164b499f90e18e2524e372f1638e03c7ad2976fab21b3d42
     categories:
         - category: scenario
           disposition: reviewed
@@ -300,8 +302,9 @@ hazard_review:
             - boundary
             - empty_input
             - malformed_input
+          rationale: Compare streaming reads with Get and with independently generated text. Check empty names at the root and below arrays. Split escapes and delimiters across reads. Check failed reads before the first byte and missing members.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:43.953395Z"
+          reviewed_at: "2026-12-26T08:16:45.896615Z"
         - category: property
           disposition: reviewed
           reviewed_by: agent:codex
@@ -315,6 +318,14 @@ hazard_review:
           rationale: Split tokens across reads. Test empty input, early matches and reader errors. A read window does not bound captured value length.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:29:44.883303Z"
+defect_review:
+    reviewed_at: "2026-12-26T07:23:23.650431Z"
+    session: CRS-261226-RS0Q
+    fingerprint_sha: sha256:e02a4aa6721e5558a3fd22c8451e8de4013855ca3fe22019a4ca181f470a7522
+    via: agent-review
+    counts:
+        emitted: 60
+        dismissed: 60
 verification_state: passing
 lifecycle:
     change_history:
@@ -333,11 +344,3 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=human:buger at=2026-07-28T13:58:53Z comment: v1.5.0: Config + lenient parsing (SYS-REQ-115), streaming ReaderParser (SYS-REQ-116))'
           changed_by: agent:setter
-defect_review:
-    reviewed_at: "2026-12-26T07:23:23.650431Z"
-    session: CRS-261226-RS0Q
-    fingerprint_sha: sha256:e02a4aa6721e5558a3fd22c8451e8de4013855ca3fe22019a4ca181f470a7522
-    via: agent-review
-    counts:
-        emitted: 60
-        dismissed: 60
