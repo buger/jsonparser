@@ -19,17 +19,17 @@ for the copying conversions.
 | Symptom | Focused test | Contract |
 |---|---|---|
 | Inserting a name creates a second key | TestSetLiteralKeyCreation | SYS-REQ-009 |
-| An incomplete first occurrence hides the target | TestFirstCompletePathAcrossDuplicateParents | SYS-REQ-001, 033 |
+| An incomplete first occurrence hides the target | TestFirstCompletePathAcrossDuplicateParents | SYS-REQ-001, SYS-REQ-033 |
 | A sparse array loses later matches | TestSparseWildcardPreservesTypesAndIndices | SYS-REQ-113 |
 | A string turns into a nested array | TestEachKeyDoesNotReparseArrayStrings | SYS-REQ-008 |
 | A callback append changes the next member | TestExportObjectFields | SYS-REQ-007 |
-| Raw controls pass a word boundary | TestStringControlWordBoundaries | SYS-REQ-038, 071 |
-| Adjacent numbers appear as one token | TestRejectJoinedArrayPrimitives | SYS-REQ-055, 112 |
-| A truncated edit invents an insertion point | TestSetMissingPathNeedsCompleteParent | SYS-REQ-051, 068 |
+| Raw controls pass a word boundary | TestStringControlWordBoundaries | SYS-REQ-038, SYS-REQ-071 |
+| Adjacent numbers appear as one token | TestRejectJoinedArrayPrimitives | SYS-REQ-055, SYS-REQ-112 |
+| A truncated edit invents an insertion point | TestSetMissingPathNeedsCompleteParent | SYS-REQ-051, SYS-REQ-068 |
 | An incomplete object loses its final member | TestDeleteRequiresDelimiterAfterWhitespace | SYS-REQ-048 |
 | An unsigned suffix changes the error | TestUnsignedSyntaxAfterOverflow | SYS-REQ-003 |
-| A signed selector reads a real element | TestSignedSelectors | SYS-REQ-022, 047 |
-| A space changes callback delivery | TestIndexedErrorDelivery | SYS-REQ-008, 052 |
+| A signed selector reads a real element | TestSignedSelectors | SYS-REQ-022, SYS-REQ-047 |
+| A space changes callback delivery | TestIndexedErrorDelivery | SYS-REQ-008, SYS-REQ-052 |
 | A wildcard writes through a later duplicate | TestSetWildcardKeepsSelectedArray | SYS-REQ-113 |
 | Output overwrites unread escape bytes | TestUnescapeOverlappingBuffers | SYS-REQ-014 |
 | A reader repeatedly returns no bytes | TestReaderNoProgressLimit | SYS-REQ-116 |
