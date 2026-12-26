@@ -701,8 +701,8 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 				return -1, -1, MalformedObjectError
 			}
 			level--
-			// Leaving an object also ends any partial match on its last
-			// scalar member. Keep only the enclosing path, so a duplicate
+			// Leaving an object ends any partial match inside it.
+			// Keep only the enclosing path, so a duplicate
 			// sibling can match a different container (e.g. an array after
 			// an object with a literal "[0]" key).
 			// At the root there is no sibling scope to restore. Preserve

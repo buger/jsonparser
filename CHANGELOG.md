@@ -4,6 +4,12 @@
 
 ### Fixes
 
+- With duplicate object names, `Get`, `Set` and `DeleteFound` now select
+  the first complete path when a literal key like `"[0]"` precedes a
+  matching array. In `{"a":{"[0]":0},"a":[{"c":1}]}`, the path
+  `"a", "[0]", "c"` selects `1`. Previously lookup missed it and an edit
+  could change the earlier object instead.
+
 - `ReaderParser.Get` and `GetString` find a member whose name is the empty
   string, as in `{"":1}`. They reported it as missing, unlike `Get` (#316).
 - Edits check the JSON prefix before a target. This changes behavior on

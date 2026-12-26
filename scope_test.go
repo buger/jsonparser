@@ -116,6 +116,8 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 	}{
 		{"literal index before array", `{"a":{"[0]":0},"a":[{"c":1}]}`, []string{"a", "[0]", "c"}, "1", Number},
 		{"escaped index and second parent", `{"x":{"a":{"\u005b0]":"old"},"a":[{"c":2}]}}`, []string{"x", "a", "[0]", "c"}, "2", Number},
+		{"two levels before array", `{"a":{"b":{"[0]":false}},"a":{"b":[{"c":3}]}}`, []string{"a", "b", "[0]", "c"}, "3", Number},
+		{"earlier complete array", `{"a":{"[0]":0},"a":[{"c":1}],"a":{"[0]":{"c":2}}}`, []string{"a", "[0]", "c"}, "1", Number},
 		{"scalar before repeated object", `{"a":{"b":{"c":false}},"a":{"b":{"c":{"d":3}}}}`, []string{"a", "b", "c", "d"}, "3", Number},
 		{"index past short first member", `{"token":[],"token":["s3cret"]}`, []string{"token", "[0]"}, "s3cret", String},
 		{"index past shorter first member", `{"a":[1],"a":[1,2]}`, []string{"a", "[1]"}, "2", Number},
@@ -129,6 +131,16 @@ func TestArrayIndexLookupContinuesPastDuplicateMember(t *testing.T) {
 			got, typ, _, err := Get(data, tc.path...)
 			if err != nil || typ != tc.wantType || string(got) != tc.want {
 				t.Errorf("Get = %s, %v, %v, want %s, %v", got, typ, err, tc.want, tc.wantType)
+			}
+			calls := 0
+			EachKey(data, func(i int, v []byte, k ValueType, e error) {
+				calls++
+				if i != 0 || string(v) != tc.want || k != tc.wantType || e != nil {
+					t.Errorf("EachKey callback %d: %q, %v, %v", i, v, k, e)
+				}
+			}, tc.path)
+			if calls != 1 {
+				t.Errorf("EachKey delivered %d callbacks", calls)
 			}
 			// The streaming parser resolves the same path; the two must agree.
 			rp := NewReaderParser(bytes.NewReader(data))
@@ -188,6 +200,10 @@ func TestFirstCompletePathAcrossDuplicateParents(t *testing.T) {
 	}{
 		{"literal index before array", `{"a":{"[0]":0},"a":[{"c":1}]}`, []string{"a", "[0]", "c"},
 			`{"a":{"[0]":0},"a":[{"c":9}]}`, `{"a":{"[0]":0},"a":[{}]}`},
+		{"two levels before array", `{"a":{"b":{"[0]":false}},"a":{"b":[{"c":3}]}}`, []string{"a", "b", "[0]", "c"},
+			`{"a":{"b":{"[0]":false}},"a":{"b":[{"c":9}]}}`, `{"a":{"b":{"[0]":false}},"a":{"b":[{}]}}`},
+		{"earlier complete array", `{"a":{"[0]":0},"a":[{"c":1}],"a":{"[0]":{"c":2}}}`, []string{"a", "[0]", "c"},
+			`{"a":{"[0]":0},"a":[{"c":9}],"a":{"[0]":{"c":2}}}`, `{"a":{"[0]":0},"a":[{}],"a":{"[0]":{"c":2}}}`},
 		{"array element", `{"a":[{"x":1}],"a":[{"b":2}]}`, []string{"a", "[0]", "b"},
 			`{"a":[{"x":1}],"a":[{"b":9}]}`, `{"a":[{"x":1}],"a":[{}]}`},
 		{"object", `{"a":{},"a":{"b":2,"x":1},"a":{"b":3}}`, []string{"a", "b"},
