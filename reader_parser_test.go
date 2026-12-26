@@ -308,6 +308,7 @@ func TestReaderParserEmptyKey(t *testing.T) {
 		{`{"a":{"":[7,8]}}`, []string{"a", "", "[1]"}},
 		{`{"":{"":true}}`, []string{"", ""}},
 		{`[{"":1}]`, []string{"[0]", ""}},
+		{`[{"":"first"},{"":"second"}]`, []string{"[1]", ""}},
 		{`{"\"":0,"":1}`, []string{""}},
 		{`{"":""}`, []string{""}},
 		{`{"":null}`, []string{""}},
@@ -337,6 +338,17 @@ func TestReaderEmptyNameIsNotTheRoot(t *testing.T) {
 	}
 	if got, kind, err := reader().Get(); err != nil || kind != Object || string(got) != data {
 		t.Fatalf("root = %q, %v, %v", got, kind, err)
+	}
+	if got, err := reader().GetString(); got != "" || err == nil {
+		t.Fatalf("expected object type error, got %q, %v", got, err)
+	} else if typ, ok := err.(*readerTypeError); !ok || typ.want != "string" || typ.value != data {
+		t.Fatalf("unexpected type error %v", err)
+	}
+	if got, err := NewReaderParser(strings.NewReader(`"root"`)).GetString(); err != nil || got != "root" {
+		t.Fatalf("root string = %q, %v", got, err)
+	}
+	if got, err := NewReaderParser(strings.NewReader(`"root"`)).GetString(""); got != "" || err != KeyPathNotFoundError {
+		t.Fatalf("member of string = %q, %v", got, err)
 	}
 	if got, err := reader().GetString(""); err != nil || got != "ab" {
 		t.Fatalf("empty name = %q, %v", got, err)

@@ -22,6 +22,9 @@ func TestReaderGetTruncationAndReadFailure(t *testing.T) {
 		atEOF  error
 	}{
 		{`{`, "x", MalformedObjectError},
+		{`{"`, "", MalformedStringError},
+		{`{""`, "", MalformedJsonError},
+		{`{"" `, "", MalformedJsonError},
 		{`{"x" `, "x", MalformedJsonError},
 		{`{"x": `, "x", MalformedJsonError},
 		{`{"":`, "", MalformedJsonError},
@@ -86,6 +89,7 @@ func TestReaderMalformedPathAndDelimiter(t *testing.T) {
 		{`{x:1}`, "x", MalformedJsonError},
 		{`{'x':1}`, "x", MalformedJsonError},
 		{`{"x" 1}`, "x", MalformedJsonError},
+		{`{"" 1}`, "", MalformedJsonError},
 		{`{"a":0 "x":1}`, "x", MalformedObjectError},
 		{`{"a":0,}`, "x", MalformedObjectError},
 		{`[0 1]`, "[1]", MalformedArrayError},

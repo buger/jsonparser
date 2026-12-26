@@ -349,29 +349,53 @@ func TestMCDC_SYS_REQ_006_OffsetWithoutReordering(t *testing.T) {
 // Verifies: SYS-REQ-006
 // MCDC SYS-REQ-006: addressed_array_is_empty=F, addressed_array_is_well_formed=T, array_callback_offsets_locate_values=F, array_callback_receives_elements_in_order=F, array_stop_count_and_error_correct=F, array_visitor_requests_stop=F => FALSE
 func TestMCDC_SYS_REQ_006_RejectReorderedPositions(t *testing.T) {
-	// Reversing two callbacks swaps both their values and their byte
-	// positions. Reject the reversed sequence with independent checks.
+	data := []byte(`["a",12]`)
 	type item struct {
-		raw    string
+		raw    []byte
+		kind   ValueType
 		offset int
 	}
-	var got []item
-	_, err := ArrayEach([]byte(`["a",12]`), func(v []byte, _ ValueType, offset int, err error) {
-		if err != nil {
-			t.Fatal(err)
+	located := func(v item) bool {
+		start := v.offset
+		if v.kind == String {
+			start--
 		}
-		got = append(got, item{string(v), offset})
-	})
-	if err != nil || len(got) != 2 {
-		t.Fatal(err, got)
+		return len(v.raw) > 0 && start >= 0 && start <= len(data)-len(v.raw) && &v.raw[0] == &data[start]
 	}
-	check := func(a, b item) (bool, bool) {
-		return a.raw == "a" && b.raw == "12", a.offset == 3 && b.offset == 5
-	}
-	if order, positions := check(got[0], got[1]); !order || !positions {
-		t.Fatal(got)
-	}
-	if order, positions := check(got[1], got[0]); order || positions {
-		t.Fatal("accepted reversed callbacks")
+	for _, stoppable := range []bool{false, true} {
+		var got []item
+		record := func(v []byte, k ValueType, off int, e error) {
+			if e != nil {
+				t.Fatal(e)
+			}
+			got = append(got, item{v, k, off})
+		}
+		var err error
+		if stoppable {
+			_, err = ArrayEachErr(data, func(v []byte, k ValueType, off int, e error) error {
+				record(v, k, off, e)
+				return nil
+			})
+		} else {
+			_, err = ArrayEach(data, record)
+		}
+		if err != nil || len(got) != 2 {
+			t.Fatal(err, got)
+		}
+		check := func(a, b item, wantOrder, wantPositions bool) {
+			t.Helper()
+			order := a.kind == String && string(a.raw) == "a" && b.kind == Number && string(b.raw) == "12"
+			positions := located(a) && located(b)
+			if order != wantOrder || positions != wantPositions {
+				t.Fatalf("stoppable=%t: %+v %+v: order=%t, positions=%t; want %t, %t", stoppable, a, b, order, positions, wantOrder, wantPositions)
+			}
+		}
+		a, b := got[0], got[1]
+		check(a, b, true, true)
+		// Whole records retain their origins even when delivered out of order.
+		check(b, a, false, true)
+		a.offset, b.offset = b.offset, a.offset
+		check(a, b, true, false)
+		check(b, a, false, false)
 	}
 }

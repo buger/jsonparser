@@ -186,11 +186,12 @@ func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 	const prefix = "{\"a\":[1,\r\n\t"
 	for _, tc := range []struct {
 		token string
+		kind  ValueType
 		want  error
 	}{
-		{`"unfinished`, MalformedStringError},
-		{"\"one\ntwo\"]}", UnescapedControlCharacterError},
-		{`tru]}`, UnknownValueTypeError},
+		{`"unfinished`, String, MalformedStringError},
+		{"\"one\ntwo\"]}", String, UnescapedControlCharacterError},
+		{`tru]}`, Unknown, UnknownValueTypeError},
 	} {
 		data := []byte(prefix + tc.token)
 		calls := 0
@@ -199,10 +200,25 @@ func TestArrayErrorOffsetAfterSuccess(t *testing.T) {
 			if calls == 1 && string(v) == "1" && k == Number && off == 6 && e == nil {
 				return
 			}
-			if calls != 2 || v != nil || e != tc.want || off != len(prefix) {
+			if calls != 2 || v != nil || k != tc.kind || e != tc.want || off != len(prefix) {
 				t.Fatalf("%q callback %d: %q, %v, %d, %v", data, calls, v, k, off, e)
 			}
 		}
+		if _, e := ArrayEach(data, check, "a"); e != tc.want || calls != 2 {
+			t.Fatalf("direct %q: %v, %d", data, e, calls)
+		}
+		calls = 0
+		if _, e := Lenient.ArrayEach(data, check, "a"); e != tc.want || calls != 2 {
+			t.Fatalf("lenient %q: %v, %d", data, e, calls)
+		}
+		calls = 0
+		if n, e := ArrayEachErr(data, func(v []byte, k ValueType, off int, e error) error {
+			check(v, k, off, e)
+			return nil
+		}, "a"); e != tc.want || calls != 2 || n != 2 {
+			t.Fatalf("stoppable %q: %v, %d, %d", data, e, n, calls)
+		}
+		calls = 0
 		if _, e := path.ArrayEach(data, check); e != tc.want || calls != 2 {
 			t.Fatalf("compiled %q: %v, %d", data, e, calls)
 		}
