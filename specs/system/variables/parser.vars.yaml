@@ -141,11 +141,11 @@ variables:
     - name: addressed_token_shape_is_invalid
       type: bool
       direction: input
-      description: True when the addressed token cannot be classified as string, object, array, number, boolean, or null.
+      description: True when the token has no recognized leading byte or fails an exact boolean or null comparison. A digit or minus selects a raw number token before conversion.
     - name: returns_value_type_error
       type: bool
       direction: output
-      description: True when Get returns a value-type classification error for an invalid addressed token shape.
+      description: True when Get reports UnknownValueTypeError and the Unknown type for an unrecognized token.
     - name: raw_string_token_is_well_formed
       type: bool
       direction: input
@@ -197,7 +197,7 @@ variables:
     - name: addressed_object_is_well_formed
       type: bool
       direction: input
-      description: True when ObjectEach is operating on a well-formed addressed JSON object.
+      description: True when the addressed object has valid member boundaries, decoded keys and numeric tokens. Quoted value bodies retain their escapes until string decoding.
     - name: addressed_object_is_empty
       type: bool
       direction: input
@@ -217,7 +217,7 @@ variables:
     - name: malformed_object_input_returns_error
       type: bool
       direction: output
-      description: ObjectEach reports MalformedObjectError on a trailing comma or missing closing brace after complete members. It retains earlier deliveries and emits no phantom callback. A raw control in a key gives UnescapedControlCharacterError.
+      description: ObjectEach reports MalformedJsonError on end of input before the first key after an opening brace. A trailing comma, invalid numeric member or missing closing brace after a member gives MalformedObjectError. Raw controls and invalid escapes in keys give UnescapedControlCharacterError and MalformedStringEscapeError respectively. Earlier callbacks stand and no phantom member is delivered.
     - name: object_callback_returns_error
       type: bool
       direction: input

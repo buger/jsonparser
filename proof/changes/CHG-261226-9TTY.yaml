@@ -1,0 +1,33 @@
+id: CHG-261226-9TTY
+type: docs
+title: Specify raw lookup and iteration boundaries
+intent: Document and test raw classification, callback error delivery and short-copy lengths. Correct the closing delimiter comment. Preserve all Go signatures and return values.
+problem: The raw token classifier, object visitor and typed decoders make different checks. The contracts left ambiguous which layer validates an exponent or a quoted escape.
+owner: agent:codex
+requirements:
+    - SYS-REQ-027
+    - SYS-REQ-031
+    - SYS-REQ-009
+    - SYS-REQ-114
+    - SYS-REQ-008
+affects:
+    - SYS-REQ-027
+    - SYS-REQ-031
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T16:06:45Z"
+      by: agent:codex
+      action: created
+    - at: "2026-12-26T16:14:24.869989Z"
+      by: agent:workflow_coverage
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-027'
+    - at: "2026-12-26T16:14:25.086601Z"
+      by: agent:workflow_coverage
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-031'

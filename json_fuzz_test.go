@@ -27,7 +27,7 @@
 //
 // SYS-REQ-035 is checked at the deletion calls in the corpus, fuzz and scale tests.
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat
-// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
 // reqproof:proptest parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 package jsonparser
 
@@ -1438,7 +1438,7 @@ func looksLikeJSON(data []byte) bool {
 // Verifies: SYS-REQ-035 [no-panic on malformed input]
 // Verifies: SYS-REQ-117 [boundary]
 // reqproof:proptest parser.Get, parser.Set, parser.Delete, parser.GetString, parser.GetInt, parser.GetFloat
-// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, parser.EachKey
+// reqproof:proptest parser.GetBoolean, parser.GetUnsafeString, parser.ArrayEach, parser.ObjectEach, eachkey.EachKey
 // reqproof:proptest parser.ParseInt, parser.ParseFloat, parser.ParseFloatWithRangeError, parser.GetFloatWithRangeError
 //
 // MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE

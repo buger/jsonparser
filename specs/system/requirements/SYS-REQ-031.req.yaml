@@ -1,11 +1,11 @@
 id: SYS-REQ-031
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
 fretish: the parser shall always satisfy addressed_object_is_well_formed | malformed_object_input_returns_error
-description: ObjectEach shall reject a malformed target object. If input ends after the opening brace and optional whitespace, return MalformedJsonError without a callback. Return MalformedObjectError for a trailing comma before the closing brace or for end of input after a complete member. Keep earlier callbacks and never emit a phantom member. A raw control in a key gives UnescapedControlCharacterError.
+description: ObjectEach shall reject malformed member syntax in the addressed object. If input ends after the opening brace and optional whitespace, return MalformedJsonError without a callback. Return MalformedObjectError for a trailing comma, an invalid numeric member or end of input after a complete member. Keep earlier callbacks and never emit a phantom member. Reject raw controls in keys with UnescapedControlCharacterError and invalid key escapes with MalformedStringEscapeError. Deliver quoted values as raw string bodies with escapes intact. ParseString checks those escapes when decoding.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -27,12 +27,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:32.096606Z"
-    reviewed_by: agent:model_coverage
+    reviewed_at: "2026-12-26T16:14:24.589398Z"
+    reviewed_by: agent:workflow_coverage
     reviewed_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
     reviewed_targets:
         documented_by:
-            README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
+            README.md: file1:ac3008c4ba8698c017fda0d759c1bf74
         implemented_by:
             aliases.go:EachObject: gosym1:8324c8eda127fb6a37f5755820685f9a
             parser.go:ObjectEach: gosym1:be4e3523e3471bf9639df08575184457
@@ -71,23 +71,40 @@ traces:
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
+        - reviewed_at: "2026-12-26T16:14:24.589398Z"
+          reviewed_by: agent:workflow_coverage
+          method: inspection
+          rationale: I checked STK-REQ-004 and the README EachObject section against EachObject, ObjectEach, objectEachConfig and validJSONNumber. TestObjectEachErrorByMemberProgress covers early EOF and a missing close after one callback. TestRawMemberValidation checks an invalid key and an incomplete exponent. TestRawMemberDecodingIsSeparate checks intact value escapes. Both Go configurations passed.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
     review:
         status: approved
-        reviewer: human:leonidbugaev
-        reviewed_at: "2026-04-23T00:00:00Z"
-        ai_generated: false
+        reviewer: agent:workflow_coverage
+        role: lead_engineer
+        roles:
+            - lead_engineer
+        reviewed_at: "2026-12-26T16:14:25.086601Z"
+        comment: I checked the member grammar and output predicate against objectEachConfig and validJSONNumber. TestRawMemberValidation observes one raw string before an invalid exponent and zero deliveries for a bad key. TestObjectEachErrorByMemberProgress distinguishes EOF errors before and after a member. Both Go configurations passed.
+        fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
+        declarations_fingerprint: sha256:4e2276c500acb0842d21c4cb959259fb3e978d509e2edbb442000a31fefef66f
+        acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
+        obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
+        ai_generated: true
+        actor_source: env
+        motivation:
+            kind: chg
+            ref: CHG-261226-9TTY
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:48:16.567558Z"
+    last_modified_by: agent:workflow_coverage
+    last_modified_at: "2026-12-26T16:14:25.102525Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:13:42.789207Z"
-          at: "2026-12-26T12:48:16.567558Z"
+          at: "2026-12-26T16:11:50.921581Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:setter
@@ -173,31 +190,52 @@ history:
           at: "2026-12-26T13:02:32.100033Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
-    ai_edited_since_review: true
+        - field: traces.reviewed_by
+          value: agent:workflow_coverage
+          kind: review_stamp
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:14:24.625654Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:workflow_coverage
+          kind: review_stamp
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:14:24.625654Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:workflow_coverage
+          at: "2026-12-26T16:14:25.127497Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
     - malformed_recovers_or_errors_loudly
 obligation_hazards:
     - class: malformed_input
-      worst_case: An iterator can report success after a trailing comma and publish a partial object as complete.
+      worst_case: A trailing comma or a malformed numeric member could publish a partial object as complete. Decoding raw value escapes at this layer would also suppress a promised callback.
       severity: high
-      graded_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
+      graded_fingerprint: sha256:def89befb0b4446744d242556f99a54a303b8dad63676a9f1d8e60cf96ca6d96
     - class: malformed_recovers_or_errors_loudly
-      worst_case: Reporting a callback for an incomplete key could attach a value to the wrong member.
+      worst_case: Publishing an undecodable member name could attach bytes to the wrong key. Key and numeric errors must stop before the callback and preserve earlier visits.
       severity: medium
-      graded_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
+      graded_fingerprint: sha256:def89befb0b4446744d242556f99a54a303b8dad63676a9f1d8e60cf96ca6d96
 hazard_review:
-    reviewed_at: "2026-12-26T12:48:43.578988Z"
+    reviewed_at: "2026-12-26T16:11:50.913568Z"
     reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:1c76e8d2869ccd3e52299ed9220e6b1b99513c3ee6b1c4d04f166f4ffcdc091a
+    reviewed_fingerprint: sha256:def89befb0b4446744d242556f99a54a303b8dad63676a9f1d8e60cf96ca6d96
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - malformed_input
+          rationale: TestRawMemberValidation checks callback order at an incomplete exponent, rejection of invalid keys and separate string conversion. TestObjectEachErrorByMemberProgress covers delimiter and truncation errors.
           reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:16.949137Z"
+          reviewed_at: "2026-12-26T16:11:50.913568Z"
         - category: property
           disposition: reviewed
           reviewed_by: agent:codex
@@ -213,20 +251,6 @@ hazard_review:
           rationale: ObjectEach distinguishes a missing first token from failure after a complete member. TestObjectEachErrorByMemberProgress checks both sentinels and the exact sequence of delivered members.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-26T12:48:43.578988Z"
-verification_state: passing
-lifecycle:
-    change_history:
-        - date: "2026-04-14T15:45:00Z"
-          from: draft
-          to: review
-          reason: Added explicit malformed-input behavior for ObjectEach.
-          changed_by: agent:codex
-        - date: "2026-07-26T13:23:28Z"
-          from: verification=not_started
-          to: verification=passing
-          reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
-          changed_by: agent:auto-derive
-obligation_class: malformed_input
 defect_review:
     reviewed_at: "2026-12-26T12:51:11.225048Z"
     session: CRS-261226-06AT
@@ -235,3 +259,22 @@ defect_review:
     counts:
         emitted: 5
         dismissed: 5
+verification_state: passing
+lifecycle:
+    change_history:
+        - date: "2026-04-14T15:45:00Z"
+          from: draft
+          to: review
+          reason: Added explicit malformed-input behavior for ObjectEach.
+          changed_by: agent:codex
+        - date: "2026-04-23T00:00:00Z"
+          from: ""
+          to: approved
+          reason: approval kept as a dated record when a later approval replaced the review stamp
+          changed_by: human:leonidbugaev
+        - date: "2026-07-26T13:23:28Z"
+          from: verification=not_started
+          to: verification=passing
+          reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
+          changed_by: agent:auto-derive
+obligation_class: malformed_input

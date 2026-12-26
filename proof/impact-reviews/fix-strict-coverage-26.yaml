@@ -1,6 +1,6 @@
 schema_version: 1
 branch: fix-strict-coverage-26
-generated_at: "2026-12-26T13:21:24Z"
+generated_at: "2026-12-26T16:14:34Z"
 reviews:
     - requirement: SYS-REQ-001
       artifact: parser.go
@@ -168,6 +168,16 @@ reviews:
       approval_fingerprint: sha256:ecd257be3c189862c10524d6ee6b2507937a5e0a861564abcdb019f2ced8302b
       artifact_fingerprint: behavior1:64626481093b5165281e0bf3c6838cc2576ad504a3cd0407ffd39206050da6d6
       reviewed_at: "2026-12-26T13:02:59.16043Z"
+    - requirement: SYS-REQ-027
+      artifact: specs/system/requirements/SYS-REQ-027.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:workflow_coverage
+      reason: The implication remains invalid token shape implies value-type error. The input now identifies shape by leading byte and exact literal comparison. The output pairs Unknown with UnknownValueTypeError. TestRawNumberClassification separately checks raw 1e and its conversion failure. Positive number contents and offsets are tested outside that implication.
+      base: origin/master
+      requirement_fingerprint: sha256:6b19cfb58bedfde5e4fbfa79b54b19cac9e38ba7a821a4ad2e93149ffe19c023
+      approval_fingerprint: sha256:6f9c1e85a174ce4f054fce6eaf57b739f4cdae3e1c2dc049f0f7be63e3a8cc58
+      artifact_fingerprint: sha256:6f9c1e85a174ce4f054fce6eaf57b739f4cdae3e1c2dc049f0f7be63e3a8cc58
+      reviewed_at: "2026-12-26T16:14:33.393331Z"
     - requirement: SYS-REQ-031
       artifact: specs/system/requirements/SYS-REQ-031.req.yaml
       decision: no-formalization-change
@@ -178,6 +188,16 @@ reviews:
       approval_fingerprint: sha256:3634b77beaa9e5823583ae0a27bf467b98da82dbeba81ab825112891fcf0865b
       artifact_fingerprint: sha256:3634b77beaa9e5823583ae0a27bf467b98da82dbeba81ab825112891fcf0865b
       reviewed_at: "2026-12-26T13:03:44.201145Z"
+    - requirement: SYS-REQ-031
+      artifact: specs/system/requirements/SYS-REQ-031.req.yaml
+      decision: no-formalization-change
+      reviewer: agent:workflow_coverage
+      reason: The rule remains malformed member syntax implies an iteration error. The input covers decoded keys, delimiters and numeric tokens while leaving quoted value escapes raw. The output names progress-dependent errors and prior callbacks. TestRawMemberValidation and TestObjectEachErrorByMemberProgress check those cases. Successful raw delivery is separately exercised in TestRawMemberDecodingIsSeparate.
+      base: origin/master
+      requirement_fingerprint: sha256:fa3a62c5a47e1bad98b29ff8a91036802c8e1e9c4080fa0abd7b87793c1dde73
+      approval_fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
+      artifact_fingerprint: sha256:234ad143d44e4e8b7603821ba76dec3e9a4bb98baf3c724af21477279f9032c4
+      reviewed_at: "2026-12-26T16:14:34.030086Z"
     - requirement: SYS-REQ-033
       artifact: parser.go
       decision: no-authored-change

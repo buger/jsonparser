@@ -168,7 +168,14 @@ A raw control byte in a directly selected string now returns
 `UnescapedControlCharacterError`. Encode a newline as `\n`, for example.
 `ParseString` returns `MalformedValueError` for a raw control in a token body.
 A malformed container can prevent a path from resolving at all. A successful
-read of one field does not validate the entire document.
+read of one field does not validate the entire document. A selected array or
+object must have matching nested delimiters. When locating a field, the
+parser can still skip damaged siblings or read a complete child of an
+unfinished parent.
+
+`Get` classifies a token starting with a digit or minus sign as `Number`.
+For example, `1e` has that tag, but `GetFloat` returns `MalformedValueError`.
+An unrecognized token such as `truex` gives `Unknown` and `UnknownValueTypeError`.
 
 ### **`GetBoolean`**, **`GetInt`** and **`GetFloat`**
 ```go
@@ -256,7 +263,12 @@ func EachObject(data []byte, callback func(key []byte, value []byte, dataType Va
 Return an error from the callback to stop iteration. `ObjectEach` remains
 available as an alias. Treat the key and value as borrowed, read-only bytes.
 Each slice has capacity equal to its length, so appending allocates separate
-storage. A trailing comma or missing closing brace returns
+storage. Keys are decoded. String values retain their escapes without the
+surrounding quotes. Call `ParseString` to decode them.
+
+If the input ends just after `{` and optional whitespace, iteration returns
+`MalformedJsonError` before the first callback. A trailing comma, a missing
+closing brace after a complete member or an invalid number returns
 `MalformedObjectError`. Earlier callbacks may already have run.
 
 ```go

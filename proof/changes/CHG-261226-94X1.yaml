@@ -1,0 +1,24 @@
+id: CHG-261226-94X1
+type: fix
+title: Match nested delimiters and preserve indexed lookup scope
+intent: Use a delimiter stack for selected composite values and explicit continuations for array suffixes. Keep complete targets readable across unrelated damage and preserve duplicate lookup, offsets, edits and callback errors.
+problem: A selected array or object could close despite an unfinished child. Index traversal recursively rescanned each path suffix.
+owner: agent:codex
+requirements:
+    - SYS-REQ-017
+    - SYS-REQ-026
+    - SYS-REQ-042
+    - SYS-REQ-089
+    - SYS-REQ-099
+    - SYS-REQ-016
+    - SYS-REQ-052
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-12-26T16:12:42Z"
+      by: agent:codex
+      action: created

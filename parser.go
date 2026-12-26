@@ -388,6 +388,15 @@ var structural = [256]bool{'"': true, '\'': true, '[': true, ']': true, '{': tru
 
 // SYS-REQ-115
 func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int {
+	return scanBlock(config, data, openSym, closeSym, false)
+}
+
+// When locating a path we may skip a damaged sibling using its outer
+// delimiters. When returning a value every nested delimiter must match.
+// SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115
+func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool) int {
+	var local [32]byte
+	stack := local[:0]
 	level := 0
 	i := 0
 	ln := len(data)
@@ -413,14 +422,26 @@ func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int
 				return -1
 			}
 			i += se
-		case openSym: // If open symbol, increase level
-			level++
-		case closeSym: // If close symbol, increase level
-			level--
-
-			// If we have returned to the original level, we're done
-			if level == 0 {
-				return i + 1
+		case '[', '{':
+			if selected {
+				stack = append(stack, closingDelimiter(data[i]))
+			} else if data[i] == openSym {
+				level++
+			}
+		case ']', '}':
+			if selected {
+				if len(stack) == 0 || data[i] != stack[len(stack)-1] {
+					return -1
+				}
+				stack = stack[:len(stack)-1]
+				if len(stack) == 0 {
+					return i + 1
+				}
+			} else if data[i] == closeSym {
+				level--
+				if level == 0 {
+					return i + 1
+				}
 			}
 		}
 		i++
@@ -561,6 +582,14 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 	return state == value || state == firstValue
 }
 
+// A keyScope bounds one indexed element or the original document.
+// All positions refer to the original input. On a suffix miss, resume
+// the enclosing scope after the array to try later duplicate members.
+type keyScope struct {
+	end, firstKey              int
+	cursor, level, objectStart int
+}
+
 // searchKeyLocation returns the value offset and the opening brace of its
 // immediate object parent. An indexed array element has no object parent
 // (-1). Carry the chosen location back through indexed arrays so deletion
@@ -569,19 +598,49 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 // stopped at an incomplete token or container, Set needs the error to
 // avoid guessing where a new member belongs. Get still treats it as a miss.
 //
-// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-111
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-021, SYS-REQ-033, SYS-REQ-034, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115, SYS-REQ-020, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-047, SYS-REQ-089, SYS-REQ-111
 func searchKeyLocation(config Config, data []byte, keys []string, forMutation bool) (int, int, error) {
-	objectStart := -1
-	keyLevel := 0
-	level := 0
-	i := 0
-	ln := len(data)
-	lk := len(keys)
-	lastMatched := true
-
-	if lk == 0 {
+	if len(keys) == 0 {
 		return 0, -1, nil
 	}
+
+	// Keep shallow lookups allocation-free. Only indexed descent needs
+	// saved state. Ordinary object traversal uses a depth counter.
+	var local [4]keyScope
+	stack := local[:1]
+	stack[0] = keyScope{end: len(data), objectStart: -1}
+	for {
+		scope := &stack[len(stack)-1]
+		var child keyScope
+		offset, parent, err := scanKeyScope(config, data, keys[scope.firstKey:], forMutation, scope, &child)
+		if child.cursor != 0 {
+			stack = append(stack, child)
+			continue
+		}
+		if offset >= 0 || len(stack) == 1 || (forMutation && err != nil) {
+			return offset, parent, err
+		}
+		stack = stack[:len(stack)-1]
+	}
+}
+
+// scanKeyScope stops at a complete match, a failed lookup, or an indexed
+// child with selectors still to resolve. The last case fills child and
+// records where to resume if the child misses. An element always starts
+// after its opening bracket, so a zero child cursor means no descent.
+// SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-020, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-033, SYS-REQ-034, SYS-REQ-047, SYS-REQ-050, SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-089, SYS-REQ-111, SYS-REQ-115
+func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, scope, child *keyScope) (int, int, error) {
+	if scope.cursor < 0 {
+		// A complete child of an unfinished array was readable, but did
+		// not match. There is no closing bracket to resume past.
+		return -1, -1, MalformedArrayError
+	}
+	data := input[:scope.end]
+	i, ln, lk := scope.cursor, scope.end, len(keys)
+	objectStart, level := scope.objectStart, scope.level
+	// Descent requires both of these conditions, so they also hold
+	// when scanning resumes at the next sibling.
+	keyLevel, lastMatched := level, true
 
 	var stackbuf [unescapeStackBufSize]byte // stack-allocated array for allocation-free unescaping of small strings
 
@@ -738,7 +797,7 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 					var valueFound []byte
 					var valueOffset int
 					curI := i
-					arrayEnd, arrayErr := arrayEachConfig(config, data[i:], func(value []byte, dataType ValueType, offset int, err error) {
+					arrayEnd, arrayErr := walkArray(config, data[i:], true, func(value []byte, dataType ValueType, offset int, err error) {
 						// A failed scan reports the error position, not a token
 						// start. Never reconstruct a quoted span from that offset.
 						if curIdx == aIdx && err == nil {
@@ -752,22 +811,28 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 						curIdx += 1
 					})
 
-					if valueFound != nil {
-						subIndex, parent, err := searchKeyLocation(config, valueFound, keys[level+1:], forMutation)
-						if err != nil && forMutation {
-							return -1, -1, err
-						}
-						if subIndex >= 0 {
-							if parent >= 0 {
-								parent += i + valueOffset
-							}
-							return i + valueOffset + subIndex, parent, nil
-						}
-					}
 					if arrayErr == nil {
-						// The walk already stopped on the closing bracket,
-						// so the skip below needs no second pass.
 						arraySkip = arrayEnd + 1
+					}
+					if valueFound != nil {
+						start := i + valueOffset
+						if level+1 == lk {
+							return start, -1, nil
+						}
+						if arraySkip < 0 {
+							arraySkip = blockEndConfig(config, data[i:], '[', ']')
+						}
+						scope.cursor = -1
+						if arraySkip >= 0 {
+							scope.cursor = i + arraySkip
+						}
+						scope.level, scope.objectStart = level, objectStart
+						*child = keyScope{
+							end:      start + len(valueFound),
+							firstKey: scope.firstKey + level + 1,
+							cursor:   start, objectStart: -1,
+						}
+						return -1, -1, nil
 					}
 				}
 			}
@@ -984,6 +1049,7 @@ func calcAllocateSpace(keys []string, setValue []byte, comma, object bool) int {
 	return lk
 }
 
+// WriteToBuffer copies as many bytes as fit and returns len(str), even for a short buffer.
 // SYS-REQ-009
 func WriteToBuffer(buffer []byte, str string) int {
 	copy(buffer, str)
@@ -1237,8 +1303,7 @@ func getTypeConfig(config Config, data []byte, offset int) ([]byte, ValueType, i
 		}
 	} else if data[offset] == '[' { // if array value
 		dataType = Array
-		// break label, for stopping nested loops
-		endOffset = blockEndConfig(config, data[offset:], '[', ']')
+		endOffset = scanBlock(config, data[offset:], '[', ']', true)
 
 		if endOffset == -1 {
 			return nil, dataType, offset, MalformedArrayError
@@ -1247,8 +1312,7 @@ func getTypeConfig(config Config, data []byte, offset int) ([]byte, ValueType, i
 		endOffset += offset
 	} else if data[offset] == '{' { // if object value
 		dataType = Object
-		// break label, for stopping nested loops
-		endOffset = blockEndConfig(config, data[offset:], '{', '}')
+		endOffset = scanBlock(config, data[offset:], '{', '}', true)
 
 		if endOffset == -1 {
 			return nil, dataType, offset, MalformedObjectError
@@ -1392,6 +1456,11 @@ func ArrayEach(data []byte, cb func(value []byte, dataType ValueType, offset int
 
 // SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115, SYS-REQ-055, SYS-REQ-006, SYS-REQ-052, SYS-REQ-053
 func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
+	return walkArray(config, data, false, cb, keys...)
+}
+
+// SYS-REQ-006, SYS-REQ-026, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-115
+func walkArray(config Config, data []byte, locating bool, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string) (offset int, err error) {
 	if len(data) == 0 {
 		return -1, MalformedObjectError
 	}
@@ -1451,6 +1520,17 @@ func arrayEachConfig(config Config, data []byte, cb func(value []byte, dataType 
 
 	for {
 		v, t, o, e := config.Get(data[offset:])
+		// Path lookup only needs spans here. A malformed child may still
+		// contain a complete target or precede a later requested index.
+		// The final lookup checks the selected value before returning it.
+		if locating && e != nil && (t == Array || t == Object) {
+			start := offset + o
+			open := data[start]
+			if size := blockEndConfig(config, data[start:], open, closingDelimiter(open)); size >= 0 {
+				end := start + size
+				v, o, e = data[start:end:end], end-offset, nil
+			}
+		}
 
 		// Get classifies by the leading byte. A missing comma can join
 		// multiple values into a single numeric-looking token.
@@ -1730,7 +1810,8 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 }
 
 // SYS-REQ-011, SYS-REQ-080, SYS-REQ-081, SYS-REQ-082, SYS-REQ-103, SYS-REQ-104, SYS-REQ-105
-// GetUnsafeString returns the value retrieved by `Get`, use creates string without memory allocation by mapping string to slice memory. It does not handle escape symbols.
+// GetUnsafeString returns raw bytes as a string without decoding escapes.
+// The string shares input storage except on App Engine and TinyGo builds.
 func GetUnsafeString(data []byte, keys ...string) (val string, err error) {
 	v, _, _, e := Get(data, keys...)
 

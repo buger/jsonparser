@@ -218,11 +218,43 @@ func TestSetWildcardConcreteAndInvalidTargets(t *testing.T) {
 // Verifies: SYS-REQ-009
 // MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 func TestSetRepairsACommaWithoutElements(t *testing.T) {
-	// The comma has no preceding value, so replacing it must not leave a
-	// leading comma in the recreated array.
-	data := []byte("[ , \t]")
-	got, err := Set(data, []byte("1"), "[0]")
-	if string(got) != "[1]" || err != nil || string(data) != "[ , \t]" {
-		t.Errorf("Set = %q, %v, source %q", got, err, data)
+	// With no preceding element the replacement must consume the only comma.
+	// Append to a missing path creates an array through the same insertion.
+	for _, tc := range []struct {
+		doc, key, wantSet, wantAppend string
+	}{
+		{`{,}`, "x", `{"x":1}`, `{"x":[1]}`},
+		{`[,]`, "[0]", `[1]`, `[[1]]`},
+		{"{ , \t}", "x", `{ "x":1}`, `{ "x":[1]}`},
+		{"[ , \t]", "[0]", `[1]`, `[[1]]`},
+	} {
+		const tail = "next record"
+		storage := []byte(tc.doc + tail)
+		data := storage[:len(tc.doc)]
+		got, err := Set(data, []byte("1"), tc.key)
+		if err != nil || string(got) != tc.wantSet || string(storage) != tc.doc+tail {
+			t.Fatalf("Set(%q, 1, %q) = %q, %v, storage %q", tc.doc, tc.key, got, err, storage)
+		}
+		got, err = Append(data, []byte("1"), tc.key)
+		if err != nil || string(got) != tc.wantAppend || string(storage) != tc.doc+tail {
+			t.Fatalf("Append(%q, 1, %q) = %q, %v, storage %q", tc.doc, tc.key, got, err, storage)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-009
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_required_span_is_malformed=T, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=T, set_returns_updated_document=F, set_target_exists=F => TRUE
+func TestSetRejectsRepeatedFinalSeparators(t *testing.T) {
+	for _, tc := range []struct{ doc, key string }{
+		{`{,,}`, "x"}, {`[,,]`, "[0]"},
+		{`{"k":0, ,}`, "x"}, {`[0, ,]`, "[1]"},
+	} {
+		data := []byte(tc.doc)
+		if out, err := Set(data, []byte("1"), tc.key); err != MalformedJsonError || out != nil || string(data) != tc.doc {
+			t.Errorf("Set(%q, 1, %q) = %q, %v, source %q", tc.doc, tc.key, out, err, data)
+		}
+		if out, err := Append(data, []byte("1"), tc.key); err != MalformedJsonError || out != nil || string(data) != tc.doc {
+			t.Errorf("Append(%q, 1, %q) = %q, %v, source %q", tc.doc, tc.key, out, err, data)
+		}
 	}
 }

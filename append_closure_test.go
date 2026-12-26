@@ -237,6 +237,7 @@ func TestAppendBoundaryContract(t *testing.T) {
 		keys     []string
 	}{
 		{`[]`, `[2]`, nil},
+		{`[,]`, "", nil},
 		{`{"k":[1],"r":3}`, `{"k":[1,2],"r":3}`, []string{"k"}},
 		{`[["]"],1]`, `[["]",2],1]`, []string{"[0]"}},
 		{`[[1]`, "", []string{"[0]"}},
