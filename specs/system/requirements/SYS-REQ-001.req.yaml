@@ -1,6 +1,6 @@
 id: SYS-REQ-001
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
@@ -144,22 +144,22 @@ verification:
     formalization_status: valid
     review:
         status: approved
-        reviewer: agent:setter
+        reviewer: agent:independent_scope
         role: lead_engineer
         roles:
             - system_owner
             - lead_engineer
-        reviewed_at: "2026-12-25T10:40:10.382239Z"
-        comment: 'Checked first-complete lookup across duplicate parents, exact bytes, type, end offset and capacity. The scoped array regressions distinguish a later eligible element from a sibling array. The README agrees with the public borrowed-slice API.'
-        fingerprint: sha256:29b44ffa16fb91fd3c2aafe301419fa71f16d91ea961cc0b511b4369ad20a436
+        reviewed_at: "2026-12-26T12:58:47.071251Z"
+        comment: 'I traced c58e498 through searchKeyLocation and lookupValue. Closing a nested object drops the failed scalar prefix and keeps the enclosing path. The 28 duplicate-parent variants passed with the first complete value, type and exact end offset, including escaped bracket names and absent controls. The focused suite also passed checks for slice capacity, literal $type and $ref fields, encoded keys and local recovery.'
+        fingerprint: sha256:a934fbb3359e9f317ccdf4a66ac1edaf1155ae4ddc0604ab8ec422f734bdb37a
         declarations_fingerprint: sha256:b0a686aa8aefe3534a8079de9363c7c95afb75f34d9fedccc5bd616d22472e41
         acceptance_fingerprint: sha256:0198bd599d2d849c2a9761a991b2151f6773d38952ff7190eb0cf5c95e610806
         obligation_decisions_fingerprint: sha256:61aa95181d1fabab88d25a21dfc3a82bd8cc028762d37e48ed99eba7564c9e51
         ai_generated: true
         actor_source: env
         motivation:
-            kind: chg
-            ref: CHG-261225-5SN3
+            kind: defect
+            ref: DEFECT-261226-B35M
         motivation_history:
             - kind: unchanged
               rationale: 'L3 strict posture sweep: verification_method schema migration and catalog overlay work; requirement content and obligation intent unchanged'
@@ -173,11 +173,15 @@ verification:
               rationale: 'L3 strict sweep complete: hazard worst_cases enumerated, obligation decomposition closed, verification state aligned; requirement intent and obligation semantics unchanged'
               superseded_at: "2026-12-25T10:40:10.382239Z"
               superseded_by: agent:setter
+            - kind: chg
+              ref: CHG-261225-5SN3
+              superseded_at: "2026-12-26T12:58:47.071251Z"
+              superseded_by: agent:independent_scope
 history:
     created_by: human:cli
     created_at: "2026-04-13T16:22:41Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:43:23.225106Z"
+    last_modified_by: agent:independent_scope
+    last_modified_at: "2026-12-26T12:58:47.122486Z"
     editors:
         - by: agent:codex
           from: "2026-12-25T10:07:02.456869Z"
@@ -309,6 +313,13 @@ history:
           at: "2026-12-26T07:13:26.712586Z"
           ai_generated: true
           basis: 'relay: trace review citations, re-checked by the audit'
+        - field: status
+          value: approved
+          kind: approve
+          by: agent:independent_scope
+          at: "2026-12-26T12:58:47.163539Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - determinism
     - encoding_aware
@@ -368,6 +379,14 @@ hazard_review:
           rationale: Use the first complete path across duplicate names. Compare raw value, type, end offset and capacity. Named recovery is local.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:28:56.895349Z"
+defect_review:
+    reviewed_at: "2026-12-26T12:50:29.791981Z"
+    session: CRS-261226-41TM
+    fingerprint_sha: sha256:f1d5c3f4578dbb0321d8cb07262ed3f0cc971955e2e03ea822985b82d42140b5
+    via: agent-review
+    counts:
+        emitted: 2
+        verified: 1
 verification_state: passing
 lifecycle:
     change_history:
@@ -407,11 +426,3 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
 obligation_class: nominal
-defect_review:
-    reviewed_at: "2026-12-26T12:50:29.791981Z"
-    session: CRS-261226-41TM
-    fingerprint_sha: sha256:f1d5c3f4578dbb0321d8cb07262ed3f0cc971955e2e03ea822985b82d42140b5
-    via: agent-review
-    counts:
-        emitted: 2
-        verified: 1

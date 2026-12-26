@@ -25,6 +25,8 @@ disposition:
     rationale: I reproduced the stale path prefix on d326522. The first parent had a literal [1] key. The duplicate parent contained an array. Get missed the complete path, Set edited the earlier object and DeleteFound reported no match. At c58e498 the scanner restores the enclosing path when the object closes. The regression tests and 12 additional cases passed. I checked escaped names, literal bracket keys, nested arrays and missing paths. I verified the first complete match, exact offsets and unchanged sibling bytes. Compiled paths and the stream reader agreed on the selected value.
     reviewer: agent:model_coverage
     reviewed_at: "2026-12-26T12:56:16Z"
+affects:
+    - SYS-REQ-001
 history:
     - at: "2026-12-26T12:51:54Z"
       by: agent:codex
@@ -37,6 +39,10 @@ history:
       by: agent:model_coverage
       action: dispositioned
       detail: 'problem-report disposition: covered_by_requirement'
+    - at: "2026-12-26T12:58:47.071251Z"
+      by: agent:independent_scope
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-001'
 root_cause:
     missing_requirement: false
     missing_test_partition: true

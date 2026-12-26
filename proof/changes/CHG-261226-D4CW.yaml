@@ -7,6 +7,8 @@ owner: agent:codex
 requirements:
     - SYS-REQ-001
     - SYS-REQ-017
+affects:
+    - SYS-REQ-017
 readiness_policy:
     require_requirements_reviewed: true
     require_tests: false
@@ -17,3 +19,7 @@ history:
     - at: "2026-12-26T12:56:42Z"
       by: agent:codex
       action: created
+    - at: "2026-12-26T12:59:04.257474Z"
+      by: agent:independent_scope
+      action: edit
+      detail: 'add-affects (proof approve): SYS-REQ-017'
