@@ -8,7 +8,7 @@ fretish: the parser shall always satisfy !delete_path_is_provided | !delete_inpu
 description: |-
     With a path, Delete shall return the original bytes without panicking if malformed, truncated or otherwise unusable input prevents the requested deletion.
 
-    An invalid prefix includes leading garbage, a colon chain before the target, a missing comma and an invalid earlier sibling. Require matching closes for every object and array that encloses the selection. A closed inner parent cannot compensate for an unfinished outer object, even when a comma follows the selected value. DeleteFound shall report false on these failures. A final comma in a closed parent can still be removed with the selected member.
+    An invalid prefix includes leading garbage, a colon chain before the target, a missing comma and an invalid earlier sibling. Require matching closes for every object and array that encloses the selection. A closed inner parent cannot compensate for an unfinished outer object, even when a comma follows the selected value. DeleteFound shall report false on these failures. Delete can still remove a final comma in a closed parent with the selected member.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -100,8 +100,8 @@ verification:
 history:
     created_by: agent:codex
     created_at: "2026-04-14T15:45:00Z"
-    last_modified_by: agent:distribution26
-    last_modified_at: "2026-12-26T07:12:44.458526Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T07:32:44.055792Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:17Z"
@@ -111,7 +111,7 @@ history:
           at: "2026-12-25T10:26:46.95472Z"
         - by: agent:codex
           from: "2026-12-26T06:55:36.261968Z"
-          at: "2026-12-26T07:09:48.006055Z"
+          at: "2026-12-26T07:32:44.055792Z"
     decisions:
         - field: status
           value: approved
@@ -308,6 +308,14 @@ hazard_review:
           rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:47.698104Z"
+defect_review:
+    reviewed_at: "2026-12-26T07:17:55.287139Z"
+    session: CRS-261226-YW5J
+    fingerprint_sha: sha256:ce02a7dd5ec79ea61d6e30cb018c0403d54e8f190e9956cfc0626340f60f8ad1
+    via: agent-review
+    counts:
+        emitted: 51
+        dismissed: 51
 verification_state: passing
 lifecycle:
     change_history:
@@ -343,11 +351,3 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:58:55.291264Z comment: I reproduced deletion from an open parent. TestDeleteRequiresClosedParent and TestEditStaysInFirstRoot now confirm the unchanged input and false flag. The predicate covers unsafe splices. It does not require validation of every unrelated sibling.)'
           changed_by: agent:distribution26
 obligation_class: malformed_input
-defect_review:
-    reviewed_at: "2026-12-26T07:17:55.287139Z"
-    session: CRS-261226-YW5J
-    fingerprint_sha: sha256:ce02a7dd5ec79ea61d6e30cb018c0403d54e8f190e9956cfc0626340f60f8ad1
-    via: agent-review
-    counts:
-        emitted: 51
-        dismissed: 51
