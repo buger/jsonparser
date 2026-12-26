@@ -170,11 +170,19 @@ identities. Repeated decisions do not increase the number of distinct cases.
 
 <!-- Documents: SYS-REQ-118 -->
 
-Append requires a matched array close, including each array used for indexing.
-The caller supplies an encoded value. An existing target with a final comma
-returns MalformedArrayError and no output. Creating a missing path uses Set.
-Set reuses a single trailing separator in the parent during insertion.
-These operations do not validate the entire document.
+The caller supplies an encoded value. Before editing, the parser checks
+the prefix through the selected value's start. This includes earlier
+siblings, escapes, commas and nested delimiters. TestEditRequiresMemberBoundary
+exercises concatenated tokens and TestEditStaysInFirstRoot checks that a
+later document cannot supply a missing nested match.
+
+Append checks the grammar of an existing target array. Each array used
+for indexing must have a matching close. A final comma in the target gives
+MalformedArrayError and no output. Set can reuse a single trailing separator
+when it creates a missing member. Delete needs a matching parent close
+even if a comma follows the selected value. A complete local replacement
+can still precede a later, unrelated error. These operations do not
+validate the entire document.
 
 TestAppendToEventLog decodes the successful result as an external caller.
 TestAppendBoundaryContract checks exact bytes and writes to the result
@@ -217,16 +225,22 @@ The replay also requires concrete counterexamples for reversed uppercase
 hex digits, an omitted carriage return, a plus sign and a wrong UTF-8 length.
 An audit removes its temporary reports on success. Separate replays
 retain reports and print their location. Missing answers, unknown
-results and marked approximations fail the replay. The results cover selected helper properties. It does not prove full JSON grammar agreement,
+results and marked approximations fail the replay. The results cover selected
+helper properties. The replay does not prove full JSON grammar agreement,
 mutation correctness, or equivalence with another parser.
 
 ## December 26 review
 
-Four reports cover crossed delimiters, incomplete arrays, duplicate separators
-and deletion without a member delimiter. All four have failing examples on
-the earlier revision and passing regression tests after the fixes. The local
-incremental review examined 112 changed requirement bundles and one new
-bundle. It retained prior challenges where applicable and added 17 cases
-for this revision. The 4,129 entries refer to 77 distinct challenges because
-many requirements share the same implementation files. These are local
-agent reviews with prior reports visible.
+Five reports cover crossed delimiters, incomplete arrays, duplicate
+separators, deletion without a member delimiter and unsafe edits across
+a damaged prefix or parent. Each report records a failing example on an
+earlier revision and the tests that now cover it.
+
+The first incremental review examined 112 changed requirement bundles
+and one new bundle. The 4,129 entries refer to 77 distinct challenges
+because many requirements share implementation files. The grammar change
+superseded the next 110 plans before finalization. Three more cells were
+replanned when the prefix requirements changed. The final pass examined
+111 bundles with 5,484 entries covering 90 distinct challenges. These are
+local agent reviews with prior reports visible. Abandoned plans contribute
+no evidence.
