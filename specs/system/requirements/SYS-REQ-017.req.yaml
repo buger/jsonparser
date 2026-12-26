@@ -210,13 +210,6 @@ hazard_review:
           rationale: The selected value is incomplete after a nonempty prefix. A nil input has no colon or opening delimiter and follows SYS-REQ-019.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:27:09.14147Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:51:10.654205Z"
-    session: CRS-261226-N1R6
-    fingerprint_sha: sha256:9a86c3666f5c2051d16cedca84f728a3d3d5eaacaaa6710867ba61e9fc4014e0
-    via: agent-review
-    counts:
-        emitted: 5
 verification_state: passing
 lifecycle:
     change_history:
@@ -256,3 +249,11 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T12:51:10.654205Z"
+    session: CRS-261226-N1R6
+    fingerprint_sha: sha256:9a86c3666f5c2051d16cedca84f728a3d3d5eaacaaa6710867ba61e9fc4014e0
+    via: agent-review
+    counts:
+        emitted: 5
+        dismissed: 5

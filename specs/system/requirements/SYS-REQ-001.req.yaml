@@ -379,14 +379,6 @@ hazard_review:
           rationale: Use the first complete path across duplicate names. Compare raw value, type, end offset and capacity. Named recovery is local.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:28:56.895349Z"
-defect_review:
-    reviewed_at: "2026-12-26T12:50:29.791981Z"
-    session: CRS-261226-41TM
-    fingerprint_sha: sha256:f1d5c3f4578dbb0321d8cb07262ed3f0cc971955e2e03ea822985b82d42140b5
-    via: agent-review
-    counts:
-        emitted: 2
-        verified: 1
 verification_state: passing
 lifecycle:
     change_history:
@@ -426,3 +418,12 @@ lifecycle:
           reason: '[fix/strict-coverage-26] Check derived parser obligations, consequence grades and the new witnesses before approving this revision.'
           changed_by: agent:codex
 obligation_class: nominal
+defect_review:
+    reviewed_at: "2026-12-26T12:50:29.791981Z"
+    session: CRS-261226-41TM
+    fingerprint_sha: sha256:f1d5c3f4578dbb0321d8cb07262ed3f0cc971955e2e03ea822985b82d42140b5
+    via: agent-review
+    counts:
+        emitted: 2
+        verified: 1
+        dismissed: 1

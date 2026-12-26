@@ -238,3 +238,4 @@ defect_review:
     via: agent-review
     counts:
         emitted: 10
+        dismissed: 10

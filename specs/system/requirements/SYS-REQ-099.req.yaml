@@ -198,3 +198,4 @@ defect_review:
     counts:
         emitted: 2
         verified: 1
+        dismissed: 1
