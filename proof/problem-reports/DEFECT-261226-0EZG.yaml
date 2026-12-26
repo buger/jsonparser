@@ -1,0 +1,47 @@
+change: CHG-261226-KNNW
+schema_version: 1
+id: DEFECT-261226-0EZG
+title: Edits cross malformed member boundaries or delete from an unclosed object
+introduced_in: unknown
+source:
+    type: test_failure
+    reference: mutation_prefix_test.go:TestEditRequiresMemberBoundary
+classification:
+    surface: data_integrity
+    severity: high
+disposition:
+    status: open
+history:
+    - at: "2026-12-26T06:47:10Z"
+      by: agent:codex
+      action: created
+root_cause:
+  missing_requirement: false
+  missing_test_partition: true
+  notes: The lookup treated a quoted token followed by a colon as a key without checking the preceding member boundary. Single-component deletion checked the next delimiter but skipped the parent closure test used by nested deletion.
+impact_analysis:
+  affected_requirements: &id001
+  - SYS-REQ-009
+  - SYS-REQ-035
+  - SYS-REQ-048
+  - SYS-REQ-051
+  - SYS-REQ-056
+  - SYS-REQ-068
+  affected_code:
+  - parser.go
+evidence:
+  reproduction: At d1099aa the three edit APIs reached ok after a missing comma or invalid primitive, and DeleteFound reported success for an unfinished object ending after the first comma and for two crossed sibling closes.
+hardening:
+  strengthened_requirements: *id001
+  regression_tests:
+  - mutation_prefix_test.go:TestEditRequiresMemberBoundary
+  - mutation_prefix_test.go:TestDeleteRequiresClosedParent
+  - mutation_prefix_test.go:TestEditAfterCompleteSibling
+  sibling_sweep:
+    scope:
+    - parser.go
+    - mutation_prefix_test.go
+    checked_at: '2026-12-26'
+    reviewer: agent:codex
+    result: clean
+    notes: Checked malformed scalars, missing separators, unmatched closes, complete padded siblings of each JSON kind, truncated remainders and the historical trailing comma cases. Edit lookup now checks the left boundary and deletion checks the enclosing delimiters. The API still permits complete reads before a later error.

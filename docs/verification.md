@@ -203,10 +203,11 @@ python3 proof/evidence/go-smt/test_go_smt.py --revision HEAD
 ```
 
 The replay runs `proof verify-lemma` on the package in a temporary directory.
-It checks the complete set of declared lemmas with each solver. It then
+It checks all declared lemmas with each solver and requires the 29 named
+properties listed in the replay. It then
 compares small helpers with independent predicates for hexadecimal digits,
 whitespace, stream delimiters and signed array selectors. The copied selector
-functions must match the committed Go source apart from loop invariants.
+functions, contracts and loop invariants must match the selected Go source.
 Go tests check each byte against the independent oracle where applicable.
 
 The replay also requires concrete counterexamples for reversed uppercase

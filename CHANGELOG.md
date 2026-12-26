@@ -4,6 +4,9 @@
 
 ### Fixes
 
+- Edits reject a missing separator or malformed scalar before a target
+  member. Deleting from an unfinished object leaves the input unchanged
+  even if a comma follows the selected value.
 - Indexed edits reject mismatched array and object delimiters. A bracket
   inside a damaged object can no longer authorize a write. Reads still
   return a complete element before a later error.

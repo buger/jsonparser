@@ -770,13 +770,8 @@ func TestCodeMCDC_EachKeyLoopBound(t *testing.T) {
 // =============================================================================
 
 // Verifies: SYS-REQ-035 [boundary]
-// Code MC/DC gap: parser.go:813 Delete conjunction
-// Full MC/DC coverage for: remainedTok > -1 && remainedValue[remainedTok] == '}' && data[prevTok] == ','
-// MC/DC requires 4 witness rows:
-//   (T,T,T) => T : trailing-comma malformed JSON
-//   (F,_,_) => F : malformed whitespace-only remainder
-//   (T,F,_) => F : delete middle key (remainder starts with quote)
-//   (T,T,F) => F : delete single key (prevTok is '{')
+// Exercise trailing-comma cleanup and the empty-remainder guard separately.
+// The array counterpart is covered by TestDeleteClosedArrayWithTrailingComma.
 func TestCodeMCDC_DeleteConjunctionFullMCDC(t *testing.T) {
 	t.Run("TTT: trailing comma malformed JSON", func(t *testing.T) {
 		// {"a":1,"b":2,} — after deleting "b", the comma after "2" advances
@@ -789,10 +784,10 @@ func TestCodeMCDC_DeleteConjunctionFullMCDC(t *testing.T) {
 	})
 
 	t.Run("F: malformed whitespace-only remainder", func(t *testing.T) {
-		// {"a":1,   — after deleting "a", remainder is all whitespace.
-		// nextToken returns -1, so remainedTok > -1 is FALSE.
-		got := string(Delete([]byte(`{"a":1,  `), "a"))
-		_ = got // Accept any result for malformed input; no panic is the requirement.
+		const doc = `{"a":1,  `
+		if got := string(Delete([]byte(doc), "a")); got != doc {
+			t.Fatalf("truncated object changed to %q", got)
+		}
 	})
 
 	t.Run("TF: delete middle key", func(t *testing.T) {

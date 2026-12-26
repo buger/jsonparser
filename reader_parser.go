@@ -555,6 +555,10 @@ func (rp *ReaderParser) scanScalar(retain bool) error {
 }
 
 // SYS-REQ-116
+//
+//	reqproof:lemma delim_spec func(b byte) bool {
+//	  return isReaderValueDelimiter(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32 || b == 44 || b == 93 || b == 125)
+//	}
 func isReaderValueDelimiter(b byte) bool {
 	return isJSONWhitespace(b) || b == ',' || b == '}' || b == ']'
 }

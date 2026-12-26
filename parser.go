@@ -73,6 +73,10 @@ func tokenEnd(data []byte) int {
 // whitespace preceding a comma, so the cleanup advances past both. The byte
 // set mirrors tokenEnd's whitespace classification above.
 // SYS-REQ-010, SYS-REQ-034, SYS-REQ-035
+//
+//	reqproof:lemma space_spec func(b byte) bool {
+//	  return isJSONWhitespace(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32)
+//	}
 func isJSONWhitespace(b byte) bool {
 	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
 }
@@ -442,10 +446,38 @@ func searchKeysConfig(config Config, data []byte, keys ...string) int {
 // SYS-REQ-051, SYS-REQ-056, SYS-REQ-068, SYS-REQ-115
 func mutationEnd(config Config, data []byte) int {
 	check := ReaderParser{buf: data, config: config}
-	if check.scanComposite(true, data[0]) != nil {
+	if len(data) == 0 || check.scanComposite(true, data[0]) != nil {
 		return -1
 	}
 	return check.pos
+}
+
+// mutationMemberBoundary checks the left edge of a candidate member.
+// Container and string closes have already been scanned. Before crossing
+// a comma, check the preceding scalar too. Keep the historical treatment
+// of a colon chain, where a quoted value can itself introduce a member.
+// SYS-REQ-009, SYS-REQ-035, SYS-REQ-048, SYS-REQ-051
+func mutationMemberBoundary(prefix []byte) bool {
+	i := lastToken(prefix)
+	if i < 0 {
+		return false
+	}
+	switch prefix[i] {
+	case '{', ':':
+		return true
+	case ',':
+		prev := lastToken(prefix[:i])
+		if prev < 0 {
+			return false
+		}
+		switch prefix[prev] {
+		case '"', '\'', '}', ']':
+			return true
+		}
+		start := bytes.LastIndexByte(prefix[:i], ':') + 1
+		return validContainerPrimitive(bytes.TrimLeft(prefix[start:i], " \r\t\n"))
+	}
+	return false
 }
 
 // searchKeyLocation returns the value offset and the opening brace of its
@@ -528,6 +560,9 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 					return -1, -1, MalformedJsonError
 				}
 
+				if forMutation && !mutationMemberBoundary(data[:keyBegin-1]) {
+					return -1, -1, MalformedObjectError
+				}
 				key := data[keyBegin:keyEnd]
 
 				// for unescape: if there are no escape sequences, this is cheap; if there are, it is a
@@ -584,6 +619,9 @@ func searchKeyLocation(config Config, data []byte, keys []string, forMutation bo
 				}
 			}
 		case '}':
+			if forMutation && level == 0 {
+				return -1, -1, MalformedObjectError
+			}
 			level--
 			if level == keyLevel {
 				keyLevel--
@@ -754,12 +792,19 @@ var (
 // to SetWildcard, so Set treats a literal [*] like any other object key.
 //
 // SYS-REQ-009, SYS-REQ-022
+//
+//	reqproof:lemma no_signed func(s string) bool {
+//	  if len(s) < 3 { return true }
+//	  return !(s[1] == '+' || s[1] == '-') || !isIndexComponent(s)
+//	}
 func isIndexComponent(key string) bool {
 	if len(key) < 3 || key[0] != '[' || key[len(key)-1] != ']' {
 		return false
 	}
 	inner := key[1 : len(key)-1]
 	for i := 0; i < len(inner); i++ {
+		// reqproof:invariant 0 <= i
+		// reqproof:invariant i <= len(inner)
 		if inner[i] < '0' || inner[i] > '9' {
 			return false
 		}
@@ -902,18 +947,17 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	keyOffset, endOffset := offset+start, offset+end
 	if parentStart >= 0 {
 		// A bracketed name is still an object key when the matching
-		// container is an object. Keep the nested truncation check.
+		// container is an object.
+		keySearchStart := parentStart
 		if lk == 1 {
 			// Keep the root scanner's handling of malformed prefixes.
-			parentStart = 0
-		} else if mutationEnd(config, data[parentStart:]) < 0 {
-			return data, false
+			keySearchStart = 0
 		}
-		key, err := findKeyStartConfig(config, data[parentStart:offset], keys[lk-1])
+		key, err := findKeyStartConfig(config, data[keySearchStart:offset], keys[lk-1])
 		if err != nil {
 			return data, false
 		}
-		keyOffset = parentStart + key
+		keyOffset = keySearchStart + key
 	}
 
 	// Object members and array elements share the same delimiter rule.
@@ -948,6 +992,14 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	prevTok := lastToken(data[:keyOffset])
 	remainedValue := data[endOffset:]
 	remainedTok := nextTokenConfig(config, remainedValue)
+	if remainedTok < 0 {
+		return data, false
+	}
+	// A comma can still be followed by an unclosed or crossed sibling.
+	// Array selectors already check the enclosing array during lookup.
+	if parentStart >= 0 && mutationEnd(config, data[parentStart:]) < 0 {
+		return data, false
+	}
 
 	var newOffset int
 	// Cleanup must remove the trailing comma both for objects (close '}') and
@@ -956,7 +1008,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 	// produced malformed JSON output (found by FuzzPathMutation,
 	// e.g. Delete("[0,0 ]", "[1]") -> "[0, ]"). The array close is now
 	// covered symmetrically with the object close.
-	if prevTok > -1 && remainedTok > -1 && (remainedValue[remainedTok] == '}' || remainedValue[remainedTok] == ']') && data[prevTok] == ',' {
+	if prevTok > -1 && (remainedValue[remainedTok] == '}' || remainedValue[remainedTok] == ']') && data[prevTok] == ',' {
 		newOffset = prevTok
 	} else if prevTok > -1 {
 		newOffset = prevTok + 1
@@ -2047,6 +2099,10 @@ func scanContainerLen(data []byte, offset int, open byte) (int, error) {
 }
 
 // SYS-REQ-112
+//
+//	reqproof:lemma space_consistent func(b byte) bool {
+//	  return isJSONWhitespace(b) == isContainerWhitespace(b)
+//	}
 func isContainerWhitespace(c byte) bool {
 	return c == ' ' || c == '\n' || c == '\r' || c == '\t'
 }

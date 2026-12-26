@@ -186,6 +186,8 @@ project:
             report_path: .proof/coverage/unit.coverprofile
             format: go-cover
         test_results:
+            # Include the solver suite when Go tests run under MC/DC.
+            commands: [go-lemmas]
             auto_link: true
             report_path: .proof/test-results/go-test.json
         slow_tests:

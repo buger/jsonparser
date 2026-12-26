@@ -13,6 +13,37 @@ import xml.etree.ElementTree as xml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SOLVERS = ("z3", "cvc5")
+REQUIRED = {
+    "delim_spec",
+    "h2I_decimal_digit",
+    "h2I_lowercase_hex",
+    "h2I_nondigit_is_badhex",
+    "h2I_nonneg_implies_le_15",
+    "h2I_range",
+    "h2I_uppercase_hex",
+    "isUTF16EncodedRune_const_bmp_bound",
+    "isUTF16EncodedRune_const_high_bound",
+    "isUTF16EncodedRune_low_excluded",
+    "lastToken_empty_neg",
+    "lastToken_in_range",
+    "lastToken_path_indexable_implies_lt_len",
+    "lastToken_signed_disjoint",
+    "nextToken_empty_neg",
+    "nextToken_in_range",
+    "nextToken_path_indexable_implies_lt_len",
+    "nextToken_signed_disjoint",
+    "no_signed",
+    "space_consistent",
+    "space_spec",
+    "tokenEnd_empty_zero",
+    "tokenEnd_in_range",
+    "tokenEnd_nonneg",
+    "tokenEnd_path_indexable_implies_nonneg",
+    "tokenStart_empty_zero",
+    "tokenStart_in_range",
+    "tokenStart_nonneg",
+    "tokenStart_path_indexable_when_nonempty",
+}
 EXPECTED = {
     "wrong-width": ("utf8_len", "key", {'"é"'}),
     "missing-cr": ("space_consistent", "b", {"13"}),
@@ -27,7 +58,10 @@ def source(name):
 
 def function(src, name):
     # Only used for these four small, top-level declarations. Refuse drift.
-    start = src.index("func " + name + "(")
+    declarations = list(re.finditer(r"^func " + re.escape(name) + r"\(", src, re.M))
+    if len(declarations) != 1:
+        raise ValueError("missing or duplicate declaration of " + name)
+    start = declarations[0].start()
     return src[start:src.index("\n}", start) + 2]
 
 
@@ -75,10 +109,22 @@ def controls(pkg):
     src = (pkg / "parser.go").read_text() + "\n" + (pkg / "reader_parser.go").read_text()
     selector = source("selector")
     for name in ("isJSONWhitespace", "isContainerWhitespace", "isReaderValueDelimiter", "isIndexComponent"):
-        fixture = function(selector, name)
-        body = "\n".join(line for line in fixture.splitlines() if "// reqproof:invariant" not in line)
-        if body != function(src, name):
-            raise ValueError("review changed implementation of " + name)
+        # Compare the complete lemma, loop invariants and helper body, including
+        # the name and parameter list. Go formatting uses tabs in doc comments.
+        def annotated(text):
+            declaration = function(text, name)
+            start = text.index("\n" + declaration) + 1
+            annotation = text[:start].splitlines()
+            while annotation and annotation[-1].startswith("//"):
+                if "reqproof:lemma " in annotation[-1]:
+                    break
+                annotation.pop()
+            if not annotation or "reqproof:lemma " not in annotation[-1]:
+                raise ValueError("missing lemma for " + name)
+            offset = text.rindex(annotation[-1], 0, start)
+            return text[offset:start].replace("//\t", "// ") + declaration
+        if annotated(selector) != annotated(src):
+            raise ValueError("review changed implementation or contract of " + name)
     for label, code in (
         ("baseline", selector),
         ("missing-cr", change(selector, r" || c == '\r' || c == '\t'", r" || c == '\t'")),
@@ -126,7 +172,7 @@ class GoLemmaTests(unittest.TestCase):
                         shutil.copyfile(item, pkg / item.name)
             lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
             full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
-            if len(full) < 25 or len(full) != len(set(full)):
+            if not REQUIRED.issubset(full) or len(full) != len(set(full)):
                 raise ValueError("missing or duplicate package lemma")
             verify(binary, pkg, reports, "full", set(full))
             for label, code, test in controls(pkg):
