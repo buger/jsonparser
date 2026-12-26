@@ -354,14 +354,6 @@ hazard_review:
           rationale: TestMutationNilSafety exercises a missing input buffer. Deletion with a path must not index it.
           reviewed_by: agent:setter
           reviewed_at: "2026-12-25T10:26:47.698104Z"
-defect_review:
-    reviewed_at: "2026-12-26T07:17:55.287139Z"
-    session: CRS-261226-YW5J
-    fingerprint_sha: sha256:ce02a7dd5ec79ea61d6e30cb018c0403d54e8f190e9956cfc0626340f60f8ad1
-    via: agent-review
-    counts:
-        emitted: 51
-        dismissed: 51
 verification_state: passing
 lifecycle:
     change_history:
@@ -402,3 +394,11 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T07:12:44.425818Z comment: The unusable input predicate covers any unmatched enclosing close. I reproduced five false successes on 7e881f6. TestDeleteRequiresEveryEnclosingClose and 96 independent nested probes confirm no change on failure and correct removal on valid input. This concerns delimiter balance and safe spans. It does not certify the entire JSON grammar.)'
           changed_by: agent:jsoncoverage
 obligation_class: malformed_input
+defect_review:
+    reviewed_at: "2026-12-26T07:36:49.105698Z"
+    session: CRS-261226-5V31
+    fingerprint_sha: sha256:dd9ec8f286c04f54161a46ee16e12b6f969e2d558f4653806ae76d8cbdcb24f0
+    via: agent-review
+    counts:
+        emitted: 51
+        dismissed: 51
