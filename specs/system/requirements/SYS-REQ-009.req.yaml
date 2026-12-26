@@ -4,7 +4,7 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !set_path_is_provided | (set_path_is_usable & ((set_target_exists & !set_creates_missing_path) | (!set_target_exists & set_creates_missing_path)) & set_returns_updated_document & set_preserves_unrelated_values & !set_returns_not_found_error) | (!set_path_is_usable & set_returns_not_found_error & !set_returns_updated_document & !set_creates_missing_path)
+fretish: the parser shall always satisfy !set_path_is_provided | (set_required_span_is_malformed & set_returns_parse_error & !set_returns_bytes & !set_returns_not_found_error & !set_returns_updated_document & !set_creates_missing_path) | (!set_required_span_is_malformed & !set_returns_parse_error & ((set_path_is_usable & set_returns_bytes & ((set_target_exists & !set_creates_missing_path) | (!set_target_exists & set_creates_missing_path)) & set_returns_updated_document & set_preserves_unrelated_values & !set_returns_not_found_error) | (!set_path_is_usable & set_returns_not_found_error & !set_returns_bytes & !set_returns_updated_document & !set_creates_missing_path)))
 description: |-
     Set shall replace the selected value or create a usable missing path for a valid JSON replacement. Preserve unrelated fields and elements at each ancestor. Replace only an incompatible subtree, which can include the root. Prefer existing literal bracket keys. Create missing nonnumeric bracket names as object keys.
 
@@ -14,7 +14,7 @@ description: |-
 
     Append requires a matching close for each indexed array and for its target. Reject a final comma in the target with MalformedArrayError. When creating a missing path, Set and Append reuse one final separator in the parent.
 
-    Set requires a valid prefix through the start of the selected value. For insertion, check earlier siblings before adding the missing member. A malformed prefix gives an error and no output. Keep a complete match before an unrelated unfinished suffix. The path formula covers structurally usable input. Prefix failures use the malformed input rule, separate from a missing path.
+    Set checks the prefix through the start of the selected value. For insertion, check earlier siblings before adding the missing member. A malformed prefix or an incomplete required span under SYS-REQ-051 takes precedence over path creation or replacement. Return a parse error and nil bytes, without creating a path. Keep a complete match before an unrelated unfinished suffix.
 formalization_strategy: fretish
 informal_verification:
     method: ""
@@ -25,12 +25,15 @@ rationale: Set is the documented experimental mutation helper and must preserve 
 tags: []
 variables:
     - set_path_is_provided
+    - set_required_span_is_malformed
     - set_path_is_usable
     - set_target_exists
     - set_creates_missing_path
     - set_returns_updated_document
     - set_preserves_unrelated_values
     - set_returns_not_found_error
+    - set_returns_parse_error
+    - set_returns_bytes
 traces:
     satisfies:
         - STK-REQ-005
@@ -191,14 +194,17 @@ verification:
 history:
     created_by: human:cli
     created_at: "2026-04-13T17:15:31Z"
-    last_modified_by: agent:codex
-    last_modified_at: "2026-12-26T12:50:00.633877Z"
+    last_modified_by: agent:workflow_coverage
+    last_modified_at: "2026-12-26T13:09:16.93285Z"
     editors:
         - by: human:buger
           at: "2026-07-27T06:53:09Z"
         - by: agent:codex
           from: "2026-12-14T03:50:36.356549Z"
           at: "2026-12-26T12:50:00.633877Z"
+        - by: agent:workflow_coverage
+          from: "2026-12-26T13:07:46.984901Z"
+          at: "2026-12-26T13:09:16.93285Z"
     decisions:
         - field: status
           value: approved
@@ -354,44 +360,44 @@ obligation_hazards:
     - class: boundary
       worst_case: 'Set on an array-index path component [N] where N >= len(array) silently overwrites element 0 or another existing element the caller did not address, destroying data and returning a mutated document with no error (PR #286 regression class).'
       severity: high
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: denial_of_service_resistant
       worst_case: Rebuilding the entire document once per unchanged byte could make a single field edit impractical.
       severity: medium
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: encoding_aware
       worst_case: Writing a decoded key back without JSON quoting could split one member into several members.
       severity: medium
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: idempotency
       worst_case: Repeating a write to the same existing object path can create a duplicate member. An out-of-range append is a separate operation.
       severity: medium
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: input_domain
       worst_case: A key that contains a quote can create a second member and replace an unrelated setting in the next decoder.
       severity: high
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: malformed_input
-      worst_case: Set can insert a nameless value into an object when a missing path changes container type. A second comma after an existing separator can also make the saved document unreadable.
+      worst_case: If Set treats a malformed prefix as a miss, it can insert a duplicate of an existing member or write into a broken parent. Changing container type or adding a second comma after a final separator can also make the saved document unreadable.
       severity: high
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: malformed_recovers_or_errors_loudly
-      worst_case: Replacing an incomplete member as if its boundary were known could overwrite the next field.
+      worst_case: A partial result returned with a parse error can replace the original bytes with a truncated record. Rejecting a complete match solely because a later member is unfinished can also discard a permitted update.
       severity: medium
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: nested_mutation
       worst_case: An indexed write through a scalar can overwrite an unrelated sibling array. A successful write must leave every value outside the replaced subtree unchanged.
       severity: high
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     - class: no_input_mutation
       worst_case: An insertion can overwrite the next record in spare capacity held by the caller.
       severity: high
-      graded_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+      graded_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
 hazard_review:
-    reviewed_at: "2026-12-26T06:55:35.448273Z"
-    reviewed_by: agent:codex
+    reviewed_at: "2026-12-26T13:09:17.878746Z"
+    reviewed_by: agent:workflow_coverage
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:1d2e5ba891e5f86791d93d8f5bddc2262d028d114eaac68178d11e42e9f06cf4
+    reviewed_fingerprint: sha256:3880d5bd94a517e333f9f2a64a0639c32fc8160640ba7892a6439a0da0206e55
     categories:
         - category: scenario
           disposition: reviewed
@@ -400,25 +406,31 @@ hazard_review:
             - input_domain
             - malformed_input
             - nested_mutation
-          rationale: Exercise a colon chain, leading garbage, adjacent values, invalid escapes, missing commas and a malformed nested sibling. For valid input compare replacement, subtree creation, duplicate resolution and insertion after a final separator.
-          reviewed_by: agent:codex
-          reviewed_at: "2026-12-26T06:55:35.448273Z"
+          rationale: Check one malformed sibling before both a present key and a missing key. Require a parse error and nil bytes in both cases. A complete indexed match before an unfinished sibling still succeeds. Also check duplicate keys, literal names, creation through a scalar, index at length and a reused separator.
+          reviewed_by: agent:workflow_coverage
+          reviewed_at: "2026-12-26T13:09:16.928687Z"
         - category: property
           disposition: reviewed
           applied:
             - idempotency
             - no_input_mutation
-          reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:06.05521Z"
+          rationale: Repeat a replacement at an existing path to check for duplicates. Compare the entire caller allocation, including spare capacity, after success and after both kinds of rejection. An append changes the array length on purpose.
+          reviewed_by: agent:workflow_coverage
+          reviewed_at: "2026-12-26T13:09:17.241724Z"
         - category: structural
           disposition: reviewed
-          reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:06.319496Z"
+          rationale: Path resolution must delimit the selected value, every indexed array and any insertion parent before a write. SYS-REQ-051 checks unfinished spans. SYS-REQ-101 covers nil mutation input. The prefix parser needs no global suffix scan.
+          reviewed_by: agent:workflow_coverage
+          reviewed_at: "2026-12-26T13:09:17.55629Z"
         - category: domain
           disposition: reviewed
-          rationale: A path denotes decoded keys. Compare ordered tokens across replacement, insertion, subtree coercion and append. Include neighboring backing storage.
-          reviewed_by: agent:codex
-          reviewed_at: "2026-12-25T10:29:06.580599Z"
+          applied:
+            - denial_of_service_resistant
+            - encoding_aware
+            - malformed_recovers_or_errors_loudly
+          rationale: Compare ordered tokens for decoded and escaped names, then check that unrelated bytes are preserved. Distinguish a parse error with nil output from a path miss. The generated and long encoded examples exercise progress on those inputs only.
+          reviewed_by: agent:workflow_coverage
+          reviewed_at: "2026-12-26T13:09:17.878746Z"
 defect_review:
     reviewed_at: "2026-12-26T08:38:10.867646Z"
     session: CRS-261226-M2CY

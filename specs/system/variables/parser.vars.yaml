@@ -1284,6 +1284,18 @@ variables:
       type: bool
       direction: output
       description: On success the callback offset is the original token start for non-strings. For strings it is the opening quote index plus two. The bytes at offset minus one span the raw string content for exactly the returned length.
+    - name: set_required_span_is_malformed
+      type: bool
+      direction: input
+      description: The prefix needed to reach a value or insertion point is malformed, the selected token cannot be delimited or classified, or a required container lacks its matching close. Exclude unrelated later members and allow one reusable final separator for insertion.
+    - name: set_returns_parse_error
+      type: bool
+      direction: output
+      description: Set returns a non-nil parsing error distinct from KeyPathNotFoundError.
+    - name: set_returns_bytes
+      type: bool
+      direction: output
+      description: Set returns a non-nil byte slice, including an empty or partial result.
 independence:
     declared: true
     reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.

@@ -224,7 +224,7 @@ func TestMCDC_SYS_REQ_008_Row1_TriggerFalse(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 // Verifies: SYS-REQ-009
-// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=F, set_path_is_usable=F, set_preserves_unrelated_values=F, set_returns_not_found_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE [no-action: Set returns (nil, KeyPathNotFoundError) and input is not mutated]
+// MCDC SYS-REQ-009: set_creates_missing_path=F, set_path_is_provided=F, set_path_is_usable=F, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=F, set_target_exists=F => TRUE [no-action: Set returns (nil, KeyPathNotFoundError) and input is not mutated]
 func TestMCDC_SYS_REQ_009_Row1_TriggerFalse(t *testing.T) {
 	// Set without any keys: returns nil + KeyPathNotFoundError. No document
 	// update action is performed.
@@ -1830,8 +1830,12 @@ func TestMCDC_SYS_REQ_050_Row5_TruncatedArray(t *testing.T) {
 // Verifies: SYS-REQ-051
 // MCDC SYS-REQ-051: set_input_is_truncated=F, set_returns_error_for_truncated_input=F => TRUE [no-action: non-truncated input does not invoke the truncated-error action]
 func TestMCDC_SYS_REQ_051_Row1_TriggerFalse(t *testing.T) {
-	if _, err := Set([]byte(`{"a":1}`), []byte(`42`), "a"); err != nil {
-		t.Fatalf("Set returned error: %v", err)
+	// A later unfinished member does not truncate the selected value.
+	data, snapshot := inputWithSpareCapacity(`{"a":[1],"later":`)
+	out, err := Set(data, []byte(`42`), "a", "[0]")
+	assertBackingArrayUnchanged(t, data, snapshot)
+	if err != nil || string(out) != `{"a":[42],"later":` {
+		t.Fatalf("complete indexed match before unfinished member = %q, %v", out, err)
 	}
 }
 
@@ -1847,8 +1851,21 @@ func TestMCDC_SYS_REQ_051_Row2_InvariantViolation(t *testing.T) {
 // Verifies: SYS-REQ-051
 // MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
 func TestMCDC_SYS_REQ_051_Row3_TruncatedError(t *testing.T) {
-	if _, err := Set([]byte(`{"a":`), []byte(`42`), "a"); err == nil {
-		t.Fatal("expected error on truncated Set input, got nil")
+	for _, tc := range []struct {
+		doc  string
+		path []string
+		want error
+	}{
+		{`{"a":`, []string{"a"}, MalformedJsonError},
+		{`{"a":[1,`, []string{"a", "[0]"}, MalformedArrayError},
+		{`{"a":{"b":1`, []string{"a", "new"}, MalformedObjectError},
+	} {
+		data, snapshot := inputWithSpareCapacity(tc.doc)
+		out, err := Set(data, []byte(`42`), tc.path...)
+		assertBackingArrayUnchanged(t, data, snapshot)
+		if out != nil || !errors.Is(err, tc.want) {
+			t.Fatalf("Set(%s, %v) = %q, %v, want nil and %v", tc.doc, tc.path, out, err, tc.want)
+		}
 	}
 }
 
