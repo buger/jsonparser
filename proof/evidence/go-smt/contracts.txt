@@ -1,0 +1,163 @@
+escape.go func h2I(c byte) int {
+reqproof:lemma h2I_range func(c byte) bool {
+  r := h2I(c)
+  return r == -1 || (r >= 0 && r <= 15)
+}
+reqproof:lemma h2I_decimal_digit func(c byte) bool {
+  if c < '0' || c > '9' { return true }
+  r := h2I(c)
+  return r >= 0 && r <= 9
+}
+reqproof:lemma h2I_uppercase_hex func(c byte) bool {
+  if c < 'A' || c > 'F' { return true }
+  r := h2I(c)
+  return r >= 10 && r <= 15
+}
+reqproof:lemma h2I_lowercase_hex func(c byte) bool {
+  if c < 'a' || c > 'f' { return true }
+  r := h2I(c)
+  return r >= 10 && r <= 15
+}
+reqproof:lemma h2I_nondigit_is_badhex func(c byte) bool {
+  if c >= '0' && c <= '9' { return true }
+  if c >= 'A' && c <= 'F' { return true }
+  if c >= 'a' && c <= 'f' { return true }
+  return h2I(c) == badHex
+}
+reqproof:lemma h2I_nonneg_implies_le_15 func(c byte) bool {
+  r := h2I(c)
+  if r >= 0 {
+    return r <= 15
+  }
+  return true
+}
+
+escape.go func isUTF16EncodedRune(r rune) bool {
+reqproof:lemma isUTF16EncodedRune_low_excluded func(r rune) bool {
+  return !(r < 0xD800) || !isUTF16EncodedRune(r)
+}
+reqproof:lemma isUTF16EncodedRune_const_high_bound func(r rune) bool {
+  // Fix #6: package-level const highSurrogateOffset (= 0xD800) now
+  // resolves at translation time. Below the high surrogate offset
+  // means definitely outside the UTF-16 surrogate range.
+  return !(r < highSurrogateOffset) || !isUTF16EncodedRune(r)
+}
+reqproof:lemma isUTF16EncodedRune_const_bmp_bound func(r rune) bool {
+  // Fix #6: package-level const basicMultilingualPlaneReservedOffset (= 0xDFFF).
+  // Above the BMP-reserved offset means outside the UTF-16 surrogate range.
+  return !(r > basicMultilingualPlaneReservedOffset) || !isUTF16EncodedRune(r)
+}
+
+parser.go func tokenEnd(data []byte) int {
+reqproof:lemma tokenEnd_in_range func(data []byte) bool {
+  r := tokenEnd(data)
+  return r >= 0 && r <= len(data)
+}
+reqproof:lemma tokenEnd_nonneg func(data []byte) bool {
+  // tokenEnd never signals via a negative sentinel — the empty-input
+  // path returns len(data)==0 (still nonneg), and any hit returns the
+  // loop index (also nonneg).
+  return tokenEnd(data) >= 0
+}
+reqproof:lemma tokenEnd_empty_zero func(data []byte) bool {
+  return !(len(data) == 0) || tokenEnd(data) == 0
+}
+reqproof:lemma tokenEnd_path_indexable_implies_nonneg func(data []byte) bool {
+  r := tokenEnd(data)
+  if r < len(data) {
+    return r >= 0
+  }
+  return true
+}
+
+parser.go func tokenEnd(data []byte) int {  // reqproof:invariant 0 <= i
+parser.go func tokenEnd(data []byte) int {  // reqproof:invariant i <= len(data)
+parser.go func isJSONWhitespace(b byte) bool {
+reqproof:lemma space_spec func(b byte) bool {
+  return isJSONWhitespace(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32)
+}
+
+parser.go func tokenStart(data []byte) int {
+reqproof:lemma tokenStart_in_range func(data []byte) bool {
+  r := tokenStart(data)
+  return r >= 0 && r <= len(data)
+}
+reqproof:lemma tokenStart_nonneg func(data []byte) bool {
+  return tokenStart(data) >= 0
+}
+reqproof:lemma tokenStart_empty_zero func(data []byte) bool {
+  return !(len(data) == 0) || tokenStart(data) == 0
+}
+reqproof:lemma tokenStart_path_indexable_when_nonempty func(data []byte) bool {
+  r := tokenStart(data)
+  if len(data) > 0 {
+    return r >= 0 && r < len(data)
+  }
+  return r == 0
+}
+
+parser.go func tokenStart(data []byte) int {  // reqproof:invariant -1 <= i
+parser.go func tokenStart(data []byte) int {  // reqproof:invariant i < len(data)
+parser.go func nextToken(data []byte) int {
+reqproof:lemma nextToken_in_range func(data []byte) bool {
+  r := nextToken(data)
+  return r >= -1 && r < len(data)
+}
+reqproof:lemma nextToken_empty_neg func(data []byte) bool {
+  return !(len(data) == 0) || nextToken(data) == -1
+}
+reqproof:lemma nextToken_signed_disjoint func(data []byte) bool {
+  r := nextToken(data)
+  // Result is either -1 (sentinel) or a non-negative index — never -2 or below
+  return r == -1 || r >= 0
+}
+reqproof:lemma nextToken_path_indexable_implies_lt_len func(data []byte) bool {
+  r := nextToken(data)
+  if r >= 0 {
+    return r < len(data)
+  }
+  return true
+}
+
+parser.go func nextTokenConfig(_ Config, data []byte) int {  // reqproof:invariant 0 <= i
+parser.go func nextTokenConfig(_ Config, data []byte) int {  // reqproof:invariant i <= len(data)
+parser.go func lastToken(data []byte) int {
+reqproof:lemma lastToken_in_range func(data []byte) bool {
+  r := lastToken(data)
+  return r >= -1 && r < len(data)
+}
+reqproof:lemma lastToken_empty_neg func(data []byte) bool {
+  return !(len(data) == 0) || lastToken(data) == -1
+}
+reqproof:lemma lastToken_signed_disjoint func(data []byte) bool {
+  r := lastToken(data)
+  // Result is either -1 (sentinel) or a non-negative index — never -2 or below
+  return r == -1 || r >= 0
+}
+reqproof:lemma lastToken_path_indexable_implies_lt_len func(data []byte) bool {
+  r := lastToken(data)
+  if r >= 0 {
+    return r < len(data)
+  }
+  return true
+}
+
+parser.go func lastToken(data []byte) int {  // reqproof:invariant -1 <= i
+parser.go func lastToken(data []byte) int {  // reqproof:invariant i < len(data)
+parser.go func isIndexComponent(key string) bool {
+reqproof:lemma no_signed func(s string) bool {
+  if len(s) < 3 { return true }
+  return !(s[1] == '+' || s[1] == '-') || !isIndexComponent(s)
+}
+
+parser.go func isIndexComponent(key string) bool {  // reqproof:invariant 0 <= i
+parser.go func isIndexComponent(key string) bool {  // reqproof:invariant i <= len(inner)
+parser.go func isContainerWhitespace(c byte) bool {
+reqproof:lemma space_consistent func(b byte) bool {
+  return isJSONWhitespace(b) == isContainerWhitespace(b)
+}
+
+reader_parser.go func isReaderValueDelimiter(b byte) bool {
+reqproof:lemma delim_spec func(b byte) bool {
+  return isReaderValueDelimiter(b) == ((b >= 9 && b <= 10) || b == 13 || b == 32 || b == 44 || b == 93 || b == 125)
+}

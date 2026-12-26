@@ -13,37 +13,6 @@ import xml.etree.ElementTree as xml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SOLVERS = ("z3", "cvc5")
-REQUIRED = {
-    "delim_spec",
-    "h2I_decimal_digit",
-    "h2I_lowercase_hex",
-    "h2I_nondigit_is_badhex",
-    "h2I_nonneg_implies_le_15",
-    "h2I_range",
-    "h2I_uppercase_hex",
-    "isUTF16EncodedRune_const_bmp_bound",
-    "isUTF16EncodedRune_const_high_bound",
-    "isUTF16EncodedRune_low_excluded",
-    "lastToken_empty_neg",
-    "lastToken_in_range",
-    "lastToken_path_indexable_implies_lt_len",
-    "lastToken_signed_disjoint",
-    "nextToken_empty_neg",
-    "nextToken_in_range",
-    "nextToken_path_indexable_implies_lt_len",
-    "nextToken_signed_disjoint",
-    "no_signed",
-    "space_consistent",
-    "space_spec",
-    "tokenEnd_empty_zero",
-    "tokenEnd_in_range",
-    "tokenEnd_nonneg",
-    "tokenEnd_path_indexable_implies_nonneg",
-    "tokenStart_empty_zero",
-    "tokenStart_in_range",
-    "tokenStart_nonneg",
-    "tokenStart_path_indexable_when_nonempty",
-}
 EXPECTED = {
     "wrong-width": ("utf8_len", "key", {'"é"'}),
     "missing-cr": ("space_consistent", "b", {"13"}),
@@ -54,6 +23,33 @@ EXPECTED = {
 
 def source(name):
     return (HERE / (name + ".go.txt")).read_text(encoding="utf-8")
+
+
+def contracts(pkg):
+    """Keep the proof statements reviewable independently of their names."""
+    lines = []
+    for file in sorted(pkg.glob("*.go")):
+        owner = None
+        pending = []
+        recording = False
+        for line in file.read_text().splitlines():
+            if line.startswith("func "):
+                owner = line
+                if pending:
+                    lines.extend([file.name + " " + owner, *pending, ""])
+                    pending = []
+            if "reqproof:lemma" in line:
+                recording = True
+            if recording:
+                if not line.startswith("//\t"):
+                    raise ValueError("unexpected lemma format: " + line)
+                pending.append(line[3:])
+                recording = line[3:] != "}"
+            if "reqproof:invariant" in line:
+                lines.append(file.name + " " + owner + "  " + line.strip())
+        if recording or pending:
+            raise ValueError("unattached lemma in " + file.name)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def function(src, name):
@@ -137,7 +133,14 @@ def controls(pkg):
     yield "right-width", change(width, "== 1", "== 2"), source("width_test")
     esc = (pkg / "escape.go").read_text()
     body = function(esc, "h2I")
-    original = "package jsonsmt\n" + esc[esc.index("const badHex ="):esc.index(body)] + body + "\n\n" + source("hex_ref")
+    constants = re.findall(r"^const badHex = .+$", esc, re.M)
+    if len(constants) != 1:
+        raise ValueError("expected one badHex constant")
+    start = esc.index("//\treqproof:lemma h2I_range ")
+    if start >= esc.index(body):
+        raise ValueError("missing h2I contract before definition")
+    original = ("package jsonsmt\n" + constants[0] + "\n" + esc[start:esc.index(body)]
+                + body + "\n\n" + source("hex_ref"))
     for label, code in (("original", original), ("reversed", change(original, "int(c-65) + 10", "15 - int(c-65)"))):
         yield label, code, source("hex_test").replace("EXPECT_CORRUPT", str(label == "reversed").lower())
 
@@ -146,6 +149,7 @@ class GoLemmaTests(unittest.TestCase):
     """Run reference comparisons and negative controls on one snapshot."""
 
     revision = None
+    audit = False
     proof = os.environ.get("PROOF_BIN") or os.environ.get("PROOF", "proof")
 
     # Verifies: SYS-REQ-022, SYS-REQ-038, SYS-REQ-116
@@ -162,17 +166,20 @@ class GoLemmaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             pkg = Path(td) / "full"
             pkg.mkdir()
+            snapshot = ROOT
             if revision:
+                snapshot = Path(td) / "archive"
+                snapshot.mkdir()
                 archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
-                subprocess.run(["tar", "-xf", "-"], input=archive, cwd=pkg, check=True)
-            else:
-                # Isolate the lemma cache and verify the same working sources as the audit.
-                for item in [*ROOT.glob("*.go"), ROOT / "go.mod", ROOT / "go.sum"]:
-                    if item.exists():
-                        shutil.copyfile(item, pkg / item.name)
+                subprocess.run(["tar", "-xf", "-"], input=archive, cwd=snapshot, check=True)
+            for item in [*snapshot.glob("*.go"), snapshot / "go.mod", snapshot / "go.sum"]:
+                if item.exists():
+                    shutil.copyfile(item, pkg / item.name)
+            if contracts(pkg) != (HERE / "contracts.txt").read_text():
+                raise ValueError("review changed Go proof statements and loop invariants")
             lemmas = lambda text: re.findall(r"reqproof:lemma\s+(\w+)", text)
             full = [n for f in pkg.glob("*.go") for n in lemmas(f.read_text())]
-            if not REQUIRED.issubset(full) or len(full) != len(set(full)):
+            if len(full) != 29 or len(full) != len(set(full)):
                 raise ValueError("missing or duplicate package lemma")
             verify(binary, pkg, reports, "full", set(full))
             for label, code, test in controls(pkg):
@@ -183,6 +190,8 @@ class GoLemmaTests(unittest.TestCase):
                 (folder / "probe_test.go").write_text(test)
                 subprocess.run(["go", "test", "."], cwd=folder, check=True)
                 verify(binary, folder, reports, label, set(lemmas(code)))
+        if self.audit:
+            shutil.rmtree(reports)
 
 
 if __name__ == "__main__":
@@ -191,6 +200,7 @@ if __name__ == "__main__":
     parser.add_argument("--proof", default=GoLemmaTests.proof)
     parser.add_argument("--junit", type=Path)
     args = parser.parse_args()
+    GoLemmaTests.audit = args.junit is not None
     GoLemmaTests.proof = args.proof
     GoLemmaTests.revision = args.revision
     outcome = unittest.main(argv=[__file__], exit=False).result

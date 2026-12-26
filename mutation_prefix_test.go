@@ -109,3 +109,20 @@ func TestMutationGrammar(t *testing.T) {
 		t.Error("scalar is not an open parent")
 	}
 }
+
+// Verifies: SYS-REQ-009, SYS-REQ-035, SYS-REQ-118
+func TestEditStaysInFirstRoot(t *testing.T) {
+	for _, doc := range []string{`{"a":1}{{"ok":[1]}}`, `123{"a":{"ok":[1]}}`, `"str"{"a":{"ok":[1]}}`, `{"a":{"bad","ok":[1]}}`, `{"a":{:"ok":[1]}}`} {
+		data := []byte(doc)
+		path := []string{"a", "ok"}
+		if out, err := Set(data, []byte("2"), path...); err == nil || out != nil {
+			t.Errorf("Set(%s) = %q, %v", doc, out, err)
+		}
+		if out, err := Append(data, []byte("2"), path...); err == nil || out != nil {
+			t.Errorf("Append(%s) = %q, %v", doc, out, err)
+		}
+		if out, found := DeleteFound(data, path...); found || string(out) != doc || string(data) != doc {
+			t.Errorf("DeleteFound(%s) = %q, %t", doc, out, found)
+		}
+	}
+}
