@@ -4,7 +4,7 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !set_target_is_nested_in_existing_structure | set_performs_nested_mutation_correctly
+fretish: the parser shall always satisfy !set_path_is_provided | set_required_span_is_malformed | !set_path_is_usable | set_target_exists | !set_target_is_nested_in_existing_structure | (set_creates_missing_path & set_returns_updated_document & set_preserves_unrelated_values)
 description: For an existing nested object with a missing leaf, Set shall insert that member at the addressed location and preserve siblings. Apply the array append and container replacement rules when the path requests them.
 formalization_strategy: fretish
 informal_verification:
@@ -18,8 +18,14 @@ tags:
     - nested
     - mutation
 variables:
+    - set_creates_missing_path
+    - set_path_is_provided
+    - set_path_is_usable
+    - set_preserves_unrelated_values
+    - set_required_span_is_malformed
+    - set_returns_updated_document
+    - set_target_exists
     - set_target_is_nested_in_existing_structure
-    - set_performs_nested_mutation_correctly
 traces:
     satisfies:
         - STK-REQ-005
@@ -80,8 +86,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:12.371047Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T13:12:41.148371Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
@@ -92,6 +98,9 @@ history:
           at: "2026-12-25T10:28:19.845077Z"
         - by: agent:independent
           at: "2026-12-25T11:00:12.371047Z"
+        - by: agent:codex
+          from: "2026-12-26T13:09:45.50184Z"
+          at: "2026-12-26T13:12:41.148371Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -184,35 +193,43 @@ obligation_hazards:
     - class: nested_mutation
       worst_case: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Reusing an ancestor offset could overwrite sibling fields or move an update to the wrong object.
       severity: medium
-      graded_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+      graded_fingerprint: sha256:520179b50f2182877038101140ff5397e4e9130d29c592c8c139707c96808754
 hazard_review:
-    reviewed_at: "2026-12-25T10:28:20.82274Z"
-    reviewed_by: agent:lookup
+    reviewed_at: "2026-12-26T13:13:29.732638Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:e5a1ff19135da023ef912c96e53f634ec5a5a3bd7fb56fffba9c7f0d333354aa
+    reviewed_fingerprint: sha256:520179b50f2182877038101140ff5397e4e9130d29c592c8c139707c96808754
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - nested_mutation
-          rationale: TestNestedLeafInsertion checks a missing member below an existing array element.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:20.081035Z"
+          rationale: Check the provided, usable, complete and missing guards separately. Insert one missing leaf below an existing object in the second array element. Check the path and replacement value independently of outer keys with the same name.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:13:28.931261Z"
         - category: property
           disposition: reviewed
-          rationale: The inserted leaf must leave both adjacent elements and outer siblings intact.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:20.324262Z"
+          rationale: Require creation, the returned document and preservation together. Compare adjacent array elements and siblings at every ancestor byte for byte.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:13:29.202088Z"
         - category: structural
           disposition: reviewed
-          rationale: In parser.go, setConfig resolves existing path prefixes through lookupValue before Set inserts a leaf. Use the deepest complete parent to bound insertion.
-          reviewed_by: agent:independent
-          reviewed_at: "2026-12-25T11:00:12.339334Z"
+          rationale: Each existing prefix determines the insertion span in setConfig. A complete leaf replacement uses SYS-REQ-009. A broken span is outside the nested creation condition and must fail before insertion.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:13:29.467449Z"
         - category: domain
           disposition: reviewed
-          rationale: A nested profile update must not replace another profile with the same field name.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:20.82274Z"
+          rationale: Test array indexing and an empty member name inside an existing object. Updating one record must leave the neighboring record unchanged.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:13:29.732638Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:41:05.973421Z"
+    session: CRS-261226-M5X3
+    fingerprint_sha: sha256:375753a4cba9a1f7659df4c79fc2d6cf23126c4215ce91f2e97589ad39cd7719
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -227,11 +244,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: nested_mutation
-defect_review:
-    reviewed_at: "2026-12-26T08:41:05.973421Z"
-    session: CRS-261226-M5X3
-    fingerprint_sha: sha256:375753a4cba9a1f7659df4c79fc2d6cf23126c4215ce91f2e97589ad39cd7719
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53

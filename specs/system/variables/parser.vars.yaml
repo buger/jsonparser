@@ -316,7 +316,7 @@ variables:
     - name: set_returns_not_found_error
       type: bool
       direction: output
-      description: True when Set returns `KeyPathNotFoundError` because the requested mutation path is not usable for the provided input.
+      description: Set returns KeyPathNotFoundError for a missing path argument or an unusable mutation path.
     - name: delete_path_is_provided
       type: bool
       direction: input
@@ -632,26 +632,7 @@ variables:
     - name: set_target_is_nested_in_existing_structure
       type: bool
       direction: input
-      description: True when Set is called with a multi-level path where intermediate levels exist but the leaf does not.
-    - name: set_performs_nested_mutation_correctly
-      type: bool
-      direction: output
-      description: True when Set correctly creates missing nested structure and inserts the value at the correct location.
-    - name: set_called_without_path
-      type: bool
-      direction: input
-      description: True when Set is called without any key path segments.
-      data_constraint:
-        domain: integer
-        condition: set_path_segment_count == 0
-        parameters:
-            - name: set_path_segment_count
-              type: int
-              constraint: '>= 0'
-    - name: set_returns_error_without_path
-      type: bool
-      direction: output
-      description: True when Set returns KeyPathNotFoundError because no path segment was provided.
+      description: The mutation addresses a child of an existing, non-root parent. Check path usability, target presence and malformed spans separately.
     - name: getstring_input_is_malformed
       type: bool
       direction: input
@@ -1296,9 +1277,6 @@ variables:
       type: bool
       direction: output
       description: Set returns a non-nil byte slice, including an empty or partial result.
-independence:
-    declared: true
-    reason: jsonparser requirements govern a single pure-function parser (Get and its typed/walking/mutation helpers) over untrusted byte input; each guarantee constrains a distinct output variable representing one observational outcome of the same parse (e.g. returns_existing_path_lookup_result, returns_missing_path_result_for_well_formed_lookup, returns_parse_error_for_incomplete_lookup). The output vocabulary is intentionally disjoint per behavioral outcome across 118 output variables, so the connected-component decomposition over shared output variables places each requirement in a singleton component and cross-requirement consistency contradictions are not solver-checkable via shared outputs. The input preconditions are mutually exclusive (well-formed/existing-path vs missing-path vs incomplete/truncated vs empty vs malformed), so the distinct outputs cannot simultaneously hold for one parse and do not actually conflict.
 domain:
     mutex:
         - name: path_segment_kind

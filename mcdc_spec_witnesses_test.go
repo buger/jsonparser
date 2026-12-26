@@ -2353,59 +2353,142 @@ func TestMCDC_SYS_REQ_068_Row3_BeyondEofError(t *testing.T) {
 // SYS-REQ-069 (Set performs nested mutation correctly)
 // -----------------------------------------------------------------------------
 
+// Each row isolates a logical condition. The negative rows describe
+// failures the concrete result must rule out, not outputs to accept.
 // Verifies: SYS-REQ-069
-// MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=F, set_target_is_nested_in_existing_structure=F => TRUE [no-action: non-nested target does not invoke the nested-mutation action]
-func TestMCDC_SYS_REQ_069_Row1_TriggerFalse(t *testing.T) {
-	if _, err := Set([]byte(`{"a":1}`), []byte(`42`), "a"); err != nil {
-		t.Fatalf("Set returned error: %v", err)
-	}
-}
-
-// Verifies: SYS-REQ-069
-// MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=F, set_target_is_nested_in_existing_structure=T => FALSE
-func TestMCDC_SYS_REQ_069_Row2_InvariantViolation(t *testing.T) {
-	data := []byte(`{"a":[{"b":1},{"c":2}],"b":3}`)
-	value, err := Set(data, []byte(`"added"`), "a", "[1]", "b")
-	if err != nil || string(value) != `{"a":[{"b":1},{"c":2,"b":"added"}],"b":3}` {
-		t.Fatalf("unexpected nested insertion (%s, %v)", value, err)
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=F, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=T => TRUE [no-action: no path leaves the existing parent untouched]
+func TestMCDC_SYS_REQ_069_Row1_NoPath(t *testing.T) {
+	got, err := Set([]byte(`{"a":{}}`), []byte("42"))
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
 	}
 }
 
 // Verifies: SYS-REQ-069
-// MCDC SYS-REQ-069: set_performs_nested_mutation_correctly=T, set_target_is_nested_in_existing_structure=T => TRUE
-func TestMCDC_SYS_REQ_069_Row3_NestedMutation(t *testing.T) {
-	value, err := Set([]byte(`{"a":{},"b":1}`), []byte("42"), "a", "b")
-	if err != nil || string(value) != `{"a":{"b":42},"b":1}` {
-		t.Fatalf("expected new nested leaf and original sibling, got %q, %v", value, err)
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=F, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=T => TRUE [no-action: a scalar root cannot receive a nested member]
+func TestMCDC_SYS_REQ_069_Row2_Unusable(t *testing.T) {
+	got, err := Set([]byte(`1`), []byte("42"), "a", "b")
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
 	}
 }
 
-// -----------------------------------------------------------------------------
-// SYS-REQ-070 (Set called without path returns error)
-// -----------------------------------------------------------------------------
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=F => TRUE [no-action: the only new key belongs to the root]
+func TestMCDC_SYS_REQ_069_Row3_Flat(t *testing.T) {
+	got, err := Set([]byte(`{}`), []byte("42"), "a")
+	if err != nil || string(got) != `{"a":42}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=T => FALSE
+func TestMCDC_SYS_REQ_069_Row4_ArraySibling(t *testing.T) {
+	got, err := Set([]byte(`{"a":[{"b":1},{"c":2}],"b":3}`), []byte("42"), "a", "[1]", "b")
+	if err != nil || string(got) != `{"a":[{"b":1},{"c":2,"b":42}],"b":3}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=T, set_target_is_nested_in_existing_structure=T => TRUE [no-action: replacement leaves exactly one existing key]
+func TestMCDC_SYS_REQ_069_Row5_Existing(t *testing.T) {
+	got, err := Set([]byte(`{"a":{"b":1}}`), []byte("42"), "a", "b")
+	if err != nil || string(got) != `{"a":{"b":42}}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=T, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=T => TRUE [no-action: an incomplete parent produces no document]
+func TestMCDC_SYS_REQ_069_Row6_Incomplete(t *testing.T) {
+	got, err := Set([]byte(`{"a":`), []byte("42"), "a", "b")
+	if got != nil || err != MalformedObjectError {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=F, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_updated_document=T, set_target_exists=F, set_target_is_nested_in_existing_structure=T => FALSE
+func TestMCDC_SYS_REQ_069_Row7_MissingLeaf(t *testing.T) {
+	got, err := Set([]byte(`{"a":{},"b":1}`), []byte("42"), "a", "b")
+	if err != nil || string(got) != `{"a":{"b":42},"b":1}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=F, set_required_span_is_malformed=F, set_returns_updated_document=T, set_target_exists=F, set_target_is_nested_in_existing_structure=T => FALSE
+func TestMCDC_SYS_REQ_069_Row8_PreserveAncestors(t *testing.T) {
+	got, err := Set([]byte(`{"x":0,"a":{"y":2,"b":{"z":3}}}`), []byte("42"), "a", "b", "k")
+	if err != nil || string(got) != `{"x":0,"a":{"y":2,"b":{"z":3,"k":42}}}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_updated_document=F, set_target_exists=F, set_target_is_nested_in_existing_structure=T => FALSE
+func TestMCDC_SYS_REQ_069_Row9_ReturnUpdatedDocument(t *testing.T) {
+	got, err := Set([]byte(`{"a":[{}]}`), []byte("42"), "a", "[0]", "")
+	if err != nil || string(got) != `{"a":[{"":42}]}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-069
+// MCDC SYS-REQ-069: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_updated_document=T, set_target_exists=F, set_target_is_nested_in_existing_structure=T => TRUE
+func TestMCDC_SYS_REQ_069_Row10_NestedMutation(t *testing.T) {
+	got, err := Set([]byte(`{"a":{"x":true}}`), []byte("42"), "a", "b")
+	if err != nil || string(got) != `{"a":{"x":true,"b":42}}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
+	}
+}
+
+// SYS-REQ-070 distinguishes zero arguments from a single empty key.
 
 // Verifies: SYS-REQ-070
-// MCDC SYS-REQ-070: set_called_without_path=F, set_returns_error_without_path=F => TRUE [no-action: Set with path does not invoke the no-path-error action]
-func TestMCDC_SYS_REQ_070_Row1_TriggerFalse(t *testing.T) {
-	if _, err := Set([]byte(`{"a":1}`), []byte(`42`), "a"); err != nil {
-		t.Fatalf("Set returned error: %v", err)
+// MCDC SYS-REQ-070: set_path_is_provided=F, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=F => FALSE
+func TestMCDC_SYS_REQ_070_Row1_RejectRootReplacement(t *testing.T) {
+	got, err := Set([]byte(`[1,2]`), []byte("42"))
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("expected nil and KeyPathNotFoundError, got %q, %v", got, err)
 	}
 }
 
 // Verifies: SYS-REQ-070
-// MCDC SYS-REQ-070: set_called_without_path=T, set_returns_error_without_path=F => FALSE
-func TestMCDC_SYS_REQ_070_Row2_InvariantViolation(t *testing.T) {
-	value, err := Set([]byte(`[1,2]`), []byte(`null`))
-	if value != nil || !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected no value and KeyPathNotFoundError, got (%v, %v)", value, err)
+// MCDC SYS-REQ-070: set_path_is_provided=F, set_returns_bytes=F, set_returns_not_found_error=T, set_returns_parse_error=F => TRUE
+func TestMCDC_SYS_REQ_070_Row2_NoPathError(t *testing.T) {
+	got, err := Set([]byte(`{"a":1}`), []byte("42"))
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("expected nil and KeyPathNotFoundError, got %q, %v", got, err)
 	}
 }
 
 // Verifies: SYS-REQ-070
-// MCDC SYS-REQ-070: set_called_without_path=T, set_returns_error_without_path=T => TRUE
-func TestMCDC_SYS_REQ_070_Row3_NoPathError(t *testing.T) {
-	if _, err := Set([]byte(`{"a":1}`), []byte(`42`)); !errors.Is(err, KeyPathNotFoundError) {
-		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
+// MCDC SYS-REQ-070: set_path_is_provided=F, set_returns_bytes=F, set_returns_not_found_error=T, set_returns_parse_error=T => FALSE
+func TestMCDC_SYS_REQ_070_Row3_BeforeParsing(t *testing.T) {
+	got, err := Set([]byte(`{"a":`), []byte("42"))
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("expected nil and KeyPathNotFoundError, got %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-070
+// MCDC SYS-REQ-070: set_path_is_provided=F, set_returns_bytes=T, set_returns_not_found_error=T, set_returns_parse_error=F => FALSE
+func TestMCDC_SYS_REQ_070_Row4_NoPartialBytes(t *testing.T) {
+	got, err := Set([]byte(`{"":0}`), []byte("42"))
+	if got != nil || err != KeyPathNotFoundError {
+		t.Fatalf("expected nil and KeyPathNotFoundError, got %q, %v", got, err)
+	}
+}
+
+// Verifies: SYS-REQ-070
+// MCDC SYS-REQ-070: set_path_is_provided=T, set_returns_bytes=F, set_returns_not_found_error=F, set_returns_parse_error=F => TRUE [no-action: the empty key is a supplied destination so the no-path guard does not run and Set returns the updated document]
+func TestMCDC_SYS_REQ_070_Row5_OneEmptyKey(t *testing.T) {
+	got, err := Set([]byte(`{"":0}`), []byte("42"), "")
+	if err != nil || string(got) != `{"":42}` {
+		t.Fatalf("unexpected Set result %q, %v", got, err)
 	}
 }
 

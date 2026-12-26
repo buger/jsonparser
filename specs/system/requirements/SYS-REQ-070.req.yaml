@@ -4,7 +4,7 @@ status: review
 priority: shall
 category: functional
 req_type: guarantee
-fretish: the parser shall always satisfy !set_called_without_path | set_returns_error_without_path
+fretish: the parser shall always satisfy set_path_is_provided | (set_returns_not_found_error & !set_returns_bytes & !set_returns_parse_error)
 description: Without a key path, Set shall return KeyPathNotFoundError. A mutation target requires at least one path segment.
 formalization_strategy: fretish
 informal_verification:
@@ -18,8 +18,10 @@ tags:
     - edge-case
     - no-path
 variables:
-    - set_called_without_path
-    - set_returns_error_without_path
+    - set_path_is_provided
+    - set_returns_bytes
+    - set_returns_not_found_error
+    - set_returns_parse_error
 traces:
     satisfies:
         - STK-REQ-005
@@ -27,9 +29,9 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T13:02:33.474491Z"
+    reviewed_at: "2026-12-26T13:13:26.031678Z"
     reviewed_by: agent:model_coverage
-    reviewed_fingerprint: sha256:11f799322cfd1e7aad70b46d519716d4b22af4c810e7e13d78b499bb3ebbe475
+    reviewed_fingerprint: sha256:5bdd9630d58870660a927752dbe3d138b5b115f8e52f9b41fe190d6819ec2880
     reviewed_targets:
         documented_by:
             README.md: file1:06d8f5674cfc7b6285f9f840e92b0e08
@@ -69,6 +71,11 @@ traces:
           method: inspection
           rationale: I checked the README change against readObjectKey and the one-byte reader test. The parser retains complete names during comparison. The lookup links still cover parent scope, duplicate selection and incomplete tokens. Tests for truncated values and malformed scope passed in both Go configurations.
           source: proof trace review
+        - reviewed_at: "2026-12-26T13:13:26.031678Z"
+          reviewed_by: agent:model_coverage
+          method: inspection
+          rationale: I followed Set through path validation, replacement and insertion. The tests distinguish no arguments from one empty name and a nil result from an empty slice. They check malformed prefixes, unusable paths and sibling preservation. The no-path guard runs before parsing.
+          source: proof trace review
 verification:
     assurance_level: E
     formalization_status: valid
@@ -80,8 +87,8 @@ verification:
 history:
     created_by: agent:claude
     created_at: "2026-04-14T18:00:00Z"
-    last_modified_by: agent:independent
-    last_modified_at: "2026-12-25T11:00:12.749248Z"
+    last_modified_by: agent:codex
+    last_modified_at: "2026-12-26T13:09:45.75525Z"
     editors:
         - by: human:cli
           at: "2026-07-26T14:54:20Z"
@@ -91,6 +98,8 @@ history:
           at: "2026-12-25T10:28:21.079258Z"
         - by: agent:independent
           at: "2026-12-25T11:00:12.749248Z"
+        - by: agent:codex
+          at: "2026-12-26T13:09:45.75525Z"
     decisions:
         - field: traces.reviewed_by
           value: agent:trace-verify
@@ -176,6 +185,20 @@ history:
           at: "2026-12-26T13:02:33.479212Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:13:26.056226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:model_coverage
+          kind: review_stamp
+          by: agent:model_coverage
+          at: "2026-12-26T13:13:26.056226Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true
 obligation_checklist:
     - no_path_provided
@@ -183,35 +206,43 @@ obligation_hazards:
     - class: no_path_provided
       worst_case: In parser.go, setConfig checks the number of path segments supplied to Set. Treating omitted keys as an empty member could write a value to the wrong field.
       severity: medium
-      graded_fingerprint: sha256:1f96748275537d47c246fdd11c2238713e7004e9c56248c40ee7936e42128d29
+      graded_fingerprint: sha256:8e3dc79f0e8754f07dba9b0bfb5a39c2417347716224580adf7c345167c5dc24
 hazard_review:
-    reviewed_at: "2026-12-25T10:28:22.077002Z"
-    reviewed_by: agent:lookup
+    reviewed_at: "2026-12-26T13:10:53.135008Z"
+    reviewed_by: agent:codex
     reviewed_against_catalog_version: 1.12.0
-    reviewed_fingerprint: sha256:1f96748275537d47c246fdd11c2238713e7004e9c56248c40ee7936e42128d29
+    reviewed_fingerprint: sha256:8e3dc79f0e8754f07dba9b0bfb5a39c2417347716224580adf7c345167c5dc24
     categories:
         - category: scenario
           disposition: reviewed
           applied:
             - no_path_provided
-          rationale: TestSetPathRequired checks an absent path and a supplied empty name.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:21.314152Z"
+          rationale: Pass zero segments for an object, array and unfinished object. Require KeyPathNotFoundError and nil output before token parsing. Contrast a single empty segment that updates an empty object name.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:10:52.336436Z"
         - category: property
           disposition: reviewed
-          rationale: Calling Set with zero segments must yield KeyPathNotFoundError and no replacement.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:21.57645Z"
+          rationale: When no destination is provided, neither a complete replacement nor a partial byte slice can be returned. Check nil independently of the error identity.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:10:52.600079Z"
         - category: structural
           disposition: reviewed
-          rationale: In parser.go, setConfig checks the number of path segments supplied to Set. Check argument count before selecting the first path component.
-          reviewed_by: agent:independent
-          reviewed_at: "2026-12-25T11:00:12.742668Z"
+          rationale: The length guard in setConfig executes before lookupValue. The zero-length and positive-length cases now use opposite values of the same path predicate as SYS-REQ-009.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:10:52.867193Z"
         - category: domain
           disposition: reviewed
-          rationale: A missing destination in an update request must not replace the document root.
-          reviewed_by: agent:lookup
-          reviewed_at: "2026-12-25T10:28:22.077002Z"
+          rationale: An omitted destination in a request must not select the root or an empty field. Check an object with an existing empty key with and without the empty segment.
+          reviewed_by: agent:codex
+          reviewed_at: "2026-12-26T13:10:53.135008Z"
+defect_review:
+    reviewed_at: "2026-12-26T08:41:08.22585Z"
+    session: CRS-261226-D9M3
+    fingerprint_sha: sha256:c5d23c81c9d6d31c17dea5c12870ea468274b33beeef23aff2268196ec702b60
+    via: agent-review
+    counts:
+        emitted: 53
+        dismissed: 53
 verification_state: passing
 lifecycle:
     change_history:
@@ -226,11 +257,3 @@ lifecycle:
           reason: auto-derived [not_started→passing] signals=1; tests_pass:test_status=passing
           changed_by: agent:auto-derive
 obligation_class: no_path_provided
-defect_review:
-    reviewed_at: "2026-12-26T08:41:08.22585Z"
-    session: CRS-261226-D9M3
-    fingerprint_sha: sha256:c5d23c81c9d6d31c17dea5c12870ea468274b33beeef23aff2268196ec702b60
-    via: agent-review
-    counts:
-        emitted: 53
-        dismissed: 53
