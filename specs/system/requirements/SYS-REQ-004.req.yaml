@@ -26,12 +26,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T06:38:56.18054Z"
+    reviewed_at: "2026-12-27T07:04:10.881998Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:5edd64991911eef692da392a2acc7fe21f01cdfd8d39eccd221ee323f43d3db0
     reviewed_targets:
         documented_by:
-            README.md: file1:420fe340350c4915802dcf7395dbe5e1
+            README.md: file1:b62e851a94c8736fea956be6c372a66c
         implemented_by:
             fuzz.go:FuzzGetFloat: gosym1:04a857badb9d563f3e3fd6fb7995cc81
             parser.go:GetFloat: gosym1:b7ae5d3bccf700bc35713f83376c1f9c
@@ -84,6 +84,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:04:10.881998Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -227,6 +232,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T06:38:56.21671Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:10.919116Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:10.919116Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

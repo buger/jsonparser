@@ -28,12 +28,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T06:38:59.630752Z"
+    reviewed_at: "2026-12-27T07:04:13.633543Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:e211f5ec298d76314638131c12188240e4b2049fb0cab1327c7bd98c2f1d50c9
     reviewed_targets:
         documented_by:
-            README.md: file1:420fe340350c4915802dcf7395dbe5e1
+            README.md: file1:b62e851a94c8736fea956be6c372a66c
         implemented_by:
             escape.go:Unescape: gosym1:8409251ed63cf05dc5af7d0c8fda74e7
             escape.go:decodeUnicodeEscape: gosym1:a5ef97fbccff5eaa74e3a8c1db0bd872
@@ -80,6 +80,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:04:13.633543Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
           source: proof trace review
 verification:
     assurance_level: E
@@ -309,6 +314,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T06:38:59.652563Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:13.655378Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:13.655378Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

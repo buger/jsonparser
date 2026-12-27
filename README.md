@@ -1,5 +1,7 @@
 # jsonparser
 
+The [**fastest JSON parser for Go**](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser) in our field extraction benchmarks. **Pure Go. Zero dependencies.**
+
 [![Go Report Card](https://goreportcard.com/badge/github.com/buger/jsonparser)](https://goreportcard.com/report/github.com/buger/jsonparser)
 [![Go Reference](https://pkg.go.dev/badge/github.com/buger/jsonparser.svg)](https://pkg.go.dev/github.com/buger/jsonparser)
 [MIT license](LICENSE)
@@ -8,7 +10,7 @@ Read and update individual JSON fields in Go without defining a struct.
 Pass a path to `Get` to read a slice of the original input, use `EachKey`
 for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
-[Reference](#reference) · [Benchmarks](#benchmarks) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md) · [Ten years of jsonparser](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser)
+[Reference](#reference) · [Benchmarks](#benchmarks) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
 
 ## Example
 

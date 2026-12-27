@@ -34,12 +34,12 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-27T06:39:02.234619Z"
+    reviewed_at: "2026-12-27T07:04:16.569513Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:b498bd567cc5ffee007bbd61cb194d3fe754bfa87ca4a50bd620bc2d02030a3e
     reviewed_targets:
         documented_by:
-            README.md: file1:420fe340350c4915802dcf7395dbe5e1
+            README.md: file1:b62e851a94c8736fea956be6c372a66c
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
@@ -103,6 +103,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:04:16.569513Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
           source: proof trace review
 verification:
     assurance_level: B
@@ -464,6 +469,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T06:39:02.270945Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:16.605589Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:04:16.605589Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
