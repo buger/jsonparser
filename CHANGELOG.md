@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [v1.8.0] — 2026-12-27
 
 This release fixes path selection and updates when object names repeat,
 and brings empty-name lookups in streaming reads in line with `Get`.
@@ -21,9 +21,9 @@ Existing function signatures and array callback offsets are unchanged.
 - The parser scans ordinary double-quoted text eight bytes at a time
   when checking container boundaries. Edits check each key and its colon
   together and still validate preceding members and enclosing delimiters.
-- Three deletions from the medium fixture took about 22% less time than
-  in the previous draft, close to v1.7.0. Large array traversal took
-  6–18% less time than in v1.7.0 across two benchmark runs.
+- Three deletions from the medium fixture took about the same time as
+  in v1.7.0, with three allocations. Traversing two arrays in the large
+  fixture took 6–18% less time across two benchmark runs.
 - The medium `EachKey` and `ObjectEach` struct benchmarks now allocate
   272 bytes in nine allocations, down from 400 bytes in ten.
 
