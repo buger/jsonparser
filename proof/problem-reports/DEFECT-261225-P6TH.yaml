@@ -5,7 +5,7 @@ title: Set can insert a missing path into a truncated object
 introduced_in: unknown
 source:
     type: test_failure
-    reference: set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+    reference: internal/apitest/set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
 classification:
     surface: data_integrity
     severity: high
@@ -17,9 +17,9 @@ disposition:
         - SYS-REQ-068
     evidence:
         verified_by:
-            - set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
-            - set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
-            - set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
+            - internal/apitest/set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+            - internal/apitest/set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
+            - internal/apitest/set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
     regression_evidence: present
     rationale: Reproduced successful corrupt insertion into a lone opening brace and unfinished nested object at 0415bcb. Reviewed the separate incomplete-scan error path added in 654b80c and replayed all three regressions. They distinguish a failed insertion from a valid complete scalar replacement and preserve the source.
     reviewer: agent:setter
@@ -57,13 +57,13 @@ hardening:
         - SYS-REQ-051
         - SYS-REQ-068
     regression_tests:
-        - set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
-        - set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
-        - set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
+        - internal/apitest/set_truncated_path_test.go:TestSetMissingPathNeedsCompleteParent
+        - internal/apitest/set_truncated_path_test.go:TestSetCompleteValueBeforeMalformedSuffix
+        - internal/apitest/set_truncated_path_test.go:TestSetCompleteStringRootIsMissingPath
     sibling_sweep:
         scope:
             - parser.go
-            - set_truncated_path_test.go
+            - internal/apitest/set_truncated_path_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

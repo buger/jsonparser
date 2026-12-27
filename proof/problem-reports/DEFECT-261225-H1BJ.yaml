@@ -5,7 +5,7 @@ title: Indexed errors disappear when a malformed element starts at byte zero
 introduced_in: unknown
 source:
     type: test_failure
-    reference: selector_callback_test.go:TestIndexedErrorDelivery
+    reference: internal/apitest/selector_callback_test.go:TestIndexedErrorDelivery
 classification:
     surface: data_integrity
     severity: high
@@ -18,8 +18,8 @@ disposition:
         - SYS-REQ-053
     evidence:
         verified_by:
-            - selector_callback_test.go:TestIndexedErrorDelivery
-            - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+            - internal/apitest/selector_callback_test.go:TestIndexedErrorDelivery
+            - internal/apitest/selector_callback_test.go:TestMissingArrayElementHasNoCallback
     regression_evidence: present
     rationale: Replayed TestIndexedErrorDelivery and TestMissingArrayElementHasNoCallback at c3372e2. Both failed. Both pass at 81332f5 across the first element and positions following a comma. The scanner now distinguishes a failed Get at relative offset zero from a missing token. The tests check the callback count, token position and exact classification error.
     reviewer: agent:trace-verify
@@ -70,14 +70,14 @@ hardening:
         - SYS-REQ-052
         - SYS-REQ-053
     regression_tests:
-        - selector_callback_test.go:TestIndexedErrorDelivery
-        - selector_callback_test.go:TestMissingArrayElementHasNoCallback
+        - internal/apitest/selector_callback_test.go:TestIndexedErrorDelivery
+        - internal/apitest/selector_callback_test.go:TestMissingArrayElementHasNoCallback
     sibling_sweep:
         scope:
             - parser.go
             - eachkey.go
             - internal/eachkey/eachkey.go.tmpl
-            - selector_callback_test.go
+            - internal/apitest/selector_callback_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

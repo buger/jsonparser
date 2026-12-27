@@ -33,16 +33,16 @@ traces:
     satisfies:
         - STK-REQ-004
     verified_by_extra:
-        - wildcard_test.go
+        - internal/apitest/wildcard_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T07:04:16.786787Z"
+    reviewed_at: "2026-12-27T07:16:36.316506Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:42b59a8160e21298c96424ef5dee303208821e21f08c4006a5c322199a16f081
     reviewed_targets:
         documented_by:
             README.md: file1:b62e851a94c8736fea956be6c372a66c
-            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
+            docs/verification.md: docsec2:3712923f78fd56b9580eab1cf406de0c
         implemented_by:
             aliases.go:EachArrayWildcard: gosym1:74d9030061303b1dfe8938832f57c151
             wildcard.go:ArrayEachWildcard: gosym1:e6970ef736165361811dfa1292d71c3c
@@ -113,6 +113,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:36.316506Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -424,6 +429,20 @@ history:
           at: "2026-12-27T07:04:16.803418Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.334272Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.334272Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -468,14 +487,6 @@ hazard_review:
           rationale: Cross a missing suffix with duplicate array names. Check a scalar, missing final field, escaped name, nested wildcard, empty inner array and an unclosed indexed ancestor.
           reviewed_by: agent:codex
           reviewed_at: "2026-12-25T10:58:51.418248Z"
-defect_review:
-    reviewed_at: "2026-12-26T08:43:02.402515Z"
-    session: CRS-261226-Z1F2
-    fingerprint_sha: sha256:d9e3652d19a403cb564b581c77c1a9428c088a7a11621c84e0365ac261e1f296
-    via: agent-review
-    counts:
-        emitted: 7
-        dismissed: 7
 verification_state: passing
 lifecycle:
     change_history:
@@ -499,3 +510,11 @@ lifecycle:
           to: approved
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:23.178615Z comment: TestSetWildcardKeepsSelectedArray checks the complete output with later duplicate parents, sparse expansions and escaped keys. Reviewed failure propagation from the indexed ancestor and the skipped empty array case.)'
           changed_by: agent:independent_scope
+defect_review:
+    reviewed_at: "2026-12-27T07:18:09.902873Z"
+    session: CRS-261227-DE01
+    fingerprint_sha: sha256:22ea9f7e81557754618b953221237dedd36a29dfbaecb725a38e350ac488030d
+    via: agent-review
+    counts:
+        emitted: 7
+        dismissed: 7

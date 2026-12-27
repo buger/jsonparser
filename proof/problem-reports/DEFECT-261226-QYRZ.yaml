@@ -5,7 +5,7 @@ title: An indexed mutation can cross a mismatched delimiter
 introduced_in: unknown
 source:
     type: test_failure
-    reference: indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+    reference: internal/apitest/indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
 classification:
     surface: data_integrity
     severity: high
@@ -18,12 +18,12 @@ disposition:
         - SYS-REQ-115
     evidence:
         verified_by:
-            - indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
-            - indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
-            - append_closure_test.go:TestEditsRejectCrossedObjectDelimiters
-            - append_closure_test.go:TestMutationChecksSkippedPrefix
-            - append_closure_test.go:TestMutationEndAtEveryDepth
-            - append_closure_test.go:TestMutationStopsAtDamagedDuplicate
+            - internal/apitest/indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+            - internal/apitest/indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
+            - mutation_prefix_test.go:TestEditsRejectCrossedObjectDelimiters
+            - mutation_prefix_test.go:TestMutationChecksSkippedPrefix
+            - mutation_prefix_test.go:TestMutationEndAtEveryDepth
+            - mutation_prefix_test.go:TestMutationStopsAtDamagedDuplicate
     regression_evidence: present
     rationale: I reproduced successful edits through crossed delimiters on d6abdb0. A skipped object and a damaged duplicate key still allowed edits on 4e6a0d9. I replayed both against the base and 1127a17, where edits fail safely while Get still reads the complete later value. The property test checks missing and crossed closes through 48 alternating levels under both quoting modes.
     reviewer: agent:distribution26
@@ -62,15 +62,15 @@ hardening:
         - SYS-REQ-068
         - SYS-REQ-115
     regression_tests:
-        - indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
-        - indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
-        - append_closure_test.go:TestEditsRejectCrossedObjectDelimiters
+        - internal/apitest/indexed_mutation_closure_test.go:TestIndexedMutationRequiresClosingBracketAfterValue
+        - internal/apitest/indexed_mutation_closure_test.go:TestIndexedMutationHonorsConfiguredQuotes
+        - mutation_prefix_test.go:TestEditsRejectCrossedObjectDelimiters
     sibling_sweep:
         scope:
             - parser.go
             - reader_parser.go
-            - indexed_mutation_closure_test.go
-            - append_closure_test.go
+            - internal/apitest/indexed_mutation_closure_test.go
+            - mutation_prefix_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

@@ -5,7 +5,7 @@ title: Whitespace changes the location returned for an invalid array string
 introduced_in: unknown
 source:
     type: test_failure
-    reference: domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+    reference: internal/apitest/domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
 classification:
     surface: data_integrity
     severity: high
@@ -17,7 +17,7 @@ disposition:
         - SYS-REQ-071
     evidence:
         verified_by:
-            - domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+            - internal/apitest/domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
     regression_evidence: present
     rationale: Reproduced distinct offsets and errors with one space versus two at e445b2d. At 08490f9 direct Get and GetString probes report the same miss for zero, one, two or mixed whitespace. The regression also checks the earlier intact element and rejects an invented offset for a failed candidate.
     reviewer: agent:setter
@@ -49,11 +49,11 @@ hardening:
         - SYS-REQ-016
         - SYS-REQ-071
     regression_tests:
-        - domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
+        - internal/apitest/domain_partitions_test.go:TestFailedArrayCandidateHasNoOffset
     sibling_sweep:
         scope:
             - parser.go
-            - domain_partitions_test.go
+            - internal/apitest/domain_partitions_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

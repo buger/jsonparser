@@ -36,7 +36,7 @@ hardening:
             - parser.go
             - aliases.go
             - config.go
-            - array_each_err_test.go
+            - internal/apitest/array_each_err_test.go
             - parser_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex

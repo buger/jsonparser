@@ -71,11 +71,11 @@ disposition:
         - SYS-REQ-035
     evidence:
         verified_by:
-            - empty_key_path_test.go:TestGetEmptyKeyPathComponent
-            - empty_key_path_test.go:TestTypedGetEmptyKeyPathComponent
-            - empty_key_path_test.go:TestEachKeyEmptyKeyPathComponent
-            - empty_key_path_test.go:TestSetEmptyKeyPathComponent
-            - empty_key_path_test.go:TestDeleteEmptyKeyPathComponent
+            - internal/apitest/empty_key_path_test.go:TestGetEmptyKeyPathComponent
+            - internal/apitest/empty_key_path_test.go:TestTypedGetEmptyKeyPathComponent
+            - internal/apitest/empty_key_path_test.go:TestEachKeyEmptyKeyPathComponent
+            - internal/apitest/empty_key_path_test.go:TestSetEmptyKeyPathComponent
+            - internal/apitest/empty_key_path_test.go:TestDeleteEmptyKeyPathComponent
         related_known_issues:
             - KI-1
             # KI-3 also affects SYS-REQ-009 (different failure mode:
@@ -104,11 +104,11 @@ hardening:
         - SYS-REQ-034
         - SYS-REQ-035
     regression_tests:
-        - empty_key_path_test.go:TestGetEmptyKeyPathComponent
-        - empty_key_path_test.go:TestTypedGetEmptyKeyPathComponent
-        - empty_key_path_test.go:TestEachKeyEmptyKeyPathComponent
-        - empty_key_path_test.go:TestSetEmptyKeyPathComponent
-        - empty_key_path_test.go:TestDeleteEmptyKeyPathComponent
+        - internal/apitest/empty_key_path_test.go:TestGetEmptyKeyPathComponent
+        - internal/apitest/empty_key_path_test.go:TestTypedGetEmptyKeyPathComponent
+        - internal/apitest/empty_key_path_test.go:TestEachKeyEmptyKeyPathComponent
+        - internal/apitest/empty_key_path_test.go:TestSetEmptyKeyPathComponent
+        - internal/apitest/empty_key_path_test.go:TestDeleteEmptyKeyPathComponent
     related_known_issues:
         - KI-1
     sibling_sweep:

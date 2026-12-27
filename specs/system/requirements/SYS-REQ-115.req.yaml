@@ -32,7 +32,7 @@ traces:
         - STK-REQ-004
         - STK-REQ-005
     verified_by_extra:
-        - config_test.go
+        - internal/apitest/config_test.go
     documented_by_extra:
         - README.md
     reviewed_at: "2026-12-27T07:04:16.889412Z"
@@ -588,9 +588,9 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.126016Z comment: Checked separate opt-ins for single quotes and unknown escapes, default strict decoding, and escaped versus raw controls across scan boundaries. Config tests exercise path lookup, traversal and mutation without changing default function signatures.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-27T06:34:58.485685Z"
-    session: CRS-261227-VT5X
-    fingerprint_sha: sha256:6b0bfff7bb9f54da12dd175ce52ebaa90062e11f54633268c574bf5c1f21db50
+    reviewed_at: "2026-12-27T07:18:22.229488Z"
+    session: CRS-261227-B97Q
+    fingerprint_sha: sha256:0dd69d2b9b086ea5f46d6c157a024c9390fb8f293082a043e82b452872c1c0e9
     via: agent-review
     counts:
         emitted: 57

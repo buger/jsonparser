@@ -25,7 +25,7 @@ traces:
     satisfies:
         - STK-REQ-004
     verified_by_extra:
-        - obligation_property_test.go
+        - internal/apitest/obligation_property_test.go
     documented_by_extra:
         - README.md
     reviewed_at: "2026-12-27T07:04:15.790762Z"
@@ -366,9 +366,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: determinism
 defect_review:
-    reviewed_at: "2026-12-27T06:34:19.231369Z"
-    session: CRS-261227-J5MC
-    fingerprint_sha: sha256:52392a2bf1a4c67591247907bc7ceb3a57b1ad6f95f009d0af8071f1d5375bc8
+    reviewed_at: "2026-12-27T07:17:38.462728Z"
+    session: CRS-261227-JXAV
+    fingerprint_sha: sha256:d514260f916dfc3ad2164e494f7cc9bd31cdfa4545ad1447f05197ae4ff9b026
     via: agent-review
     counts:
         emitted: 61

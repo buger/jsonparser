@@ -5,7 +5,7 @@ title: Deletion accepts a wrong or missing separator after a complete value
 introduced_in: unknown
 source:
     type: test_failure
-    reference: delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+    reference: internal/apitest/delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
 classification:
     surface: data_integrity
     severity: high
@@ -17,8 +17,8 @@ disposition:
         - SYS-REQ-056
     evidence:
         verified_by:
-            - delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
-            - delete_boundary_test.go:TestDeleteFinalPaddedMember
+            - internal/apitest/delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+            - internal/apitest/delete_boundary_test.go:TestDeleteFinalPaddedMember
     regression_evidence: present
     rationale: I reproduced all six unauthorized removals on d6abdb0 and 1127a17. On 8628cbf deletion checks the immediately following comma or matching close after JSON whitespace. Both regression tests pass. I also exercised 192 combinations of scalar and composite values, whitespace, first and last members, missing and crossed closes. Each rejected deletion preserved the input and the bytes in its spare capacity.
     reviewer: agent:distribution26
@@ -54,12 +54,12 @@ hardening:
         - SYS-REQ-048
         - SYS-REQ-056
     regression_tests:
-        - delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
-        - delete_boundary_test.go:TestDeleteFinalPaddedMember
+        - internal/apitest/delete_boundary_test.go:TestDeleteRequiresMemberDelimiter
+        - internal/apitest/delete_boundary_test.go:TestDeleteFinalPaddedMember
     sibling_sweep:
         scope:
             - parser.go
-            - delete_boundary_test.go
+            - internal/apitest/delete_boundary_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

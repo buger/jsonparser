@@ -10,7 +10,7 @@ project:
     components:
         jsonparser:
             language: go
-            paths: ["*.go", "go.mod"]
+            paths: ["*.go", "go.mod", "internal/apitest/**"]
             kind: library
         generator:
             language: go
@@ -68,7 +68,7 @@ project:
         build: go build ./...
         # Run all regression, property and reference tests in both paths.
         # Native fuzzing campaigns still run separately.
-        test: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
+        test: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverpkg=./... -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
         # Named per-language test commands consumed by code_mcdc (the MC/DC
         # engine needs a discoverable go test command it can instrument and
         # rerun, then collect fingerprints). Mirrors the reqforge schema.
@@ -80,10 +80,14 @@ project:
                     - .proof/test-results/go-lemmas.xml
             go:
                 language: go
-                command: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
+                command: mkdir -p .proof/coverage .proof/test-results && go test ./... -count=1 -coverpkg=./... -coverprofile=.proof/coverage/unit.coverprofile -json > .proof/test-results/go-test.json 2>&1
                 # Proof instruments a private module copy. Its generated
                 # probes use generics, but consumers still use the original
                 # go.mod. Write both reports where Proof can collect them.
+                # Keep -coverpkg on native runs only. It emits duplicate
+                # blocks across test binaries that the MC/DC profile
+                # remapper cannot consume. MC/DC probes still run in all
+                # packages. go-statements checks combined block coverage.
                 # Run the race suite separately with make test-full so the
                 # two kinds of instrumentation do not distort timing tests.
                 mcdc_command: >-

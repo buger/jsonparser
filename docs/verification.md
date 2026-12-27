@@ -14,6 +14,18 @@ can reopen many requirements. Keep the warning threshold in CI. Run
 `make test-full` for the independent race build and `go test -tags tinygo ./...`
 for the copying conversions.
 
+## Where tests live
+
+Put tests that use only the public API in [internal/apitest](../internal/apitest).
+Keep tests that need private helpers, benchmarks and native fuzz targets in
+the root package. Use `go test ./...` to run both suites. A bare `go test`
+in the root runs only that package.
+
+Run `make check-coverage` for exact statement counts. Each build uses
+`-coverpkg=./...` so a call from the API tests counts toward the parser's
+coverage. The check combines hits for the same source block across test
+binaries within that build. It checks each build tag separately.
+
 ## Reproduce a failure
 
 | Symptom | Focused test | Contract |
@@ -34,7 +46,7 @@ for the copying conversions.
 | Output overwrites unread escape bytes | TestUnescapeOverlappingBuffers | SYS-REQ-014 |
 | A reader repeatedly returns no bytes | TestReaderNoProgressLimit | SYS-REQ-116 |
 
-Use `go test -count=1 -run '^TestSetLiteralKeyCreation$' .` to run one row.
+Use `go test -count=1 -run '^TestSetLiteralKeyCreation$' ./...` to run one row.
 The [issue review](issue-review-2026-12.md) maps earlier reports to their
 contracts and records which cases received separate replay.
 
@@ -107,15 +119,16 @@ assertions and the [evidence benchmark](../proof/benchmarks/README.md).
 The first pass identified four behavior changes. Each row below links the
 original observation to a new test. To check the earlier behavior, use
 a disposable checkout of `c3372e2` and copy in the named test file from
-this revision. Run the indicated test with `go test -count=1 -run NAME .`
+this revision, preserving its relative path. Create `internal/apitest` in
+that checkout if needed. Run the indicated test with `go test -count=1 -run NAME ./...`
 on both revisions. These tests do not require the Proof runtime directory.
 
 | Report | Test file | Name | Observable difference |
 |---|---|---|---|
-| DEFECT-261225-QTXK | selector_callback_test.go | TestSignedSelectors | A signed selector previously selected an array element |
-| DEFECT-261225-H1BJ | selector_callback_test.go | TestIndexedErrorDelivery | The first malformed token previously produced no error callback |
+| DEFECT-261225-QTXK | internal/apitest/selector_callback_test.go | TestSignedSelectors | A signed selector previously selected an array element |
+| DEFECT-261225-H1BJ | internal/apitest/selector_callback_test.go | TestIndexedErrorDelivery | The first malformed token previously produced no error callback |
 | DEFECT-261225-TZTF | escape_test.go | TestUnescapeOverlappingBuffers | Moving the destination one byte forward previously damaged an escape |
-| DEFECT-261225-9D8C | wildcard_test.go | TestSetWildcardKeepsSelectedArray | A matching suffix under a later duplicate previously received a write |
+| DEFECT-261225-9D8C | internal/apitest/wildcard_test.go | TestSetWildcardKeepsSelectedArray | A matching suffix under a later duplicate previously received a write |
 
 The second pass covered 117 system requirements. Many requirements point
 to the same file. Reviewers shared a function inspection when the staged

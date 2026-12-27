@@ -47,7 +47,7 @@ hardening:
         scope:
         - reference_oracle_test.go
         - parser_test.go
-        - sys_req_110_111_witness_test.go
+        - internal/apitest/sys_req_110_111_witness_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

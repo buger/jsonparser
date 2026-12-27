@@ -3,6 +3,7 @@ CONTAINER = jsonparser
 SOURCE_PATH = /go/src/github.com/buger/jsonparser
 BENCHMARK = JsonParser
 BENCHTIME = 5s
+FUZZTIME ?= 20s
 TEST = .
 DRUN = docker run -v `pwd`:$(SOURCE_PATH) -i -t $(CONTAINER)
 
@@ -10,7 +11,7 @@ build:
 	docker build -t $(CONTAINER) .
 
 race:
-	$(DRUN) --env GORACE="halt_on_error=1" go test ./. $(ARGS) -v -race -timeout 15s
+	$(DRUN) env GORACE="halt_on_error=1" go test ./... $(ARGS) -v -race -timeout 5m
 
 bench:
 	$(DRUN) go test $(LDFLAGS) -test.benchmem -bench $(BENCHMARK) ./benchmark/ $(ARGS) -benchtime $(BENCHTIME) -v
@@ -24,7 +25,7 @@ profile:
 	$(DRUN) go test $(LDFLAGS) -test.benchmem -bench $(BENCHMARK) ./benchmark/ $(ARGS) -c
 
 test: check-generated
-	$(DRUN) go test $(LDFLAGS) ./ -run $(TEST) -timeout 10s $(ARGS) -v
+	$(DRUN) go test $(LDFLAGS) ./... -run $(TEST) -timeout 10s $(ARGS) -v
 
 # Compare against pristine Go source before any instrumentation.
 .PHONY: check-generated check-coverage test-full
@@ -44,7 +45,7 @@ check-coverage:
 	@set -eu; work=$$(mktemp -d); trap 'rm -r "$$work"' EXIT; \
 	for tag in "" appengine appenginevm tinygo; do \
 		echo "Go statement coverage ($${tag:-default})"; \
-		go test -count=1 -tags="$$tag" -coverprofile="$$work/unit.cover" ./...; \
+		go test -count=1 -tags="$$tag" -coverpkg=./... -coverprofile="$$work/unit.cover" ./...; \
 		awk -f proof/check-coverage.awk "$$work/unit.cover"; \
 	done
 
@@ -55,13 +56,13 @@ test-full: check-generated check-coverage
 # Structure-aware JSON fuzzer (grammar-based, far faster than generic
 # libFuzzer for finding parser-specific defects). See json_fuzz_test.go.
 fuzz-json:
-	go test -run='^$$' -fuzz=FuzzJSONStructureAware -fuzztime=$(FUZZTIME) ./...
+	go test -run='^$$' -fuzz=FuzzJSONStructureAware -fuzztime=$(FUZZTIME) .
 
 fmt:
 	$(DRUN) go fmt ./...
 
 vet:
-	$(DRUN) go vet ./.
+	$(DRUN) go vet ./...
 
 bash:
 	$(DRUN) /bin/bash

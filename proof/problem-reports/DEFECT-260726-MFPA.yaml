@@ -14,7 +14,7 @@ hardening:
         scope:
             - parser.go
             - set_spec_test.go
-            - set_literal_test.go
+            - internal/apitest/set_literal_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

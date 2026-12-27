@@ -5,7 +5,7 @@ title: Array callback documentation leaves the string byte offset ambiguous
 introduced_in: unknown
 source:
     type: manual_review
-    reference: array_offset_test.go:TestArrayCallbackByteOffsets
+    reference: internal/apitest/array_offset_test.go:TestArrayCallbackByteOffsets
 classification:
     surface: runtime_code
     severity: low
@@ -16,10 +16,10 @@ disposition:
         - SYS-REQ-052
     evidence:
         verified_by:
-            - array_offset_test.go:TestArrayCallbackByteOffsets
-            - array_offset_test.go:TestArrayOffsetIndexedStringLookup
-            - array_offset_test.go:TestArrayOffsetMalformedString
-            - array_each_err_test.go:TestMCDC_SYS_REQ_006_OffsetWithoutReordering
+            - internal/apitest/array_offset_test.go:TestArrayCallbackByteOffsets
+            - internal/apitest/array_offset_test.go:TestArrayOffsetIndexedStringLookup
+            - internal/apitest/array_offset_test.go:TestArrayOffsetMalformedString
+            - internal/apitest/array_each_err_test.go:TestMCDC_SYS_REQ_006_OffsetWithoutReordering
     regression_evidence: present
     rationale: Both loops subtract the raw value length from the token end. For a string this gives the opening quote plus two. I verified the documented recovery of raw bytes across eight entry points, nested paths, repeated and empty values, escapes and multibyte text. Malformed strings report the start of the token. All four cited tests passed.
     reviewer: agent:reports_now
@@ -58,9 +58,9 @@ hardening:
     strengthened_requirements:
         - SYS-REQ-006
     regression_tests:
-        - array_offset_test.go:TestArrayCallbackByteOffsets
-        - array_offset_test.go:TestArrayOffsetMalformedString
-        - array_each_err_test.go:TestMCDC_SYS_REQ_006_OffsetWithoutReordering
+        - internal/apitest/array_offset_test.go:TestArrayCallbackByteOffsets
+        - internal/apitest/array_offset_test.go:TestArrayOffsetMalformedString
+        - internal/apitest/array_each_err_test.go:TestMCDC_SYS_REQ_006_OffsetWithoutReordering
     sibling_sweep:
         scope:
             - parser.go
@@ -68,8 +68,8 @@ hardening:
             - aliases.go
             - config.go
             - path_compiler.go
-            - array_offset_test.go
-            - array_each_err_test.go
+            - internal/apitest/array_offset_test.go
+            - internal/apitest/array_each_err_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

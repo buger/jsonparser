@@ -21,11 +21,11 @@ disposition:
         - SYS-REQ-117
     evidence:
         verified_by:
-            - float_compatibility_test.go:TestFloatOverflowCompatibility
-            - float_compatibility_test.go:TestFloatLookupErrors
+            - internal/apitest/float_compatibility_test.go:TestFloatOverflowCompatibility
+            - internal/apitest/float_compatibility_test.go:TestFloatLookupErrors
             - parser_test.go:TestParseFloatOutOfRange
             - parser_test.go:TestFloatConversionWithoutOverflow
-            - float_acceptance_test.go:TestFloatAccessFromDocument
+            - internal/apitest/float_acceptance_test.go:TestFloatAccessFromDocument
         requirement_mcdc_witnesses:
             - requirement: SYS-REQ-117
               witness: TestParseFloatOutOfRange
@@ -58,8 +58,8 @@ hardening:
         - bytes.go
         - parser.go
         - parser_test.go
-        - float_acceptance_test.go
-        - float_compatibility_test.go
+        - internal/apitest/float_acceptance_test.go
+        - internal/apitest/float_compatibility_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean
@@ -76,8 +76,8 @@ hardening:
         - requirement: SYS-REQ-117
           obligation_class: malformed_input
     regression_tests:
-        - float_compatibility_test.go:TestFloatOverflowCompatibility
-        - float_compatibility_test.go:TestFloatLookupErrors
+        - internal/apitest/float_compatibility_test.go:TestFloatOverflowCompatibility
+        - internal/apitest/float_compatibility_test.go:TestFloatLookupErrors
         - parser_test.go:TestParseFloatOutOfRange
         - parser_test.go:TestFloatConversionWithoutOverflow
-        - float_acceptance_test.go:TestFloatAccessFromDocument
+        - internal/apitest/float_acceptance_test.go:TestFloatAccessFromDocument

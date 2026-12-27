@@ -20,7 +20,7 @@ disposition:
     evidence:
         verified_by:
             - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
-            - error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
+            - internal/apitest/error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
             - deep_spec_test.go:TestObjectEachTruncatedMidStructure
     regression_evidence: present
     rationale: The missing brace and trailing comma tests check MalformedObjectError and retain earlier callbacks. Integer syntax keeps its separate MalformedValueError contract.
@@ -51,13 +51,13 @@ hardening:
         - SYS-REQ-031
     regression_tests:
         - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
-        - error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
+        - internal/apitest/error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
         - deep_spec_test.go:TestObjectEachTruncatedMidStructure
     sibling_sweep:
         scope:
             - parser.go
             - dead_code_audit_test.go
-            - error_diagnostics_test.go
+            - internal/apitest/error_diagnostics_test.go
             - deep_spec_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup

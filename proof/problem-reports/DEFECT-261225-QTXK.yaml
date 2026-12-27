@@ -5,7 +5,7 @@ title: Signed selectors resolved as real array indexes
 introduced_in: unknown
 source:
     type: test_failure
-    reference: selector_callback_test.go:TestSignedSelectors
+    reference: internal/apitest/selector_callback_test.go:TestSignedSelectors
 classification:
     surface: data_integrity
     severity: high
@@ -18,7 +18,7 @@ disposition:
         - SYS-REQ-116
     evidence:
         verified_by:
-            - selector_callback_test.go:TestSignedSelectors
+            - internal/apitest/selector_callback_test.go:TestSignedSelectors
     regression_evidence: present
     rationale: TestSignedSelectors failed at c3372e2 and passes at 81332f5. The shared digit predicate excludes signed spellings before conversion in direct, reader and both generated scans. The test checks literal object names separately and verifies that deletion cannot select an array element with a signed index.
     reviewer: agent:trace-verify
@@ -61,14 +61,14 @@ hardening:
         - SYS-REQ-047
         - SYS-REQ-116
     regression_tests:
-        - selector_callback_test.go:TestSignedSelectors
+        - internal/apitest/selector_callback_test.go:TestSignedSelectors
     sibling_sweep:
         scope:
             - parser.go
             - reader_parser.go
             - eachkey.go
             - internal/eachkey/eachkey.go.tmpl
-            - selector_callback_test.go
+            - internal/apitest/selector_callback_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

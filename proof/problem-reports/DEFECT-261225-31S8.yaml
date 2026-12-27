@@ -18,7 +18,7 @@ disposition:
         - SYS-REQ-009
     evidence:
         verified_by:
-            - set_literal_test.go:TestSetLiteralKeyCreation
+            - internal/apitest/set_literal_test.go:TestSetLiteralKeyCreation
             - set_spec_test.go:TestSetEscapesObjectKeys
             - set_spec_test.go:TestSetEscapesNestedObjectKeys
     regression_evidence: present
@@ -55,14 +55,14 @@ hardening:
         - requirement: SYS-REQ-009
           witness: TestSetLiteralKeyCreation
     regression_tests:
-        - set_literal_test.go:TestSetLiteralKeyCreation
+        - internal/apitest/set_literal_test.go:TestSetLiteralKeyCreation
         - set_spec_test.go:TestSetEscapesObjectKeys
         - set_spec_test.go:TestSetEscapesNestedObjectKeys
     sibling_sweep:
         scope:
             - parser.go
             - escape.go
-            - set_literal_test.go
+            - internal/apitest/set_literal_test.go
             - set_spec_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup

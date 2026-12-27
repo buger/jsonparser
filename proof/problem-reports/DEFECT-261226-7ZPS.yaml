@@ -5,7 +5,7 @@ title: Nested insertion can leave duplicate separators
 introduced_in: unknown
 source:
     type: test_failure
-    reference: append_closure_test.go:TestInsertionReusesTrailingComma
+    reference: mutation_prefix_test.go:TestInsertionReusesTrailingComma
 classification:
     surface: data_integrity
     severity: high
@@ -17,8 +17,8 @@ disposition:
         - SYS-REQ-110
     evidence:
         verified_by:
-            - append_closure_test.go:TestInsertionReusesTrailingComma
-            - append_closure_test.go:TestInsertionShapeFollowsFirstSelector
+            - mutation_prefix_test.go:TestInsertionReusesTrailingComma
+            - mutation_prefix_test.go:TestInsertionShapeFollowsFirstSelector
     regression_evidence: present
     rationale: On d6abdb0 both Set and Append inserted a duplicate separator at object and array boundaries. On 4e6a0d9 the regression tests pass. An independent 64-case sweep over root and nested containers, empty and populated interiors, multilevel paths and padding checked valid JSON and unchanged spare capacity.
     reviewer: agent:distribution26
@@ -51,13 +51,13 @@ hardening:
         - SYS-REQ-069
         - SYS-REQ-110
     regression_tests:
-        - append_closure_test.go:TestInsertionReusesTrailingComma
-        - append_closure_test.go:TestInsertionShapeFollowsFirstSelector
+        - mutation_prefix_test.go:TestInsertionReusesTrailingComma
+        - mutation_prefix_test.go:TestInsertionShapeFollowsFirstSelector
     sibling_sweep:
         scope:
             - parser.go
             - append.go
-            - append_closure_test.go
+            - mutation_prefix_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

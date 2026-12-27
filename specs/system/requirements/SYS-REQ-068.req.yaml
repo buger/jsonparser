@@ -30,13 +30,13 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T07:04:14.02304Z"
+    reviewed_at: "2026-12-27T07:16:36.127507Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
     reviewed_targets:
         documented_by:
             README.md: file1:b62e851a94c8736fea956be6c372a66c
-            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
+            docs/verification.md: docsec2:3712923f78fd56b9580eab1cf406de0c
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
             parser.go:lookupValue: gosym1:2ddf4a4074e01fd1a770b8f2d436f3f4
@@ -134,6 +134,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:36.127507Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -415,6 +420,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T07:04:14.053419Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.15988Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.15988Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

@@ -30,13 +30,13 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T06:38:55.917193Z"
+    reviewed_at: "2026-12-27T07:16:34.9872Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:8db772e89c0b48046445c10a5082f4fe9c8c6e4dd428584beaba084f272e7de0
     reviewed_targets:
         documented_by:
             README.md: docsec2:213417f7f6e58e33a0d667a2768bfa2d
-            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
+            docs/verification.md: docsec2:3712923f78fd56b9580eab1cf406de0c
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
             bytes_unsafe.go:bytesToString: gosym1:f16f94a5d2c794f38d6a7320253baabd
@@ -174,6 +174,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:34.9872Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -470,6 +475,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T06:38:55.980663Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:35.053959Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:35.053959Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

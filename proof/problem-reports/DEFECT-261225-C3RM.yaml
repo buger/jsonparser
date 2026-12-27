@@ -5,7 +5,7 @@ title: Oversized integer prefixes hide fractional or exponent syntax
 introduced_in: unknown
 source:
     type: test_failure
-    reference: integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
+    reference: internal/apitest/integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
 classification:
     surface: data_integrity
     severity: medium
@@ -18,8 +18,8 @@ disposition:
         - SYS-REQ-109
     evidence:
         verified_by:
-            - integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
-            - integer_syntax_test.go:TestUnsignedSyntaxAfterOverflow
+            - internal/apitest/integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
+            - internal/apitest/integer_syntax_test.go:TestUnsignedSyntaxAfterOverflow
     regression_evidence: present
     rationale: Replayed the two regression tests against 7d4b350, where both fail, and 0988100, where the unsigned path still fails. Both now pass. parseInt checks every suffix byte after a range failure and GetUint64 only retries well-formed overflow tokens. The tests also pin integer-only overflow and the exact unsigned limit.
     reviewer: agent:trace-verify
@@ -54,13 +54,13 @@ hardening:
         - SYS-REQ-076
         - SYS-REQ-109
     regression_tests:
-        - integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
-        - integer_syntax_test.go:TestUnsignedSyntaxAfterOverflow
+        - internal/apitest/integer_syntax_test.go:TestIntegerSyntaxAfterOverflow
+        - internal/apitest/integer_syntax_test.go:TestUnsignedSyntaxAfterOverflow
     sibling_sweep:
         scope:
             - bytes.go
             - parser.go
-            - integer_syntax_test.go
+            - internal/apitest/integer_syntax_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

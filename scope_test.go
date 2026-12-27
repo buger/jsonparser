@@ -2,6 +2,7 @@ package jsonparser
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -392,5 +393,202 @@ func TestOrderedMemberSelection(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A suffix miss must unwind every indexed scope before trying the next
+// duplicate parent. The first complete match fixes the edit location too.
+// Verifies: SYS-REQ-089, SYS-REQ-001, SYS-REQ-033
+// MCDC SYS-REQ-089: get_handles_deep_nesting_safely=T, get_input_is_deeply_nested=T => TRUE
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// reqproof:proptest parser.scanKeyScope, parser.walkArray
+func TestIndexedScopeUnwindsToDuplicateParent(t *testing.T) {
+	for _, depth := range []int{1, 2, 3, 4, 5, 8, 16, 32, 63, 64, 65, 128} {
+		open, close := strings.Repeat("[", depth), strings.Repeat("]", depth)
+		path := []string{"items"}
+		for i := 0; i < depth; i++ {
+			path = append(path, "[0]")
+		}
+		path = append(path, "id")
+		prefix := `{"items":` + open + `{"other":0}` + close + `,"items":` + open + `{"keep":1`
+		suffix := `}` + close + `,"items":` + open + `{"id":3}` + close + `}`
+		const member = `,"id":"雪"`
+		doc := []byte(prefix + member + suffix)
+		if v, typ, end, err := Get(doc, path...); err != nil || string(v) != "雪" || cap(v) != len(v) || typ != String || end != len(prefix)+len(member) {
+			t.Fatalf("Get returned %q, %v, %d, %v", v, typ, end, err)
+		}
+		if out, err := Set(doc, []byte("7"), path...); err != nil || string(out) != prefix+`,"id":7`+suffix {
+			t.Fatalf("Set changed the wrong member: %s, %v", out, err)
+		}
+		if out, found := DeleteFound(doc, path...); !found || string(out) != prefix+suffix || string(doc) != prefix+member+suffix {
+			t.Fatalf("DeleteFound changed the wrong member: %s, %t", out, found)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-016, SYS-REQ-021
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-021: array_index_is_in_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_value_from_in_bounds_array_index=T => TRUE
+func TestIndexedScopeResumesWithinSelectedElement(t *testing.T) {
+	const src = `[{"a":[{}],"a":[{"x":2}]},{"a":[{"y":3}]}]`
+	doc := []byte(src)
+	if offset, parent, err := searchKeyLocation(DefaultConfig, doc, nil, false); offset != 0 || parent != -1 || err != nil {
+		t.Fatalf("root location = %d, %d, %v", offset, parent, err)
+	}
+	if v, typ, end, err := Get(doc, "[0]", "a", "[0]", "x"); err != nil || typ != Number || string(v) != "2" || end != strings.IndexByte(src, '2')+1 {
+		t.Fatalf("inner duplicate = %q, %v, %d, %v", v, typ, end, err)
+	}
+	if v, typ, end, err := Get(doc, "[0]", "a", "[0]", "y"); v != nil || typ != NotExist || end != -1 || err != KeyPathNotFoundError {
+		t.Fatalf("escaped selected element: %q, %v, %d, %v", v, typ, end, err)
+	}
+}
+
+// Verifies: SYS-REQ-051
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+func TestIndexedScopeUnfinishedParent(t *testing.T) {
+	const src = `[{"x":1},`
+	doc := []byte(src)
+	if v, _, _, err := Get(doc, "[0]", "x"); err != nil || string(v) != "1" {
+		t.Fatalf("complete child = %q, %v", v, err)
+	}
+	if v, _, _, err := Get(doc, "[0]", "absent"); v != nil || err != KeyPathNotFoundError {
+		t.Fatalf("incomplete parent miss = %q, %v", v, err)
+	}
+	if out, err := Set(doc, []byte("2"), "[0]", "x"); out != nil || err != MalformedArrayError || string(doc) != src {
+		t.Fatalf("edit without parent close returned %s, %v", out, err)
+	}
+}
+
+// An unterminated child cannot contain another member of its parent.
+// Verifies: SYS-REQ-010, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
+// MCDC SYS-REQ-046: blockEnd_returns_negative_one=T, caller_handles_blockEnd_sentinel=T => TRUE
+// MCDC SYS-REQ-056: delete_completes_without_panic_on_truncated_structure=T, delete_input_is_truncated_mid_structure=T, delete_returns_original_input_on_truncated_structure=T => TRUE
+func TestDeleteUnterminatedChild(t *testing.T) {
+	for _, doc := range []string{`{"other":["test":1}`, `{"other":{"test":1`, `,{"test":1{}`} {
+		if offset, err := findKeyStart([]byte(doc), "test"); offset != -1 || err != KeyPathNotFoundError {
+			t.Errorf("findKeyStart(%q) = %d, %v", doc, offset, err)
+		}
+		data := []byte(doc)
+		if got, found := DeleteFound(data, "test"); found || string(got) != doc || string(data) != doc {
+			t.Errorf("DeleteFound(%q) = %q, %v", doc, got, found)
+		}
+	}
+	if v, _, _, err := Get([]byte(`{"other":{"test":1`), "other"); err != MalformedObjectError || v != nil {
+		t.Fatalf("unclosed child: %q, %v", v, err)
+	}
+}
+
+// Verifies: SYS-REQ-010, SYS-REQ-033, SYS-REQ-034, SYS-REQ-024
+// MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
+// MCDC SYS-REQ-024: decoded_path_segment_matches_escaped_key=T, escaped_json_object_key_is_present=T, returns_value_from_decoded_escaped_key=T => TRUE
+// MCDC SYS-REQ-033: delete_path_is_provided=T, delete_preserves_unrelated_values=T, delete_returns_document_without_target=T, delete_target_exists=T => TRUE
+// MCDC SYS-REQ-034: delete_found_reports_missing=T, delete_input_is_unusable_for_requested_path=F, delete_path_is_provided=T, delete_preserves_input_when_target_missing=T, delete_target_exists=F => TRUE
+func TestDeleteFoundLiteralBackslash(t *testing.T) {
+	const doc = `{"\"q":1,"keep":0,"a\\b":2}`
+	data := []byte(doc)
+	if v, k, _, e := Get(data, `a\b`); e != nil || string(v) != "2" || k != Number {
+		t.Fatalf("escaped name: %q, %v, %v", v, k, e)
+	}
+	got, found := DeleteFound(data, `a\b`)
+	if string(data) != doc {
+		t.Fatalf("changed original: %s", data)
+	}
+	if !found || string(got) != `{"\"q":1,"keep":0}` {
+		t.Fatalf("DeleteFound = %s, %v", got, found)
+	}
+	if again, found := DeleteFound(got, `a\b`); found || string(again) != string(got) {
+		t.Fatalf("second DeleteFound = %s, %v", again, found)
+	}
+}
+
+// Verifies: SYS-REQ-017, SYS-REQ-042
+// MCDC SYS-REQ-017: input_is_incomplete_during_lookup=T, lookup_finishes_without_panic=T, returns_parse_error_for_incomplete_lookup=T => TRUE
+// MCDC SYS-REQ-042: addressed_structure_is_unclosed=T, returns_error_for_truncated_mid_structure=T => TRUE
+func TestSelectedCompositeRequiresNestedClosers(t *testing.T) {
+	// The internal scanner must reject a close without a pending opener
+	// as well as a different close from the one on the stack.
+	for _, span := range []string{"]", "}", "[}", "{]"} {
+		if end := scanBlock(DefaultConfig, []byte(span), '[', ']', true); end != -1 {
+			t.Fatalf("unexpected close in %q ended a block at %d", span, end)
+		}
+	}
+	for _, tc := range []struct {
+		doc   string
+		path  []string
+		typ   ValueType
+		start int
+		want  error
+	}{
+		{`[{"x":1]`, nil, Array, 0, MalformedArrayError},
+		{` {"x":[1}`, nil, Object, 1, MalformedObjectError},
+		{`{"a": [{"x":1]}`, []string{"a"}, Array, 6, MalformedArrayError},
+		{`{"a":{"x":[1}}`, []string{"a"}, Object, 5, MalformedObjectError},
+		{`[0, {"x":[1}]`, []string{"[1]"}, Object, 4, MalformedObjectError},
+		{`[{"x":[1}]]`, nil, Array, 0, MalformedArrayError},
+	} {
+		v, typ, end, err := Get([]byte(tc.doc), tc.path...)
+		if v != nil || typ != tc.typ || end != tc.start || err != tc.want {
+			t.Fatalf("Get(%s, %v) = %q, %v, %d, %v", tc.doc, tc.path, v, typ, end, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-026
+// MCDC SYS-REQ-026: addressed_token_can_be_isolated=T, malformed_input_outside_addressed_token=T, returns_best_effort_lookup_result=T => TRUE
+func TestSelectedCompositeKeepsBestEffortLookup(t *testing.T) {
+	for _, tc := range []struct {
+		doc  string
+		path []string
+		want string
+		typ  ValueType
+	}{
+		{`[{"x":1}] trailing`, nil, `[{"x":1}]`, Array},
+		{`{"ok":{"a":[2]},"bad":[}`, []string{"ok"}, `{"a":[2]}`, Object},
+		{`{"bad":[{"x":1],"ok":[2]}`, []string{"ok"}, `[2]`, Array},
+		{`[{"bad":[1}, {"ok":[2]}]`, []string{"[1]"}, `{"ok":[2]}`, Object},
+		{`[{"ok":[2],"bad":[1}]`, []string{"[0]", "ok"}, `[2]`, Array},
+		{`[{"ok":[2]}`, []string{"[0]"}, `{"ok":[2]}`, Object},
+	} {
+		v, typ, end, err := Get([]byte(tc.doc), tc.path...)
+		if string(v) != tc.want || cap(v) != len(v) || typ != tc.typ || end != strings.Index(tc.doc, tc.want)+len(tc.want) || err != nil {
+			t.Fatalf("Get(%s, %v) = %q, %v, %d, %v", tc.doc, tc.path, v, typ, end, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-089
+// MCDC SYS-REQ-089: get_handles_deep_nesting_safely=T, get_input_is_deeply_nested=T => TRUE
+// reqproof:proptest parser.scanBlock
+func TestSelectedCompositeQuotedAndDeep(t *testing.T) {
+	tokens := []string{
+		`[{"s":"}\"[}]"}]`,
+		`{'s':['}]']}`,
+	}
+	for depth := 1; depth <= 80; depth++ {
+		tokens = append(tokens, strings.Repeat(`[{"x":`, depth)+"0"+strings.Repeat("}]", depth))
+	}
+	for _, token := range tokens {
+		v, _, end, err := Lenient.Get([]byte(token + "[]"))
+		if string(v) != token || end != len(token) || err != nil {
+			t.Fatalf("quoted or nested token %s = %q, %d, %v", token, v, end, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-052
+// MCDC SYS-REQ-052: array_element_error_returned=T, array_element_lookup_failed=T, array_iteration_stopped_at_error=T => TRUE
+func TestSelectedCompositeIteratorRejectsDamagedElement(t *testing.T) {
+	calls := 0
+	_, err := ArrayEach([]byte(`[ {"bad":[1},2]`), func(v []byte, typ ValueType, off int, err error) {
+		calls++
+		if v != nil || typ != Object || off != 2 || err != MalformedObjectError {
+			t.Fatalf("bad element callback = %q, %v, %d, %v", v, typ, off, err)
+		}
+	})
+	if calls != 1 || err != MalformedObjectError {
+		t.Fatalf("array iteration = %d callbacks, %v", calls, err)
 	}
 }

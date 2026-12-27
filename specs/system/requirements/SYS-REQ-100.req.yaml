@@ -23,7 +23,7 @@ traces:
     satisfies:
         - STK-REQ-005
     verified_by_extra:
-        - obligation_property_test.go
+        - internal/apitest/obligation_property_test.go
     documented_by_extra:
         - README.md
     reviewed_at: "2026-12-27T07:04:15.977903Z"
@@ -340,9 +340,9 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: idempotency
 defect_review:
-    reviewed_at: "2026-12-27T06:34:31.228185Z"
-    session: CRS-261227-Z7PX
-    fingerprint_sha: sha256:cc3b7a5fbf0b11e4b386ec36915327bc49f771194a49ef776e465b48161767ca
+    reviewed_at: "2026-12-27T07:17:50.942638Z"
+    session: CRS-261227-MJ65
+    fingerprint_sha: sha256:0d7816508f0fa002d2215554aa2328a71023e763f9439dd948573d545f26b7a5
     via: agent-review
     counts:
         emitted: 53

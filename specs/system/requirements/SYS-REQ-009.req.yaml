@@ -42,13 +42,13 @@ traces:
         - set_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T06:29:36.45362Z"
+    reviewed_at: "2026-12-27T07:16:35.394224Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
     reviewed_targets:
         documented_by:
             README.md: docsec2:bf4aa4bb04a236c7f5b74a8f8d852a40
-            docs/verification.md: docsec2:d249774fefda7756c993ac3ec7a28498
+            docs/verification.md: docsec2:57b8eea628a1d10d4dfcd4c4b5650ad9
         implemented_by:
             append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
             escape.go:SetString: gosym1:278098dbd09e3d52fab3f09f6848491e
@@ -174,6 +174,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:35.394224Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -417,6 +422,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T06:29:36.528885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:35.460793Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:35.460793Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
 obligation_checklist:

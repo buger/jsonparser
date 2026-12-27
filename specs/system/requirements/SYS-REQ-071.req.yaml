@@ -27,13 +27,13 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T07:04:14.217124Z"
+    reviewed_at: "2026-12-27T07:16:36.195352Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:1730c36a2db46b4ef23c5ac2b2397f97287128fba664a3ed8fcfb8bfbcdcc071
     reviewed_targets:
         documented_by:
             README.md: file1:b62e851a94c8736fea956be6c372a66c
-            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
+            docs/verification.md: docsec2:3712923f78fd56b9580eab1cf406de0c
         implemented_by:
             parser.go:GetString: gosym1:61dbe8c73d4bb05968eca555cc0411a0
         satisfies:
@@ -93,6 +93,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:36.195352Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -266,6 +271,20 @@ history:
           kind: review_stamp
           by: agent:perf_review
           at: "2026-12-27T07:04:14.252534Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.231974Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.231974Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
     ai_edited_since_review: true

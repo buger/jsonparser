@@ -5,7 +5,7 @@ title: Wildcard updates leave the selected duplicate parent
 introduced_in: unknown
 source:
     type: test_failure
-    reference: wildcard_test.go:TestSetWildcardKeepsSelectedArray
+    reference: internal/apitest/wildcard_test.go:TestSetWildcardKeepsSelectedArray
 classification:
     surface: data_integrity
     severity: high
@@ -15,9 +15,9 @@ disposition:
         - SYS-REQ-113
     evidence:
         verified_by:
-            - wildcard_test.go:TestSetWildcardKeepsSelectedArray
-            - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
-            - wildcard_test.go:TestSetWildcardExpansionErrors
+            - internal/apitest/wildcard_test.go:TestSetWildcardKeepsSelectedArray
+            - internal/apitest/wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
+            - internal/apitest/wildcard_test.go:TestSetWildcardExpansionErrors
     regression_evidence: present
     rationale: TestSetWildcardKeepsSelectedArray failed on c3372e2 for absent inner arrays, missing fields, nested duplicate names and scalar coercion. The revised code changes only disjoint selected spans using source offsets. Verified full output, preserved input, unclosed ancestor rejection and expansion errors at 81332f5.
     reviewer: agent:trace-verify
@@ -45,13 +45,13 @@ hardening:
     strengthened_requirements:
         - SYS-REQ-113
     regression_tests:
-        - wildcard_test.go:TestSetWildcardKeepsSelectedArray
-        - wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
-        - wildcard_test.go:TestSetWildcardExpansionErrors
+        - internal/apitest/wildcard_test.go:TestSetWildcardKeepsSelectedArray
+        - internal/apitest/wildcard_test.go:TestSetWildcardRejectsUnclosedArrayAncestor
+        - internal/apitest/wildcard_test.go:TestSetWildcardExpansionErrors
     sibling_sweep:
         scope:
             - wildcard.go
-            - wildcard_test.go
+            - internal/apitest/wildcard_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

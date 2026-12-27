@@ -26,7 +26,7 @@ disposition:
             - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
             - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
             - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-            - ordered_path_test.go:TestOrderedPathExists
+            - scoped_oracle_test.go:TestOrderedPathExists
     regression_evidence: present
     rationale: The ordered path tests distinguish an exhausted first array from a missing path and verify mutation of the later complete occurrence without touching the first.
     reviewer: agent:codex
@@ -65,12 +65,12 @@ hardening:
         - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
         - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
         - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-        - ordered_path_test.go:TestOrderedPathExists
+        - scoped_oracle_test.go:TestOrderedPathExists
     sibling_sweep:
         scope:
             - parser.go
             - scope_test.go
-            - ordered_path_test.go
+            - scoped_oracle_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

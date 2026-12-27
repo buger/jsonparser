@@ -25,7 +25,7 @@ hardening:
             - parser.go
             - append.go
             - parser_test.go
-            - append_test.go
+            - internal/apitest/append_test.go
             - reference_oracle_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex

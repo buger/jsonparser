@@ -18,7 +18,7 @@ disposition:
         verified_by:
             - reader_parser_test.go:TestReaderParserEmptyKey
             - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
-            - stream_property_test.go:TestPropertyStreamingAcrossWindows
+            - reader_parser_test.go:TestPropertyStreamingAcrossWindows
     regression_evidence: present
     rationale: I replayed all three witnesses against reader_parser.go from 6fac881. Four one-byte paths, the empty-name string and the first generated case failed. They pass after removing the early key rejection. Object lookup compares the literal empty name and array lookup requires a bracketed index. Zero keys still capture the root. The tests also exercise reader failures and 512 empty-name paths across 31 window sizes against independently generated text.
     reviewer: agent:jsoncoverage
@@ -61,12 +61,12 @@ hardening:
     regression_tests:
         - reader_parser_test.go:TestReaderParserEmptyKey
         - reader_parser_test.go:TestReaderEmptyNameIsNotTheRoot
-        - stream_property_test.go:TestPropertyStreamingAcrossWindows
+        - reader_parser_test.go:TestPropertyStreamingAcrossWindows
     sibling_sweep:
         scope:
             - reader_parser.go
             - reader_parser_test.go
-            - stream_property_test.go
+            - reader_parser_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

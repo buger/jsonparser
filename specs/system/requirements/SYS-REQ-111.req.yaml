@@ -34,7 +34,7 @@ traces:
     satisfies:
         - STK-REQ-005
     verified_by_extra:
-        - empty_key_path_test.go
+        - internal/apitest/empty_key_path_test.go
         - parser_test.go
     documented_by_extra:
         - README.md
@@ -635,9 +635,9 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:25.994554Z comment: Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-27T06:34:59.145669Z"
-    session: CRS-261227-C0DJ
-    fingerprint_sha: sha256:5d0a7faf881b213214b21c589634ce2614d2546bb462bf2b26bbe67305cb6588
+    reviewed_at: "2026-12-27T07:18:13.001704Z"
+    session: CRS-261227-7TWG
+    fingerprint_sha: sha256:6d8ae9d7ba8a4069cd0d00dd71daf368baa2094f1fdef7e74b8a5ba0aa5bf96d
     via: agent-review
     counts:
         emitted: 65

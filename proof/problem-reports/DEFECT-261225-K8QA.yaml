@@ -21,8 +21,8 @@ disposition:
     evidence:
         verified_by:
             - path_compiler_test.go:TestCompiledPathSetCreatesBracketedKey
-            - set_literal_test.go:TestSetLiteralKeyCreation
-            - set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
+            - internal/apitest/set_literal_test.go:TestSetLiteralKeyCreation
+            - internal/apitest/set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
     regression_evidence: present
     rationale: The plain and compiled path tests preserve bracketed member names. They separately pin numeric creation and replacement of existing literal bracket keys.
     reviewer: agent:codex
@@ -67,14 +67,14 @@ hardening:
           witness: TestSetLiteralKeyCreation
     regression_tests:
         - path_compiler_test.go:TestCompiledPathSetCreatesBracketedKey
-        - set_literal_test.go:TestSetLiteralKeyCreation
-        - set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
+        - internal/apitest/set_literal_test.go:TestSetLiteralKeyCreation
+        - internal/apitest/set_literal_test.go:TestSetIndexCreationAndLiteralReplacement
     sibling_sweep:
         scope:
             - parser.go
             - path_compiler.go
             - path_compiler_test.go
-            - set_literal_test.go
+            - internal/apitest/set_literal_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

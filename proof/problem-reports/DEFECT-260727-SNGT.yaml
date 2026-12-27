@@ -43,7 +43,7 @@ hardening:
             - escape.go
             - parser.go
             - escape_test.go
-            - control_char_test.go
+            - internal/apitest/control_char_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

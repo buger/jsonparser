@@ -27,16 +27,16 @@ traces:
     satisfies:
         - STK-REQ-004
     verified_by_extra:
-        - len_uint_test.go
+        - internal/apitest/len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-27T07:04:16.731424Z"
+    reviewed_at: "2026-12-27T07:16:36.260717Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
             README.md: file1:b62e851a94c8736fea956be6c372a66c
-            docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
+            docs/verification.md: docsec2:3712923f78fd56b9580eab1cf406de0c
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
             parser.go:GetObjectLen: gosym1:b46586830a9936178aff71c7df2cd531
@@ -118,6 +118,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: Compared the README opening with v1.8.0. The existing project homepage link now introduces a performance claim scoped to the field extraction benchmarks. The historical comparison in benchmark/README.md supports that scope, and go list confirms the library uses only Go and standard library dependencies. All affected README links remain intact. The API descriptions, examples and Documents annotations are unchanged.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T07:16:36.260717Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: Verified the 15 focused test rows against the 19 requirement references, the relocation mapping and matching test inventories. The documented ./... example and the four named replay tests pass in the current layout. The selector and wildcard files now live under internal/apitest, while escape_test.go stays at the root. The Makefile and coverage checker combine source-block hits across packages separately for each build. These location and command changes preserve the contract descriptions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -456,6 +461,20 @@ history:
           at: "2026-12-27T07:04:16.750704Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.282333Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T07:16:36.282333Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -524,9 +543,9 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.896729Z comment: TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-27T06:34:55.488695Z"
-    session: CRS-261227-SCPH
-    fingerprint_sha: sha256:de0aabc5c9e02a504b63027a078801818534fc28ff0ff3ab7b5fa90d5e0469c5
+    reviewed_at: "2026-12-27T07:18:10.879772Z"
+    session: CRS-261227-H6Y7
+    fingerprint_sha: sha256:d0251d4d39ed9d6e4140fb611a86cc64d18b593b9f5ccd290e419a66ca4e06ab
     via: agent-review
     counts:
         emitted: 53
