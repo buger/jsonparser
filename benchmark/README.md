@@ -107,7 +107,7 @@ times in one call to `EachKey`. Each cell shows **v1.6.1 → v1.7.0**.
 
 ### Streaming
 
-The [reader benchmark](../reader_growth_test.go) reads one large string with
+The [reader benchmark](../reader_parser_test.go) reads one large string with
 `ReaderParser.Get`. B/op counts all bytes allocated during a lookup. Peak
 memory use depends on when the garbage collector reclaims earlier buffers.
 
@@ -119,10 +119,10 @@ memory use depends on when the garbage collector reclaims earlier buffers.
 
 ### Reproduce
 
-Run these commands from the repository root. To compare v1.6.1, extract that
-tag into a separate directory and copy `issues_56_107_229_test.go` and
-`reader_growth_test.go` from this version into its root. This gives both
-versions the same array and streaming benchmarks.
+Run these commands from the repository root. To reproduce the historical
+comparison, extract v1.6.1 and v1.7.0 into separate directories. Copy
+`issues_56_107_229_test.go` and `reader_growth_test.go` from the v1.7.0
+root into the v1.6.1 root so both versions use the same benchmarks.
 
 ```sh
 export GOTOOLCHAIN=go1.26.3

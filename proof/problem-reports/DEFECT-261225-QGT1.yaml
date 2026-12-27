@@ -22,11 +22,11 @@ disposition:
         - SYS-REQ-116
     evidence:
         verified_by:
-            - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
-            - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
-            - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
-            - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-            - scoped_oracle_test.go:TestOrderedPathExists
+            - internal/apitest/scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+            - internal/apitest/scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
+            - mutation_prefix_test.go:TestMutateArrayIndexInLaterDuplicateMember
+            - mutation_prefix_test.go:TestFirstCompletePathAcrossDuplicateParents
+            - reference_oracle_test.go:TestOrderedPathExists
     regression_evidence: present
     rationale: The ordered path tests distinguish an exhausted first array from a missing path and verify mutation of the later complete occurrence without touching the first.
     reviewer: agent:codex
@@ -61,16 +61,17 @@ hardening:
         - SYS-REQ-023
         - SYS-REQ-033
     regression_tests:
-        - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
-        - scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
-        - scope_test.go:TestMutateArrayIndexInLaterDuplicateMember
-        - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-        - scoped_oracle_test.go:TestOrderedPathExists
+        - internal/apitest/scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+        - internal/apitest/scope_test.go:TestArrayIndexLookupStillMissesWhenAbsent
+        - mutation_prefix_test.go:TestMutateArrayIndexInLaterDuplicateMember
+        - mutation_prefix_test.go:TestFirstCompletePathAcrossDuplicateParents
+        - reference_oracle_test.go:TestOrderedPathExists
     sibling_sweep:
         scope:
             - parser.go
-            - scope_test.go
-            - scoped_oracle_test.go
+            - internal/apitest/scope_test.go
+            - mutation_prefix_test.go
+            - reference_oracle_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

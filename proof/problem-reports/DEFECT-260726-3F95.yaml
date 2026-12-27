@@ -15,7 +15,7 @@ hardening:
             - bytes.go
             - parser.go
             - parser_test.go
-            - input_domain_test.go
+            - internal/apitest/input_domain_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

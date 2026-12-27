@@ -27,7 +27,7 @@ disposition:
             - internal/apitest/control_char_test.go:TestUnescapedControlCharactersRejected
             - internal/apitest/control_char_test.go:TestControlCharactersAcrossScanBoundaries
             - internal/apitest/control_char_test.go:TestControlCharactersInObjectKeys
-            - input_domain_test.go:TestStringControlWordBoundaries
+            - escape_test.go:TestStringControlWordBoundaries
     regression_evidence: present
     rationale: The regression matrix checks all raw control bytes across scan boundaries and verifies that escaped controls remain legal. The token decoder and lookup paths keep distinct errors.
     reviewer: agent:codex
@@ -69,14 +69,14 @@ hardening:
         - internal/apitest/control_char_test.go:TestUnescapedControlCharactersRejected
         - internal/apitest/control_char_test.go:TestControlCharactersAcrossScanBoundaries
         - internal/apitest/control_char_test.go:TestControlCharactersInObjectKeys
-        - input_domain_test.go:TestStringControlWordBoundaries
+        - escape_test.go:TestStringControlWordBoundaries
     sibling_sweep:
         scope:
             - parser.go
             - escape.go
             - reader_parser.go
             - internal/apitest/control_char_test.go
-            - input_domain_test.go
+            - escape_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

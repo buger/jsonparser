@@ -18,7 +18,7 @@ disposition:
         - SYS-REQ-007
     evidence:
         verified_by:
-            - storage_contract_test.go:TestObjectEachKeyDoesNotAliasInputBackingArray
+            - set_spec_test.go:TestObjectEachKeyDoesNotAliasInputBackingArray
     regression_evidence: present
     rationale: The append regression covers plain and escaped keys. A full slice expression limits available capacity before the callback receives the key.
     reviewer: agent:codex
@@ -46,11 +46,11 @@ hardening:
     strengthened_requirements:
         - SYS-REQ-007
     regression_tests:
-        - storage_contract_test.go:TestObjectEachKeyDoesNotAliasInputBackingArray
+        - set_spec_test.go:TestObjectEachKeyDoesNotAliasInputBackingArray
     sibling_sweep:
         scope:
             - parser.go
-            - storage_contract_test.go
+            - set_spec_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean

@@ -24,11 +24,11 @@ disposition:
         - SYS-REQ-114
     evidence:
         verified_by:
-            - scope_test.go:TestDeleteFoundLiteralBackslash
-            - scope_test.go:TestDeleteBracketKeysByParent
-            - scope_test.go:TestLenientDeleteBracketKey
-            - scope_test.go:TestDeleteUnterminatedChild
-            - scope_test.go:TestDeleteArrayInDuplicateMember
+            - internal/apitest/scope_test.go:TestDeleteFoundLiteralBackslash
+            - mutation_prefix_test.go:TestDeleteBracketKeysByParent
+            - mutation_prefix_test.go:TestLenientDeleteBracketKey
+            - mutation_prefix_test.go:TestDeleteUnterminatedChild
+            - mutation_prefix_test.go:TestDeleteArrayInDuplicateMember
     regression_evidence: present
     rationale: Escaped and bracket-prefixed keys broke deletion at 36a686d. Retesting the same cases verified exact output, unchanged inputs, and missing-path handling across object and array parents.
     reviewer: agent:lookup
@@ -56,15 +56,15 @@ hardening:
         - parser.go
         - path_compiler.go
         - config.go
-        - scope_test.go
-        - scope_test.go
+        - internal/apitest/scope_test.go
+        - mutation_prefix_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean
         notes: Compared direct, compiled and lenient deletion. Checked root and nested bracket names, escaped names, duplicate members, truncated children and missing paths.
     regression_tests:
-        - scope_test.go:TestDeleteFoundLiteralBackslash
-        - scope_test.go:TestDeleteBracketKeysByParent
-        - scope_test.go:TestLenientDeleteBracketKey
-        - scope_test.go:TestDeleteUnterminatedChild
-        - scope_test.go:TestDeleteArrayInDuplicateMember
+        - internal/apitest/scope_test.go:TestDeleteFoundLiteralBackslash
+        - mutation_prefix_test.go:TestDeleteBracketKeysByParent
+        - mutation_prefix_test.go:TestLenientDeleteBracketKey
+        - mutation_prefix_test.go:TestDeleteUnterminatedChild
+        - mutation_prefix_test.go:TestDeleteArrayInDuplicateMember

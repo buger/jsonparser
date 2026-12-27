@@ -5,7 +5,7 @@ title: A literal bracket key can block a matching array in a later duplicate obj
 introduced_in: unknown
 source:
     type: test_failure
-    reference: scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember/literal_index_before_array
+    reference: internal/apitest/scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember/literal_index_before_array
 classification:
     surface: data_integrity
     severity: high
@@ -18,9 +18,9 @@ disposition:
         - SYS-REQ-033
     evidence:
         verified_by:
-            - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
-            - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-            - scope_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath
+            - internal/apitest/scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+            - mutation_prefix_test.go:TestFirstCompletePathAcrossDuplicateParents
+            - mutation_prefix_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath
     regression_evidence: present
     rationale: On d326522 I reproduced a stale prefix when a literal [1] key preceded a duplicate parent with an array. Get missed the path, Set edited the earlier object and DeleteFound reported no match. At c58e498 the scanner restores the enclosing path when the object closes. Regression tests and 12 additional cases passed for escaped names, literal bracket keys, nested arrays and missing paths. I checked first complete matches, exact offsets and unchanged sibling bytes. Compiled paths and the stream reader agreed on the selected value.
     reviewer: agent:model_coverage
@@ -59,9 +59,9 @@ evidence:
 hardening:
     strengthened_requirements: [SYS-REQ-001, SYS-REQ-009, SYS-REQ-010, SYS-REQ-033]
     regression_tests:
-        - scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
-        - scope_test.go:TestFirstCompletePathAcrossDuplicateParents
-        - scope_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath
+        - internal/apitest/scope_test.go:TestArrayIndexLookupContinuesPastDuplicateMember
+        - mutation_prefix_test.go:TestFirstCompletePathAcrossDuplicateParents
+        - mutation_prefix_test.go:TestDuplicateMemberRestoresOnlyEnclosingPath
     sibling_sweep:
         scope: [parser.go, reader_parser.go, path_compiler.go, eachkey.go, append.go, wildcard.go, scope_test.go]
         checked_at: '2026-12-26'

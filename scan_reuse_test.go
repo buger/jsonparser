@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -422,5 +423,369 @@ func BenchmarkGet_StringValue_NoEscape(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_, _, _, _ = Get(data, "key")
+	}
+}
+
+// =============================================================================
+// REMOVAL 2: `end == -1` guard removed in getType
+// tokenEnd returns len(data) instead of -1. Verify behavior for edge cases.
+// =============================================================================
+
+// Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
+func TestRemoval2_TokenEnd_EmptyInput(t *testing.T) {
+	if _, _, _, err := Get(nil); err == nil {
+		t.Fatal("Get accepted empty input")
+	}
+	result := tokenEnd([]byte{})
+	if result != 0 {
+		t.Fatalf("tokenEnd([]) = %d, want 0", result)
+	}
+}
+
+// Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
+func TestRemoval2_TokenEnd_NoDelimiter(t *testing.T) {
+	if v, k, end, err := Get([]byte("12345")); err != nil || k != Number || end != 5 || string(v) != "12345" {
+		t.Fatal(v, k, end, err)
+	}
+	// Input with no delimiter characters at all
+	result := tokenEnd([]byte("12345"))
+	if result != 5 {
+		t.Fatalf("tokenEnd(12345) = %d, want 5 (len)", result)
+	}
+}
+
+// Verifies: SYS-REQ-044 [boundary]
+// MCDC SYS-REQ-044: caller_bounds_checks_tokenEnd_sentinel=T, tokenEnd_returns_len_data=T => TRUE
+func TestRemoval2_TokenEnd_NeverReturnsNegative(t *testing.T) {
+	// This is the critical assertion: tokenEnd NEVER returns -1.
+	// If it did, the removed guard would be needed.
+	inputs := [][]byte{
+		{},
+		[]byte("abc"),
+		[]byte("123"),
+		[]byte("true"),
+		[]byte("false"),
+		[]byte("null"),
+		[]byte("-1"),
+		[]byte("1e10"),
+	}
+	for _, in := range inputs {
+		r := tokenEnd(in)
+		if r != len(in) {
+			t.Fatalf("tokenEnd(%q) = %d, want %d", in, r, len(in))
+		}
+		v, _, end, err := Get(in)
+		if len(in) == 0 || string(in) == "abc" {
+			if err == nil {
+				t.Fatal("accepted", string(in))
+			}
+		} else if err != nil || end != r || string(v) != string(in) {
+			t.Fatalf("Get(%q) = %q, %d, %v", in, v, end, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval2_GetType_NumberAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 42}`), "42", Number, 8, "a")
+	// This is the key edge case: a number at the very end of the input
+	// with no trailing delimiter. tokenEnd returns len(data[endOffset:]) = 0,
+	// so end=0 and value = data[offset:endOffset+0] = data[offset:offset] = empty.
+	// Actually wait: if input is just "42", offset=0, endOffset=0,
+	// data[endOffset:] = "42", tokenEnd("42") = 2, value = data[0:2] = "42".
+	// That's correct.
+
+	// But what about Get on bare value "42"?
+	val, dt, _, err := Get([]byte("42"))
+	if err != nil {
+		t.Fatalf("unexpected error parsing bare '42': %v", err)
+	}
+	if dt != Number {
+		t.Fatalf("expected Number, got %v", dt)
+	}
+	if string(val) != "42" {
+		t.Fatalf("expected '42', got %q", val)
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval2_GetType_BooleanAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": true}`), "true", Boolean, 10, "a")
+	val, dt, _, err := Get([]byte("true"))
+	if err != nil {
+		t.Fatalf("unexpected error parsing bare 'true': %v", err)
+	}
+	if dt != Boolean {
+		t.Fatalf("expected Boolean, got %v", dt)
+	}
+	if string(val) != "true" {
+		t.Fatalf("expected 'true', got %q", val)
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval2_GetType_NullAtEndOfInput(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": null}`), "null", Null, 10, "a")
+	val, dt, _, err := Get([]byte("null"))
+	if err != nil {
+		t.Fatalf("unexpected error parsing bare 'null': %v", err)
+	}
+	if dt != Null {
+		t.Fatalf("expected Null, got %v", dt)
+	}
+	if string(val) != "null" {
+		t.Fatalf("expected 'null', got %q", val)
+	}
+}
+
+// Critical: tokenEnd returns len(data) vs stringEnd/blockEnd returning -1.
+// The inconsistency means getType silently accepts truncated tokens.
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval2_Inconsistency_TruncatedNumber(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 12}`), "12", Number, 8, "a")
+	// Consider: `{"a": 12` — the number "12" has no terminator.
+	// tokenEnd("12") returns 2, so getType will return "12" as a Number.
+	// This is actually CORRECT behavior for a streaming parser,
+	// but it means we can't distinguish "complete number" from "truncated input".
+	// The removed guard would NOT have caught this either (tokenEnd never returns -1).
+	val, dt, end, err := Get([]byte(`{"a": 12`), "a")
+	if err == nil && (string(val) != "12" || dt != Number || end != 8 || cap(val) != len(val)) {
+		t.Fatalf("partial value = %q, %v, %d", val, dt, end)
+	}
+	if err != nil {
+		t.Logf("Error on truncated number: %v (this is fine)", err)
+	} else {
+		t.Logf("Truncated number parsed as: val=%q type=%v", val, dt)
+	}
+}
+
+// =============================================================================
+// REMOVAL 5: `keys[level][0] != '['` removed in searchKeys
+// The original code was: `keys[level][0] != '[' || keys[level][keyLen-1] != ']'`
+// within `if keyLevel == level && keys[level][0] == '['`
+// So keys[level][0] != '[' was ALWAYS false (contradiction). Removing it is safe.
+// =============================================================================
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval5_SearchKeys_ArrayIndex_Valid(t *testing.T) {
+	checkSelectedToken(t, []byte(`[1, "two", 3]`), "two", String, 9, "[1]")
+	data := []byte(`[1, "two", 3]`)
+	// searchKeys with "[1]" should find element at index 1
+	offset := searchKeys(data, "[1]")
+	if offset == -1 {
+		t.Fatal("searchKeys failed to find array index [1]")
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
+func TestRemoval5_SearchKeys_ArrayIndex_MalformedNoClose(t *testing.T) {
+	if v, k, end, e := Get([]byte(`[1, 2, 3]`), "[1"); v != nil || k != NotExist || end != -1 || e != KeyPathNotFoundError {
+		t.Fatal(v, k, end, e)
+	}
+	data := []byte(`[1, 2, 3]`)
+	// "[1" has no closing bracket — keyLen < 3 catches this
+	offset := searchKeys(data, "[1")
+	if offset != -1 {
+		t.Fatalf("expected -1 for malformed index '[1', got %d", offset)
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=F => TRUE
+func TestRemoval5_SearchKeys_ArrayIndex_TooShort(t *testing.T) {
+	if v, k, end, e := Get([]byte(`[1, 2, 3]`), "[]"); v != nil || k != NotExist || end != -1 || e != KeyPathNotFoundError {
+		t.Fatal(v, k, end, e)
+	}
+	data := []byte(`[1, 2, 3]`)
+	// "[]" has keyLen=2 which is < 3 — still caught
+	offset := searchKeys(data, "[]")
+	if offset != -1 {
+		t.Fatalf("expected -1 for empty index '[]', got %d", offset)
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval5_SearchKeys_ArrayIndex_NestedObject(t *testing.T) {
+	checkSelectedToken(t, []byte(`[{"a":1},{"a":2}]`), "2", Number, 15, "[1]", "a")
+	data := []byte(`[{"a":1},{"a":2}]`)
+	offset := searchKeys(data, "[1]", "a")
+	if offset == -1 {
+		t.Fatal("searchKeys failed to find [1].a")
+	}
+}
+
+// =============================================================================
+// REMOVAL 7: `ln > 0` guard removed in findKeyStart
+// Verify nextToken returning non-negative guarantees len(data) > 0
+// =============================================================================
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval7_NextToken_EmptyInput(t *testing.T) {
+	prefix := []byte{}
+	result := nextToken(prefix)
+	if result != -1 {
+		t.Fatalf("nextToken([]) = %d, expected -1", result)
+	}
+	checkSelectedToken(t, append(prefix, `{"a":1}`...), "1", Number, 6, "a")
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval7_NextToken_WhitespaceOnly(t *testing.T) {
+	prefix := []byte("   \t\n")
+	result := nextToken(prefix)
+	if result != -1 {
+		t.Fatalf("nextToken(whitespace) = %d, expected -1", result)
+	}
+	checkSelectedToken(t, append(prefix, `{"a":1}`...), "1", Number, len(prefix)+6, "a")
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestRemoval7_FindKeyStart_NextTokenGuaranteesNonEmpty(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a":1}`), "1", Number, 6, "a")
+	// If nextToken returns >= 0, then data has at least one non-whitespace byte,
+	// which means len(data) >= 1, which means ln > 0.
+	// Proof: nextToken iterates data[0..len-1]. If len=0, loop doesn't execute,
+	// returns -1. So nextToken >= 0 ⟹ len(data) >= 1.
+
+	// Test: findKeyStart with valid minimal input
+	_, err := findKeyStart([]byte(`{"a":1}`), "a")
+	if err != nil {
+		t.Fatalf("findKeyStart failed: %v", err)
+	}
+
+	// Test: findKeyStart with empty input
+	_, err = findKeyStart([]byte{}, "a")
+	if err != KeyPathNotFoundError {
+		t.Fatalf("expected KeyPathNotFoundError, got %v", err)
+	}
+}
+
+// Verifies: SYS-REQ-001 [boundary]
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+func TestStress_Get_BareTruncatedValue(t *testing.T) {
+	checkSelectedToken(t, []byte(`{"a": 12345}`), "12345", Number, 11, "a")
+	// A bare value with no container and no terminator — tokenEnd returns len(data)
+	val, dt, _, err := Get([]byte("12345"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if dt != Number {
+		t.Fatalf("expected Number, got %v", dt)
+	}
+	if string(val) != "12345" {
+		t.Fatalf("expected '12345', got %q", val)
+	}
+}
+
+func checkSelectedToken(t *testing.T, data []byte, want string, typ ValueType, end int, keys ...string) {
+	t.Helper()
+	got, k, next, err := Get(data, keys...)
+	if err != nil || string(got) != want || k != typ || cap(got) != len(got) || next != end {
+		t.Fatalf("Get(%q, %q) = %q, %v, %d, %v, want %q, %v, %d", data, keys, got, k, next, err, want, typ, end)
+	}
+}
+
+// These helpers exercise the same implementations as configurable calls.
+func findKeyStart(data []byte, key string) (int, error) {
+	return findKeyStartConfig(DefaultConfig, data, key)
+}
+
+func getType(data []byte, offset int) ([]byte, ValueType, int, error) {
+	return getTypeConfig(DefaultConfig, data, offset)
+}
+
+// Verifies: SYS-REQ-001, SYS-REQ-016, SYS-REQ-051, SYS-REQ-068 [property]
+// reqproof:proptest parser.lookupValue
+// MCDC SYS-REQ-001: addressed_path_exists=T, json_input_is_well_formed=T, key_path_is_provided=T, returns_existing_path_lookup_result=T => TRUE
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-051: set_input_is_truncated=T, set_returns_error_for_truncated_input=T => TRUE
+// MCDC SYS-REQ-068: set_path_points_beyond_eof=T, set_returns_error_for_path_beyond_eof=T => TRUE
+func TestPropertyReadAndWriteLocations(t *testing.T) {
+	for i := 0; i < 1024; i++ {
+		pad := strings.Repeat(" \t\r\n", i%19)
+		key := "k" + strconv.Itoa(i)
+		raw := strconv.Itoa(i) + `\n`
+		prefix := `{"` + key + `":` + pad
+		doc := []byte(prefix + `"` + raw + `"}`)
+		if got, typ, end, err := Get(doc, key); err != nil || typ != String || end != len(doc)-1 || cap(got) != len(got) || string(got) != raw {
+			t.Fatalf("Get(%s, %q) = %q, %v, %d, %v", doc, key, got, typ, end, err)
+		}
+		if got, typ, end, err := Get(doc, "absent"); got != nil || typ != NotExist || end != -1 || err != KeyPathNotFoundError {
+			t.Fatalf("missing member on complete document = %q, %v, %d, %v", got, typ, end, err)
+		}
+		if got, err := Set(doc[:len(doc)-1], []byte("1"), "absent"); got != nil || err != MalformedJsonError {
+			t.Fatalf("missing member without parent close = %q, %v", got, err)
+		}
+		for _, write := range []bool{false, true} {
+			v, k, start, end, err := lookupValue(DefaultConfig, doc, []string{key}, write)
+			if err != nil || k != String || start != len(prefix) || end != start+len(raw)+2 || string(v) != raw || cap(v) != len(v) {
+				t.Fatalf("location %d write=%t: %d..%d, %q %v", i, write, start, end, v, err)
+			}
+			_, k, start, end, err = lookupValue(DefaultConfig, doc[:len(doc)-1], []string{"absent"}, write)
+			if k != NotExist || start != -1 || end != -1 || err == nil || (err == KeyPathNotFoundError) == write {
+				t.Fatalf("unfinished object %d write=%t: %d..%d %v", i, write, start, end, err)
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-016, SYS-REQ-021
+// MCDC SYS-REQ-016: addressed_path_exists=F, json_input_is_well_formed=T, key_path_is_provided=T, missing_lookup_returns_nil_value=T, returns_missing_path_result_for_well_formed_lookup=T => TRUE
+// MCDC SYS-REQ-021: array_index_is_in_bounds=T, array_index_segment_is_valid=T, path_segment_is_array_index=T, returns_value_from_in_bounds_array_index=T => TRUE
+func TestIndexedScopeResumesWithinSelectedElement(t *testing.T) {
+	const src = `[{"a":[{}],"a":[{"x":2}]},{"a":[{"y":3}]}]`
+	doc := []byte(src)
+	if offset, parent, err := searchKeyLocation(DefaultConfig, doc, nil, false); offset != 0 || parent != -1 || err != nil {
+		t.Fatalf("root location = %d, %d, %v", offset, parent, err)
+	}
+	if v, typ, end, err := Get(doc, "[0]", "a", "[0]", "x"); err != nil || typ != Number || string(v) != "2" || end != strings.IndexByte(src, '2')+1 {
+		t.Fatalf("inner duplicate = %q, %v, %d, %v", v, typ, end, err)
+	}
+	if v, typ, end, err := Get(doc, "[0]", "a", "[0]", "y"); v != nil || typ != NotExist || end != -1 || err != KeyPathNotFoundError {
+		t.Fatalf("escaped selected element: %q, %v, %d, %v", v, typ, end, err)
+	}
+}
+
+// Verifies: SYS-REQ-017, SYS-REQ-042
+// MCDC SYS-REQ-017: input_is_incomplete_during_lookup=T, lookup_finishes_without_panic=T, returns_parse_error_for_incomplete_lookup=T => TRUE
+// MCDC SYS-REQ-042: addressed_structure_is_unclosed=T, returns_error_for_truncated_mid_structure=T => TRUE
+func TestSelectedCompositeRequiresNestedClosers(t *testing.T) {
+	// The internal scanner must reject a close without a pending opener
+	// as well as a different close from the one on the stack.
+	for _, span := range []string{"]", "}", "[}", "{]"} {
+		if end := scanBlock(DefaultConfig, []byte(span), '[', ']', true); end != -1 {
+			t.Fatalf("unexpected close in %q ended a block at %d", span, end)
+		}
+	}
+	for _, tc := range []struct {
+		doc   string
+		path  []string
+		typ   ValueType
+		start int
+		want  error
+	}{
+		{`[{"x":1]`, nil, Array, 0, MalformedArrayError},
+		{` {"x":[1}`, nil, Object, 1, MalformedObjectError},
+		{`{"a": [{"x":1]}`, []string{"a"}, Array, 6, MalformedArrayError},
+		{`{"a":{"x":[1}}`, []string{"a"}, Object, 5, MalformedObjectError},
+		{`[0, {"x":[1}]`, []string{"[1]"}, Object, 4, MalformedObjectError},
+		{`[{"x":[1}]]`, nil, Array, 0, MalformedArrayError},
+	} {
+		v, typ, end, err := Get([]byte(tc.doc), tc.path...)
+		if v != nil || typ != tc.typ || end != tc.start || err != tc.want {
+			t.Fatalf("Get(%s, %v) = %q, %v, %d, %v", tc.doc, tc.path, v, typ, end, err)
+		}
 	}
 }

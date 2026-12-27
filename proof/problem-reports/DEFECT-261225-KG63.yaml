@@ -5,7 +5,7 @@ title: Multi-path lookups can descend through string data
 introduced_in: unknown
 source:
     type: test_failure
-    reference: storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+    reference: internal/apitest/storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
 classification:
     surface: data_integrity
     severity: high
@@ -15,7 +15,7 @@ disposition:
         - SYS-REQ-008
     evidence:
         verified_by:
-            - storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+            - internal/apitest/storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
     regression_evidence: present
     rationale: Reproduced a false numeric result through string element zero at ff28e4c in both generated scanner variants. Replayed the regression against 08490f9 and checked the template. The real nested array still produces its number and the terminal string remains accessible.
     reviewer: agent:setter
@@ -44,12 +44,12 @@ hardening:
     strengthened_requirements:
         - SYS-REQ-008
     regression_tests:
-        - storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
+        - internal/apitest/storage_contract_test.go:TestEachKeyDoesNotReparseArrayStrings
     sibling_sweep:
         scope:
             - eachkey.go
             - internal/eachkey/eachkey.go.tmpl
-            - storage_contract_test.go
+            - internal/apitest/storage_contract_test.go
         checked_at: '2026-12-25'
         reviewer: agent:codex
         result: clean

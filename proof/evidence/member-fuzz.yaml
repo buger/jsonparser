@@ -17,19 +17,19 @@ results:
         - SYS-REQ-011
         - SYS-REQ-014
         - SYS-REQ-017
-      artifact: stakeholder_contracts_test.go
+      artifact: encoding_json_fuzz_test.go
       command: go test -run '^$' -fuzz '^FuzzEncodedMemberAgreement$' -fuzztime=15s .
       status: pass
-      generator_version: 0.1.0-dev+gaddec2e4e35e
-      executed_at: "2026-12-26T16:16:27Z"
+      generator_version: 0.1.0-dev
+      executed_at: "2026-12-27T08:16:52Z"
       input_set:
-        - stakeholder_contracts_test.go
+        - encoding_json_fuzz_test.go
       freshness_hashes:
-        stakeholder_contracts_test.go: sha256:53c42529220457e7fd76dccde8976940679fcbf65cf0bc60e4924a7f71abae4e
+        encoding_json_fuzz_test.go: sha256:1700f529cc296ac58673e83efdd6d13954cef04fdebdbf1a8f22330c6ee6752c
       tests:
         - name: FuzzEncodedMemberAgreement
           status: pass
-          file: stakeholder_contracts_test.go
+          file: encoding_json_fuzz_test.go
       config:
         - os:darwin
         - arch:arm64

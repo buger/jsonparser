@@ -19,7 +19,7 @@ disposition:
         - SYS-REQ-084
     evidence:
         verified_by:
-            - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
+            - internal/apitest/iteration_regression_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
             - internal/apitest/error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
             - deep_spec_test.go:TestObjectEachTruncatedMidStructure
     regression_evidence: present
@@ -50,13 +50,13 @@ hardening:
     strengthened_requirements:
         - SYS-REQ-031
     regression_tests:
-        - dead_code_audit_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
+        - internal/apitest/iteration_regression_test.go:TestRemoval_ObjectEach_MalformedTrailingComma
         - internal/apitest/error_diagnostics_test.go:TestObjectEachReportsUnterminatedObject
         - deep_spec_test.go:TestObjectEachTruncatedMidStructure
     sibling_sweep:
         scope:
             - parser.go
-            - dead_code_audit_test.go
+            - internal/apitest/iteration_regression_test.go
             - internal/apitest/error_diagnostics_test.go
             - deep_spec_test.go
         checked_at: '2026-12-25'

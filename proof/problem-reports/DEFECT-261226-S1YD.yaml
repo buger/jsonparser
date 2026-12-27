@@ -6,7 +6,7 @@ introduced_in: faf1425
 source:
     type: test_failure
     commit: e8badeb
-    reference: scope_test.go:TestSelectedCompositeRequiresNestedClosers
+    reference: scan_reuse_test.go:TestSelectedCompositeRequiresNestedClosers
 classification:
     surface: error_handling
     severity: medium
@@ -19,9 +19,9 @@ disposition:
         - SYS-REQ-052
     evidence:
         verified_by:
-            - scope_test.go:TestSelectedCompositeRequiresNestedClosers
-            - scope_test.go:TestSelectedCompositeKeepsBestEffortLookup
-            - scope_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
+            - scan_reuse_test.go:TestSelectedCompositeRequiresNestedClosers
+            - internal/apitest/scope_test.go:TestSelectedCompositeKeepsBestEffortLookup
+            - internal/apitest/scope_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
     regression_evidence: present
     rationale: The scanners in faf1425 and e8badeb counted only the outer delimiter pair. The e8badeb failures show Get and ArrayEach accepting unfinished nested values. Commit c124c9b checks each pending close on selected values. The regressions pass in both Go configurations and verify exact errors, a single error callback and recovery of complete siblings.
     reviewer: agent:workflow_coverage
@@ -55,14 +55,14 @@ hardening:
         - SYS-REQ-042
         - SYS-REQ-052
     regression_tests:
-        - scope_test.go:TestSelectedCompositeRequiresNestedClosers
-        - scope_test.go:TestSelectedCompositeKeepsBestEffortLookup
-        - scope_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
+        - scan_reuse_test.go:TestSelectedCompositeRequiresNestedClosers
+        - internal/apitest/scope_test.go:TestSelectedCompositeKeepsBestEffortLookup
+        - internal/apitest/scope_test.go:TestSelectedCompositeIteratorRejectsDamagedElement
     sibling_sweep:
         scope:
             - parser.go
-            - scope_test.go
-            - scope_test.go
+            - scan_reuse_test.go
+            - internal/apitest/scope_test.go
         checked_at: '2026-12-26'
         reviewer: agent:codex
         result: clean

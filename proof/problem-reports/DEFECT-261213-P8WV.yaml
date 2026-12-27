@@ -23,8 +23,8 @@ disposition:
         - SYS-REQ-114
     evidence:
         verified_by:
-            - scope_test.go:TestScopedArrayLookupPreservesSiblings
-            - scope_test.go:TestScopedArrayLookupPreservesObjectKeys
+            - mutation_prefix_test.go:TestScopedArrayLookupPreservesSiblings
+            - internal/apitest/scope_test.go:TestScopedArrayLookupPreservesObjectKeys
     regression_evidence: present
     rationale: At 36a686d a scalar match let Get, Set and DeleteFound select an unrelated sibling array. The regression suite now preserves both that array and literal bracket keys in compiled paths.
     reviewer: agent:lookup
@@ -51,11 +51,12 @@ hardening:
         scope:
         - parser.go
         - path_compiler.go
-        - scope_test.go
+        - mutation_prefix_test.go
+        - internal/apitest/scope_test.go
         checked_at: '2026-12-25'
         reviewer: agent:lookup
         result: clean
         notes: Checked sibling arrays after scalar matches across Get, Set and DeleteFound. Verified literal bracket keys through compiled Get and Set.
     regression_tests:
-        - scope_test.go:TestScopedArrayLookupPreservesSiblings
-        - scope_test.go:TestScopedArrayLookupPreservesObjectKeys
+        - mutation_prefix_test.go:TestScopedArrayLookupPreservesSiblings
+        - internal/apitest/scope_test.go:TestScopedArrayLookupPreservesObjectKeys
