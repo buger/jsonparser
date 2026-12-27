@@ -35,12 +35,12 @@ traces:
         - config_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:49.647009Z"
+    reviewed_at: "2026-12-27T06:39:02.536491Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
         implemented_by:
             config.go:Config.ArrayEach: gosym1:3f375340c7ca430c9efc4fc214416aff
             config.go:Config.Delete: gosym1:0f304aa654c13a25155d87dc7cb6f302
@@ -60,19 +60,21 @@ traces:
             parser.go:lookupValue: gosym1:2ddf4a4074e01fd1a770b8f2d436f3f4
             parser.go:mutationEnd: gosym1:ad10d3e66e4028b92342e70cee4b2ab3
             parser.go:mutationPrefix: gosym1:040e5ee5dd5b5a0e0ea0f4c370c0ba37
+            parser.go:mutationString: gosym1:e716c391d5d5a452ce9f17e7244c1a59
             parser.go:nextTokenConfig: gosym1:3c9cb635c8ab6d7651b19b3615b15151
             parser.go:objectEachConfig: gosym1:9e6613029bbbe2961ef2496af4e57608
             parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
             parser.go:scanBlock: gosym1:5af1a58d90ee13c57632765b6a732562
-            parser.go:scanBlockFrom: gosym1:cb9796b5ac0645cd8b8cab66b22a8f67
+            parser.go:scanBlockFrom: gosym1:bc72f4f8f42e236491dc1e9b61edd68b
             parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
-            parser.go:scanMutation: gosym1:aa6a9646966c0c2818db21fbc19f6084
+            parser.go:scanMutation: gosym1:b05e530fef0dff8cf639bcf842f340c1
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
             parser.go:searchKeysConfig: gosym1:e073f259576cbabdb0fbc4021008dffa
             parser.go:setConfig: gosym1:3ca5589aa7e5cf5cb610cec2433f4159
             parser.go:skipJSONSpace: gosym1:84f9178e402b0884ea63e9d8095c87ad
             parser.go:stringEndConfig: gosym1:3cc503f5f4955de615c2bec236c05bf8
             parser.go:stringEndControl: gosym1:2bbe78219c17f61c1de01037c909705c
+            parser.go:unescapedQuote: gosym1:bb85536dcfd54793daf9ca483bfd6183
             parser.go:walkArray: gosym1:6c2e69cac095f5aea5ad4edc8a597b37
         satisfies:
             STK-REQ-001: req1:03f8995dd0a2dd0a5f6cc127709a39e5
@@ -154,6 +156,16 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:34.466152Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: unescapedQuote compares the first double quote against both backslash and control hits. Checked words leave no pending escape at the resume boundary. mutationString validates the unchecked suffix under the active configuration and propagates -1. TestMutationStringWordBoundaries checks all 256 byte values at 24 positions and the scanner evidence includes opt-in quoting.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:39:02.536491Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -460,6 +472,34 @@ history:
           at: "2026-12-26T20:14:49.677567Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:34.498185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:34.498185Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.568718Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.568718Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - malformed_input
@@ -529,10 +569,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:setter at=2026-12-25T10:40:11.126016Z comment: Checked separate opt-ins for single quotes and unknown escapes, default strict decoding, and escaped versus raw controls across scan boundaries. Config tests exercise path lookup, traversal and mutation without changing default function signatures.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T20:13:14.941175Z"
-    session: CRS-261226-W3XB
-    fingerprint_sha: sha256:61c1672bc419e82138e59767316b0fdc3a35ba5104c0d9d31c72bf88a2c4d1c7
+    reviewed_at: "2026-12-27T06:34:58.485685Z"
+    session: CRS-261227-VT5X
+    fingerprint_sha: sha256:6b0bfff7bb9f54da12dd175ce52ebaa90062e11f54633268c574bf5c1f21db50
     via: agent-review
     counts:
-        emitted: 44
-        dismissed: 44
+        emitted: 57
+        dismissed: 57

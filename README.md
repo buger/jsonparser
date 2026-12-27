@@ -448,15 +448,14 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-Reading four fields from a small log record with `EachKey` took **218 ns**
-with zero heap allocations, down from 225 ns in v1.7.0. Walking two arrays
-and reading fields from a 28,123-byte document took **16.5 µs**, up from
-16.3 µs. Three deletions on a medium document took **4.27 µs**, up from
-3.54 µs.
+Three deletions from a 2,329-byte profile took **3.52 µs** in one run
+and **6.59 µs** under heavier load. Both measurements were about 22%
+faster than the previous release draft, with three allocations. Results
+were close to v1.7.0 and varied with machine load. Deletion still checks
+preceding members and the enclosing delimiters.
 
-These are medians of six runs per version on an Apple M4 Max with Go 1.26.3
-and one logical CPU. See the [benchmark report](benchmark/README.md) for
-all twelve workloads, allocation counts and reproduction commands.
+See the [benchmark report](benchmark/README.md) for all twelve workloads,
+allocation counts and reproduction commands.
 
 ## Formal Verification
 
@@ -470,7 +469,7 @@ measurements answer different questions.
 | Check | Result |
 |---|---|
 | Requirement MC/DC | Tests covered 466 of 466 witness rows across 118 system requirements |
-| Go code MC/DC | 721 of 721 decisions and 923 of 923 conditions covered |
+| Go code MC/DC | 730 of 730 decisions and 935 of 935 conditions covered |
 
 A covered row links a test to a Boolean case in the specification. Some
 forbidden cases use a neighboring successful example. This count alone

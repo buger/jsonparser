@@ -18,16 +18,14 @@ Existing function signatures and array callback offsets are unchanged.
 
 - Key searches skip runs of value bytes with a lookup table. The scan
   still stops at closing brackets so edits can reject an unmatched one (#318).
-- Reading four fields with `EachKey` took 218 ns, down from 225 ns in
-  v1.7.0, with zero allocations. Small-object iteration with `ObjectEach`
-  took 170 ns, down from 211 ns.
-- Four small `Set` calls took 394 ns, down from 457 ns. Four small
-  `Delete` calls took 523 ns, down from 742 ns. Edits reuse checks on earlier
-  members when locating an object key.
-- Ten of twelve workloads were faster than v1.7.0. Large array traversal
-  took 16.5 µs, up from 16.3 µs. Three medium deletions took 4.27 µs,
-  up from 3.54 µs. Deletion checks the prefix and enclosing delimiters
-  before changing the document.
+- The parser scans ordinary double-quoted text eight bytes at a time
+  when checking container boundaries. Edits check each key and its colon
+  together and still validate preceding members and enclosing delimiters.
+- Three deletions from the medium fixture took about 22% less time than
+  in the previous draft, close to v1.7.0. Large array traversal took
+  6–18% less time than in v1.7.0 across two benchmark runs.
+- The medium `EachKey` and `ObjectEach` struct benchmarks now allocate
+  272 bytes in nine allocations, down from 400 bytes in ten.
 
 See the [benchmark results and reproduction commands](benchmark/README.md).
 

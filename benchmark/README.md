@@ -2,31 +2,41 @@
 
 ## Lookups, iteration and edits in v1.8.0
 
-On an Apple M4 Max with macOS arm64 and Go 1.26.3, ten of twelve workloads
-took less time than in v1.7.0. Large traversal took 1.1% longer, a small
-difference compared with run-to-run variation. Three deletions on the
-medium fixture took 20.8% longer. The parser now checks preceding members
-and verifies that enclosing delimiters match before deleting a value.
+Three deletions from the medium profile took about 22% less time than
+in the previous draft (`56fc402`) in both runs. Compared with v1.7.0,
+the change varied with machine load. Deletion still checks preceding
+members and verifies that enclosing delimiters match.
 
-Times are medians in nanoseconds per operation over six rounds using one
-logical CPU. Negative changes mean less time. The last two columns show
-v1.8.0 allocations. Both medium struct benchmarks previously allocated
-400 bytes in ten allocations. Other allocation figures were unchanged.
+We ran two sets of six rounds on an Apple M4 Max with macOS arm64,
+Go 1.26.3 and one logical CPU. Times and allocation counts are medians
+from the first set. The two change columns compare each set with its own
+v1.7.0 baseline. Negative changes mean less time. The second set ran
+under heavier load. Both medium struct benchmarks previously allocated
+400 bytes in ten allocations. Other median allocation counts were unchanged.
 
-| Payload and operation | v1.7.0 ns/op | v1.8.0 ns/op | Time change | B/op | allocs/op |
-|---|---:|---:|---:|---:|---:|
-| Small · `Get` and `GetInt` | 334.6 | 288.2 | −13.9% | 0 | 0 |
-| Small · `EachKey` | 224.7 | 217.9 | −3.0% | 0 | 0 |
-| Small · `EachKey` into struct | 277.4 | 272.9 | −1.6% | 64 | 2 |
-| Small · `ObjectEach` into struct | 211.3 | 170.3 | −19.4% | 64 | 2 |
-| Small · four `Set` calls | 457.2 | 393.6 | −13.9% | 768 | 4 |
-| Small · four `Delete` calls | 742.2 | 523.1 | −29.5% | 591 | 3 |
-| Medium · field lookup | 2,553 | 2,414.5 | −5.4% | 0 | 0 |
-| Medium · `EachKey` | 1,575.5 | 1,479 | −6.1% | 0 | 0 |
-| Medium · `EachKey` into struct | 1,927.5 | 1,818 | −5.7% | 272 | 9 |
-| Medium · `ObjectEach` into struct | 2,498 | 2,310 | −7.5% | 272 | 9 |
-| Medium · three `Delete` calls | 3,535.5 | 4,270.5 | +20.8% | 9,983 | 3 |
-| Large · array traversal | 16,306.5 | 16,480 | +1.1% | 0 | 0 |
+| Payload and operation | v1.7.0 ns/op | v1.8.0 ns/op | Change | Change under load | B/op | allocs/op |
+|---|---:|---:|---:|---:|---:|---:|
+| Small · `Get` and `GetInt` | 337.2 | 292.35 | −13.3% | −8.0% | 0 | 0 |
+| Small · `EachKey` | 228.3 | 222.45 | −2.6% | +7.1% | 0 | 0 |
+| Small · `EachKey` into struct | 283.1 | 281.2 | −0.7% | +1.1% | 64 | 2 |
+| Small · `ObjectEach` into struct | 214.7 | 180 | −16.2% | −9.5% | 64 | 2 |
+| Small · four `Set` calls | 488.15 | 423.25 | −13.3% | +8.3% | 768 | 4 |
+| Small · four `Delete` calls | 786.15 | 534.45 | −32.0% | −24.4% | 591 | 3 |
+| Medium · field lookup | 2,610 | 2,115.5 | −18.9% | −13.1% | 0 | 0 |
+| Medium · `EachKey` | 1,631.5 | 1,479.5 | −9.3% | −9.8% | 0 | 0 |
+| Medium · `EachKey` into struct | 1,956 | 1,806.5 | −7.6% | +1.6% | 272 | 9 |
+| Medium · `ObjectEach` into struct | 2,541.5 | 2,019 | −20.6% | −20.8% | 272 | 9 |
+| Medium · three `Delete` calls | 3,756.5 | 3,519.5 | −6.3% | +9.6% | 9,983 | 3 |
+| Large · array traversal | 16,552.5 | 13,503 | −18.4% | −5.5% | 0 | 0 |
+
+For the three medium deletions, the first set went from 4.50 µs in
+`56fc402` to 3.52 µs. Under load the same comparison went from 8.42 µs
+to 6.59 µs, versus 6.02 µs for v1.7.0. A separate check ran all three
+versions in one process, randomizing their order for each batch of 800
+iterations. After 60 warm-up batches, the median of 600 paired time
+ratios showed a 21.4% reduction against `56fc402` and a 3.1% reduction
+against v1.7.0. The results support a clear improvement over the draft.
+The difference from v1.7.0 is small compared with the observed variation.
 
 Each deletion benchmark resets the fixture once per iteration. The small
 workload removes three fields and looks up one absent key (`stt`). The
@@ -34,7 +44,7 @@ large benchmark walks two arrays in a 28,123-byte document. These results
 compare all changes since v1.7.0 and do not isolate the lookup table in #318.
 
 We used the same benchmark files from [5d2086b](https://github.com/buger/jsonparser/commit/5d2086be73123ec3b35af1e13b95426684d0388c)
-in separate checkouts of v1.7.0, 5d2086b and the optimized parser. To
+in separate checkouts of v1.7.0, 56fc402 and the optimized parser. To
 repeat the comparison, copy that revision's `benchmark` directory into
 each clean checkout. Run the following command from each root, reversing
 the order on alternate rounds and rotating the starting version every

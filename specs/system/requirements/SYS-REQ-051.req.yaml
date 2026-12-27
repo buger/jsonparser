@@ -29,12 +29,12 @@ traces:
         - deep_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:46.211284Z"
+    reviewed_at: "2026-12-27T06:38:59.054577Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:Set: gosym1:ecd63e28632c02746cb42689561a05ef
@@ -43,7 +43,7 @@ traces:
             parser.go:mutationPrefix: gosym1:040e5ee5dd5b5a0e0ea0f4c370c0ba37
             parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
             parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
-            parser.go:scanMutation: gosym1:aa6a9646966c0c2818db21fbc19f6084
+            parser.go:scanMutation: gosym1:b05e530fef0dff8cf639bcf842f340c1
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
@@ -117,6 +117,16 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:36.568344Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:38:59.054577Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -402,6 +412,34 @@ history:
           at: "2026-12-26T20:14:46.239861Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.609967Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.609967Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:59.086355Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:59.086355Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - truncated_at_value_boundary
 obligation_hazards:
@@ -472,10 +510,10 @@ lifecycle:
           changed_by: agent:distribution26
 obligation_class: truncated_at_value_boundary
 defect_review:
-    reviewed_at: "2026-12-26T20:11:36.211753Z"
-    session: CRS-261226-A6AE
-    fingerprint_sha: sha256:bb688888c33f8bfde9f9bd183892d68938cf845d8537afb7e62e6232f53e0450
+    reviewed_at: "2026-12-27T06:32:30.092799Z"
+    session: CRS-261227-Y7PR
+    fingerprint_sha: sha256:8d83bde6607428c28fe7bba5a203aafa75d52d719dc9875735f4d2b7c9bd7bfe
     via: agent-review
     counts:
-        emitted: 40
-        dismissed: 40
+        emitted: 53
+        dismissed: 53

@@ -29,17 +29,17 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:44.272856Z"
+    reviewed_at: "2026-12-27T06:38:56.995151Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
     reviewed_targets:
         documented_by:
-            README.md: docsec2:aeb10dc65d02bb1801608cba48dc9ef2
+            README.md: docsec2:213417f7f6e58e33a0d667a2768bfa2d
         implemented_by:
             parser.go:Get: gosym1:ab2af1af3c3daebc84c996fdc1994d0a
             parser.go:lookupValue: gosym1:2ddf4a4074e01fd1a770b8f2d436f3f4
             parser.go:scanBlock: gosym1:5af1a58d90ee13c57632765b6a732562
-            parser.go:scanBlockFrom: gosym1:cb9796b5ac0645cd8b8cab66b22a8f67
+            parser.go:scanBlockFrom: gosym1:bc72f4f8f42e236491dc1e9b61edd68b
             parser.go:scanKeyScope: gosym1:e7a27c5b11fbeffcfe544cd23df342aa
             parser.go:searchKeyLocation: gosym1:764d25b3e71406ac47269807367872ee
         satisfies:
@@ -79,6 +79,16 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:32.219261Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanBlockFrom skips only double-quoted runs with a verified closing quote. Its fallback resumes at the first unchecked word and turns a missing quote into -1. Selected spans still need all nested closes, while a skipped sibling uses only its outer delimiters. Checked TestSelectedCompositeKeepsBestEffortLookup and the scanner comparison evidence.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:38:56.995151Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -298,6 +308,34 @@ history:
           at: "2026-12-26T20:14:44.308939Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:32.267916Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:32.267916Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:57.03419Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:57.03419Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - denial_of_service_resistant
     - malformed_input
@@ -398,10 +436,10 @@ lifecycle:
           changed_by: agent:independent_scope
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T20:10:33.031179Z"
-    session: CRS-261226-8DWF
-    fingerprint_sha: sha256:c2d2109ace0ad5e785ff6a5c2e10abbed5761755dcdc2b0db071c99b8e88313e
+    reviewed_at: "2026-12-27T06:30:58.977059Z"
+    session: CRS-261227-KZQG
+    fingerprint_sha: sha256:6f54d5a1c79bb1f22be4f3820258d768cc4a0b5fa9abf67609e6ba63c213cbfb
     via: agent-review
     counts:
-        emitted: 40
-        dismissed: 40
+        emitted: 53
+        dismissed: 53

@@ -42,7 +42,7 @@ traces:
         - set_spec_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T19:04:02.500559Z"
+    reviewed_at: "2026-12-27T06:29:36.45362Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
     reviewed_targets:
@@ -62,8 +62,9 @@ traces:
             parser.go:createInsertComponent: gosym1:d58286df55ae40f55b965ab9a7e828f2
             parser.go:isIndexComponent: gosym1:1fed0f375dfc9d3f41c55dc44859387d
             parser.go:mutationPrefix: gosym1:040e5ee5dd5b5a0e0ea0f4c370c0ba37
+            parser.go:mutationString: gosym1:e716c391d5d5a452ce9f17e7244c1a59
             parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
-            parser.go:scanMutation: gosym1:aa6a9646966c0c2818db21fbc19f6084
+            parser.go:scanMutation: gosym1:b05e530fef0dff8cf639bcf842f340c1
             path_compiler.go:CompiledPath.Set: gosym1:74a3c6d7bb8096dce820ac5d609a13d0
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
@@ -168,6 +169,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:36.45362Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
           source: proof trace review
 verification:
     assurance_level: E
@@ -399,6 +405,20 @@ history:
           at: "2026-12-26T19:04:02.565652Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.528885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.528885Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - denial_of_service_resistant
@@ -540,10 +560,10 @@ lifecycle:
           changed_by: agent:codex
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T20:10:22.500629Z"
-    session: CRS-261226-GJ6B
-    fingerprint_sha: sha256:b08ec00f928b99036b5e5f4e960f4e55f92162e8d5f80acaf5a8e42be1c3b4c3
+    reviewed_at: "2026-12-27T06:30:43.644323Z"
+    session: CRS-261227-YQ03
+    fingerprint_sha: sha256:5fcc190500d71dc8c56db25aa83df7228de7c41c0601d10cc52cfa5103a03670
     via: agent-review
     counts:
-        emitted: 47
-        dismissed: 47
+        emitted: 60
+        dismissed: 60

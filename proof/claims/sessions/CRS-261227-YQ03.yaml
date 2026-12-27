@@ -1,0 +1,25 @@
+id: CRS-261227-YQ03
+spec_reqids:
+    - SYS-REQ-009
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-009
+      dir: .proof/defect-sessions/CRS-261227-YQ03/cells/SYS-REQ-009
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:b992ee91283a1e2f98d445ba32df7e410b80f29995a337332b6f6b1c7050d5a0
+input_fingerprint:
+    spec_yaml_sha: sha256:7238a81bf8bfdacb3b3764ca48b250e8960dd95a7feb0efe0bdef1f08fcbbf53
+    spec_projection: semantic-v3
+    code_fingerprints:
+        append.go: sha256:9ebfd361eaa241fba1b4a99a77f55947d3365fd1993022bbee161d39b28ec719
+        escape.go: sha256:17e4b10bb03d73d3969f11cc99d91b1e5bbe14543bc23f90433b4a7a05d2c1dc
+        fuzz.go: sha256:bfdbab1d7663889971646e13864a84b2fdfe03e24e36438ebcadeb271fbebe5d
+        parser.go: sha256:671da73f453416974d5d54fe2eba25f36e5ec27281c87884841df708e43419c1
+        path_compiler.go: sha256:7afd93e093a0df7c896833ac4a1952495cde853a9d6dae100f469fbacd484ea0
+    claims_sha: sha256:b155e51a781163e58ddca98edad29d1ebee59112d51c87b89154c3b3d8dd12fa
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-27T06:29:26Z"
+updated_at: "2026-12-27T06:30:25Z"

@@ -1,0 +1,21 @@
+id: CRS-261227-Z57C
+spec_reqids:
+    - SYS-REQ-104
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-104
+      dir: .proof/defect-sessions/CRS-261227-Z57C/cells/SYS-REQ-104
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:2945df806399826906de9e3a6bcdac4570e5af945f75cd22644c1c775887eeed
+input_fingerprint:
+    spec_yaml_sha: sha256:25b186d424c1aa396b8b8acc2d27e2b23dfe7e91b5a2ebf3b3911d7d36fd4185
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:671da73f453416974d5d54fe2eba25f36e5ec27281c87884841df708e43419c1
+    claims_sha: sha256:fdba20be94303c7879bd34add480ab72f12791836bccd4a9701a09da55fb1bb7
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-27T06:29:47Z"
+updated_at: "2026-12-27T06:34:19Z"

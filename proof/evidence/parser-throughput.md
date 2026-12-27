@@ -1,9 +1,9 @@
 # Functional review of the parser optimizations
 
-The baseline is `5d2086b`. The [benchmark comparison](../../benchmark/README.md)
-uses the same benchmark sources for every revision. The behavior comparison
-uses the release draft as its reference because v1.7.0 predates the stricter
-error contracts.
+The first optimization used `5d2086b` as its baseline. The follow-up for
+medium deletions used `56fc402`. The [benchmark comparison](../../benchmark/README.md)
+uses the same benchmark sources for every revision. Each behavior comparison
+uses the preceding draft because v1.7.0 predates the stricter error contracts.
 
 ## What the optimizations preserve
 
@@ -30,7 +30,7 @@ error contracts.
 
 ## Evidence and limits
 
-The 112 affected requirement sessions share 13 distinct Go files. Four
+The first 112 affected requirement sessions shared 13 distinct Go files. Four
 Codex reviewers divided the source by function, covering 156 functions
 and recording 63 distinct questions. Each session includes only the
 findings for its staged files and an assessment of its own contract.
@@ -45,6 +45,30 @@ The local comparison against the release draft covered 612,720 public
 operation results. Separate comparisons covered 92,520 callback sequences
 and 3,515,968 string scans. They give evidence over those cases and do
 not prove equivalence for every possible input.
+
+## Follow-up on medium deletions
+
+The delimiter scan and mutation grammar scan can skip full eight-byte
+words inside a double-quoted string. The first quote must precede every
+backslash and raw control. Otherwise both scans resume at the beginning
+of the first unchecked word or the short tail. No skipped byte can begin
+an escape. The grammar scan validates escapes in the remaining suffix.
+It consumes a key and colon together, keeping separate states for an
+optional first entry and a required entry after a comma.
+
+We checked the prior ledgers and source hashes, retained the evidence for
+unchanged conversion and auxiliary functions, and reviewed the scanners,
+edits and callbacks again. The 111 affected sessions share 76 distinct
+questions, including 13 new ones. The reviewers could see previous fixes.
+
+Against `56fc402`, 612,720 public operation results and 1,029,932
+structural spans matched. Across 2,574,830 mutation boundary checks,
+acceptance and all successful lengths agreed. A prefix that ends after a
+key without a colon can now return zero instead of its length on failure.
+Callers discard the length on failure. A separate scalar check compared
+4,194,304 adjacent byte pairs across word positions and starting offsets.
+The [permanent regression test](../../scan_reuse_test.go) covers all
+256 byte values at 24 positions, escaped quotes and incomplete tails.
 
 Run `make test-full` for the generator check, statement coverage in four
 build configurations and race tests. Run `proof audit` for the contract,

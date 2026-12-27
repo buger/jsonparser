@@ -33,12 +33,12 @@ traces:
         - parser_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:43.760105Z"
+    reviewed_at: "2026-12-27T06:38:56.470585Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:4cd1fd5e09ff243e2c797c7d31e87f45c77aca848a9de375322bf737ab6ad7d4
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             bytes_safe.go:bytesToString: gosym1:b7851846aee47e8dc6bd2ae253da6ee6
@@ -119,6 +119,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:38:56.470585Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -348,6 +353,20 @@ history:
           at: "2026-12-26T20:14:43.821736Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:56.532778Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:56.532778Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - api_consistency
     - edge_case
@@ -407,10 +426,10 @@ lifecycle:
           changed_by: agent:auto-derive
 obligation_class: nominal
 defect_review:
-    reviewed_at: "2026-12-26T20:10:22.611924Z"
-    session: CRS-261226-SCJ5
-    fingerprint_sha: sha256:4eb2b720b622a047ba9cc94120d4f3d2881fca1d9faf5831215c082df93efa5f
+    reviewed_at: "2026-12-27T06:30:44.269092Z"
+    session: CRS-261227-YX98
+    fingerprint_sha: sha256:39d76c18644e1e8a30a4bfdd066dc7e0a35a4ba7a8b8da7ad5b6e64fc3700890
     via: agent-review
     counts:
-        emitted: 49
-        dismissed: 49
+        emitted: 62
+        dismissed: 62

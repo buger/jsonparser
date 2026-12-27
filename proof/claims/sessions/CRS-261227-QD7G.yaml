@@ -1,0 +1,23 @@
+id: CRS-261227-QD7G
+spec_reqids:
+    - SYS-REQ-015
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-015
+      dir: .proof/defect-sessions/CRS-261227-QD7G/cells/SYS-REQ-015
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:bb3d4358a228bdf7fba5879fdc3c089a9e934d94dccc60700af479350d4ad07e
+input_fingerprint:
+    spec_yaml_sha: sha256:c9385ce2b3b45f65c7446be2a52f105a7b6ef1109044f05c1e054ef0a57eb15d
+    spec_projection: semantic-v3
+    code_fingerprints:
+        bytes.go: sha256:824ee3447a96ca5a52d1d05b8a5de8b74ed3e76723b3d2852bb66f253a75f385
+        fuzz.go: sha256:bfdbab1d7663889971646e13864a84b2fdfe03e24e36438ebcadeb271fbebe5d
+        parser.go: sha256:671da73f453416974d5d54fe2eba25f36e5ec27281c87884841df708e43419c1
+    claims_sha: sha256:032173b40e9b3f41fa944d0bdc0a47b9a40668c94e1816d9d1d2de7b01072bc0
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-27T06:29:27Z"
+updated_at: "2026-12-27T06:30:42Z"

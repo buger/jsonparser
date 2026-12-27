@@ -28,7 +28,7 @@ variables:
 traces:
     satisfies:
         - STK-REQ-005
-    reviewed_at: "2026-12-26T19:04:03.103351Z"
+    reviewed_at: "2026-12-27T06:29:36.727066Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
     reviewed_targets:
@@ -38,8 +38,9 @@ traces:
         implemented_by:
             append.go:Append: gosym1:f6fe7d9d97d251ed8522d2acef39ce1c
             parser.go:mutationPrefix: gosym1:040e5ee5dd5b5a0e0ea0f4c370c0ba37
+            parser.go:mutationString: gosym1:e716c391d5d5a452ce9f17e7244c1a59
             parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
-            parser.go:scanMutation: gosym1:aa6a9646966c0c2818db21fbc19f6084
+            parser.go:scanMutation: gosym1:b05e530fef0dff8cf639bcf842f340c1
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -82,6 +83,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: plainMember certifies a root miss only after valid preceding members and the final close. Partial paths, escaped names and array descent use the general resolver. setConfig preserves parent selection, duplicate handling, nil and empty-path errors, replacement and append semantics. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary check insertion and rejection of invalid prefixes.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:36.727066Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
           source: proof trace review
 verification:
     assurance_level: E
@@ -232,6 +238,20 @@ history:
           at: "2026-12-26T19:04:03.115548Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.738641Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:36.738641Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - boundary
     - malformed_input
@@ -305,10 +325,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:distribution26 at=2026-12-26T06:15:54.839418Z comment: For an existing array addressed through an otherwise valid prefix, the two formula outcomes make successful extension and rejection exclusive. Replayed damaged targets and indexed ancestors, quoted closes and spare-capacity cases. This review covers structural matching for supplied JSON values through finite tests and a Boolean contract. Full JSON grammar validation lies outside the claim.)'
           changed_by: agent:distribution26
 defect_review:
-    reviewed_at: "2026-12-26T20:13:21.245615Z"
-    session: CRS-261226-XTYD
-    fingerprint_sha: sha256:fd71254af29aa57c43ee5e3d2401a7732022ddd9685ebe4f225ef7e0f8469760
+    reviewed_at: "2026-12-27T06:35:10.139463Z"
+    session: CRS-261227-VN6H
+    fingerprint_sha: sha256:b183e9edef95b8ecc5a55d414e888c8c9e0fe0c1b7376c66e5e72e68fc2ae9d7
     via: agent-review
     counts:
-        emitted: 42
-        dismissed: 42
+        emitted: 55
+        dismissed: 55

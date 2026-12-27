@@ -39,12 +39,12 @@ traces:
     documented_by_extra:
         - README.md
         - docs/proof-gap-root-cause.md
-    reviewed_at: "2026-12-26T20:14:49.41495Z"
+    reviewed_at: "2026-12-27T06:39:02.308595Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:900cbfe19e499f0d62722b5565d483aea8816c6ba03498dfa76af39d534910d5
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
             docs/proof-gap-root-cause.md: file1:9e485c85237b91acbaa388aba2921a08
         implemented_by:
             eachkey.go:EachKey: gosym1:20d99b4630e3407a775930c20e8b9fed
@@ -133,6 +133,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:39:02.308595Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -494,6 +499,20 @@ history:
           at: "2026-12-26T20:14:49.446574Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.342592Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.342592Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - missing_path
     - nil_safety
@@ -597,10 +616,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:jsoncoverage at=2026-12-26T08:30:25.994554Z comment: Checked that an empty component selects a literal object name in streamed and byte lookups. The index guard rejects empty components before slicing. TestEmptyComponentContexts and TestSetPathRequired cover edits and missing names. TestReaderEmptyNameIsNotTheRoot distinguishes zero keys from a single empty name.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T20:13:15.503026Z"
-    session: CRS-261226-KJZK
-    fingerprint_sha: sha256:1c7cc1a68a09b98d731238112dd473b436f23b1c0bf3118ee7d81cb8d55e409d
+    reviewed_at: "2026-12-27T06:34:59.145669Z"
+    session: CRS-261227-C0DJ
+    fingerprint_sha: sha256:5d0a7faf881b213214b21c589634ce2614d2546bb462bf2b26bbe67305cb6588
     via: agent-review
     counts:
-        emitted: 52
-        dismissed: 52
+        emitted: 65
+        dismissed: 65

@@ -417,6 +417,29 @@ func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool
 	return scanBlockFrom(config, data, openSym, closeSym, stack)
 }
 
+// unescapedQuote starts just after a double quote. It returns the absolute
+// closing index on success. Otherwise the caller resumes at the first
+// unchecked word or short tail. All skipped bytes are free of quotes,
+// backslashes and controls, so no escape can straddle the resume point.
+// SYS-REQ-045, SYS-REQ-115
+func unescapedQuote(data []byte, i int) (int, bool) {
+	const quote = uint64('"') * swarLsb
+	for ; i <= len(data)-8; i += 8 {
+		w := binary.LittleEndian.Uint64(data[i:])
+		// Both ASCII masks preserve w's high bits. As in stringEndControl,
+		// only the earliest hit of each mask is reliable after a borrow.
+		quotes := ((w ^ quote) - swarLsb) &^ w & swarMsb
+		special := (((w ^ broadcastBackslash) - swarLsb) | (w - broadcast20)) &^ w & swarMsb
+		if quotes|special != 0 {
+			if bits.TrailingZeros64(quotes) < bits.TrailingZeros64(special) {
+				return i + bits.TrailingZeros64(quotes)/8, true
+			}
+			break
+		}
+	}
+	return i, false
+}
+
 // A non-nil stack checks both kinds of delimiter and can resume a
 // checked prefix. With a nil stack only count the requested delimiter.
 // SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
@@ -442,11 +465,20 @@ func scanBlockFrom(config Config, data []byte, openSym, closeSym byte, stack []b
 			if quote == '\'' && !config.AllowSingleQuotes {
 				break
 			}
-			se, _ := stringEndConfig(config, data[i+1:], quote)
+			j := i + 1
+			if quote == '"' {
+				var ok bool
+				j, ok = unescapedQuote(data, j)
+				if ok {
+					i = j
+					break
+				}
+			}
+			se, _ := stringEndConfig(config, data[j:], quote)
 			if se == -1 {
 				return -1
 			}
-			i += se
+			i = j + se - 1
 		case '[', '{':
 			if selected {
 				stack = append(stack, closingDelimiter(data[i]))
@@ -512,6 +544,31 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 	return ok
 }
 
+// mutationString returns the closing quote's absolute index or -1.
+// Only the unchecked suffix can contain escapes that need validation.
+// SYS-REQ-009, SYS-REQ-035, SYS-REQ-115, SYS-REQ-118
+func mutationString(config Config, data []byte, start int, c byte) int {
+	if c == '"' {
+		var ok bool
+		start, ok = unescapedQuote(data, start)
+		if ok {
+			return start
+		}
+	}
+	end, escaped := stringEndConfig(config, data[start:], c)
+	if end < 0 {
+		return -1
+	}
+	end += start - 1
+	if escaped {
+		var scratch [unescapeStackBufSize]byte
+		if _, err := unescapeConfig(config, data[start:end], scratch[:]); err != nil {
+			return -1
+		}
+	}
+	return end
+}
+
 // scanMutation returns the checked length in oneComposite mode, stopping
 // at the next non-space byte. Other modes only need the validity result.
 // If a deletion supplies the remaining bytes, finish the structural check
@@ -523,86 +580,96 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 		firstValue
 		firstKey
 		key
-		colon
 		delimiter
 	)
 	state := value
 	var local [32]byte
 	stack := local[:0]
-	size := len(data)
-	for len(data) != 0 {
-		token := data
-		c := data[0]
-		data = data[1:]
-		if jsonSpace[c] {
-			data = data[skipJSONSpace(data, 0):]
-			continue
+	i := 0
+	for {
+		i = skipJSONSpace(data, i)
+		if i == len(data) {
+			break
 		}
-		switch state {
-		case colon:
-			if c != ':' {
-				return 0, false
-			}
-			state = value
-			continue
-		case delimiter:
+		c := data[i]
+		if state == delimiter {
 			if len(stack) == 0 {
-				return size - len(token), boundary == oneComposite
+				return i, boundary == oneComposite
 			}
-			if c == ',' {
-				state = value
-				if stack[len(stack)-1] == '}' {
-					state = key
-				}
+			close := stack[len(stack)-1]
+			if c == close {
+				stack = stack[:len(stack)-1]
+				i++
 				continue
 			}
-			if c != stack[len(stack)-1] {
+			if c != ',' {
 				return 0, false
 			}
-			stack = stack[:len(stack)-1]
-			continue
-		case firstKey, firstValue:
+			// After a comma the next entry is mandatory, even in
+			// a container whose first entry was optional.
+			state = value
+			if close == '}' {
+				state = key
+			}
+			i = skipJSONSpace(data, i+1)
+			if i == len(data) {
+				break
+			}
+			c = data[i]
+		} else if state == firstKey || state == firstValue {
 			if c == stack[len(stack)-1] {
-				stack = stack[:len(stack)-1]
 				state = delimiter
+				stack = stack[:len(stack)-1]
+				i++
 				continue
 			}
 		}
-		isKey := state == key || state == firstKey
-		state = delimiter
-		if c == '"' || (c == '\'' && config.AllowSingleQuotes) {
-			end, escaped := stringEndConfig(config, data, c)
+		// Consume the key and colon together. A prefix may stop
+		// after the colon, but never between the key and colon.
+		if state == key || state == firstKey {
+			if c != '"' && !(c == '\'' && config.AllowSingleQuotes) {
+				return 0, false
+			}
+			end := mutationString(config, data, i+1, c)
 			if end < 0 {
 				return 0, false
 			}
-			if escaped {
-				var scratch [unescapeStackBufSize]byte
-				if _, err := unescapeConfig(config, data[:end-1], scratch[:]); err != nil {
-					return 0, false
-				}
+			i = skipJSONSpace(data, end+1)
+			if i == len(data) || data[i] != ':' {
+				return 0, false
 			}
-			data = data[end:]
-			if isKey {
-				state = colon
+			state = value
+			i = skipJSONSpace(data, i+1)
+			if i == len(data) {
+				break
 			}
-			continue
+			c = data[i]
 		}
-		if isKey {
-			return 0, false
-		}
+		state = delimiter
 		switch c {
 		case '{':
 			stack = append(stack, '}')
 			state = firstKey
+			i++
 		case '[':
 			stack = append(stack, ']')
 			state = firstValue
-		default:
-			n := tokenEnd(token)
-			if !validContainerPrimitive(token[:n]) {
+			i++
+		case '"', '\'':
+			if c == '\'' && !config.AllowSingleQuotes {
 				return 0, false
 			}
-			data = token[n:]
+			end := mutationString(config, data, i+1, c)
+			if end < 0 {
+				return 0, false
+			}
+			i = end + 1
+		default:
+			n := tokenEnd(data[i:])
+			if !validContainerPrimitive(data[i : i+n]) {
+				return 0, false
+			}
+			i += n
 		}
 	}
 	if boundary == beforeInsertion {
@@ -610,7 +677,7 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 		return 0, len(stack) == 1 && state == delimiter
 	}
 	if boundary == afterValue || boundary == oneComposite {
-		return size, len(stack) == 0 && state == delimiter
+		return i, len(stack) == 0 && state == delimiter
 	}
 	if state != value && state != firstValue {
 		return 0, false

@@ -1,0 +1,23 @@
+id: CRS-261227-ZZTW
+spec_reqids:
+    - SYS-REQ-098
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-098
+      dir: .proof/defect-sessions/CRS-261227-ZZTW/cells/SYS-REQ-098
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:663a55ba10a2937c6f55fa8938efc30521f3c394692be1dc6f94cc9f436bad2b
+input_fingerprint:
+    spec_yaml_sha: sha256:a5af37f6c81b5a19b7daf16d814c53b66ed39c8952067a447f2bc4a2641a7895
+    spec_projection: semantic-v3
+    code_fingerprints:
+        eachkey.go: sha256:1d7c682296d751a232db335ef43b1b22861fdaf919a5e61d21b9e5ccb5b766fc
+        internal/eachkey/main.go: sha256:4bb9ca089af4fb72b2c6c132279486c8339fd798573a7b26f3a15ee74f12dd5d
+        parser.go: sha256:671da73f453416974d5d54fe2eba25f36e5ec27281c87884841df708e43419c1
+    claims_sha: sha256:b5a12ab44e578530be6905d165c108e30869943e316726935b5d09abb2cbe81c
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-27T06:29:46Z"
+updated_at: "2026-12-27T06:34:01Z"

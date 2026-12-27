@@ -1,0 +1,22 @@
+id: CRS-261227-JB7W
+spec_reqids:
+    - SYS-REQ-116
+state: complete
+backend: grok
+model: GPT-6 (Codex)
+cells:
+    - req_id: SYS-REQ-116
+      dir: .proof/defect-sessions/CRS-261227-JB7W/cells/SYS-REQ-116
+      status: complete
+      artifact_hashes:
+        ledger.jsonl: sha256:9793a9342c764ea0823a129f88caf1d3ce7cc27189da159ee40e465922ac8a06
+input_fingerprint:
+    spec_yaml_sha: sha256:e648cf1b326f9d5af909ed18abe2cbefd7a144d48cd202a79fc064e0f2baf22e
+    spec_projection: semantic-v3
+    code_fingerprints:
+        parser.go: sha256:671da73f453416974d5d54fe2eba25f36e5ec27281c87884841df708e43419c1
+        reader_parser.go: sha256:58b2a967f34529869202162063edb63655b8f8e9d2df1c9fc7d0bde3512bac31
+    claims_sha: sha256:facabbeeeb69a84174f473261e74278c5d6ebe979c235518e5bbac2417c7661d
+    prompt_sha: 615a808bdaf817ea584d2ec0d63075a4a2cb89830d87461c99da7493ea247131
+created_at: "2026-12-27T06:29:49Z"
+updated_at: "2026-12-27T06:34:49Z"

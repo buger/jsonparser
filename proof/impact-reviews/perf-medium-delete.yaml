@@ -1,0 +1,147 @@
+schema_version: 1
+branch: perf-medium-delete
+generated_at: "2026-12-27T06:29:38Z"
+reviews:
+    - requirement: SYS-REQ-009
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+      base: origin/master
+      requirement_fingerprint: sha256:a4326c0134db23c3dc368247b0ca4a91c27f5ceee298a80ae333b30f82a122d4
+      approval_fingerprint: sha256:d0c48357c12478878ad2b7e72daf7c268fa56873285aca1fffcac0bc47d6a398
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:36.060459Z"
+    - requirement: SYS-REQ-017
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom skips only double-quoted runs with a verified closing quote. Its fallback resumes at the first unchecked word and turns a missing quote into -1. Selected spans still need all nested closes, while a skipped sibling uses only its outer delimiters. Checked TestSelectedCompositeKeepsBestEffortLookup and the scanner comparison evidence.
+      base: origin/master
+      requirement_fingerprint: sha256:74431ff5b3ca511aacabaf078aac5beb803eca9f98ee26b06e5cb70dd646a68d
+      approval_fingerprint: sha256:b3ec0f1c2004bcee5ab774d5a4b4dc6b341e9bf7eea30e980f899b1c36dd3f64
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:31.825518Z"
+    - requirement: SYS-REQ-026
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom skips only double-quoted runs with a verified closing quote. Its fallback resumes at the first unchecked word and turns a missing quote into -1. Selected spans still need all nested closes, while a skipped sibling uses only its outer delimiters. Checked TestSelectedCompositeKeepsBestEffortLookup and the scanner comparison evidence.
+      base: origin/master
+      requirement_fingerprint: sha256:ba4f21d85d67a0d7e1b391e971cf31a8737d0f4b4453b4940f617c82f07ab074
+      approval_fingerprint: sha256:35b7e65a73998ff8ac618f467902a87070a34ceddba10caa593d2d6078689f4b
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:31.825519Z"
+    - requirement: SYS-REQ-035
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: The absolute scanMutation cursor preserves JSON whitespace, verifies escaped predecessor strings, and resumes scanBlockFrom with every pending closer. DeleteFound still requires a comma or correct close after the selected value. TestDeleteRequiresClosedParent and TestCheckedMemberBoundaries cover wrong outer closes and incomplete keys.
+      base: origin/master
+      requirement_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
+      approval_fingerprint: sha256:04d216fc77c6b4159a2444653edfcd3620256c41a1154abb0ff1bcf4797ac52a
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:38.274988Z"
+    - requirement: SYS-REQ-042
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom skips only double-quoted runs with a verified closing quote. Its fallback resumes at the first unchecked word and turns a missing quote into -1. Selected spans still need all nested closes, while a skipped sibling uses only its outer delimiters. Checked TestSelectedCompositeKeepsBestEffortLookup and the scanner comparison evidence.
+      base: origin/master
+      requirement_fingerprint: sha256:2111335d958497208eb4c05b335ad646654109e5a3a080d28cdacdf63f26cda1
+      approval_fingerprint: sha256:ac865914d1458a4ef1b43cc29e36a1a9f4252fa15182326b93a8e0e2abc179e2
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:31.825519Z"
+    - requirement: SYS-REQ-045
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: unescapedQuote compares the first double quote against both backslash and control hits. Checked words leave no pending escape at the resume boundary. mutationString validates the unchecked suffix under the active configuration and propagates -1. TestMutationStringWordBoundaries checks all 256 byte values at 24 positions and the scanner evidence includes opt-in quoting.
+      base: origin/master
+      requirement_fingerprint: sha256:d816d692812a732c2f1a6e4b28dd50110940d18c55b990100b93bfbcd2d5e0bb
+      approval_fingerprint: sha256:10caf283767b9d6328e6b53eb00e9042c3eb208226c2527cbd49f145dd7c69e0
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:34.024603Z"
+    - requirement: SYS-REQ-046
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanBlockFrom skips only double-quoted runs with a verified closing quote. Its fallback resumes at the first unchecked word and turns a missing quote into -1. Selected spans still need all nested closes, while a skipped sibling uses only its outer delimiters. Checked TestSelectedCompositeKeepsBestEffortLookup and the scanner comparison evidence.
+      base: origin/master
+      requirement_fingerprint: sha256:aadf31df00d48f029d9d4dbe6c2337971833f1bd1e06138d04f43acb33b92283
+      approval_fingerprint: sha256:39b4bf3e91032da6f862bd827c1c6887b7360cff136d4d88fda581fcc64bc317
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:31.82552Z"
+    - requirement: SYS-REQ-048
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: The absolute scanMutation cursor preserves JSON whitespace, verifies escaped predecessor strings, and resumes scanBlockFrom with every pending closer. DeleteFound still requires a comma or correct close after the selected value. TestDeleteRequiresClosedParent and TestCheckedMemberBoundaries cover wrong outer closes and incomplete keys.
+      base: origin/master
+      requirement_fingerprint: sha256:2a07d9d2f3ea14ee9abbdc94adfdb893c25fc6e491e665d4085edcaed9a993af
+      approval_fingerprint: sha256:b2a072637361efdd47002e63c7d4f3e4010da74b6d4f0d6fdd5eda9c09331cd3
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:38.274989Z"
+    - requirement: SYS-REQ-051
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+      base: origin/master
+      requirement_fingerprint: sha256:2a3ed40a8543fe3cc67de3edfb2e82d81ee7605d0c22e42a368b2e28e29ff1a5
+      approval_fingerprint: sha256:cc9da00f19bdd4c94ffb2e9375263cabebfb987e8f4c8a65f286f7c175625321
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:36.060459Z"
+    - requirement: SYS-REQ-056
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: The absolute scanMutation cursor preserves JSON whitespace, verifies escaped predecessor strings, and resumes scanBlockFrom with every pending closer. DeleteFound still requires a comma or correct close after the selected value. TestDeleteRequiresClosedParent and TestCheckedMemberBoundaries cover wrong outer closes and incomplete keys.
+      base: origin/master
+      requirement_fingerprint: sha256:e36611af132d6e2aa6d6273b13c38127afb4b5bd6a014cb7e4c3daf79d4460c6
+      approval_fingerprint: sha256:27dc672ede9f6e1d6d990b7fe8d309f12d2360f8c859995f593917c04935d246
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:38.274989Z"
+    - requirement: SYS-REQ-068
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+      base: origin/master
+      requirement_fingerprint: sha256:f3d2063a4358e73c46f4f05c59413f43ef8493c36ea37346a31faf604ac39eb8
+      approval_fingerprint: sha256:1bf343bd7edbfa1a045cdd79aaa8bb505b2054ab6ce0bcc8fc1c9d62c3304d8e
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:36.06046Z"
+    - requirement: SYS-REQ-115
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: unescapedQuote compares the first double quote against both backslash and control hits. Checked words leave no pending escape at the resume boundary. mutationString validates the unchecked suffix under the active configuration and propagates -1. TestMutationStringWordBoundaries checks all 256 byte values at 24 positions and the scanner evidence includes opt-in quoting.
+      base: origin/master
+      requirement_fingerprint: sha256:f4e02d39fd773d2bb313d34e93240e452fd477b4458c83dfe89ffcd1977c8985
+      approval_fingerprint: sha256:2acd6d47aed9c49c626c4950e7f1c7b0b56083cf5a4376cfc0ea4f4cbab81a02
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:34.024604Z"
+    - requirement: SYS-REQ-118
+      artifact: parser.go
+      decision: no-authored-change
+      change_type: refactor
+      reviewer: agent:perf_review
+      reason: scanMutation consumes a key and its required colon together. A value slot may end the prefix after a colon, but a missing colon is rejected. Array and object commas still require a following entry, and only a valid composite length can advance plainMember. TestCheckedMemberBoundaries and TestEditRequiresMemberBoundary cover nested siblings, incomplete prefixes and edit placement.
+      base: origin/master
+      requirement_fingerprint: sha256:bd7ecec57d99ca063054bd2f821903ddacfb4d5f023f8b8995e5a6ad7b8bd42a
+      approval_fingerprint: sha256:7012fe0f3063b58c53a4c9b2f0c260e2315b500f6a9c244aa8576f628fbf3791
+      artifact_fingerprint: behavior1:2f7bf53540f88357ca8daee7cb98abc231ff3e8d3a44024228a5689b931f2d72
+      reviewed_at: "2026-12-27T06:29:36.06046Z"

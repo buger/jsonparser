@@ -30,12 +30,12 @@ traces:
         - len_uint_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:49.488725Z"
+    reviewed_at: "2026-12-27T06:39:02.386857Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:ec435c29d9c4e539e60c099909d85c7e225ee3f0c551cf9572143a44469475c8
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
             docs/verification.md: docsec2:d2466d35687b9c829c0ebf695378b185
         implemented_by:
             parser.go:GetArrayLen: gosym1:f068888657dbc3f70860f7eecd9a564c
@@ -108,6 +108,11 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:39:02.386857Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: B
@@ -418,6 +423,20 @@ history:
           at: "2026-12-26T20:14:49.507Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.405494Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:39:02.405494Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - nominal
     - boundary
@@ -486,10 +505,10 @@ lifecycle:
           reason: 're-approve (prior: role=lead_engineer reviewer=agent:final-high at=2026-12-25T11:02:22.896729Z comment: TestContainerCountValidationScope and the count witnesses separate direct malformed primitives from nested structural scans. Valid duplicate names count separately. Missing and wrong-type targets preserve the lookup error.)'
           changed_by: agent:independent_scope
 defect_review:
-    reviewed_at: "2026-12-26T20:13:13.819777Z"
-    session: CRS-261226-1SFQ
-    fingerprint_sha: sha256:d9653175dce6c356ecdd74464bd655121d119414f81275b86a5e66f2c1d14d84
+    reviewed_at: "2026-12-27T06:34:55.488695Z"
+    session: CRS-261227-SCPH
+    fingerprint_sha: sha256:de0aabc5c9e02a504b63027a078801818534fc28ff0ff3ab7b5fa90d5e0469c5
     via: agent-review
     counts:
-        emitted: 40
-        dismissed: 40
+        emitted: 53
+        dismissed: 53

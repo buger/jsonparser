@@ -33,19 +33,20 @@ traces:
         - mcdc_supplement_test.go
     documented_by_extra:
         - README.md
-    reviewed_at: "2026-12-26T20:14:45.286077Z"
+    reviewed_at: "2026-12-27T06:38:58.103415Z"
     reviewed_by: agent:perf_review
     reviewed_fingerprint: sha256:ddc2c6888d4f30cf390c4e86c065980a8488cca6586fe6e1a76bf6aa94e4433b
     reviewed_targets:
         documented_by:
-            README.md: file1:24b8af024bc327f207424cf41e373b5b
+            README.md: file1:420fe340350c4915802dcf7395dbe5e1
         implemented_by:
             parser.go:Delete: gosym1:316f56f400051dab589572e1ee6eabec
             parser.go:findKeyStartConfig: gosym1:c4b2f40f5300fa4a8edc0302c660a7e8
             parser.go:isJSONWhitespace: gosym1:53944b8da4a563fda4ad3ef16afdd2a6
             parser.go:mutationPrefix: gosym1:040e5ee5dd5b5a0e0ea0f4c370c0ba37
+            parser.go:mutationString: gosym1:e716c391d5d5a452ce9f17e7244c1a59
             parser.go:plainMember: gosym1:d376565856a29ff6a314010dac75bfe7
-            parser.go:scanMutation: gosym1:aa6a9646966c0c2818db21fbc19f6084
+            parser.go:scanMutation: gosym1:b05e530fef0dff8cf639bcf842f340c1
         satisfies:
             STK-REQ-005: req1:24bb311d368a41dc2d9fbcc98d0eb520
     review_history:
@@ -103,6 +104,16 @@ traces:
           reviewed_by: agent:perf_review
           method: inspection
           rationale: README.md changes only the timing summary and verification counts. All 119 documented_by references still name README.md. The API descriptions, examples, Documents annotations and scanner contracts are unchanged. The six-round logs confirm the EachKey, traversal and deletion medians. The Go MC/DC report records 721 decisions and 923 conditions covered, and the requirement report confirms all 466 rows.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:29:38.639074Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The absolute scanMutation cursor preserves JSON whitespace, verifies escaped predecessor strings, and resumes scanBlockFrom with every pending closer. DeleteFound still requires a comma or correct close after the selected value. TestDeleteRequiresClosedParent and TestCheckedMemberBoundaries cover wrong outer closes and incomplete keys.
+          source: proof trace review
+        - reviewed_at: "2026-12-27T06:38:58.103415Z"
+          reviewed_by: agent:perf_review
+          method: inspection
+          rationale: The README.md change is confined to performance figures and measured code coverage. All 119 documented_by references still resolve, and API text, examples and Documents annotations are unchanged. The two six-round comparisons confirm 3.52 and 6.59 microseconds for three deletions with three allocations. The 600 paired batches confirm a 21.4% reduction versus 56fc402. The latest Go MC/DC report covers 730 decisions and 935 conditions.
           source: proof trace review
 verification:
     assurance_level: E
@@ -429,6 +440,34 @@ history:
           at: "2026-12-26T20:14:45.333122Z"
           ai_generated: true
           basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:38.691085Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:29:38.691085Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.reviewed_by
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:58.153519Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
+        - field: traces.review_history
+          value: agent:perf_review
+          kind: review_stamp
+          by: agent:perf_review
+          at: "2026-12-27T06:38:58.153519Z"
+          ai_generated: true
+          basis: project.approval.agent_autonomous_for.all
 obligation_checklist:
     - malformed_input
 obligation_hazards:
@@ -511,10 +550,10 @@ lifecycle:
           changed_by: agent:jsoncoverage
 obligation_class: malformed_input
 defect_review:
-    reviewed_at: "2026-12-26T20:11:04.847027Z"
-    session: CRS-261226-MH5M
-    fingerprint_sha: sha256:8d08701d3e4f8d867ba41062078d71d882a459458c47988135d13ec99581870b
+    reviewed_at: "2026-12-27T06:31:45.099835Z"
+    session: CRS-261227-R4RC
+    fingerprint_sha: sha256:3ff15104a38838a879652e217411f6f5cf35d56fa29ec78120f7b8bedef3eef1
     via: agent-review
     counts:
-        emitted: 40
-        dismissed: 40
+        emitted: 53
+        dismissed: 53

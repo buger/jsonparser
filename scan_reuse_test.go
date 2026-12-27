@@ -121,3 +121,40 @@ func TestParseStringWordLanes(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-045 [property]
+// reqproof:proptest parser.unescapedQuote, parser.mutationString
+// MCDC SYS-REQ-045: caller_handles_stringEnd_sentinel=T, stringEnd_returns_negative_one=T => TRUE
+func TestMutationStringWordBoundaries(t *testing.T) {
+	const prefix = `{"k":"`
+	for pos := 0; pos < 24; pos++ {
+		left := prefix + strings.Repeat("a", pos)
+		for n := 0; n < 256; n++ {
+			// A quote may precede a control in the same word. A
+			// backslash here escapes the first quote, even across words.
+			data := append([]byte(left), byte(n), '"', 'b', '"', '\n', '\\', '"', ' ', ' ')
+			want := len(left) + 1
+			switch {
+			case n < 0x20:
+				want = -1
+			case n == '"':
+				want = len(left)
+			case n == '\\':
+				want = len(left) + 3
+			}
+			if got := mutationString(DefaultConfig, data, len(prefix), '"'); got != want {
+				t.Fatalf("byte %#x at %d in %q closed at %d, want %d", n, pos, data, got, want)
+			}
+		}
+		for _, tail := range []string{`"`, `\u0061"`, `\q"`, `\\"`, `\"`, ""} {
+			data := []byte(left + tail)
+			want := -1
+			if json.Valid(data[len(prefix)-1:]) {
+				want = len(data) - 1
+			}
+			if got := mutationString(DefaultConfig, data, len(prefix), '"'); got != want {
+				t.Fatalf("tail %q at %d closed at %d, want %d", tail, pos, got, want)
+			}
+		}
+	}
+}
