@@ -3,6 +3,8 @@ package apitest
 import (
 	"errors"
 	"reflect"
+	"runtime"
+	"strings"
 	"testing"
 
 	jp "github.com/buger/jsonparser"
@@ -427,5 +429,32 @@ func TestSetWildcardExpansionErrors(t *testing.T) {
 		if got != nil || err != tc.want || string(data) != tc.doc {
 			t.Fatalf("SetWildcard(%s) = %q, %v, want nil, %v, input now %q", tc.doc, got, err, tc.want, data)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-113
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+// SYS-REQ-113:nominal:nominal
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
+func TestSetWildcardAllocatesPerDocumentNotPerElement(t *testing.T) {
+	const elements = 512
+	data := []byte(`{"a":[` + strings.Repeat("0,", elements-1) + `0]}`)
+	want := `{"a":[` + strings.Repeat("1,", elements-1) + `1]}`
+
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	got, err := jp.SetWildcard(data, []byte("1"), "a", "[*]")
+	runtime.ReadMemStats(&after)
+	if err != nil || string(got) != want {
+		t.Fatalf("SetWildcard() = %s, %v, want %s", got, err, want)
+	}
+
+	// Writing every element through the enclosing array copied the whole
+	// array once per element, which took over 500 input lengths at this
+	// size and grew with the square of the element count.
+	used := after.TotalAlloc - before.TotalAlloc
+	if limit := uint64(32 * len(data)); used > limit {
+		t.Fatalf("SetWildcard() allocated %d bytes for %d bytes of input, want at most %d", used, len(data), limit)
 	}
 }
