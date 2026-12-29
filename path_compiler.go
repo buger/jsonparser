@@ -214,6 +214,9 @@ func (c CompiledPath) ArrayEach(data []byte, cb func([]byte, ValueType, int, err
 // EachKey resolves the compiled path using EachKey.
 // SYS-REQ-114
 func (c CompiledPath) EachKey(data []byte, cb func(int, []byte, ValueType, error)) error {
+	if len(c.parts) == 0 {
+		return EachKeyWildcard(data, cb)
+	}
 	EachKey(data, cb, c.parts)
 	return nil
 }

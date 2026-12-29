@@ -693,3 +693,17 @@ func TestMCDC_SYS_REQ_114_QuotedControl(t *testing.T) {
 		t.Fatal(p, e)
 	}
 }
+
+func TestCompiledPathEachKeyRoot(t *testing.T) {
+	path, err := CompilePath("$")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	err = path.EachKey([]byte(`{"rows":[0,""]}`), func(_ int, value []byte, _ ValueType, _ error) {
+		got = string(value)
+	})
+	if err != nil || got != `{"rows":[0,""]}` {
+		t.Fatalf("EachKey root = %q, %v; want the root object", got, err)
+	}
+}
