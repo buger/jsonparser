@@ -56,7 +56,18 @@ Most failures are grouped together. The harness does not compare every
 error identity, intermediate callback or allocation. Counts are case
 executions, which may repeat the same document.
 
-## Results
+## Results with strict reads by default
+
+A new seed 42 run on 10,000 generated valid cases found no differences
+across the 15 operations. With `--mutate` on another 10,000 cases from
+the same seed, 1,557 valid documents still matched. Of 8,443 malformed
+documents, 1,840 differed in at least one operation. The mutation command
+exits 1 by design when it finds such differences. The strict reader checks syntax and UTF-8 of
+skipped siblings but can finish an indexed path before its enclosing
+container closes. The malformed-input counts below belong to the earlier
+scanner. Replay the corpora to observe current differences.
+
+## Historical results
 
 | Seed and mode | Cases | Valid documents | Differences on valid | Invalid documents | Differences on invalid |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -64,8 +75,8 @@ executions, which may repeat the same document.
 | 42 mutated | 50,000 | 7,948 | 0 | 42,052 | 6,499 |
 | 20261230 mutated | 100,000 | 15,483 | 0 | 84,517 | 13,322 |
 
-The first mutation run had 6,749 differing cases before the fixes. An
-indexed child now has to close before a nested lookup, including on the
+The first mutation run had 6,749 differing cases before the fixes. At that revision an
+indexed child had to close before a nested lookup, including on the
 duplicate-key retry. Lenient decoding preserves a broken Unicode escape for
 rejection. Wildcard suffix writes check the selected element's grammar
 before editing it. These cases have direct regression tests.

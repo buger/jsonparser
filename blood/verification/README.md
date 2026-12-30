@@ -1,8 +1,8 @@
 # Checking the delimiter stack and writes with Blood
 
 Can a closing brace end an array, or can a bracket inside a quoted string
-end its enclosing object? The custom scanner packs 64 delimiter choices
-into one integer and spills deeper levels into a vector. The model uses a
+end its enclosing object? The custom scanner packs 128 delimiter choices
+into two 64-bit integers. The model uses a
 plain stack of expected closing bytes and compares its answer to the
 actual `jsonparser.get(data, [])` at every reachable prefix.
 
@@ -21,7 +21,8 @@ if it isn't already cached. No solver or external proof assistant is needed.
 ## Three delimiter tests
 
 1. **Proved.** The [model](scanner_model_tests.blood) starts with either
-   `[` or `{`. Each step appends one of four delimiters or the fixed
+   `[` or `{`. Each step supplies any required comma and object key,
+   then appends one of four delimiters or the fixed
    quoted fragment `"0123456\"]}[[{"`. The fragment includes an escaped
    quote and misleading delimiters. A branch ends at the first mismatch,
    complete root, or seventh action. For every prefix, incomplete and

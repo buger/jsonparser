@@ -197,3 +197,15 @@ compiled cleanly. I had inferred the wrong scalar boundary rule from
 ordinary JSON documents. A shrunk mutation and `blood show json_at_doc_end`
 settled it. These are observations from this pass, outside the earlier
 retry ledger.
+
+### Default-reader follow-up
+
+I initially tried to call private enum methods across source files. The
+compiler could not resolve the dot calls, and ordinary private functions
+worked. A separate mistake was in my temporary benchmark driver. I had
+put a Blood binary in the first slot reserved for Go, so it received the
+Go-only workload name `object`. The process rejected the request. I fixed
+the experiment and used the repository driver with Go first for the
+published run. During the final packaging check I installed the Git
+revision into a fresh project, read two fields through a validated
+iterator and verified that a bad skipped sibling failed.

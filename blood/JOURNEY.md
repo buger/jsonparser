@@ -543,3 +543,51 @@ lookups the two port medians were within 0.1 ns. The overhead depends
 on how much input we have to inspect. The modes also use different
 traversal code, so that 26% measures the cost of switching modes and
 doesn't isolate any individual check.
+
+### Making strict reads the default
+
+I removed the extra `strict_` names. The ordinary reader checks consumed
+values, including siblings on the way to a key. I kept first-complete-path
+lookup for duplicate keys. That decision matters when the first object
+named `a` has no `b` and the second does. I also followed Pull's early
+return for indexed paths. A call can return 9 from `[[9` before either
+closing bracket arrives. Reading the root rejects that input.
+
+The change reached further than the four benchmark functions. Configured
+iterators and multi-key lookup had their own calls into the structural
+scanner. Streaming needed a way to reject `[1 2]` even in a skipped
+sibling without keeping a huge buffer. Its path frames now track which
+subtrees could match. Skipped numbers keep their grammar state, and
+skipped strings carry a partial UTF-8 scalar across chunk boundaries.
+
+I tried a two-word delimiter stack, direct handling of common punctuation,
+inlining for literal paths, packed key comparison, and SIMD for strings
+and digit runs. Reading Blood's implementation was useful here.
+`std.json.key_eq` already compares short keys in packed words and
+`std.bytes.is_valid_utf8_range` already has a vectorized path. Scanning
+every string with SIMD hurt short keys. The final scanner uses SWAR for
+the first 24 ordinary ASCII bytes, then switches to 16-byte vectors.
+A separate trial unrolling the key scan and matching literal words
+helped some inputs and hurt decimal runs. I left that version out.
+
+I expected a borrowed value with a validation guarantee to be a big win.
+The [measured difference](README.md#extended-benchmarks) on the large
+lookup was only about 1.6%, and the medium case was slightly slower.
+The API can save checks, but looking for a field still costs a scan.
+Only a checked parent can produce this borrow. There is no public way
+to ask the parser to take arbitrary bytes on trust.
+
+On the same machine the 28 KB strict root went from 9.98 µs in the
+previous run to 8.92 µs. These are separate runs. In the new run Go
+took 8.50 µs, Pull 13.40 µs and the profile-guided port 8.39 µs.
+I missed the 8 µs target. Profile-guided optimization made the decimal
+case slower and the compiler reported 195 unprofiled live functions.
+The default remains an ordinary release build.
+
+The model also needed a change. Balanced brackets alone used to be
+enough for a positive example. The generator now supplies commas and
+object keys so it can still distinguish a wrong closer from an unrelated
+syntax error. The finite check passed again, including the negative
+control. The Go replay matched 149 read examples and checks two explicit
+differences for an extra colon. [Generated comparisons](differential/README.md)
+keep the valid and damaged input counts separate.
