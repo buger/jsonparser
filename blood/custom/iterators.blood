@@ -1,56 +1,63 @@
 namespace jsonparser
 
 @derive(Copy)
-pub struct Elements { priv data: [u8], priv pos: u64, priv first: bool }
-
-pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
-    let i = seek(data, path)?
-    if i >= data.len() || data[i] != '[' { fail .WrongType }
-    Elements { data, pos: i + 1, first: true }
+priv struct StrictCursor {
+    data: [u8],
+    pos: u64,
+    depth: u64,
+    first: bool,
 }
 
-pub fn Elements.next(mut it: Elements) -> Option<Value> fails { LookupError } {
+priv fn strict_open(data: [u8], path: [str], open: u8) -> StrictCursor fails { LookupError } {
+    let i = seek(data, path)?
+    if i >= data.len() || path.len() >= std.json.MAX_DEPTH { fail .Malformed }
+    if data[i] != open { fail .WrongType }
+    StrictCursor { data, pos: i + 1, depth: path.len() + 1, first: true }
+}
+
+priv fn StrictCursor.start(it: StrictCursor, close: u8) -> Option<u64> fails { LookupError } {
     let i = space(it.data, it.pos)
     if i >= it.data.len() { fail .Malformed }
-    if it.data[i] == ']' { return .None }
-    if !it.first {
-        if it.data[i] != ',' { fail .Malformed }
-        i = space(it.data, i + 1)
-    }
-    let (end, kind) = token(it.data, i, .Selected)?
-    it.pos = end
-    it.first = false
-    .Some(Value { raw: it.data[i..end], end, kind })
+    if it.data[i] == close { return .None }
+    if it.first { return .Some(i) }
+    if it.data[i] != ',' { fail .Malformed }
+    .Some(space(it.data, i + 1))
 }
 
 @derive(Copy)
-pub struct Fields { priv data: [u8], priv pos: u64, priv first: bool }
+pub struct Elements { priv cursor: StrictCursor }
+
+pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
+    Elements { cursor: strict_open(data, path, '[')? }
+}
+
+pub fn Elements.next(mut it: Elements) -> Option<Value> fails { LookupError } {
+    let .Some(i) = it.cursor.start(']')? else { return .None }
+    let v = strict_value(it.cursor.data, i, it.cursor.depth)?
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some(v)
+}
+
+@derive(Copy)
+pub struct Fields { priv cursor: StrictCursor }
 
 pub fn fields(data: [u8], path: [str]) -> Fields fails { LookupError } {
-    let i = seek(data, path)?
-    if i >= data.len() || data[i] != '{' { fail .WrongType }
-    Fields { data, pos: i + 1, first: true }
+    Fields { cursor: strict_open(data, path, '{')? }
 }
 
 pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { LookupError } {
-    let i = space(it.data, it.pos)
-    if i >= it.data.len() { fail .Malformed }
-    if it.data[i] == '}' { return .None }
-    if !it.first {
-        if it.data[i] != ',' { fail .Malformed }
-        i = space(it.data, i + 1)
-    }
-    let m = member(it.data, i)?
-    let (end, kind) = token(it.data, m.value, .Selected)?
-    it.pos = end
-    it.first = false
-    let value = Value { raw: it.data[m.value..end], end, kind }
-    .Some((it.data[m.start..m.end], value))
+    let .Some(i) = it.cursor.start('}')? else { return .None }
+    let (end, start) = strict_member(it.cursor.data, i)?
+    let v = strict_value(it.cursor.data, start, it.cursor.depth)?
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some((it.cursor.data[i + 1..end], v))
 }
 
 /// The position of the closing bracket after the last element.
 pub fn Elements.offset(it: Elements) -> Option<u64> {
-    let i = space(it.data, it.pos)
-    if i < it.data.len() && it.data[i] == ']' { return .Some(i) }
+    let i = space(it.cursor.data, it.cursor.pos)
+    if i < it.cursor.data.len() && it.cursor.data[i] == ']' { return .Some(i) }
     .None
 }

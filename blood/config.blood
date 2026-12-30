@@ -114,6 +114,7 @@ pub fn Config.delete(c: Config, data: [u8], path: [str]) -> Vec<u8> {
 priv struct ConfigCursor {
     raw: [u8],
     norm: Normalized,
+    depth: u64,
     pos: u64,
     first: bool,
 }
@@ -125,9 +126,10 @@ priv fn config_cursor(c: Config, data: [u8], path: [str], open: u8) -> ConfigCur
     let norm = if c.allow_single_quotes || c.allow_unknown_escapes { normalize_json(c, data) }
         else { Normalized { bytes: Vec.new<u8>(), changes: Vec.new<OffsetChange>() } }
     let d = if norm.bytes.len() == 0 { data } else { norm.bytes.view_of() }
+    if path.len() >= std.json.MAX_DEPTH { fail .Malformed }
     let i = seek(d, path)?
     if i >= d.len() || d[i] != open { fail .WrongType }
-    ConfigCursor { raw: data, norm, pos: i + 1, first: true }
+    ConfigCursor { raw: data, norm, depth: path.len() + 1, pos: i + 1, first: true }
 }
 
 pub fn Config.elements(c: Config, data: [u8], path: [str]) -> ConfigElements fails { LookupError } {
@@ -150,12 +152,14 @@ priv fn config_next(mut it: ConfigCursor, close: u8) -> Option<(u64, u64, u64, u
     let a = 0u64
     let b = 0u64
     if close == '}' {
-        let m = member(d, i)?
+        let m = checked_member(d, i)?
         a = m.start
         b = m.end
         i = m.value
     }
-    let (end, kind) = token(d, i, .Selected)?
+    let v = strict_value(d, i, it.depth)?
+    let end = v.end
+    let kind = v.kind
     it.pos = end
     it.first = false
     .Some((a, b, source_offset(it.norm.changes, i), source_offset(it.norm.changes, end), kind))

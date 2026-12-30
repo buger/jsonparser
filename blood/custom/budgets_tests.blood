@@ -22,9 +22,9 @@ priv fn packed_end(data: [u8]) -> u64 fails { LookupError } {
     get(data, [])?.end
 }
 
-test "a selected container fits the packed stack through depth 64" {
+test "a selected container fits the packed stack through depth 128" {
     let data = ""
-    for _ in 0..64 { data.push("[") }
-    for _ in 0..64 { data.push("]") }
-    assert packed_end(data)? == 128
+    for _ in 0..128 { data.push("[") }
+    for _ in 0..128 { data.push("]") }
+    assert packed_end(data)? == 256
 }

@@ -60,6 +60,14 @@ def literal(s):
 
 
 def blood_test(i, op, data, path, want, ok):
+    if op == "get" and data == '{"a":"b":"c"}' and path in (["a"], ["b"]):
+        # Keep Go's result under test as well as Blood's stricter boundary.
+        expected = {"a": ["b", "string", 8], "b": ["c", "string", 12]}
+        if not ok or want != expected[path[0]]:
+            raise ValueError(f"Go changed its second-colon behavior: {path}, {want}, {ok}")
+        return (f'test "read parity {i} expected strict difference" {{\n'
+                f'assert try {{ get({literal(data)}, {literal(path)})?; false }} '
+                'catch { LookupError.Malformed => true, _ => ? }\n}\n')
     args = literal(data)
     if op == "float_bits":
         expr = f"parse_float({args})?"

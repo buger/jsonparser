@@ -27,7 +27,7 @@ test "property nested lookup agrees with Pull and generated values" (seed: u64, 
     assert pull_get_int(data, ["n"])? == n
 }
 
-// Exercise both the packed and spilled parts of the delimiter stack.
+// Exercise both words of the packed delimiter stack.
 test "property mixed nesting rejects a single wrong closing delimiter" (seed: u64, mut t: std.Tape) {
     let depth = 1 + t.pick(96)
     let close = Vec.new<u8>()

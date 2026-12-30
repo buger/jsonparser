@@ -21,63 +21,7 @@ priv fn member(d: [u8], i: u64) -> Member fails { LookupError } {
     Member { start, end, escaped, value }
 }
 
-// An indexed child must close before lookup descends through it. The
-// enclosing array may still be open. One check covers deeper indices.
-@inline
-priv fn indexed_end(d: [u8], i: u64, checked: u64) -> u64 fails { LookupError } {
-    if i >= checked && i < d.len() && (d[i] == '[' || d[i] == '{') {
-        return block(d, i, .Selected)?
-    }
-    checked
-}
-
-// Resolve paths in place. Return as soon as the desired key is reached.
-priv fn first_path(d: [u8], path: [str]) -> u64 fails { LookupError } {
-    let i = space(d, 0)
-    let checked_end = 0u64
-    for depth in 0..path.len() {
-        let key = path[depth]
-        if i >= d.len() { fail .Malformed }
-        let object = d[i] == '{'
-        if !object && d[i] != '[' { fail .WrongType }
-        let left = if object { 0u64 } else { index_of(key)? }
-        let close = if object { '}' } else { ']' }
-        i = space(d, i + 1)
-        if i < d.len() && d[i] == close { fail .Missing }
-        loop {
-            if i >= d.len() || d[i] == close { fail .Malformed }
-            if object {
-                let m = member(d, i)?
-                i = m.value
-                if matches(d[m.start..m.end], m.escaped, key) { break }
-            } else {
-                if left == 0 {
-                    if depth + 1 < path.len() { checked_end = indexed_end(d, i, checked_end)? }
-                    break
-                }
-                left -= 1
-            }
-            let skipped = i
-            i = space(d, token(d, i, .Skipped)?.0)
-            if i >= d.len() { fail .Malformed }
-            if d[i] == close { fail .Missing }
-            if d[i] != ',' {
-                // Go Get also sees the second key in {"a":"b":"c"}.
-                // Keep that compatibility confined to read-only lookup.
-                if object && d[i] == ':' && d[skipped] == '"' {
-                    i = skipped
-                    continue
-                }
-                fail .Malformed
-            }
-            i = space(d, i + 1)
-        }
-    }
-    i
-}
-
-pub fn get(data: [u8], path: [str]) -> Value fails { LookupError } {
-    let start = seek(data, path)?
-    let (end, kind) = token(data, start, .Selected)?
-    Value { raw: data[start..end], end, kind }
+priv fn checked_member(d: [u8], i: u64) -> Member fails { LookupError } {
+    let (end, value) = strict_member(d, i)?
+    return Member { start: i + 1, end, escaped: true, value }
 }

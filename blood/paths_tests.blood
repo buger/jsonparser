@@ -132,7 +132,7 @@ test "SYS-REQ-008 incomplete paths and selected syntax errors" {
     let p = compile_path("x")?
     for d in [r#"{"x" "#, r#"{"other":"#, r#"{"\q":0,"x":1}"#, r#"{"a":[1"#] {
         let it = p.each_key(d)
-        assert it.next()? is .None
+        assert try { it.next()?; false } catch { LookupError.Malformed => true, _ => ? }
     }
     for d in [r#""x":1"#, "}[0]", r#"{"x":"unfinished"#] {
         let it = p.each_key(d)

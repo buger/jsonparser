@@ -3,10 +3,27 @@ namespace jsonparser
 @inline
 priv fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
 
+// Most JSON numbers are short. Enter SIMD only after five digits.
+@inline
 priv fn digits(d: [u8], start: u64) -> u64 fails { LookupError } {
+    if start >= d.len() || !digit(d[start]) { fail .Malformed }
+    let i = start + 1
+    while i < d.len() && digit(d[i]) {
+        i += 1
+        if i == start + 5 { return digit_tail(d, i) }
+    }
+    i
+}
+
+priv fn digit_tail(d: [u8], start: u64) -> u64 {
     let i = start
+    while i + 16 <= d.len() {
+        let v = std.simd.u8x16.load_slice(d, i)
+        let stop = ((v < std.simd.u8x16.splat('0')) | (v > std.simd.u8x16.splat('9'))).bitmask()
+        if stop != 0 { return i + stop.trailing_zeros().to_u64() }
+        i += 16
+    }
     while i < d.len() && digit(d[i]) { i += 1 }
-    if i == start { fail .Malformed }
     i
 }
 
@@ -21,17 +38,6 @@ priv fn number_end(d: [u8], start: u64) -> u64 fails { LookupError } {
         i = digits(d, i)?
     }
     i
-}
-
-pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
-    let i = seek(data, path)?
-    if i >= data.len() { fail .Malformed }
-    if data[i] != '-' && !digit(data[i]) {
-        let (_, kind) = token(data, i, .Selected)?
-        if kind is .Null { fail .NullValue }
-        fail .WrongType
-    }
-    integer_at(data, i, false)?
 }
 
 @inline(always) @overflow(wrap)

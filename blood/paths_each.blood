@@ -37,10 +37,10 @@ priv fn key_matches(data: [u8], move paths: Requests, total: u64) -> KeyMatches 
     let array = at < data.len() && data[at] == '['
     let active = array || (at < data.len() && data[at] == '{')
     let malformed = false
-    if at < data.len() && !active {
-        if data[at] == '}' || data[at] == ']' { malformed = true }
-        if data[at] == '"' {
-            let end = try { quoted(data, at + 1)?.0 + 1 } catch { _ => data.len() }
+    if !active && total != 0 {
+        malformed = try { let _ = strict_value(data, at, 0)?; false } catch { _ => true }
+        if !malformed && data[at] == '"' {
+            let end = strict_string(data, at + 1) ?? data.len()
             let next = space(data, end)
             malformed = next < data.len() && data[next] == ':'
         }
@@ -73,18 +73,22 @@ priv fn prefix_matches(d: [u8], ancestors: [Member], path: [str]) -> bool {
 }
 
 priv fn key_candidate(d: [u8], array: bool, depth: u64, m: Member, path: [str]) -> Option<(u64, u64, std.json.Kind)> fails { LookupError } {
-    if array {
-        if path.len() > depth + 1 && (m.value >= d.len() ||
-            (d[m.value] != '{' && d[m.value] != '[')) { return .None }
-        let v = try { get(d[m.value..], path[depth + 1..])? } catch {
+    if array && path.len() > depth + 1 {
+        if m.value >= d.len() ||
+            (d[m.value] != '{' && d[m.value] != '[') { return .None }
+        let rest = path[depth + 1..]
+        let v = try {
+            let i = seek_from(d[m.value..], rest, depth + 1)?
+            strict_value(d[m.value..], i, path.len())?
+        } catch {
             LookupError.Missing | LookupError.WrongType | LookupError.BadIndex => return .None,
             _ => ?,
         }
         let end = m.value + v.end
         return .Some((end - v.raw.len(), end, v.kind))
     }
-    let (end, kind) = token(d, m.value, .Selected)?
-    .Some((m.value, end, kind))
+    let v = strict_value(d, m.value, depth + 1)?
+    .Some((m.value, v.end, v.kind))
 }
 
 priv fn already_found(it: KeyMatches, j: u64) -> bool {
@@ -143,6 +147,7 @@ pub fn KeyMatches.next(mut it: KeyMatches) -> Option<(u64, Value)> fails { Looku
             }
             it.pending = .None
             if it.descend && m.value < it.data.len() && (it.data[m.value] == '{' || it.data[m.value] == '[') {
+                if depth + 1 >= std.json.MAX_DEPTH { fail .Malformed }
                 it.ancestors.push(m)
                 it.open = m.value
                 it.pos = m.value + 1
@@ -151,14 +156,14 @@ pub fn KeyMatches.next(mut it: KeyMatches) -> Option<(u64, Value)> fails { Looku
                 it.index = 0
             } else {
                 it.pos = if it.resume != 0 { it.resume } else {
-                    try { token(it.data, m.value, .Skipped)?.0 } catch { _ => it.data.len() }
+                    strict_token(it.data, m.value, depth + 1)?.0
                 }
                 it.first = false
                 it.index += 1
             }
         }
         let i = space(it.data, it.pos)
-        if i >= it.data.len() { it.remaining = 0; return .None }
+        if i >= it.data.len() { fail .Malformed }
         let close = if it.array { ']' } else { '}' }
         if it.data[i] == close {
             if it.ancestors.len() == 0 { it.remaining = 0; return .None }
@@ -174,7 +179,7 @@ pub fn KeyMatches.next(mut it: KeyMatches) -> Option<(u64, Value)> fails { Looku
         }
         let m = if it.array {
             Member { start: i, end: i, escaped: false, value: i }
-        } else { try { member(it.data, i)? } catch { _ => { it.remaining = 0; return .None } } }
+        } else { checked_member(it.data, i)? }
         it.pending = .Some(m)
         it.resume = 0
         if it.array && it.first { index_requests(mut it) }

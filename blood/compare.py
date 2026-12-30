@@ -87,8 +87,10 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
             'entry: "jsonparser.main" }\n')
         main = (HERE / "main.blood.in").read_text()
-        if name == "strict":
-            main = re.sub(r"\b(get|get_int|elements|fields)\(", r"strict_\1(", main)
+        if name == "reuse":
+            main = (main.replace("let .Some(v) = it.next()", "let .Some(v) = it.next_validated()")
+                    .replace('get_int(v.raw, ["id"])', 'v.get_int(["id"])')
+                    .replace('add(h, v.raw, column)?', 'hash_bytes(h, v.get(column)?.bytes())'))
         elif name == "pull":
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
@@ -120,6 +122,24 @@ def workloads():
         yield mode, mode, count, data[FIXTURE.get(mode, mode.encode())]
 
 
+def extended_cases():
+    for label, mode, count, data in workloads():
+        if mode != "each":
+            yield label, mode, count, data
+    for name, value in (
+        ("pretty", json.loads(fixtures()[b"large"])),
+        ("unicode", ["日本語漢字🎶Привет мир" * 8] * 100),
+        ("numbers", list(range(5600))),
+        ("decimals", [1.2345678901234567e-110] * 1000),
+        ("long", ["a" * 240] * 110),
+        ("escaped", ['ab"c\\d\\n[}]'] * 1850),
+    ):
+        data = json.dumps(value, ensure_ascii=False, indent=2 if name == "pretty" else None,
+                          separators=(",", ":")).encode()
+        yield name, "document", 2500, data
+    yield "deep", "document", 100000, b"[" * 120 + b"0" + b"]" * 120
+
+
 def compare(tmp, runners, cases=None):
     for label, mode, count, data in workloads() if cases is None else cases:
         file = tmp / (mode + ".json")
@@ -149,13 +169,20 @@ def compare(tmp, runners, cases=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--readme", action="store_true",
-                        help="compare Go, std.json.Pull and both Blood port modes")
+                        help="compare Go, std.json.Pull and default and validated child reads")
+    parser.add_argument("--extended", action="store_true",
+                        help="time strict reads on additional document shapes with and without PGO")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
-        if options.readme:
+        if options.extended:
+            from native import optimize
+            runners = build(tmp, ("pull", "swar", "reuse"))
+            runners.append(optimize(tmp / "swar-src", tmp))
+            compare(tmp, runners, extended_cases())
+        elif options.readme:
             # The specialized EachKey comparison is a separate experiment.
             cases = (case for case in workloads() if case[1] != "each")
-            compare(tmp, build(tmp, ("pull", "swar", "strict")), cases)
+            compare(tmp, build(tmp, ("pull", "swar", "reuse")), cases)
         else:
             compare(tmp, build(tmp))

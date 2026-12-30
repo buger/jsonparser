@@ -25,4 +25,7 @@ def replay(tmp, name, oracle_source, blood_test):
     (package / "parity_tests.blood").write_text("namespace jsonparser\n" + "\n".join(tests))
     subprocess.run(["blood", "test", "--release", "-k", f"{name} parity"],
                    cwd=package, check=True)
-    print(f"{len(tests)} comparison cases matched Go.")
+    differences = sum("expected strict difference" in test for test in tests)
+    print(f"{len(tests) - differences} comparison cases matched Go.")
+    if differences:
+        print(f"{differences} expected strict differences verified separately.")

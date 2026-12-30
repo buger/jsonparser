@@ -8,6 +8,7 @@ struct State {
     expected: Vec<u8>,
     mismatch: bool,
     length: u8,
+    first: bool = true,
 }
 
 @derive(Eq, Copy, Show)
@@ -38,6 +39,13 @@ impl verify.Model<State, Action> for Model {
     fn step(m: Self, s: State, a: Action) -> Option<State> {
         let t = s.clone()
         t.length += 1
+        // The actions choose the structure. Supply the grammar around each
+        // value so a missing key or comma cannot mask a delimiter error.
+        if a is .Array | .Object | .Quoted {
+            if !s.first { t.input.push(",") }
+            if s.expected[s.expected.len() - 1] == '}' { t.input.push(r#""k":"#) }
+        }
+        t.first = a is .Array | .Object
         match a {
             .Array => { t.input.push("["); t.expected.push(']') },
             .Object => { t.input.push("{"); t.expected.push('}') },
@@ -55,7 +63,7 @@ impl verify.Model<State, Action> for Model {
     fn check(_m: Self, s: State, mut broken: Vec<verify.FailureId>) {
         let complete = !s.mismatch && s.expected.len() == 0
         // Repeat with 63 outer arrays so the very next nested container
-        // crosses from the 64-bit register into the scanner's spill stack.
+        // crosses from the 64-bit register into the second packed word.
         let wrapped = ""
         for _ in 0..63 { wrapped.push("[") }
         wrapped.push(s.input)

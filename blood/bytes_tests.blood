@@ -32,7 +32,10 @@ test "escape output and surrogate pairs" {
 
 test "container lengths include duplicates and reject truncated numbers" {
     assert get_object_len(r#"{"a":1,"a":2}"#, [])? == 2
-    assert get_array_len(r#"{"x":[null,{},[1e]]}"#, ["x"])? == 3
+    assert get_array_len(r#"{"x":[null,{},[1e2]]}"#, ["x"])? == 3
+    assert try { get_array_len(r#"{"x":[null,{},[1e]]}"#, ["x"])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
     assert (get_array_len("[1e]", []) ?? 9) == 9
     assert get_object_len("{}", [])? == 0
     assert get_array_len("[]", [])? == 0

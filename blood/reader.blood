@@ -6,7 +6,7 @@ namespace jsonparser
 priv enum ReadState { RootArray, Value, First, Entry, Key, Colon, Separator, Scan, Ready, Done, Missing }
 
 @derive(Copy)
-priv struct ReadFrame { close: u8, index: u64 }
+priv struct ReadFrame { close: u8, index: u64, active: bool = true }
 
 /// Incremental lookup or root-array iteration. Only the current key or
 /// selected value and the nesting stacks are retained between calls.
@@ -23,6 +23,9 @@ pub struct ReaderParser {
     priv quote: u8,
     priv escaped: bool,
     priv scalar: bool,
+    priv scalar_state: ScalarState = .Start,
+    priv utf8_left: u8 = 0,
+    priv hex_left: u8 = 0,
     priv offset: u64,
     priv empty_reads: u64 = 0,
     priv kind: std.json.Kind,
@@ -75,6 +78,7 @@ priv fn read_quote(c: Config, b: u8) -> bool {
 }
 
 priv fn read_complete(mut r: ReaderParser) fails { LookupError } {
+    if !r.capture && r.scalar && !scalar_complete(r.scalar_state) { fail .Malformed }
     if r.capture {
         let kind = r.config.get(r.buf, [])?.kind
         r.kind = kind
@@ -115,8 +119,8 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
                 r.quote = b
                 r.state = .Key
             } else {
-                r.selected = r.iterate || (index_of(r.path[depth]) ?? 18446744073709551615u64) == frame.index
-                r.frames[depth] = ReadFrame { close: ']', index: frame.index + 1 }
+                r.selected = frame.active && (r.iterate || (index_of(r.path[depth]) ?? 18446744073709551615u64) == frame.index)
+                r.frames[depth] = ReadFrame { close: ']', index: frame.index + 1, active: frame.active }
                 r.state = .Value
                 return false
             }
@@ -128,7 +132,8 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
             else if b == '\\' { r.escaped = true }
             else if b == r.quote {
                 let key = r.config.get_string(r.buf, [])?
-                r.selected = key == r.path[r.frames.len() - 1]
+                let depth = r.frames.len() - 1
+                r.selected = r.frames[depth].active && key == r.path[depth]
                 r.quote = 0
                 r.buf.clear()
                 r.state = .Colon
@@ -147,8 +152,9 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
             if b == ',' || b == ']' || b == '}' { fail .Malformed }
             let composite = b == '[' || b == '{'
             r.capture = r.selected && (r.iterate || r.frames.len() == r.path.len())
-            if r.selected && !r.capture && composite {
-                r.frames.push(ReadFrame { close: b + 2, index: 0 })
+            if composite && r.frames.len() >= std.json.MAX_DEPTH { fail .Malformed }
+            if !r.capture && composite {
+                r.frames.push(ReadFrame { close: b + 2, index: 0, active: r.selected })
                 r.state = .First
             } else {
                 r.buf.clear()
@@ -156,6 +162,7 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
                 r.scalar = !composite && !read_quote(r.config, b)
                 if composite { r.closes.push(b + 2) }
                 else if !r.scalar { r.quote = b }
+                else if !r.capture { r.scalar_state = scalar_step(.Start, b)? }
                 r.state = .Scan
             }
         },
@@ -164,7 +171,12 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
                 read_complete(mut r)?
                 return false
             }
-            if r.capture { r.buf.push(b) }
+            if !r.capture {
+                if r.scalar { r.scalar_state = scalar_step(r.scalar_state, b)? }
+                else { skip_string_byte(mut r, b)? }
+                return true
+            }
+            r.buf.push(b)
             if r.scalar { return true }
             if r.quote != 0 {
                 if b < 32 { fail .Malformed }
@@ -172,7 +184,10 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
                 else if b == '\\' { r.escaped = true }
                 else if b == r.quote { r.quote = 0 }
             } else if read_quote(r.config, b) { r.quote = b }
-            else if b == '[' || b == '{' { r.closes.push(b + 2) }
+            else if b == '[' || b == '{' {
+                if r.frames.len() + r.closes.len() >= std.json.MAX_DEPTH { fail .Malformed }
+                r.closes.push(b + 2)
+            }
             else if b == ']' || b == '}' {
                 if (r.closes.pop() ?? 0) != b { fail .Malformed }
             }

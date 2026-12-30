@@ -71,10 +71,11 @@ test "Go iteration offsets and decoded keys" {
     assert key == "a" && value.type_name() == "number"
 }
 
-test "an indexed child must close before a nested lookup" {
-    assert (get_int("[[9", ["[0]", "[0]"]) ?? -1) == -1
-    assert (get_int(r#"[{"b":0"#, ["[0]", "b"]) ?? -1) == -1
-    assert (get_int(r#"{"a":{},"a":[[0"#, ["a", "[0]", "[0]"]) ?? -1) == -1
+test "an indexed lookup stops after the selected value like Pull" {
+    assert get_int("[[9", ["[0]", "[0]"])? == 9
+    compare_strict("[[9", ["[0]", "[0]"])
+    assert get_int(r#"[{"b":0"#, ["[0]", "b"])? == 0
+    assert get_int(r#"{"a":{},"a":[[0"#, ["a", "[0]", "[0]"])? == 0
     assert get_int("[[9]", ["[0]", "[0]"])? == 9
     assert get_int("[9", ["[0]"])? == 9
 }

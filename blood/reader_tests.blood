@@ -123,3 +123,21 @@ test "streaming empty chunk limit resets when data arrives" {
     assert try { r.feed("")?; false } catch { LookupError.NoProgress => true, _ => ? }
     assert try { r.finish()?; false } catch { LookupError.NoProgress => true, _ => ? }
 }
+
+test "streaming validates skipped subtrees across one-byte windows" {
+    let cases: [str] = ["[1 2]", "[1,]", "[tru]", "01", "1e+", "nullz",
+        r#"{"x":}"#, r#""\q""#, r#""\u12Z4""#]
+    for bad in cases {
+        let r = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+        let doc: [u8] = "{\"ignored\":$bad,\"ok\":7}"
+        let rejected = try {
+            for i in 0..doc.len() { let _ = r.feed(doc[i..i + 1])? }
+            false
+        } catch { LookupError.Malformed => true, _ => ? }
+        assert rejected
+    }
+    let good: [u8] = r#"{"a":[{"ok":4},true,false,null,-1.25E-09,"🐈\u0061"],"ok":7}"#
+    let it = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+    for i in 0..good.len() { let _ = it.feed(good[i..i + 1])? }
+    assert std.bytes.eq(it.get()?.raw, "7")
+}

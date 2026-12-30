@@ -21,9 +21,9 @@ priv fn check_subtree(v: [u8]) fails { LookupError, std.json.Bad } {
     d.push_bytes(b"{\"bad\":")
     d.push_bytes(v)
     d.push_bytes(b",\"ok\":7}")
-    assert std.bytes.eq(get(d, ["bad"])?.raw, v)
-    assert std.bytes.eq(get(d, ["ok"])?.raw, "7")
-    assert std.bytes.eq(get(d, [])?.raw, d)
+    assert port_rejects(d, ["bad"])?
+    assert port_rejects(d, ["ok"])?
+    assert port_rejects(d, [])?
     assert pull_rejects(d, ["bad"])?
     assert pull_rejects(d, ["ok"])?
     assert pull_rejects(d, [])?
@@ -44,7 +44,7 @@ test "validation of nested grammar depends on which value is consumed" {
     for v in cases { check_subtree(v)? }
 }
 
-test "validation of raw UTF-8 differs from decoding a string" {
+test "validation rejects invalid UTF-8 in raw and decoded strings" {
     let bad = Vec.new<u8>()
     bad.push('"')
     bad.push(255)
@@ -69,7 +69,7 @@ test "validation of mixed delimiters when skipping a sibling" {
     let d = r#"{"bad":[{],"ok":7}"#
     assert port_rejects(d, ["bad"])?
     assert pull_rejects(d, ["bad"])?
-    assert std.bytes.eq(get(d, ["ok"])?.raw, "7")
+    assert port_rejects(d, ["ok"])?
     assert pull_rejects(d, ["ok"])?
 }
 
@@ -85,7 +85,7 @@ test "validation counts enclosing containers toward Pull depth" {
         for _ in 0..n { d.push('[') }
         d.push('0')
         for _ in 0..n { d.push(']') }
-        assert get(d, [])?.end == d.len()
+        assert port_rejects(d, [])? == (n > 128)
         compare_strict(d, [])
         compare_strict(d, ["[0]"])
         assert pull_rejects(d, [])? == (n > 128)
