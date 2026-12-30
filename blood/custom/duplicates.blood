@@ -20,6 +20,7 @@ priv enum Scope { Object, Array(u64), PastIndex }
 priv fn retry_path(d: [u8], path: [str], original: LookupError) -> u64 fails { LookupError } {
     let stack = Vec.new<Scope>()
     let i = space(d, 0)
+    let checked_end = 0u64
     let descend = true
     loop {
         if descend {
@@ -67,6 +68,7 @@ priv fn retry_path(d: [u8], path: [str], original: LookupError) -> u64 fails { L
             },
             .Array(n) => {
                 if n == 0 {
+                    if depth + 1 < path.len() { checked_end = indexed_end(d, i, checked_end)? }
                     stack[depth] = .PastIndex
                     descend = true
                 } else {

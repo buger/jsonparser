@@ -64,3 +64,10 @@ test "lenient decoded keys and original offsets" {
     assert array.next()? is .Some(_)
     assert (array.offset() ?? 0) == 6
 }
+
+test "unknown escape removal cannot repair a broken Unicode escape" {
+    assert try { LENIENT.get_string(r#""\u\0061""#, [])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+    assert LENIENT.get_string(r#""\u0061\q""#, [])? == "aq"
+}

@@ -6,6 +6,8 @@ No changes to the Go library are required.
 
 ## Start here
 
+- [Differential fuzzing](differential/README.md) covers 15 operations and includes replayable differences.
+- [Upstream JSON benchmarks](UPSTREAM.md) compares the website workloads with a local GSoC run.
 - [Migration story and blog draft](JOURNEY.md) follows the experiments in order.
 - [Property tests and allocation budgets](PROPERTIES.md) exercise the real parser.
 - [Model checking](verification/README.md) explains the finite proof, a counterexample and an incomplete search.

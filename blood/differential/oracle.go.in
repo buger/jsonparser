@@ -1,0 +1,126 @@
+// A standalone Go consumer. Each output field is a length-prefixed byte string.
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/binary"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"strconv"
+
+	jp "github.com/buger/jsonparser"
+)
+
+func main() {
+	data, e := os.ReadFile(os.Args[1])
+	if e != nil {
+		panic(e)
+	}
+	r := bytes.NewReader(data)
+	read := func() []byte {
+		var n uint32
+		if e := binary.Read(r, binary.LittleEndian, &n); e != nil {
+			panic(e)
+		}
+		b := make([]byte, n)
+		if _, e := io.ReadFull(r, b); e != nil {
+			panic(e)
+		}
+		return b
+	}
+	w := bufio.NewWriter(os.Stdout)
+	defer w.Flush()
+	emit := func(s string) {
+		binary.Write(w, binary.LittleEndian, uint32(len(s)))
+		w.WriteString(s)
+	}
+	result := func(v []byte, e error) {
+		if e != nil {
+			emit("!")
+		} else {
+			emit("=" + string(v))
+		}
+	}
+	for r.Len() > 0 {
+		d, value, expr := read(), read(), read()
+		width, _ := r.ReadByte()
+		count, _ := r.ReadByte()
+		path := make([]string, count)
+		for j := range path {
+			path[j] = string(read())
+		}
+		v, k, end, err := jp.Get(d, path...)
+		if err != nil {
+			emit("!")
+		} else {
+			emit(k.String() + ":" + strconv.Itoa(end) + ":" + string(v))
+		}
+		s, err := jp.GetString(d, path...)
+		result([]byte(s), err)
+		n, err := jp.GetInt(d, path...)
+		switch err {
+		case nil:
+			emit("=" + strconv.FormatInt(n, 10))
+		case jp.OverflowIntegerError:
+			emit("overflow")
+		case jp.NullValueError:
+			emit("null")
+		default:
+			emit("!")
+		}
+		result(jp.Set(d, value, path...))
+		result(jp.Append(d, value, path...))
+		out, ok := jp.DeleteFound(d, path...)
+		if ok {
+			emit("=" + string(out))
+		} else {
+			emit("-" + string(out))
+		}
+		stream := jp.NewReaderParser(bytes.NewReader(d), jp.Config{MaxBufferSize: int(width)})
+		sv, sk, err := stream.Get(path...)
+		if err != nil {
+			emit("!")
+		} else {
+			emit(sk.String() + ":" + string(sv))
+		}
+		parts, err := jp.ParsePath(string(expr))
+		if err != nil {
+			emit("!")
+		} else {
+			var b bytes.Buffer
+			for _, p := range parts {
+				b.WriteString(strconv.Itoa(len(p)) + ":" + p)
+			}
+			emit("=" + b.String())
+		}
+		result(jp.SetWildcard(d, value, path...))
+		nitems, err := jp.GetArrayLen(d, path...)
+		result([]byte(strconv.Itoa(nitems)), err)
+		nkeys, err := jp.GetObjectLen(d, path...)
+		result([]byte(strconv.Itoa(nkeys)), err)
+		s, err = jp.Lenient.GetString(d, path...)
+		result([]byte(s), err)
+		var matches bytes.Buffer
+		visit := func(index int, v []byte, k jp.ValueType, e error) {
+			if e == nil {
+				fmt.Fprintf(&matches, "%d:%s:%d:", index, k, len(v))
+				matches.Write(v)
+			}
+		}
+		err = jp.EachKeyWildcard(d, visit, path...)
+		result(matches.Bytes(), err)
+		matches.Reset()
+		pos := jp.EachKey(d, visit, path, []string{"a"}, []string{"[0]"})
+		emit(strconv.Itoa(pos) + ":" + matches.String())
+		f, err := jp.GetFloatWithRangeError(d, path...)
+		if err == jp.OverflowFloatError {
+			emit("overflow")
+		} else {
+			result([]byte(strconv.FormatUint(math.Float64bits(f), 10)), err)
+		}
+
+	}
+}

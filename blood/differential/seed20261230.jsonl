@@ -1,0 +1,20 @@
+{"data": "5b005d", "path": ["q\""], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "append", "go": "3d7b22715c22223a5b305d7d", "blood": "21", "count": 5047}
+{"data": "7b2261223a5b7b22227b5b7d7d5d2c2261223a7b2261223a5b5d", "path": ["a", "a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "array_len", "go": "21", "blood": "3d30", "count": 1}
+{"data": "5c5b5b5d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "array_len", "go": "3d30", "blood": "21", "count": 167}
+{"data": "7b2278223a313a7d", "path": ["x"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "delete", "go": "3d7b7d", "blood": "2d7b2278223a313a7d", "count": 402}
+{"data": "315b35", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "each_key", "go": "2d313a323a6e756d6265723a313a35", "blood": "2d313a", "count": 5347}
+{"data": "302e", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "float", "go": "3d30", "blood": "21", "count": 375}
+{"data": "305b3565333137", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "float", "go": "6f766572666c6f77", "blood": "21", "count": 1}
+{"data": "7b2261223a5b7b22227b5b7d7d5d2c2261223a7b2261223a5b5d", "path": ["a", "a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "get", "go": "21", "blood": "61727261793a32363a5b5d", "count": 1}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "get", "go": "6e756d6265723a313a2d", "blood": "21", "count": 4082}
+{"data": "7b22222261223a6e756c6c", "path": ["a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "6e756c6c", "blood": "21", "count": 30}
+{"data": "005b31", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "3d31", "blood": "21", "count": 196}
+{"data": "7b732261223a39323233333732303336383534373735383038", "path": ["a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "6f766572666c6f77", "blood": "21", "count": 48}
+{"data": "22a922", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "lenient_string", "go": "3da9", "blood": "21", "count": 242}
+{"data": "625b7b7d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "object_len", "go": "3d30", "blood": "21", "count": 233}
+{"data": "5b005d", "path": ["q\""], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "set", "go": "3d7b22715c22223a307d", "blood": "21", "count": 5398}
+{"data": "5b005d", "path": ["q\""], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "set_wildcard", "go": "3d7b22715c22223a307d", "blood": "21", "count": 2308}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "stream", "go": "6e756d6265723a2d", "blood": "21", "count": 3545}
+{"data": "22a922", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "string", "go": "3da9", "blood": "21", "count": 235}
+{"data": "7b2261223a5b7b22227b5b7d7d5d2c2261223a7b2261223a5b5d", "path": ["a", "a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "wildcard", "go": "21", "blood": "3d303a61727261793a323a5b5d", "count": 1}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "wildcard", "go": "3d303a6e756d6265723a313a2d", "blood": "21", "count": 5483}

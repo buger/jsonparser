@@ -1,0 +1,16 @@
+{"data": "7b5c7d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "append", "go": "3d5b5b305d5d", "blood": "21", "count": 2554}
+{"data": "5b225c39225d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "array_len", "go": "3d31", "blood": "21", "count": 95}
+{"data": "5b225c39225d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "delete", "go": "3d5b5d", "blood": "2d5b225c39225d", "count": 207}
+{"data": "2d5b30", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "each_key", "go": "2d313a323a6e756d6265723a313a30", "blood": "2d313a", "count": 2592}
+{"data": "302e", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "float", "go": "3d30", "blood": "21", "count": 163}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "get", "go": "6e756d6265723a313a2d", "blood": "21", "count": 1952}
+{"data": "7c5b22222c6e756c6c", "path": ["[1]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "6e756c6c", "blood": "21", "count": 11}
+{"data": "2c5b30", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "3d30", "blood": "21", "count": 97}
+{"data": "7b22222261223a39323233333732303336383534373735383038", "path": ["a"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "int", "go": "6f766572666c6f77", "blood": "21", "count": 28}
+{"data": "22f022", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "lenient_string", "go": "3df0", "blood": "21", "count": 122}
+{"data": "735b7b7d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "object_len", "go": "3d30", "blood": "21", "count": 99}
+{"data": "7b5c7d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "set", "go": "3d5b305d", "blood": "21", "count": 2733}
+{"data": "7b5c7d", "path": ["[0]"], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "set_wildcard", "go": "3d5b305d", "blood": "21", "count": 1152}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "stream", "go": "6e756d6265723a2d", "blood": "21", "count": 1685}
+{"data": "22f022", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "string", "go": "3df0", "blood": "21", "count": 118}
+{"data": "2d", "path": [], "value": "0", "expr": "", "width": 1, "category": "invalid", "operation": "wildcard", "go": "3d303a6e756d6265723a313a2d", "blood": "21", "count": 2633}

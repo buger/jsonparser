@@ -43,7 +43,15 @@ priv fn normalize_json(c: Config, data: [u8]) -> Normalized {
         } else if b == '\\' && i < data.len() {
             let e = data[i]
             i += 1
-            if e != 'u' && !std.json.is_simple_escape(e)
+            // Do not drop an unknown escape inside a Unicode escape:
+            // it could turn an invalid hex quad into a valid one.
+            if e == 'u' {
+                bytes.push(b)
+                bytes.push(e)
+                let end = if i + 4 < data.len() { i + 4 } else { data.len() }
+                bytes.push_bytes(data[i..end])
+                i = end
+            } else if !std.json.is_simple_escape(e)
                 && (c.allow_unknown_escapes || (e == 39 && c.allow_single_quotes)) {
                 bytes.push(e)
                 changes.push(OffsetChange { normalized: bytes.len(), source: i })

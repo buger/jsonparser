@@ -1,0 +1,119 @@
+namespace differential
+
+priv fn take(mut r: std.bytes.Reader) -> [u8] fails { jsonparser.LookupError } {
+    let n = r.u32_le() ?? fail .Malformed
+    r.take(n.to_u64()) ?? fail .Malformed
+}
+
+priv fn emit(mut out: Vec<u8>, prefix: str, payload: [u8]) {
+    out.push_u32_le((prefix.len() + payload.len()).to_u32())
+    out.push_bytes(prefix)
+    out.push_bytes(payload)
+}
+
+priv fn stream(mut out: Vec<u8>, d: [u8], path: [str], width: u64) fails { jsonparser.LookupError } {
+    let cfg = jsonparser.Config { allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: width }
+    let parser = jsonparser.ReaderParser.new(path, cfg)
+    let i = 0u64
+    while i < d.len() && !parser.ready() && !parser.done() {
+        i += parser.feed(d[i..])?
+    }
+    parser.finish()?
+    let v = parser.get()?
+    let kind = v.type_name()
+    emit(mut out, "$kind:", v.bytes())
+}
+
+priv fn hit(mut buf: Vec<u8>, index: u64, v: jsonparser.Value) {
+    let kind = v.type_name()
+    let n = v.bytes().len()
+    buf.push_bytes("$index:$kind:$n:")
+    buf.push_bytes(v.bytes())
+}
+
+priv fn compare_case(mut out: Vec<u8>, d: [u8], value: [u8], expr: str, path: [str], width: u64) {
+    try {
+        let v = jsonparser.get(d, path)?
+        let kind = v.type_name()
+        let end = v.end
+        emit(mut out, "$kind:$end:", v.bytes())
+    } catch { _ => emit(mut out, "!", "") }
+    try { emit(mut out, "=", jsonparser.get_string(d, path)?) } catch { _ => emit(mut out, "!", "") }
+    try {
+        let n = jsonparser.get_int(d, path)?
+        emit(mut out, "=", "$n")
+    } catch {
+        jsonparser.LookupError.Overflow => emit(mut out, "overflow", ""),
+        jsonparser.LookupError.NullValue => emit(mut out, "null", ""),
+        _ => emit(mut out, "!", ""),
+    }
+    try { emit(mut out, "=", jsonparser.set(d, value, path)?) } catch { _ => emit(mut out, "!", "") }
+    try { emit(mut out, "=", jsonparser.append(d, value, path)?) } catch { _ => emit(mut out, "!", "") }
+    let (edited, found) = jsonparser.delete_found(d, path)
+    emit(mut out, if found { "=" } else { "-" }, edited)
+    try { stream(mut out, d, path, width)? } catch { _ => emit(mut out, "!", "") }
+    try {
+        let parts = jsonparser.parse_path(expr)?
+        let encoded = "="
+        for p in parts {
+            let n = p.len()
+            encoded.push("$n:")
+            encoded.push(p)
+        }
+        emit(mut out, encoded, "")
+    } catch { _ => emit(mut out, "!", "") }
+    try { emit(mut out, "=", jsonparser.set_wildcard(d, value, path)?) } catch { _ => emit(mut out, "!", "") }
+    try {
+        let n = jsonparser.get_array_len(d, path)?
+        emit(mut out, "=", "$n")
+    } catch { _ => emit(mut out, "!", "") }
+    try {
+        let n = jsonparser.get_object_len(d, path)?
+        emit(mut out, "=", "$n")
+    } catch { _ => emit(mut out, "!", "") }
+    try { emit(mut out, "=", jsonparser.LENIENT.get_string(d, path)?) } catch { _ => emit(mut out, "!", "") }
+    let hits = Vec.new<u8>()
+    try {
+        let all = jsonparser.each_key_wildcard(d, path)?
+        loop {
+            let .Some((index, v)) = all.next()? else { break }
+            hit(mut hits, index, v)
+        }
+        emit(mut out, "=", hits)
+    } catch { _ => emit(mut out, "!", "") }
+    hits.clear()
+    let paths: [[str]; 3] = [path, ["a"], ["[0]"]]
+    let keys = jsonparser.each_key(d, paths)
+    loop {
+        let .Some((index, v)) = keys.next() ?? .None else { break }
+        hit(mut hits, index, v)
+    }
+    if keys.offset() is .Some(pos) { emit(mut out, "$pos:", hits) }
+    else { emit(mut out, "-1:", hits) }
+    try {
+        let bits = jsonparser.get_float_with_range_error(d, path)?.to_bits()
+        emit(mut out, "=", "$bits")
+    } catch {
+        jsonparser.LookupError.FloatOverflow(_) => emit(mut out, "overflow", ""),
+        _ => emit(mut out, "!", ""),
+    }
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env }
+    fails { std.sys.IoError, jsonparser.LookupError, std.Malformed } {
+    let args = std.os.args()
+    let data = std.sys.Fs.read(args[0])?
+    let r = std.bytes.Reader.new(data)
+    let out = Vec.new<u8>()
+    while r.remaining() > 0 {
+        let d = take(mut r)?
+        let value = take(mut r)?
+        let expr = std.text.from_utf8_slice(take(mut r)?)?
+        let width = r.u8() ?? fail .Malformed
+        let count = r.u8() ?? fail .Malformed
+        let path = Vec.new<str>()
+        for _ in 0..count.to_u64() { path.push(std.text.from_utf8_slice(take(mut r)?)?) }
+        compare_case(mut out, d, value, expr, path, width.to_u64())
+    }
+    std.sys.Stdio.write_out(out)?
+}

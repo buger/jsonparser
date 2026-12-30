@@ -70,3 +70,11 @@ test "Go iteration offsets and decoded keys" {
     let .Some((key, value)) = obj.next_decoded()? else { assert false; return }
     assert key == "a" && value.type_name() == "number"
 }
+
+test "an indexed child must close before a nested lookup" {
+    assert (get_int("[[9", ["[0]", "[0]"]) ?? -1) == -1
+    assert (get_int(r#"[{"b":0"#, ["[0]", "b"]) ?? -1) == -1
+    assert (get_int(r#"{"a":{},"a":[[0"#, ["a", "[0]", "[0]"]) ?? -1) == -1
+    assert get_int("[[9]", ["[0]", "[0]"])? == 9
+    assert get_int("[9", ["[0]"])? == 9
+}

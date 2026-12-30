@@ -139,3 +139,10 @@ test "SYS-REQ-008 incomplete paths and selected syntax errors" {
         assert try { it.next()?; false } catch { LookupError.Malformed => true, _ => ? }
     }
 }
+
+test "wildcard suffix edits reject damage beyond a selected child" {
+    let d = "[[null []],{},{}]"
+    assert try { set_wildcard(d, "0", ["[*]", "[0]"])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+}

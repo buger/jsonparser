@@ -129,6 +129,9 @@ pub fn set_wildcard(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { Loo
             out.push_bytes(data[cursor..start])
             out.push_bytes(value)
         } else {
+            // Every rewritten element can be the prefix of a later edit.
+            // Reject damaged siblings even when a lookup stops early.
+            let _ = edit_scan(item.raw, [], .Validate)?
             let site = edit_scan(item.raw, path[after..], .Locate)?
             if site.depth == path.len() - after {
                 out.push_bytes(data[cursor..start + site.start])
