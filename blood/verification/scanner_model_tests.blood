@@ -71,7 +71,7 @@ priv fn agrees(input: str, complete: bool) -> bool {
     let data = input.clone()
     if complete { data.push(",trailing") }
     try {
-        let found = jsonparser.fast.get(data, [])?
+        let found = jsonparser.get(data, [])?
         complete && found.end == input.len() && std.bytes.cmp(found.raw, input) is .Equal
     } catch {
         jsonparser.LookupError.Malformed => !complete,

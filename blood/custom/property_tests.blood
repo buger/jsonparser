@@ -1,4 +1,4 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 // Blood records the Tape draws, so the VM can shrink and replay failures.
 test "property nested lookup agrees with Pull and generated values" (seed: u64, mut t: std.Tape) {
@@ -17,14 +17,14 @@ test "property nested lookup agrees with Pull and generated values" (seed: u64, 
     let end = data.len()
     data.push("}], \"n\": $n}")
     let actual = get(data, path)?
-    let expected = jsonparser.get(data, path)?
+    let expected = pull_get(data, path)?
     assert actual.kind == expected.kind
     assert actual.end == expected.end
     assert actual.end == end
     assert std.bytes.cmp(actual.raw, expected.raw) is .Equal
     assert std.bytes.cmp(actual.raw, encoded) is .Equal
     assert get_int(data, ["n"])? == n
-    assert jsonparser.get_int(data, ["n"])? == n
+    assert pull_get_int(data, ["n"])? == n
 }
 
 // Exercise both the packed and spilled parts of the delimiter stack.
@@ -47,7 +47,7 @@ test "property mixed nesting rejects a single wrong closing delimiter" (seed: u6
     assert get(data, [])?.end == data.len()
     let pos = first_close + t.pick(depth)
     data[pos] = if data[pos] == ']' { '}' } else { ']' }
-    let accepted = try { get(data, [])?; true } catch { jsonparser.LookupError.Malformed => false, _ => ? }
+    let accepted = try { get(data, [])?; true } catch { LookupError.Malformed => false, _ => ? }
     assert !accepted
 }
 
@@ -69,7 +69,7 @@ test "property array iteration agrees with Pull in source order" (seed: u64, mut
     }
     data.push(" ] ")
     let it = elements(data, [])?
-    let reference = jsonparser.elements(data, [])?
+    let reference = pull_elements(data, [])?
     for _ in 0..count {
         let .Some(v) = it.next()? else { assert false; return }
         let .Some(r) = reference.next()? else { assert false; return }
@@ -96,7 +96,7 @@ test "property arbitrary byte lookup returns a bounded source slice" (seed: u64,
     data.push_bytes(prefix)
     data.push_bytes(bytes)
     data.push_bytes(b"\"}]")
-    let value = try { get(data, [])? } catch { jsonparser.LookupError.Malformed => return, _ => ? }
+    let value = try { get(data, [])? } catch { LookupError.Malformed => return, _ => ? }
     assert value.end <= data.len()
     assert value.raw.len() > 0
     assert value.raw.len() <= value.end

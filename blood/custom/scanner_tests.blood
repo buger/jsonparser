@@ -1,4 +1,4 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 test "all string scanners stop on the same byte in every lane and tail" {
     let d = Vec.new<u8>()
@@ -25,7 +25,7 @@ test "escape runs straddling vector boundaries and escaped member names" {
         data.push(prefix)
         data.push(r#"\"]}\\",true,-42]}"#)
         let found = get(data, ["ab", "[0]"])?
-        let reference = jsonparser.get(data, ["ab", "[0]"])?
+        let reference = pull_get(data, ["ab", "[0]"])?
         assert found.end == reference.end
         assert std.bytes.cmp(found.raw, reference.raw) is .Equal
         assert get_int(data, ["ab", "[2]"])? == -42
@@ -40,7 +40,7 @@ test "structural scan checks selected delimiters even past 64 levels" {
     for _ in 0..80 { data.push("]") }
     assert get(data, [])?.end == data.len()
     for invalid in ["[{]}", "[", r#"{"x":"unfinished}"#, r#"["\q"]"#, "1e+", "01", "nullz"] {
-        let ok = try { get(invalid, [])?; true } catch { jsonparser.LookupError.Malformed => false, _ => ? }
+        let ok = try { get(invalid, [])?; true } catch { LookupError.Malformed => false, _ => ? }
         assert !ok
     }
 }
@@ -63,27 +63,27 @@ test "array yields exact spans and rejects trailing commas" {
     assert std.bytes.cmp(b.raw, "1.5e-2") is .Equal
     let .Some(c) = it.next()? else { assert false; return }
     assert get(c.raw, ["b"])?.kind is .Bool
-    let ok = try { it.next()?; true } catch { jsonparser.LookupError.Malformed => false, _ => ? }
+    let ok = try { it.next()?; true } catch { LookupError.Malformed => false, _ => ? }
     assert !ok
 }
 
 test "missing paths are distinct from malformed separators" {
     for bad in [r#"{"x":1 "y":2}"#, r#"{"x":1,}"#, r#"{"x":1]"#] {
         let rejected = try { get_int(bad, ["y"])?; false } catch {
-            jsonparser.LookupError.Malformed => true,
+            LookupError.Malformed => true,
             _ => ?,
         }
         assert rejected
     }
     for bad in ["[1,]", "[1 2]", "[1}"] {
         let rejected = try { get_int(bad, ["[1]"])?; false } catch {
-            jsonparser.LookupError.Malformed => true,
+            LookupError.Malformed => true,
             _ => ?,
         }
         assert rejected
     }
     let missing = try { get_int(r#"{"x":1}"#, ["y"])?; false } catch {
-        jsonparser.LookupError.Missing => true,
+        LookupError.Missing => true,
         _ => ?,
     }
     assert missing
@@ -100,7 +100,7 @@ test "container string scans respect the first special byte in each word" {
         assert get(escaped, [])?.end == escaped.len()
         for bad in ["[\"$prefix\n\"]", "[\"$prefix\\q\"]", "[\"$prefix\\", "[\"$prefix"] {
             let rejected = try { get(bad, [])?; false } catch {
-                jsonparser.LookupError.Malformed => true,
+                LookupError.Malformed => true,
                 _ => ?,
             }
             assert rejected
@@ -120,7 +120,7 @@ test "array scan stops on quotes and both container types at every alignment" {
         }
         let bad = "[$padding}012345678901234567890"
         let ok = try { get(bad, [])?; true } catch {
-            jsonparser.LookupError.Malformed => false,
+            LookupError.Malformed => false,
             _ => ?,
         }
         assert !ok
@@ -137,7 +137,7 @@ test "first complete path can follow incomplete duplicate members" {
     let nested = r#"{"a":[{"x":1},{"b":9}],"a":[{"b":{},"b":{"c":7}}]}"#
     assert get_int(nested, ["a", "[0]", "b", "c"])? == 7
     let absent = try { get(d, ["a", "c"])?; false } catch {
-        jsonparser.LookupError.Missing => true, _ => ?,
+        LookupError.Missing => true, _ => ?,
     }
     assert absent
 }

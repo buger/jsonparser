@@ -1,7 +1,7 @@
 // Kernel: stop_swar checks eight bytes using a subtraction mask.
 // Reference: custom/variants/scalar.blood#stop_scalar
 // Test: custom/scanner_tests.blood#all string scanners stop on the same byte in every lane and tail
-namespace jsonparser.fast
+namespace jsonparser
 
 // Go unescapedQuote's little-endian first-hit trick. A borrow can
 // introduce spurious hits only after the first matching byte.
@@ -24,7 +24,7 @@ priv fn word_hits(w: u64) -> u64 {
 // separate to identify a closing quote without loading d[hit] again.
 // A zero mask has 64 trailing zeros, after every real lane in the word.
 @inline(always) @overflow(wrap)
-priv fn after_string_swar(d: [u8], start: u64) -> u64 fails { jsonparser.LookupError } {
+priv fn after_string_swar(d: [u8], start: u64) -> u64 fails { LookupError } {
     let i = start
     while i + 8 <= d.len() {
         let (quotes, special) = word_masks(std.bytes.load_u64_le(d, i))

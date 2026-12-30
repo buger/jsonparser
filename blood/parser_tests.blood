@@ -43,3 +43,19 @@ test "iterate nested containers in source order" {
     assert get_int(second.raw, ["nested"])? == 2
     assert it.next()? is .None
 }
+
+test "typed reads follow the first complete path" {
+    let d = r#"{"a":{},"a":{"s":"a\nb","b":false,"n":1.25,"i":7}}"#
+    assert get_string(d, ["a", "s"])? == "a\nb"
+    assert !get_boolean(d, ["a", "b"])?
+    assert get_float(d, ["a", "n"])? == 1.25
+    assert get_int(d, ["a", "i"])? == 7
+}
+
+test "typed lookup failures" {
+    assert try { get_int("true", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_boolean("1", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_string("null", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_float("[]", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_float("1e999", [])?; false } catch { LookupError.Overflow => true, _ => ? }
+}

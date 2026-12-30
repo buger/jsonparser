@@ -37,7 +37,7 @@ The headline comparisons with jq and simdjson remain separate experiments.
 ## The first version lost every round
 
 Blood ships a streaming JSON reader called `std.json.Pull`. I used it
-in [the first port](parser.blood) to skip siblings and descend into a
+in [the first port](pull_tests.blood) to skip siblings and descend into a
 matching value. The result would borrow the input, preserve escape sequences
 and report the byte immediately after the value.
 
@@ -405,3 +405,17 @@ container it opened.
 raw samples and links to each implementation. Start with
 [the generated tests](PROPERTIES.md) or [the finite model](verification/README.md)
 to reproduce the verification results without running the benchmark suite.
+
+## Choosing the public API
+
+For a while, a caller had to know which benchmark had won to choose
+between `jsonparser.get` and `jsonparser.fast.get`. The choice even
+affected which value came back. With `{"a":{},"a":{"i":7}}`, the Pull
+version stopped at the first `a`. The optimized scanner found the first
+complete path to `a.i` and returned 7.
+
+We moved Pull into the differential tests and made the optimized scanner
+the only public path. We kept the specialized signed integer loop. For
+decoded strings and floats, Blood's standard library converts just the
+selected token. A regression test now checks the duplicate-key case
+across all four typed getters.

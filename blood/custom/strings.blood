@@ -1,4 +1,4 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 @derive(Copy)
 priv enum Variant { Scalar, Swar, Split, Merged, Simd, Hybrid }
@@ -26,14 +26,14 @@ priv fn tail(d: [u8], start: u64) -> u64 {
 
 // Return the closing quote and whether decoding may be needed.
 @inline(always)
-priv fn quoted(d: [u8], start: u64) -> (u64, bool) fails { jsonparser.LookupError } {
+priv fn quoted(d: [u8], start: u64) -> (u64, bool) fails { LookupError } {
     let i = stop(d, start)
     if i < d.len() && d[i] == '"' { return (i, false) }
     (escape_end(d, i)?, true)
 }
 
 @cold
-priv fn escape_end(d: [u8], start: u64) -> u64 fails { jsonparser.LookupError } {
+priv fn escape_end(d: [u8], start: u64) -> u64 fails { LookupError } {
     let i = start
     loop {
         if i + 1 >= d.len() || d[i] != '\\' { fail .Malformed }

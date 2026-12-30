@@ -1,108 +1,21 @@
 namespace jsonparser
 
-/// Descend directly into matched containers. Only skipped siblings and
-/// the requested value need scanning, even for a deeply nested path.
-priv fn seek(mut p: std.json.Pull, path: [str]) fails { std.json.Bad, LookupError } {
-    for key in path {
-        match p.peek_kind()? {
-            .Object => {
-                p.enter_object()?
-                loop {
-                    let .Some(raw) = p.next_field_key()? else { fail .Missing }
-                    if std.json.key_eq(raw, key) { break }
-                    p.skip_value()?
-                }
-            },
-            .Array => {
-                let index = index_of(key)?
-                p.enter_array()?
-                for _ in 0..index {
-                    if p.next_elem_kind()? is .None { fail .Missing }
-                    p.skip_value()?
-                }
-                if p.next_elem_kind()? is .None { fail .Missing }
-            },
-            _ => fail .WrongType,
-        }
-    }
+/// Decode just the selected string. Value.bytes() preserves the escapes.
+pub fn get_string(data: [u8], path: [str]) -> str fails { LookupError } {
+    let v = get(data, path)?
+    if !(v.kind is .Str) { fail .WrongType }
+    try { std.json.Cursor.new(v.raw).as_str()? } catch { _ => fail .Malformed }
 }
 
-priv fn take_value(mut p: std.json.Pull) -> Value fails { std.json.Bad } {
-    let kind = p.peek_kind()?
-    let raw = p.read_raw()?
-    Value { raw, kind, end: p.offset() }
+pub fn get_boolean(data: [u8], path: [str]) -> bool fails { LookupError } {
+    let v = get(data, path)?
+    if !(v.kind is .Bool) { fail .WrongType }
+    v.raw[0] == 't'
 }
 
-priv fn span(mut p: std.json.Pull) -> (u64, u64, std.json.Kind) fails { std.json.Bad } {
-    let kind = p.peek_kind()?
-    let size = p.read_raw()?.len()
-    let end = p.offset()
-    (end - size, end, kind)
-}
-
-pub fn get(data: [u8], path: [str]) -> Value fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    let (start, end, kind) = span(mut p)?
-    Value { raw: data[start..end], kind, end }
-}
-
-pub fn get_int(data: [u8], path: [str]) -> i64 fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.read_i64()?
-}
-
-pub fn get_string(data: [u8], path: [str]) -> str fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.read_str()?
-}
-
-pub fn get_boolean(data: [u8], path: [str]) -> bool fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.read_bool()?
-}
-
-pub fn get_float(data: [u8], path: [str]) -> f64 fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.read_f64()?
-}
-
-@derive(Copy)
-pub struct Elements { priv parser: std.json.Pull }
-
-pub fn elements(data: [u8], path: [str]) -> Elements fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.enter_array()?
-    Elements { parser: p }
-}
-
-pub fn Elements.next(mut it: Elements) -> Option<Value> fails { std.json.Bad } {
-    if it.parser.next_elem_kind()? is .None { return .None }
-    .Some(take_value(mut it.parser)?)
-}
-
-@derive(Copy)
-pub struct Fields { priv parser: std.json.Pull, priv data: [u8] }
-
-pub fn fields(data: [u8], path: [str]) -> Fields fails { std.json.Bad, LookupError } {
-    let p = std.json.Pull.new(data)
-    seek(mut p, path)?
-    p.enter_object()?
-    Fields { parser: p, data }
-}
-
-pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { std.json.Bad } {
-    let before = it.parser.offset()
-    let .Some(key) = it.parser.next_field_key()? else { return .None }
-    // The parser lends its key until the next mutation. Reborrow from
-    // the original input so both key and value can be returned together.
-    let start = it.data.find_byte(before, it.data.len(), '"') + 1
-    let end = start + key.len()
-    let (a, b, kind) = span(mut it.parser)?
-    .Some((it.data[start..end], Value { raw: it.data[a..b], kind, end: b }))
+pub fn get_float(data: [u8], path: [str]) -> f64 fails { LookupError } {
+    let v = get(data, path)?
+    if !(v.kind is .Number) { fail .WrongType }
+    // The scanner already checked the JSON number grammar.
+    try { std.json.Cursor.new(v.raw).as_f64()? } catch { _ => fail .Overflow }
 }

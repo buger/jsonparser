@@ -51,16 +51,16 @@ def consumers(folder):
         blood.append(f'test "shared {name}" {{')
         if isinstance(expected, int):
             go.append(f'v,e:=jp.GetInt({g}); if e!=nil || v!={expected} {{t.Fatal(v,e)}}')
-            blood.append(f'assert jsonparser.fast.get_int({b})? == {expected}i64')
+            blood.append(f'assert jsonparser.get_int({b})? == {expected}i64')
         elif expected is None:
             go.append(f'if _,_,_,e:=jp.Get({g}); e==nil {{t.Fatal("accepted truncation")}}')
-            blood.append(f'let bad = try {{ jsonparser.fast.get({b})?; false }} catch '
+            blood.append(f'let bad = try {{ jsonparser.get({b})?; false }} catch '
                          '{ jsonparser.LookupError.Malformed => true, _ => ? }\nassert bad')
         else:
             want = json.dumps(expected)
             go.append(f'v,k,n,e:=jp.Get({g}); if e!=nil || k!=jp.String || n!={end} || '
                       f'string(v)!={want} {{t.Fatal(string(v),k,n,e)}}')
-            blood.append(f'let v = jsonparser.fast.get({b})?\nassert v.kind is .Str\n'
+            blood.append(f'let v = jsonparser.get({b})?\nassert v.kind is .Str\n'
                          f'assert v.end == {end}\nassert std.bytes.eq(v.bytes(), {want})')
         go.append('})')
         blood.append('}')

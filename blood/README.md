@@ -15,12 +15,15 @@ No changes to the Go library are required.
 
 ## Scanner layout
 
-The custom scanner stays in one Blood namespace, `jsonparser.fast`.
-Private helpers are shared inside that namespace. The original Pull
-port remains available for differential tests.
+All public reads use the optimized scanner in `jsonparser`. If you tried
+the earlier experiment, replace `jsonparser.fast.get` with `jsonparser.get`
+and drop the same prefix from the other calls. The getters and iterators
+report `jsonparser.LookupError`. Callers can remove `std.json.Bad` from
+their failure sets if they only used it for these reads.
 
 | Source | Responsibility |
 | --- | --- |
+| [parser.blood](parser.blood) | Decoded strings, booleans and floating-point values |
 | [common.blood](common.blood) | Borrowed values, typed errors and index syntax shared with Pull |
 | [custom/scanner.blood](custom/scanner.blood) | Direct lookup and the shared object member parser |
 | [custom/duplicates.blood](custom/duplicates.blood) | Retry incomplete multi-component paths with duplicate keys |
@@ -32,7 +35,7 @@ port remains available for differential tests.
 
 ## Implementations
 
-[The original Blood port](parser.blood) uses `std.json.Pull`. The
+[The original Blood port](pull_tests.blood) uses `std.json.Pull` and runs only in tests and comparison benchmarks. The
 [custom parser](custom/scanner.blood) implements traversal, string scanning,
 structural skipping, number grammar and signed integer conversion directly
 in Blood. It shares the [borrowed token representation](common.blood) with
@@ -42,8 +45,8 @@ whitespace, simple escape and byte comparison helpers.
 
 ```blood
 let data = r#"{"users":[{"name":"Ada","id":7}]}"#
-let id = jsonparser.fast.get_int(data, ["users", "[0]", "id"])?
-let name = jsonparser.fast.get(data, ["users", "[0]", "name"])?
+let id = jsonparser.get_int(data, ["users", "[0]", "id"])?
+let name = jsonparser.get(data, ["users", "[0]", "name"])?
 assert std.bytes.cmp(name.bytes(), "Ada") is .Equal
 ```
 
@@ -66,13 +69,13 @@ optimizations described below. Scalar checks one byte at a time. SWAR
 checks eight bytes in a little-endian integer with Go's subtraction masks.
 SIMD compares 16 bytes at once, then counts trailing zeros in a lane mask.
 Hybrid checks one SWAR word before switching to SIMD. All use a scalar tail
-and bounded loads. The default `jsonparser.fast` implementation uses SWAR for strings and a SIMD scan on array entry.
+and bounded loads. The default `jsonparser` implementation uses SWAR for strings and a SIMD scan on array entry.
 
 This is a partial port. The custom parser scans container boundaries without
 validating all nested grammar or UTF-8. It checks escapes and selected
 numbers, but malformed input and duplicate paths can behave differently
-across implementations. The original Pull port also provides decoded
-strings, booleans and floats. Neither port implements mutation, streaming
+across implementations. Use `get_string` to decode escapes, `get_boolean`
+for booleans and `get_float` for floating-point numbers. This package does not implement mutation, streaming
 file reads, wildcard or compiled paths, general multi-path EachKey, or Go's
 configurable syntax extensions.
 

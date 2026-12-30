@@ -1,7 +1,7 @@
 // Kernel: stop_simd checks sixteen byte lanes with a vector mask.
 // Reference: custom/variants/scalar.blood#stop_scalar
 // Test: custom/scanner_tests.blood#all string scanners stop on the same byte in every lane and tail
-namespace jsonparser.fast
+namespace jsonparser
 
 // Each bit marks a quote, backslash or raw control byte. Resume at
 // the first one so the caller handles escapes crossing vector boundaries.

@@ -1,7 +1,7 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 @budget(max_heap_allocs: 0, max_buffer_copies: 0)
-priv fn measured(data: [u8]) -> i64 fails { jsonparser.LookupError } {
+priv fn measured(data: [u8]) -> i64 fails { LookupError } {
     let v = get(data, ["items"])?
     let it = elements(v.raw, [])?
     let n: i64 = 0
@@ -18,7 +18,7 @@ test "shallow reads need no allocations or copies" {
 }
 
 @budget(max_heap_allocs: 0, max_buffer_copies: 0)
-priv fn packed_end(data: [u8]) -> u64 fails { jsonparser.LookupError } {
+priv fn packed_end(data: [u8]) -> u64 fails { LookupError } {
     get(data, [])?.end
 }
 

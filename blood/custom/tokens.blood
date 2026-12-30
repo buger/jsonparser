@@ -1,4 +1,4 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 @derive(Copy)
 priv enum ScanMode { Selected, Skipped }
@@ -32,7 +32,7 @@ priv fn structural(d: [u8], start: u64) -> u64 {
 // siblings need only balance the outer delimiter. Store 64 nesting
 // decisions in a register before spilling to a vector.
 @overflow(wrap)
-priv fn block(d: [u8], start: u64, mode: ScanMode) -> u64 fails { jsonparser.LookupError } {
+priv fn block(d: [u8], start: u64, mode: ScanMode) -> u64 fails { LookupError } {
     let open = d[start]
     let close = open + 2
     let stack: u64 = 0
@@ -79,7 +79,7 @@ priv fn boundary(d: [u8], i: u64) -> bool {
     c == ',' || c == '}' || c == ']' || std.json.is_ws(c)
 }
 
-priv fn token(d: [u8], i: u64, mode: ScanMode) -> (u64, std.json.Kind) fails { jsonparser.LookupError } {
+priv fn token(d: [u8], i: u64, mode: ScanMode) -> (u64, std.json.Kind) fails { LookupError } {
     if i >= d.len() { fail .Malformed }
     let c = d[i]
     if c == '"' { return (quoted(d, i + 1)?.0 + 1, .Str) }

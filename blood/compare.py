@@ -70,20 +70,22 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
             shutil.copy(file, src)
         shutil.copytree(HERE / "custom", src / "custom")
         # Only the disposable runner gets host capabilities.
-        namespace = "jsonparser" if name == "pull" else "jsonparser.fast"
         (src / "package.blood").write_text(
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
-            f'entry: "{namespace}.main" }}\n')
-        shutil.copyfile(HERE / "main.blood.in", src / "main.blood")
-        if name != "pull":
-            substitute(src / "main.blood", "namespace jsonparser\n",
-                       "namespace jsonparser.fast\n")
+            'entry: "jsonparser.main" }\n')
+        main = (HERE / "main.blood.in").read_text()
+        if name == "pull":
+            # Include the differential oracle only in the baseline executable.
+            (src / "pull_tests.blood").rename(src / "pull.blood")
+            main = re.sub(r"\b(get|get_int|elements|fields)\(", r"pull_\1(", main)
+        else:
             scanner = src / "custom/strings.blood"
             variant = "swar" if name == "unhinted" else name
             substitute(src / "custom/config.blood", ".Swar", f".{variant.capitalize()}")
             if name == "unhinted":
                 substitute(scanner, "@inline(always)\npriv fn quoted", "@inline\npriv fn quoted")
                 substitute(scanner, "@cold\npriv fn escape_end", "priv fn escape_end")
+        (src / "main.blood").write_text(main)
         exe = tmp / name
         subprocess.run(["blood", "test", "--release"], cwd=src, check=True)
         subprocess.run(["blood", "build", "--release", "--opt", "3",

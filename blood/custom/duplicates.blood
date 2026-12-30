@@ -1,8 +1,8 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 // SYS-REQ-001 selects the first complete path, so an incomplete match
 // under one key must not hide a later occurrence of the same key.
-priv fn seek(d: [u8], path: [str]) -> u64 fails { jsonparser.LookupError } {
+priv fn seek(d: [u8], path: [str]) -> u64 fails { LookupError } {
     try { first_path(d, path)? } catch {
         e => {
             if path.len() < 2 || e is .Malformed { fail e }
@@ -17,7 +17,7 @@ priv fn seek(d: [u8], path: [str]) -> u64 fails { jsonparser.LookupError } {
 priv enum Scope { Object, Array(u64), PastIndex }
 
 @cold
-priv fn retry_path(d: [u8], path: [str], original: jsonparser.LookupError) -> u64 fails { jsonparser.LookupError } {
+priv fn retry_path(d: [u8], path: [str], original: LookupError) -> u64 fails { LookupError } {
     let stack = Vec.new<Scope>()
     let i = space(d, 0)
     let descend = true
@@ -31,8 +31,8 @@ priv fn retry_path(d: [u8], path: [str], original: jsonparser.LookupError) -> u6
                 if i >= d.len() { fail .Malformed }
                 if d[i] == '}' { descend = false }
             } else if d[i] == '[' {
-                let scope: Scope = try { Scope.Array(jsonparser.index_of(path[stack.len()])?) } catch {
-                    jsonparser.LookupError.BadIndex => .PastIndex,
+                let scope: Scope = try { Scope.Array(index_of(path[stack.len()])?) } catch {
+                    LookupError.BadIndex => .PastIndex,
                     _ => ?,
                 }
                 stack.push(scope)

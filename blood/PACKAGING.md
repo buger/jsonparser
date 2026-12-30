@@ -13,7 +13,7 @@ their release dates, APIs or supported platforms to coincide.
   has an ignore build constraint. A Go module download may include additional
   source and documentation files.
 - The Blood package has `caps: []` and no external runtime dependencies.
-  Its API includes `jsonparser.fast.get` and `jsonparser.fast.get_int`.
+  Its API includes `jsonparser.get` and `jsonparser.get_int`.
   The benchmark entry point is a [template](main.blood.in) staged only
   for timing runs. Only the disposable executable package receives the
   filesystem, environment and standard I/O capabilities.

@@ -1,15 +1,15 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 @derive(Copy)
 pub struct Elements { priv data: [u8], priv pos: u64, priv first: bool }
 
-pub fn elements(data: [u8], path: [str]) -> Elements fails { jsonparser.LookupError } {
+pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
     let i = seek(data, path)?
     if i >= data.len() || data[i] != '[' { fail .WrongType }
     Elements { data, pos: i + 1, first: true }
 }
 
-pub fn Elements.next(mut it: Elements) -> Option<jsonparser.Value> fails { jsonparser.LookupError } {
+pub fn Elements.next(mut it: Elements) -> Option<Value> fails { LookupError } {
     let i = space(it.data, it.pos)
     if i >= it.data.len() { fail .Malformed }
     if it.data[i] == ']' { return .None }
@@ -20,19 +20,19 @@ pub fn Elements.next(mut it: Elements) -> Option<jsonparser.Value> fails { jsonp
     let (end, kind) = token(it.data, i, .Selected)?
     it.pos = end
     it.first = false
-    .Some(jsonparser.Value { raw: it.data[i..end], end, kind })
+    .Some(Value { raw: it.data[i..end], end, kind })
 }
 
 @derive(Copy)
 pub struct Fields { priv data: [u8], priv pos: u64, priv first: bool }
 
-pub fn fields(data: [u8], path: [str]) -> Fields fails { jsonparser.LookupError } {
+pub fn fields(data: [u8], path: [str]) -> Fields fails { LookupError } {
     let i = seek(data, path)?
     if i >= data.len() || data[i] != '{' { fail .WrongType }
     Fields { data, pos: i + 1, first: true }
 }
 
-pub fn Fields.next(mut it: Fields) -> Option<([u8], jsonparser.Value)> fails { jsonparser.LookupError } {
+pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { LookupError } {
     let i = space(it.data, it.pos)
     if i >= it.data.len() { fail .Malformed }
     if it.data[i] == '}' { return .None }
@@ -44,6 +44,6 @@ pub fn Fields.next(mut it: Fields) -> Option<([u8], jsonparser.Value)> fails { j
     let (end, kind) = token(it.data, m.value, .Selected)?
     it.pos = end
     it.first = false
-    let value = jsonparser.Value { raw: it.data[m.value..end], end, kind }
+    let value = Value { raw: it.data[m.value..end], end, kind }
     .Some((it.data[m.start..m.end], value))
 }

@@ -17,7 +17,7 @@ pub fn Value.bytes(v: Value) -> [u8] {
     v.raw
 }
 
-pub fn index_of(s: [u8]) -> u64 fails { LookupError } {
+priv fn index_of(s: [u8]) -> u64 fails { LookupError } {
     if s.len() < 3 || s[0] != '[' || s[s.len() - 1] != ']' { fail .BadIndex }
     let n: u64 = 0
     for c in s[1..s.len() - 1] {

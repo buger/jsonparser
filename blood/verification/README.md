@@ -4,7 +4,7 @@ Can a closing brace end an array, or can a bracket inside a quoted string
 end its enclosing object? The custom scanner packs 64 delimiter choices
 into one integer and spills deeper levels into a vector. The model uses a
 plain stack of expected closing bytes and compares its answer to the
-actual `jsonparser.fast.get(data, [])` at every reachable prefix.
+actual `jsonparser.get(data, [])` at every reachable prefix.
 
 Run from the repository root with Python 3 and Blood 0.0.27 on PATH.
 

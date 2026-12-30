@@ -1,4 +1,4 @@
-namespace jsonparser.fast
+namespace jsonparser
 
 @inline(always)
 priv fn run_scan(mut b: std.perf.Bencher, data: [u8], scan: ([u8], u64) -> u64) -> u64 {
