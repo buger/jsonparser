@@ -1,0 +1,5 @@
+Package {
+    name: "jsonparser"
+    src: "."
+    caps: []
+}

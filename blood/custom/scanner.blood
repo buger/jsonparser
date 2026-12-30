@@ -1,0 +1,59 @@
+namespace jsonparser.fast
+
+// Offsets let lookup and iteration share a parser without copying keys
+// or holding a borrow across an iterator update.
+@derive(Copy)
+priv struct Member {
+    start: u64,
+    end: u64,
+    escaped: bool,
+    value: u64,
+}
+
+@inline
+priv fn member(d: [u8], i: u64) -> Member fails { jsonparser.LookupError } {
+    if i >= d.len() || d[i] != '"' { fail .Malformed }
+    let start = i + 1
+    let (end, escaped) = quoted(d, start)?
+    let colon = space(d, end + 1)
+    if colon >= d.len() || d[colon] != ':' { fail .Malformed }
+    let value = space(d, colon + 1)
+    Member { start, end, escaped, value }
+}
+
+// Resolve paths in place. Return as soon as the desired key is reached.
+priv fn first_path(d: [u8], path: [str]) -> u64 fails { jsonparser.LookupError } {
+    let i = space(d, 0)
+    for key in path {
+        if i >= d.len() { fail .Malformed }
+        let object = d[i] == '{'
+        if !object && d[i] != '[' { fail .WrongType }
+        let left = if object { 0u64 } else { jsonparser.index_of(key)? }
+        let close = if object { '}' } else { ']' }
+        i = space(d, i + 1)
+        if i < d.len() && d[i] == close { fail .Missing }
+        loop {
+            if i >= d.len() || d[i] == close { fail .Malformed }
+            if object {
+                let m = member(d, i)?
+                i = m.value
+                if matches(d[m.start..m.end], m.escaped, key) { break }
+            } else {
+                if left == 0 { break }
+                left -= 1
+            }
+            i = space(d, token(d, i, .Skipped)?.0)
+            if i >= d.len() { fail .Malformed }
+            if d[i] == close { fail .Missing }
+            if d[i] != ',' { fail .Malformed }
+            i = space(d, i + 1)
+        }
+    }
+    i
+}
+
+pub fn get(data: [u8], path: [str]) -> jsonparser.Value fails { jsonparser.LookupError } {
+    let start = seek(data, path)?
+    let (end, kind) = token(data, start, .Selected)?
+    jsonparser.Value { raw: data[start..end], end, kind }
+}

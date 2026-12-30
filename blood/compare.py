@@ -1,0 +1,135 @@
+"""Build native runners, verify results, then rotate timing order."""
+import ctypes
+import json
+from pathlib import Path
+import re
+import shutil
+from statistics import median
+import subprocess
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROUNDS = 12
+COUNTS = {
+    "small": 400000, "each": 400000, "object": 400000,
+    "medium": 50000, "large": 8000, "document": 12000,
+}
+FIXTURE = {"document": b"large", "each": b"small", "object": b"small"}
+
+
+def signed(n):
+    return ctypes.c_int64(n).value
+
+
+def reference(mode, data):
+    doc = json.loads(data)
+    if mode == "document":
+        return len(data.strip()) * 31 + len(data.rstrip())
+    if mode in ("each", "object"):
+        values = [v for k, v in doc.items() if k in ("uuid", "tz", "ua", "st")]
+    elif mode == "small":
+        values = [doc[k] for k in ("uuid", "tz", "ua", "st")]
+    elif mode == "medium":
+        p = doc["person"]
+        values = [p["name"]["fullName"], p["github"]["followers"], doc["company"]]
+        values.extend(a["url"] for a in p["gravatar"]["avatars"])
+    else:
+        values = [u["username"] for u in doc["users"]]
+        for t in doc["topics"]["topics"]:
+            values.extend([t["id"], t["slug"]])
+    h = 0
+    for value in values:
+        if type(value) is int:
+            h = signed(h * 31 + value)
+        else:
+            # The benchmark strings have no JSON escapes. Get preserves escapes.
+            for byte in (b"null" if value is None else value.encode()):
+                h = signed(h * 31 + byte)
+            h = signed(h * 31 + 256)
+    return h
+
+
+def substitute(path, old, new):
+    source = path.read_text()
+    if old not in source:
+        raise ValueError(f"Missing backend selector {old!r} in {path}")
+    path.write_text(source.replace(old, new))
+
+
+def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
+    go = tmp / "go-base"
+    for cmd in (["go", "version"], ["blood", "--version"],
+                ["go", "build", "-o", go, "baseline.go"]):
+        subprocess.run(cmd, cwd=HERE, check=True)
+    runners = [go]
+    for name in variants:
+        # Compile independent programs. No backend dispatch in the timed loop.
+        src = tmp / (name + "-src")
+        src.mkdir()
+        for file in HERE.glob("*.blood"):
+            shutil.copy(file, src)
+        shutil.copytree(HERE / "custom", src / "custom")
+        # Only the disposable runner gets host capabilities.
+        namespace = "jsonparser" if name == "pull" else "jsonparser.fast"
+        (src / "package.blood").write_text(
+            'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
+            f'entry: "{namespace}.main" }}\n')
+        shutil.copyfile(HERE / "main.blood.in", src / "main.blood")
+        if name != "pull":
+            substitute(src / "main.blood", "namespace jsonparser\n",
+                       "namespace jsonparser.fast\n")
+            scanner = src / "custom/strings.blood"
+            variant = "swar" if name == "unhinted" else name
+            substitute(src / "custom/config.blood", ".Swar", f".{variant.capitalize()}")
+            if name == "unhinted":
+                substitute(scanner, "@inline(always)\npriv fn quoted", "@inline\npriv fn quoted")
+                substitute(scanner, "@cold\npriv fn escape_end", "priv fn escape_end")
+        exe = tmp / name
+        subprocess.run(["blood", "test", "--release"], cwd=src, check=True)
+        subprocess.run(["blood", "build", "--release", "--opt", "3",
+                        "--lto", "full", "-o", exe], cwd=src, check=True)
+        runners.append(exe)
+    return runners
+
+
+def fixtures():
+    source = (HERE.parent / "benchmark/benchmark.go").read_bytes()
+    return dict(re.findall(rb"var (\w+)Fixture .*?`([^`]+)`", source))
+
+
+def workloads():
+    data = fixtures()
+    for mode, count in COUNTS.items():
+        yield mode, mode, count, data[FIXTURE.get(mode, mode.encode())]
+
+
+def compare(tmp, runners, cases=None):
+    for label, mode, count, data in workloads() if cases is None else cases:
+        file = tmp / (mode + ".json")
+        file.write_bytes(data)
+        expected = reference(mode, data)
+        samples = {exe: [] for exe in runners}
+        for i in range(ROUNDS + 1):
+            n = count if i else count // 10
+            offset = i % len(runners)
+            for exe in runners[offset:] + runners[:offset]:
+                # Both Go APIs target the same single-pass Blood workload.
+                task = "each" if mode == "object" and exe != runners[0] else mode
+                out = subprocess.check_output([exe, file, task, str(n)])
+                ns, single, total = map(int, out.split())
+                if (single, total) != (expected, signed(expected * n)):
+                    raise ValueError(f"{label} {exe.name} disagrees with reference: {out}")
+                if i:
+                    samples[exe].append(ns / n)
+        print(f"{label} ({len(data)} bytes), {count} iterations/sample", flush=True)
+        go_ns = median(samples[runners[0]])
+        for exe, times in samples.items():
+            ns = median(times)
+            print(f"{exe.name:8} {ns:9.1f} ns {ns/go_ns:.3f}x Go time  ",
+                  " ".join(f"{t:.1f}" for t in times), flush=True)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        compare(tmp, build(tmp))

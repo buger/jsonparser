@@ -1,0 +1,30 @@
+namespace jsonparser.fast
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn measured(data: [u8]) -> i64 fails { jsonparser.LookupError } {
+    let v = get(data, ["items"])?
+    let it = elements(v.raw, [])?
+    let n: i64 = 0
+    loop {
+        let .Some(item) = it.next()? else { break }
+        n += get_int(item.raw, ["id"])?
+    }
+    n
+}
+
+test "shallow reads need no allocations or copies" {
+    let d = r#"{"ignored":[1,2],"items":[{"id":3},{"i\u0064":7}]}"#
+    assert measured(d)? == 10
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn packed_end(data: [u8]) -> u64 fails { jsonparser.LookupError } {
+    get(data, [])?.end
+}
+
+test "a selected container fits the packed stack through depth 64" {
+    let data = ""
+    for _ in 0..64 { data.push("[") }
+    for _ in 0..64 { data.push("]") }
+    assert packed_end(data)? == 128
+}

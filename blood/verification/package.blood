@@ -1,0 +1,6 @@
+Package {
+    name: "scanner_model"
+    src: "."
+    caps: []
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

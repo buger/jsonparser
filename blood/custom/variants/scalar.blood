@@ -1,0 +1,6 @@
+namespace jsonparser.fast
+
+@inline(always)
+priv fn stop_scalar(d: [u8], start: u64) -> u64 {
+    tail(d, start)
+}

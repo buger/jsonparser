@@ -1,0 +1,80 @@
+namespace jsonparser.fast
+
+// SYS-REQ-001 selects the first complete path, so an incomplete match
+// under one key must not hide a later occurrence of the same key.
+priv fn seek(d: [u8], path: [str]) -> u64 fails { jsonparser.LookupError } {
+    try { first_path(d, path)? } catch {
+        e => {
+            if path.len() < 2 || e is .Malformed { fail e }
+            retry_path(d, path, e)?
+        }
+    }
+}
+
+// A frame represents a matched prefix. An array can select just one
+// index, whereas an object can contain several copies of a name.
+@derive(Copy)
+priv enum Scope { Object, Array(u64), PastIndex }
+
+@cold
+priv fn retry_path(d: [u8], path: [str], original: jsonparser.LookupError) -> u64 fails { jsonparser.LookupError } {
+    let stack = Vec.new<Scope>()
+    let i = space(d, 0)
+    let descend = true
+    loop {
+        if descend {
+            if i >= d.len() { fail .Malformed }
+            if stack.len() == path.len() { return i }
+            if d[i] == '{' {
+                stack.push(.Object)
+                i = space(d, i + 1)
+                if i >= d.len() { fail .Malformed }
+                if d[i] == '}' { descend = false }
+            } else if d[i] == '[' {
+                let scope: Scope = try { Scope.Array(jsonparser.index_of(path[stack.len()])?) } catch {
+                    jsonparser.LookupError.BadIndex => .PastIndex,
+                    _ => ?,
+                }
+                stack.push(scope)
+                i = space(d, i + 1)
+                if i >= d.len() { fail .Malformed }
+                if d[i] == ']' { descend = false }
+            } else {
+                i = space(d, token(d, i, .Skipped)?.0)
+                descend = false
+            }
+        }
+        // A failed child leaves us just before the parent's separator.
+        if !descend {
+            if stack.len() == 0 { fail original }
+            if i >= d.len() { fail .Malformed }
+            let close = if stack[stack.len() - 1] is .Object { '}' } else { ']' }
+            if d[i] == close {
+                let _ = stack.pop() ?? .PastIndex
+                i = space(d, i + 1)
+                continue
+            }
+            if d[i] != ',' { fail .Malformed }
+            i = space(d, i + 1)
+        }
+        let depth = stack.len() - 1
+        descend = false
+        match stack[depth] {
+            .Object => {
+                let m = member(d, i)?
+                i = m.value
+                descend = matches(d[m.start..m.end], m.escaped, path[depth])
+            },
+            .Array(n) => {
+                if n == 0 {
+                    stack[depth] = .PastIndex
+                    descend = true
+                } else {
+                    stack[depth] = .Array(n - 1)
+                }
+            },
+            .PastIndex => (),
+        }
+        if !descend { i = space(d, token(d, i, .Skipped)?.0) }
+    }
+}

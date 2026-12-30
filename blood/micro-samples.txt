@@ -1,0 +1,7 @@
+name                              median ns/iter  p95 ns/iter  peak RSS
+-----------------------------------------------------------------------
+jsonparser.fast.bench_long_simd             8.95         9.53   1.6 MiB
+jsonparser.fast.bench_long_swar            10.10        18.19   1.6 MiB
+jsonparser.fast.bench_short_simd            6.44         8.85   1.6 MiB
+jsonparser.fast.bench_short_swar            4.45         4.46   1.6 MiB
+bench: 4 benchmarks (-O3)

@@ -1,0 +1,14 @@
+// Kernel: stop_hybrid checks one word before switching to SIMD.
+// Reference: custom/variants/scalar.blood#stop_scalar
+// Test: custom/scanner_tests.blood#all string scanners stop on the same byte in every lane and tail
+namespace jsonparser.fast
+
+// Short keys often terminate in the first eight bytes. Pay for a
+// vector mask only after ruling out a stop in that first word.
+@inline(always)
+priv fn stop_hybrid(d: [u8], start: u64) -> u64 {
+    if start + 8 > d.len() { return tail(d, start) }
+    let hits = word_hits(std.bytes.load_u64_le(d, start))
+    if hits != 0 { return start + hits.trailing_zeros() / 8 }
+    stop_simd(d, start + 8)
+}

@@ -1,0 +1,407 @@
+# I ported the read path of my Go JSON parser to Blood. The most useful result was two bytes.
+
+`[}`
+
+That was the smallest input Blood gave me when I deliberately broke a rule
+in my model of a JSON scanner. An array opens. An object closes. If my only
+bookkeeping is a depth counter, the depth is back to zero. Do I have a
+complete value?
+
+That question came late in this experiment. I started with a stopwatch.
+
+## Why I tried Blood
+
+When I visited [Blood's website](https://blood-lang.org/), two numbers
+caught my eye. Blood reported a 15× speedup over jq for a JSON filter and
+a 1.42× speedup over simdjson on the gsoc stream. I already had a parser,
+[jsonparser](https://github.com/buger/jsonparser), with a fairly specific
+job. I wanted to know what would happen if I moved that job to Blood.
+
+Consider an API response containing users, topics, avatars, and a lot of
+metadata. I want a username. If I can point straight at the original bytes
+and stop reading when I find it, decoding the rest of the response buys me
+nothing. The position of that field alone can change the cost of the query.
+
+I checked the upstream branch. Its name was `master`, and my checkout
+matched [cd57c9a](https://github.com/buger/jsonparser/tree/cd57c9a).
+That mattered. The Go implementation already had years of tricks worth
+bringing along. I used Blood 0.0.27 and Go 1.26.3 on an Apple M4 Max.
+Codex helped implement the ports, run the comparisons, and inspect the
+test evidence. The original Go library stayed untouched.
+
+I picked the part I could compare directly. Read a field, follow a path,
+parse a signed integer, iterate an array. The port still leaves out writes,
+general multi-path queries, streaming file reads and several other APIs.
+The headline comparisons with jq and simdjson remain separate experiments.
+
+## The first version lost every round
+
+Blood ships a streaming JSON reader called `std.json.Pull`. I used it
+in [the first port](parser.blood) to skip siblings and descend into a
+matching value. The result would borrow the input, preserve escape sequences
+and report the byte immediately after the value.
+
+Ownership made me change the implementation almost immediately. When I
+asked the compiler to return a slice obtained through a local mutable
+parser, it rejected the borrow. The data belonged to the caller, but the
+view I was returning depended on my local cursor. I changed the helper to
+return offsets and a type. The last step became simple.
+
+```blood
+let (start, end, kind) = span(mut p)?
+Value { raw: data[start..end], kind, end }
+```
+
+The caller's buffer is now visibly the source of the returned bytes. The
+same idea came back later when I wanted to return both a key and its value
+while advancing an iterator.
+
+The [first measurements](pull-original.txt) were sobering. Each number is
+the median time for one iteration of the specified workload.
+
+| Workload | Go | Blood Pull |
+| --- | ---: | ---: |
+| Four lookups, 189 bytes | 333 ns | 409 ns |
+| Nested fields and avatars, 2,329 bytes | 2.20 µs | 3.63 µs |
+| Usernames and topic fields, 28,123 bytes | 14.86 µs | 21.01 µs |
+| Find the end of the large root value | 8.67 µs | 13.69 µs |
+
+I could have stopped there. But Pull was making decisions about parsing
+and validation that my Go code makes differently. I wanted to see how much
+of the gap survived after moving the algorithm over too.
+
+## Eight bytes versus sixteen
+
+The most interesting line in the Go parser might be the one that loads
+eight bytes into a single integer. Inside a plain JSON string, most bytes
+can be ignored. I care about a quote, a backslash or a raw control byte.
+The Go scanner uses subtraction and bit masks to test eight byte lanes
+together. This is often called SWAR, or SIMD within a register.
+
+There's a subtle contract in [the mask](custom/variants/swar.blood). A
+borrow during subtraction can light up a later lane. Only the first hit
+has to be reliable. Read the word in little-endian order and count the
+trailing zeros to locate that byte. Using the mask to count *all* special
+characters would be a different algorithm with a bug in it.
+
+I tried a byte loop, the eight-byte technique, explicit 16-byte SIMD, and
+a hybrid that checks the first word before switching to vectors. I checked
+the ARM64 disassembly. The SIMD build really did contain 16-byte compares
+and a narrowing instruction. I also ported the ideas around the inner loop.
+Plain keys are compared as bytes. Only escaped keys need decoding. Short
+integers accumulate without a per-digit overflow check until digit 19.
+
+In [the first four-way scanner comparison](samples.txt), SWAR had the
+lowest median on all three separate-lookup fixtures. It took 22%, 8% and
+12% less time than Go respectively. Go still won the large root scan.
+Those ratios compare programs in the *same run*. Comparing a new Blood
+binary to a Go number from yesterday can easily manufacture a win.
+
+Blood's own [microbenchmark harness](custom/micro.blood) let me isolate
+the question. I used the previous answer to choose the next starting
+position. A scanner often has to find the end of one string before it
+knows where to start looking for the next. This dependency matters.
+
+| Bytes before the quote | SWAR | SIMD |
+| --- | ---: | ---: |
+| 4–11 | 4.45 ns | 6.44 ns |
+| 100–107 | 10.10 ns | 8.95 ns |
+
+That reversal is a clue. Wider vectors helped on long uninterrupted runs.
+Many keys in my files are closer to `id` and `uuid`. The microbenchmark
+offers a plausible explanation for the whole-parser results. Establishing
+the cause would require controlling more than just string length.
+
+## When the compiler knows the workload
+
+I separated the common quote check from the escape loop. Blood lets me
+mark the former `@inline(always)` and the latter `@cold`. Then I built an
+instrumented binary, fed it synthetic documents, merged the execution
+counts with `llvm-profdata` and rebuilt with profile-guided optimization.
+
+I kept the benchmark bytes out of training. The queries were familiar,
+so this still tests a workload the optimizer had seen. The compiler also
+reported 191 unprofiled live functions. It had useful information and
+incomplete coverage. I left out a CPU-specific flag after LLVM warned it
+was ignoring the requested features.
+
+[The PGO run](native-samples.txt) cut median time for the four-key loop by
+12–17% across two repetitions. The medium and root workloads got slightly
+slower. I'd keep the profile as an optional build input. An application
+with long, heavily escaped strings might teach the compiler a different
+lesson.
+
+One comparison needed particular care. The Blood loop knows exactly which
+four keys to collect. Go's `EachKey` handles much more general paths.
+I added a Go `ObjectEach` loop with the same four bits of bookkeeping and
+the same early exit. I kept both rows in the tables so readers can see
+what choosing a different baseline does to the headline.
+
+## What started to feel like Blood
+
+My first benchmark driver chose an implementation by rewriting every call
+to the string scanner in a temporary source tree. That made me uneasy.
+A new call site could quietly keep using the default implementation.
+
+I moved the choice into a Blood enum, a compile-time constant and an
+exhaustive match. The runner still stages copies for isolated builds and
+selects the benchmark namespace. For the scanner itself it changes one
+[constant](custom/config.blood). Adding another enum variant now gives the
+compiler a chance to tell me which case I forgot.
+
+```blood
+match SELECTED {
+    .Scalar => stop_scalar(d, i),
+    .Swar => stop_swar(d, i),
+    .Simd => stop_simd(d, i),
+    .Hybrid => stop_hybrid(d, i),
+}
+```
+
+I split the scanner by responsibility, keeping the private helpers in
+one namespace. [Member](custom/scanner.blood) is a small copyable record
+of offsets and an escape flag. Both object iteration and path lookup
+use it. An enum now distinguishes a selected value from a skipped sibling.
+That's a meaningful difference. For the former I need to check the kind of
+every matching closer. For the latter I can balance just the outer kind.
+
+I also replaced hand-written checks for JSON whitespace, simple escapes and
+byte equality with the corresponding library functions. There was a small
+cleanup in the benchmark itself. A field name that stays the same for
+every row only needs to be cloned once, outside the loop.
+
+The review caught a real bug in my custom port. Ask for `y` here.
+
+```json
+{"x":1 "y":2}
+```
+
+The scanner finished reading the number, skipped the space, saw something
+other than a comma and reported that the key was missing. That conflated
+a perfectly ordinary lookup miss with a malformed separator. I reproduced
+the failure in a [regression test](custom/scanner_tests.blood) before
+changing the loop. A proper closing delimiter ends the search. A comma
+requires another member. Anything else at that boundary is malformed.
+
+A lookup can still succeed before reaching a broken suffix. If the job
+is to validate an entire document, this API is the wrong tool.
+
+## How far can I take a zero-allocation claim?
+
+One Blood feature I would like to use more often is a budget on a function.
+
+```blood
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn packed_end(data: [u8]) -> u64 fails { jsonparser.LookupError } {
+    get(data, [])?.end
+}
+```
+
+I built the input outside that function. With 64 nested arrays, the
+[test](custom/budgets_tests.blood) passed. In a disposable copy I added
+one opening and one closing bracket, adjusted the expected length and ran it
+again. Blood trapped with `heap_budget_exceeded` inside `block`.
+
+Every level needs one bit to remember whether an array or object is open.
+At 65, the scanner pushes its first extra delimiter onto a vector. The
+returned bytes still belong to the caller. The scanner needed scratch
+memory to find them. I can show exactly where my allocation claim ends.
+
+## Three ways to be wrong
+
+I already use [requirements and test evidence](../docs/verification.md)
+in the Go project. For Blood I wanted to try something more targeted.
+Can I express what a particular optimization must preserve, then make
+the machine try to break the claim?
+
+**Generated inputs.** Blood's [test runner](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/testing.md)
+can pass a seed and a `std.Tape` into a test. One of my [four properties](custom/property_tests.blood)
+builds a path containing an escaped name, an array index and a generated
+key. I record where the selected value ends while constructing the input.
+Then I compare my scanner with Pull *and* with that recorded offset.
+Both implementations use some of the same helpers, so this third
+observation is worth having.
+
+Another property builds mixed arrays and objects up to 96 levels deep.
+It checks the successful scan, changes one closer and requires a specific
+failure. The final sweep passed 40,000 seeded cases, another 4,000 with
+guard pages, and 512 VM fuzz candidates. These are executions. They
+don't tell me how many distinct documents exist or what I missed.
+
+**A finite model.** Blood's [verify package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/verify)
+is software verification in the sense of explicit-state model checking.
+I give it initial states, possible actions, a transition rule and a claim
+to check. I can run actual compiled code while evaluating that claim.
+
+My [model](verification/scanner_model_tests.blood) uses a plain stack of
+expected closing bytes. Start with an array or object. At each step,
+append one of four delimiters or a fixed quoted string containing an
+escaped quote and misleading brackets. Stop at the first complete root,
+a mismatch, or seven actions. The model is intentionally about structural
+boundaries. Some generated strings aren't grammatical JSON.
+
+At every prefix, call the real parser. An unfinished or mismatched root
+must fail. For a complete root, append extra text and require exactly the
+original slice and its exclusive end offset. Repeat inside 63 outer arrays
+to cross the allocation boundary without exploring a tree 65 steps deep.
+
+The checker exhausted 31,872 states and 31,870 transitions. That's 63,744
+calls to the parser in the positive test. Blood returned `Proved` for
+this finite model. To see the difference between finishing the model and
+running out of time or space, I limited a separate search to 32 states.
+The verdict changed to `Bounded`.
+
+**A faulty specification.** I told the reference stack to let any closer
+pop any opener. That produced `Violated` and the tiny witness I started
+with, `[}`. This time the scanner was right. I had broken the model on
+purpose. It's a useful check that the test can actually detect the
+distinction I care about.
+
+No part of this proves arbitrary JSON correct. I chose the alphabet, the
+depth, the reference stack and the observations. I could have written the
+same mistake into both implementations. Anyone reviewing the result can
+read the whole model and decide if it asks a useful question.
+
+## Why did Go still win the whole document?
+
+I almost left that result alone. The post-refactor comparison showed
+Go at 9.74 µs and Blood at 10.19 µs on the root scan. A small gap, but
+a useful puzzle. Neither implementation needed to construct an object.
+Where did the time go?
+
+I counted the strings in the 28,123-byte fixture. There were 1,522 of
+them. Including their quotes, they accounted for 23,392 bytes. Only
+two contained escapes.
+
+The Blood scanner had a helper that answered a perfectly reasonable
+question. Where is the next quote, backslash or control character? It
+combined those masks and returned an offset. The caller then read the
+byte at that offset to work out which kind of character it had found.
+The address of that load depended on the result of the previous scan.
+We already had the answer in the masks.
+
+Go's `unescapedQuote` had a trick my first port had missed. Keep the
+quote mask separate. Compare the positions of the first set bits. If
+the quote wins, jump directly past it. I brought that idea into
+[the Blood container loop](custom/variants/swar.blood). The compiler
+can now compute the two positions independently.
+
+One compiler-counter sample made the change interesting. For the same
+16,000 scans the old and split builds retired about 2.32 and 2.41 billion
+instructions, yet their cycle counts were about 559 and 499 million.
+Those counts are consistent with more overlap between instructions.
+They don't prove that one particular load caused the entire difference.
+I also tried copying Go's structural lookup table. That version was
+slower in my initial comparison.
+
+Then I changed the data. A long array of numbers barely uses the string
+scanner. A document packed with escapes spends much of its time in my
+supposedly rare path. Both exposed weaknesses in the split build.
+
+I added a 16-byte vector scan on entering an array. It can skip straight
+to the next quote or delimiter when surrounded by scalar values.
+After an escape I check up to four bytes before restarting the wide
+string scan. With closely spaced escapes that avoids repeated setup.
+
+| Median root scan | Go | Blood, merged masks | Split only | Blood, final |
+| --- | ---: | ---: | ---: | ---: |
+| Original fixture | 8.47 µs | 8.76 µs | 7.55 µs | 7.77 µs |
+| Escape-heavy array | 20.66 µs | 25.98 µs | 26.26 µs | 12.29 µs |
+| Integer array | 8.54 µs | 11.14 µs | 12.22 µs | 0.87 µs |
+
+These numbers are from [one new run](document-samples.txt), with
+12 rounds and three Blood configurations compiled from the same sources.
+The final build won all 12 rounds against Go on the original document.
+Split alone was a little faster there. I kept the more balanced version.
+
+That last row needs a warning. I found the closing bracket of a numeric
+array. I didn't parse 5,600 integers into machine values or check their
+grammar. Quoting that result as a JSON decoding speedup would be wrong.
+
+## The test that needed two languages
+
+I wanted Go and Blood to live in one repository and share a specification.
+I kept the existing Go module, made [Blood a separate library](package.blood)
+and moved benchmark I/O into a temporary executable. A consumer can now
+read JSON without granting the library access to files, the environment
+or standard output.
+
+The first [shared consumer check](contracts.py) went seven for eight.
+The failure was small enough to read in one line.
+
+```json
+{"a":{},"a":{"b":"ok"}}
+```
+
+Ask for `a.b`. Go returned `ok`. Blood reported a missing key.
+[SYS-REQ-001](../specs/system/requirements/SYS-REQ-001.req.yaml)
+requires the first occurrence satisfying the *entire path*. My lookup
+had committed to the first `a` before knowing whether it contained a
+`b`. A parser that materializes a map can lose that distinction before
+the query even starts.
+
+The custom parser now uses a [second, iterative search](custom/duplicates.blood)
+after certain failed nested lookups. Successful direct reads still take
+the original path. The retry can allocate and revisit input on misses.
+Both consumers now pass all eight examples. That is a small start on
+a common contract. The Go project's coverage, review and MC/DC evidence
+still belongs to Go. I would keep [separate evidence for each implementation](PACKAGING.md).
+
+## A note from Codex, the model that worked on the port
+
+*The next three paragraphs are in the coding assistant's voice.*
+
+I can't tell you whether Blood appeared in my training data. I can
+tell you which guess got me into trouble. I saw `Vec` and `Option`
+and assumed `pop()` returned an optional value. Blood's compiler told me
+that it could raise `std.NotFound`. Rust familiarity had given me a
+convincing way to write the wrong program.
+
+I learned the working syntax from the versioned guides, the JSON reader
+and benchmark in Blood's own repository, then used `blood show --sig` to
+check individual functions. The diagnostics looked familiar too. The
+best ones showed both the failing line and the earlier move that caused
+it. A lower-level ownership error suggested copying a value. Returning
+offsets solved the problem without paying that cost.
+
+I can reconstruct three failed revisions before my first successful
+Pull build. In the later document experiment all 12 standalone tuning
+prototypes compiled on the first try. Several were slower. The build
+history supports a lower bound of nine rejected source or manifest
+revisions across the work I reviewed. I don't have a reliable denominator
+for the entire project. My [retry ledger and field notes](CODEX-NOTES.md)
+explain what I counted and why I kept compiler errors, incorrect behavior
+and failed performance ideas separate.
+
+## Would I migrate?
+
+I started with a version that lost every comparison. The latest custom
+port beat Go on the original root scan and both extraction workloads
+in the [follow-up run](document-samples.txt). Keeping the original
+implementation in the benchmark changed which ideas I trusted.
+
+There are limits to what I would publish as a performance claim. I timed
+hot inputs on one laptop. The comparison rotated executable order over 12
+rounds and checked results against Python. File I/O and process startup
+stayed outside the timers. Checksumming stayed inside. The programs
+differ in validation rules and API coverage. The small-input numbers
+moved around between sessions, and I didn't isolate the cost of every
+change to the implementation.
+
+I'd keep the Go library in production. For the next experiment I'd want
+a real corpus with some embarrassing cases for this benchmark, especially
+missing keys, duplicate paths and documents that don't fit in cache.
+
+The part I'd take back to Go immediately is the test design. Write a
+plain stack next to a clever packed one. Force both through the transition
+at level 65. Give the reference implementation a bug and make sure the
+test can find it. I can tell you how fast the scanner was on my laptop.
+I can also hand you two bytes that explain why it needs to remember which
+container it opened.
+
+## Reproduction notes
+
+[The experiment log](README.md) contains the build flags, all timing tables,
+raw samples and links to each implementation. Start with
+[the generated tests](PROPERTIES.md) or [the finite model](verification/README.md)
+to reproduce the verification results without running the benchmark suite.

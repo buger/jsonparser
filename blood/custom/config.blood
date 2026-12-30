@@ -1,0 +1,4 @@
+namespace jsonparser.fast
+
+// Benchmark builds select a different constant in a temporary package.
+priv const SELECTED: Variant = .Swar

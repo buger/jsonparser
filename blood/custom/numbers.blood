@@ -1,0 +1,47 @@
+namespace jsonparser.fast
+
+@inline
+priv fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+priv fn digits(d: [u8], start: u64) -> u64 fails { jsonparser.LookupError } {
+    let i = start
+    while i < d.len() && digit(d[i]) { i += 1 }
+    if i == start { fail .Malformed }
+    i
+}
+
+priv fn number_end(d: [u8], start: u64) -> u64 fails { jsonparser.LookupError } {
+    let i = start
+    if d[i] == '-' { i += 1 }
+    if i < d.len() && d[i] == '0' { i += 1 } else { i = digits(d, i)? }
+    if i < d.len() && d[i] == '.' { i = digits(d, i + 1)? }
+    if i < d.len() && (d[i] == 'e' || d[i] == 'E') {
+        i += 1
+        if i < d.len() && (d[i] == '+' || d[i] == '-') { i += 1 }
+        i = digits(d, i)?
+    }
+    i
+}
+
+@overflow(wrap)
+pub fn get_int(data: [u8], path: [str]) -> i64 fails { jsonparser.LookupError } {
+    let i = seek(data, path)?
+    if i >= data.len() { fail .Malformed }
+    let neg = data[i] == '-'
+    if neg { i += 1 }
+    let start = i
+    let n: u64 = 0
+    // Up to 18 digits fit either sign without overflow checks.
+    while i < data.len() && digit(data[i]) {
+        let x = (data[i] - '0').to_u64()
+        if i - start >= 18 {
+            let limit = if neg { 9223372036854775808u64 } else { 9223372036854775807u64 }
+            if n > (limit - x) / 10 { fail .Overflow }
+        }
+        n = n * 10 + x
+        i += 1
+    }
+    if i == start || (i > start + 1 && data[start] == '0') || !boundary(data, i) { fail .Malformed }
+    if neg { return -n.to_i64() }
+    n.to_i64()
+}
