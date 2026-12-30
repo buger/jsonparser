@@ -87,3 +87,11 @@ func (c Config) ArrayEach(data []byte, cb func([]byte, ValueType, int, error), k
 func (c Config) ObjectEach(data []byte, cb func([]byte, []byte, ValueType, int) error, keys ...string) error {
 	return objectEachConfig(c, data, cb, keys...)
 }
+
+// Append adds value to the end of the JSON array addressed by keys using
+// c's parsing options. As with the package-level Append, a missing keyed
+// path is created as a single-element array.
+// SYS-REQ-115
+func (c Config) Append(data []byte, value []byte, keys ...string) ([]byte, error) {
+	return appendConfig(c, data, value, keys...)
+}

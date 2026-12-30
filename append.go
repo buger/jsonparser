@@ -8,7 +8,12 @@ package jsonparser
 //
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-118
 func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
-	_, dataType, startOffset, endOffset, err := lookupValue(DefaultConfig, data, keys, true)
+	return appendConfig(DefaultConfig, data, value, keys...)
+}
+
+// SYS-REQ-009, SYS-REQ-110, SYS-REQ-115, SYS-REQ-118
+func appendConfig(config Config, data []byte, value []byte, keys ...string) ([]byte, error) {
+	_, dataType, startOffset, endOffset, err := lookupValue(config, data, keys, true)
 	if err == MalformedJsonError {
 		return nil, MalformedArrayError
 	}
@@ -22,10 +27,10 @@ func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 		offset += copy(arrayValue[offset:], value)
 		WriteToBuffer(arrayValue[offset:], "]")
 
-		return Set(data, arrayValue, keys...)
+		return setConfig(config, data, arrayValue, keys...)
 	}
 
-	if dataType != Array || !mutationPrefix(DefaultConfig, data[startOffset:endOffset], afterValue) {
+	if dataType != Array || !mutationPrefix(config, data[startOffset:endOffset], afterValue) {
 		return nil, MalformedArrayError
 	}
 
