@@ -3,19 +3,91 @@ namespace jsonparser
 /// Decode just the selected string. Value.bytes() preserves the escapes.
 pub fn get_string(data: [u8], path: [str]) -> str fails { LookupError } {
     let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
     if !(v.kind is .Str) { fail .WrongType }
-    try { std.json.Cursor.new(v.raw).as_str()? } catch { _ => fail .Malformed }
+    parse_string(v.bytes())?
 }
 
 pub fn get_boolean(data: [u8], path: [str]) -> bool fails { LookupError } {
     let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
     if !(v.kind is .Bool) { fail .WrongType }
     v.raw[0] == 't'
 }
 
 pub fn get_float(data: [u8], path: [str]) -> f64 fails { LookupError } {
     let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
     if !(v.kind is .Number) { fail .WrongType }
     // The scanner already checked the JSON number grammar.
-    try { std.json.Cursor.new(v.raw).as_f64()? } catch { _ => fail .Overflow }
+    parse_float(v.raw)?
+}
+
+/// The Go unsafe string view is a borrowed byte slice in Blood.
+pub fn get_unsafe_string(data: [u8], path: [str]) -> [u8] fails { LookupError } {
+    get(data, path)?.bytes()
+}
+
+pub fn parse_boolean(d: [u8]) -> bool fails { LookupError } {
+    if std.bytes.eq(d, "true") { return true }
+    if std.bytes.eq(d, "false") { return false }
+    fail .Malformed
+}
+
+pub fn get_float_with_range_error(data: [u8], path: [str]) -> f64 fails { LookupError } {
+    let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
+    if !(v.kind is .Number) { fail .WrongType }
+    parse_float_with_range_error(v.raw)?
+}
+
+pub fn parse_float(d: [u8]) -> f64 fails { LookupError } {
+    try { parse_float_with_range_error(d)? } catch { _ => fail .Malformed }
+}
+
+pub fn parse_float_with_range_error(d: [u8]) -> f64 fails { LookupError } {
+    if d.len() == 0 { fail .Malformed }
+    let value = try { std.num.parse_f64_bytes(d)? } catch {
+        _ => {
+            let start = if d[0] == '-' || d[0] == '+' { 1u64 } else { 0u64 }
+            let hex = d.len() >= start + 2 && d[start] == '0' && (d[start + 1] | 32) == 'x'
+            if d.find_byte(0, d.len(), '_') < d.len() { return separated_float(d, start, hex)? }
+            if hex { return hex_float(d, start + 2, d[0] == '-')? }
+            fail .Malformed
+        },
+    }
+    if std.f64.is_finite(value) { return value }
+    // ParseFloat also accepts explicit Inf/Infinity and NaN literals.
+    let negative = d[0] == '-'
+    let pos = if negative || d[0] == '+' { 1u64 } else { 0u64 }
+    if pos < d.len() && (d[pos] | 32) == 'i' { return value }
+    if (d[0] | 32) == 'n' { return value }
+    if pos < d.len() && (d[pos] | 32) == 'n' { fail .Malformed }
+    fail LookupError.FloatOverflow(negative)
+}
+
+/// SYS-REQ-117. Recover the signed infinity carried alongside Go's range error.
+pub fn LookupError.infinity(e: LookupError) -> Option<f64> {
+    let .FloatOverflow(negative) = e else { return .None }
+    .Some(if negative { -1.0 / 0.0 } else { 1.0 / 0.0 })
+}
+
+pub fn get_array_len(data: [u8], path: [str]) -> u64 fails { LookupError } {
+    let it = try { elements(data, path)? } catch { LookupError.WrongType => fail .Missing, _ => ? }
+    let n: u64 = 0
+    while it.next()? is .Some { n += 1 }
+    n
+}
+
+pub fn get_object_len(data: [u8], path: [str]) -> u64 fails { LookupError } {
+    let it = try { fields(data, path)? } catch { LookupError.WrongType => fail .Missing, _ => ? }
+    let n: u64 = 0
+    while it.next()? is .Some { n += 1 }
+    n
+}
+
+/// Like Go ObjectEach, decode escaped member names before returning them.
+pub fn Fields.next_decoded(mut it: Fields) -> Option<(str, Value)> fails { LookupError } {
+    let .Some((key, v)) = it.next()? else { return .None }
+    .Some((parse_string(key)?, v))
 }

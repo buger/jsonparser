@@ -1,0 +1,86 @@
+namespace scanner_model
+
+// Independent specification for a compact array of bits in a fixed object.
+// Prepending a new bit to the high end enumerates every possible array.
+@derive(Eq, Hash)
+struct Bits { length: u64, bits: u64 }
+
+@derive(Eq, Copy, Show)
+enum Bit { Zero, One }
+
+@derive(Copy)
+struct Edits {}
+
+impl verify.Named<Bit> for Edits {
+    fn action_name(_m: Self, a: Bit) -> str { "$a" }
+}
+
+impl verify.Model<Bits, Bit> for Edits {
+    fn init(_m: Self, mut out: Vec<Bits>) {
+        out.push(Bits { length: 0, bits: 0 })
+    }
+
+    fn actions(_m: Self, s: Bits, mut out: Vec<Bit>) {
+        if s.length < 6 { out.push(.Zero); out.push(.One) }
+    }
+
+    fn step(_m: Self, s: Bits, a: Bit) -> Option<Bits> {
+        let bit = if a is .One { 1u64 } else { 0u64 }
+        .Some(Bits { length: s.length + 1, bits: s.bits | (bit << s.length) })
+    }
+
+    fn check(_m: Self, s: Bits, mut broken: Vec<verify.FailureId>) {
+        if !(edits_agree(s) ?? false) {
+            broken.push(verify.FailureId.invariant("array", .Custom("edit-bytes")))
+        }
+    }
+}
+
+priv fn render_bits(bits: u64, n: u64) -> str {
+    let out = r#"{"a":["#
+    for i in 0..n {
+        if i != 0 { out.push(",") }
+        out.push(if (bits & (1u64 << i)) == 0 { "0" } else { "1" })
+    }
+    out.push(r#"],"keep":true}"#)
+    out
+}
+
+priv fn edits_agree(s: Bits) -> bool fails { jsonparser.LookupError } {
+    let n = s.length
+    let d = render_bits(s.bits, n)
+    for x in 0..2u64 {
+        let v = if x == 0 { "0" } else { "1" }
+        let added = render_bits(s.bits | (x << n), n + 1)
+        if !std.bytes.eq(jsonparser.append(d, v, ["a"])?, added) { return false }
+        let all = render_bits(x * ((1u64 << n) - 1), n)
+        if !std.bytes.eq(jsonparser.set_wildcard(d, v, ["a", "[*]"])?, all) { return false }
+        for i in 0..n + 2 {
+            let path = ["a", "[$i]"]
+            let updated = jsonparser.set(d, v, path)?
+            if i >= n {
+                if !std.bytes.eq(updated, added) { return false }
+            } else {
+                let changed = s.bits ^ ((((s.bits >> i) & 1) ^ x) << i)
+                if !std.bytes.eq(updated, render_bits(changed, n)) { return false }
+            }
+        }
+    }
+    for i in 0..n + 2 {
+        let (out, found) = jsonparser.delete_found(d, ["a", "[$i]"])
+        if found != (i < n) { return false }
+        if found {
+            let low = s.bits & ((1u64 << i) - 1)
+            let high = s.bits >> (i + 1)
+            if !std.bytes.eq(out, render_bits(low | (high << i), n - 1)) { return false }
+        } else if !std.bytes.eq(out, d) { return false }
+    }
+    std.bytes.eq(d, render_bits(s.bits, n))
+}
+
+test "array writes agree with bit operations for every array of up to six bits" {
+    let spec = verify.spec<Edits, Bits, Bit>(Edits {})
+    let result = spec.try_explore(.{ name: "edit-bytes" })
+    let assert .Proved { stats: .Graph { states, edges, depth, .. } } = result.verdict
+    assert states == 127 && edges == 126 && depth == 6
+}

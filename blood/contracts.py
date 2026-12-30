@@ -22,6 +22,60 @@ CASES = [
 ]
 
 
+# Public-API workflows shared between downstream consumers.
+WORKFLOWS = [
+    ("009", "string edit",
+     r'''out,e:=jp.SetString([]byte("{}"),"a\nb","name")
+if e!=nil || string(out)!=`{"name":"a\nb"}` {t.Fatal(string(out),e)}''',
+     r'''let out = jsonparser.set_string("{}", "a\nb", ["name"])?
+assert std.bytes.eq(out, r#"{"name":"a\nb"}"#)'''),
+    ("010", "remove first item",
+     '''out,found:=jp.DeleteFound([]byte("[1,2]"),"[0]")
+if !found || string(out)!="[2]" {t.Fatal(string(out),found)}''',
+     '''let (out, found) = jsonparser.delete_found("[1,2]", ["[0]"])
+assert found && std.bytes.eq(out, "[2]")'''),
+    ("112", "duplicate names",
+     '''n,e:=jp.GetObjectLen([]byte(`{"a":1,"a":2}`))
+if e!=nil || n!=2 {t.Fatal(n,e)}''',
+     '''assert jsonparser.get_object_len(r#"{"a":1,"a":2}"#, [])? == 2'''),
+    ("113", "wildcard insertion",
+     '''out,e:=jp.SetWildcard([]byte("[{},{}]"),[]byte("7"),"[*]","id")
+if e!=nil || string(out)!=`[{"id":7},{"id":7}]` {t.Fatal(string(out),e)}''',
+     '''let out = jsonparser.set_wildcard("[{},{}]", "7", ["[*]", "id"])?
+assert std.bytes.eq(out, r#"[{"id":7},{"id":7}]"#)'''),
+    ("114", "compiled path",
+     '''p,e:=jp.CompilePath("a[0]")
+if e!=nil {t.Fatal(e)}
+v,e:=p.GetInt([]byte(`{"a":[7]}`))
+if e!=nil || v!=7 {t.Fatal(v,e)}''',
+     '''let p = jsonparser.compile_path("a[0]")?
+assert p.get_int(r#"{"a":[7]}"#)? == 7'''),
+    ("115", "single quotes",
+     '''v,e:=jp.Lenient.GetString([]byte("{'a':'ok'}"),"a")
+if e!=nil || v!="ok" {t.Fatal(v,e)}''',
+     '''assert jsonparser.LENIENT.get_string("{'a':'ok'}", ["a"])? == "ok"'''),
+    ("116", "streamed string",
+     '''r:=jp.NewReaderParser(strings.NewReader(`{"a":"ok"}`),jp.Config{MaxBufferSize:1})
+v,e:=r.GetString("a")
+if e!=nil || v!="ok" {t.Fatal(v,e)}''',
+     '''let r = jsonparser.ReaderParser.new(["a"], jsonparser.DEFAULT_CONFIG)
+assert r.feed(r#"{"a":"o"#)? == 7
+assert r.feed(r#"k"}"#)? == 2
+assert r.get_string()? == "ok"'''),
+    ("117", "float range",
+     '''v,e:=jp.ParseFloatWithRangeError([]byte("-1e999"))
+if e!=jp.OverflowFloatError || !math.IsInf(v,-1) {t.Fatal(v,e)}''',
+     '''let v = try { jsonparser.parse_float_with_range_error("-1e999")? } catch {
+    e => e.infinity() ?? 0.0
+}
+assert v < 0.0 && !std.f64.is_finite(v)'''),
+    ("118", "append to existing array",
+     '''out,e:=jp.Append([]byte("[1]"),[]byte("2"))
+if e!=nil || string(out)!="[1,2]" {t.Fatal(string(out),e)}''',
+     '''assert std.bytes.eq(jsonparser.append("[1]", "2", [])?, "[1,2]")'''),
+]
+
+
 def consumers(folder):
     app = folder / "consumer"
     app.mkdir()
@@ -33,7 +87,7 @@ def consumers(folder):
     (app / "go.mod").write_text(
         'module example.org/consumer\n\ngo 1.13\n\nrequire github.com/buger/jsonparser v0.0.0\n'
         f'replace github.com/buger/jsonparser => {json.dumps(str(ROOT))}\n')
-    go = ['package consumer', 'import ("testing"; jp "github.com/buger/jsonparser")',
+    go = ['package consumer', 'import ("testing"; "strings"; "math"; jp "github.com/buger/jsonparser")',
           'func TestShared(t *testing.T) {']
     blood = ['namespace consumer']
     for case in CASES:
@@ -64,13 +118,21 @@ def consumers(folder):
                          f'assert v.end == {end}\nassert std.bytes.eq(v.bytes(), {want})')
         go.append('})')
         blood.append('}')
+    for req, label, go_case, blood_case in WORKFLOWS:
+        ident = f"SYS-REQ-{req}"
+        spec = ROOT / "specs/system/requirements" / f"{ident}.req.yaml"
+        if f"id: {ident}" not in spec.read_text().splitlines():
+            raise ValueError(f"Missing requirement {ident}")
+        name = f"{ident} {label}"
+        go.append(f't.Run("{name}",func(t *testing.T) {{\n{go_case}\n}})')
+        blood.append(f'test "shared {name}" {{\n{blood_case}\n}}')
     (app / "shared_test.go").write_text('\n'.join(go + ['}']))
     (app / "shared_tests.blood").write_text('\n'.join(blood))
     subprocess.run(["go", "test", "-count=1", "-v", "."], cwd=app, check=True,
                    env=dict(os.environ, GOWORK="off"))
     subprocess.run(["blood", "test", "--release", "-k", "shared SYS-REQ-"],
                    cwd=app, check=True)
-    print(f"{len(CASES)} shared examples passed in both consumers.")
+    print(f"{len(CASES) + len(WORKFLOWS)} shared examples passed in both consumers.")
 
 
 if __name__ == "__main__":

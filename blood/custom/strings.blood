@@ -66,6 +66,10 @@ priv fn escape_end(d: [u8], start: u64) -> u64 fails { LookupError } {
 
 @inline
 priv fn matches(raw: [u8], escaped: bool, key: str) -> bool {
-    if escaped { return std.json.key_eq(raw, key) }
-    std.bytes.eq(raw, key)
+    if !escaped { return std.bytes.eq(raw, key) }
+    if std.json.key_eq(raw, key) { return true }
+    // Go substitutes U+FFFD for an unpaired surrogate in a member name.
+    let text: [u8] = key
+    if text.find(0, text.len(), "�") == text.len() { return false }
+    try { parse_string(raw)? == key } catch { _ => false }
 }

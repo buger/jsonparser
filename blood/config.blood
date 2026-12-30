@@ -1,0 +1,179 @@
+namespace jsonparser
+
+/// Optional syntax extensions and upper bound on a streaming read (zero uses 64 KiB).
+@derive(Copy)
+pub struct Config {
+    pub allow_single_quotes: bool,
+    pub allow_unknown_escapes: bool,
+    pub max_buffer_size: u64,
+}
+
+pub const DEFAULT_CONFIG: Config = Config {
+    allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: 0,
+}
+
+pub const LENIENT: Config = Config {
+    allow_single_quotes: true, allow_unknown_escapes: true, max_buffer_size: 0,
+}
+
+// SYS-REQ-115. In extended syntax only, adapt the input to the strict scanner.
+// Record only positions where a change in encoded length shifts later offsets.
+// Reads borrow the original data and edits preserve every untouched byte.
+@derive(Copy)
+priv struct OffsetChange { normalized: u64, source: u64 }
+
+priv struct Normalized { bytes: Vec<u8>, changes: Vec<OffsetChange> }
+
+priv fn normalize_json(c: Config, data: [u8]) -> Normalized {
+    let bytes = Vec.with_capacity<u8>(data.len())
+    let changes = Vec.new<OffsetChange>()
+    let quote = 0u8
+    let i = 0u64
+    while i < data.len() {
+        let b = data[i]
+        i += 1
+        if quote == 0 {
+            if b == '"' || (b == 39 && c.allow_single_quotes) {
+                quote = b
+                bytes.push('"')
+            } else { bytes.push(b) }
+        } else if b == quote {
+            quote = 0
+            bytes.push('"')
+        } else if b == '\\' && i < data.len() {
+            let e = data[i]
+            i += 1
+            if e != 'u' && !std.json.is_simple_escape(e)
+                && (c.allow_unknown_escapes || (e == 39 && c.allow_single_quotes)) {
+                bytes.push(e)
+                changes.push(OffsetChange { normalized: bytes.len(), source: i })
+            } else {
+                bytes.push(b)
+                bytes.push(e)
+            }
+        } else if b == '"' {
+            bytes.push('\\')
+            bytes.push('"')
+            changes.push(OffsetChange { normalized: bytes.len(), source: i })
+        } else { bytes.push(b) }
+    }
+    Normalized { bytes, changes }
+}
+
+priv fn source_offset(changes: [OffsetChange], pos: u64) -> u64 {
+    let lo = 0u64
+    let hi = changes.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if changes[mid].normalized <= pos { lo = mid + 1 } else { hi = mid }
+    }
+    if lo == 0 { return pos }
+    let previous = changes[lo - 1]
+    previous.source + (pos - previous.normalized)
+}
+
+pub fn Config.get(c: Config, data: [u8], path: [str]) -> Value fails { LookupError } {
+    if !c.allow_single_quotes && !c.allow_unknown_escapes { return get(data, path)? }
+    let norm = normalize_json(c, data)
+    let v = get(norm.bytes, path)?
+    let start = source_offset(norm.changes, v.end - v.raw.len())
+    let end = source_offset(norm.changes, v.end)
+    Value { raw: data[start..end], kind: v.kind, end }
+}
+
+pub fn Config.get_string(c: Config, data: [u8], path: [str]) -> str fails { LookupError } {
+    if !c.allow_single_quotes && !c.allow_unknown_escapes { return get_string(data, path)? }
+    let norm = normalize_json(c, data)
+    get_string(norm.bytes, path)?
+}
+
+pub fn Config.set(c: Config, data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
+    if !c.allow_single_quotes && !c.allow_unknown_escapes { return set(data, value, path)? }
+    let norm = normalize_json(c, data)
+    let (a, b, replacement) = set_plan(norm.bytes, value, path)?
+    splice_bytes(data, source_offset(norm.changes, a), source_offset(norm.changes, b), replacement)
+}
+
+pub fn Config.delete(c: Config, data: [u8], path: [str]) -> Vec<u8> {
+    if !c.allow_single_quotes && !c.allow_unknown_escapes { return delete(data, path) }
+    let norm = normalize_json(c, data)
+    let (a, b) = try { delete_plan(norm.bytes, path)? } catch {
+        _ => return splice_bytes(data, 0, 0, b""),
+    }
+    splice_bytes(data, source_offset(norm.changes, a), source_offset(norm.changes, b), b"")
+}
+
+priv struct ConfigCursor {
+    raw: [u8],
+    norm: Normalized,
+    pos: u64,
+    first: bool,
+}
+
+pub struct ConfigElements { priv cursor: ConfigCursor }
+pub struct ConfigFields { priv cursor: ConfigCursor }
+
+priv fn config_cursor(c: Config, data: [u8], path: [str], open: u8) -> ConfigCursor fails { LookupError } {
+    let norm = if c.allow_single_quotes || c.allow_unknown_escapes { normalize_json(c, data) }
+        else { Normalized { bytes: Vec.new<u8>(), changes: Vec.new<OffsetChange>() } }
+    let d = if norm.bytes.len() == 0 { data } else { norm.bytes.view_of() }
+    let i = seek(d, path)?
+    if i >= d.len() || d[i] != open { fail .WrongType }
+    ConfigCursor { raw: data, norm, pos: i + 1, first: true }
+}
+
+pub fn Config.elements(c: Config, data: [u8], path: [str]) -> ConfigElements fails { LookupError } {
+    ConfigElements { cursor: config_cursor(c, data, path, '[')? }
+}
+
+pub fn Config.fields(c: Config, data: [u8], path: [str]) -> ConfigFields fails { LookupError } {
+    ConfigFields { cursor: config_cursor(c, data, path, '{')? }
+}
+
+priv fn config_next(mut it: ConfigCursor, close: u8) -> Option<(u64, u64, u64, u64, std.json.Kind)> fails { LookupError } {
+    let d = if it.norm.bytes.len() == 0 { it.raw } else { it.norm.bytes.view_of() }
+    let i = space(d, it.pos)
+    if i >= d.len() { fail .Malformed }
+    if d[i] == close { return .None }
+    if !it.first {
+        if d[i] != ',' { fail .Malformed }
+        i = space(d, i + 1)
+    }
+    let a = 0u64
+    let b = 0u64
+    if close == '}' {
+        let m = member(d, i)?
+        a = m.start
+        b = m.end
+        i = m.value
+    }
+    let (end, kind) = token(d, i, .Selected)?
+    it.pos = end
+    it.first = false
+    .Some((a, b, source_offset(it.norm.changes, i), source_offset(it.norm.changes, end), kind))
+}
+
+pub fn ConfigElements.next(mut it: ConfigElements) -> Option<Value> fails { LookupError } {
+    let .Some((_, _, start, end, kind)) = config_next(mut it.cursor, ']')? else { return .None }
+    .Some(Value { raw: it.cursor.raw[start..end], kind, end })
+}
+
+pub fn ConfigFields.next(mut it: ConfigFields) -> Option<([u8], Value)> fails { LookupError } {
+    let .Some((a, b, start, end, kind)) = config_next(mut it.cursor, '}')? else { return .None }
+    let from = source_offset(it.cursor.norm.changes, a)
+    let until = source_offset(it.cursor.norm.changes, b)
+    .Some((it.cursor.raw[from..until], Value { raw: it.cursor.raw[start..end], kind, end }))
+}
+
+pub fn ConfigFields.next_decoded(mut it: ConfigFields) -> Option<(str, Value)> fails { LookupError } {
+    let .Some((a, b, start, end, kind)) = config_next(mut it.cursor, '}')? else { return .None }
+    let d = if it.cursor.norm.bytes.len() == 0 { it.cursor.raw } else { it.cursor.norm.bytes.view_of() }
+    .Some((parse_string(d[a..b])?, Value { raw: it.cursor.raw[start..end], kind, end }))
+}
+
+pub fn ConfigElements.offset(it: ConfigElements) -> Option<u64> {
+    let d = if it.cursor.norm.bytes.len() == 0 { it.cursor.raw } else { it.cursor.norm.bytes.view_of() }
+    let i = space(d, it.cursor.pos)
+    if i < d.len() && d[i] == ']' { return .Some(source_offset(it.cursor.norm.changes, i)) }
+    .None
+}

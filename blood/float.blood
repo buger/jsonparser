@@ -1,0 +1,84 @@
+namespace jsonparser
+
+// Go's raw ParseFloat also accepts Go numeric literals. These paths are
+// unreachable from JSON document reads, which check the JSON grammar first.
+priv fn hex_digit(c: u8) -> bool {
+    digit(c) || ((c | 32) >= 'a' && (c | 32) <= 'f')
+}
+
+@cold
+priv fn separated_float(d: [u8], start: u64, hex: bool) -> f64 fails { LookupError } {
+    let out = Vec.with_capacity<u8>(d.len())
+    let mantissa = hex
+    for i in 0..d.len() {
+        let c = d[i]
+        if (c | 32) == 'p' { mantissa = false }
+        if c != '_' { out.push(c); continue }
+        if i == 0 || i + 1 == d.len() { fail .Malformed }
+        if mantissa {
+            if i != start + 2 && !hex_digit(d[i - 1]) { fail .Malformed }
+            if !hex_digit(d[i + 1]) { fail .Malformed }
+        } else if !digit(d[i - 1]) || !digit(d[i + 1]) { fail .Malformed }
+    }
+    parse_float_with_range_error(out)?
+}
+
+// Retain 53 significant bits, one rounding bit and whether any later
+// bit is set. Round only once, including for subnormal results.
+@cold
+priv fn hex_float(d: [u8], start: u64, neg: bool) -> f64 fails { LookupError } {
+    let i = start
+    let dot = false
+    let seen = false
+    let sticky = false
+    let bits = 0u64
+    let n = 0u64
+    let scale = 0i64
+    while i < d.len() && (d[i] | 32) != 'p' {
+        let c = d[i]
+        i += 1
+        if c == '.' && !dot { dot = true; continue }
+        if !hex_digit(c) { fail .Malformed }
+        seen = true
+        if dot { scale -= 4 }
+        let x = if digit(c) { (c - '0').to_u64() } else { ((c | 32) - 'a').to_u64() + 10 }
+        for j in 0..4u64 {
+            let b = (x >> (3 - j)) & 1
+            if n == 0 && b == 0 { continue }
+            if n < 54 {
+                bits = (bits << 1) | b
+                n += 1
+            } else {
+                sticky = sticky || b != 0
+                scale += 1
+            }
+        }
+    }
+    if !seen || i >= d.len() { fail .Malformed }
+    i += 1
+    let minus = i < d.len() && d[i] == '-'
+    if minus || (i < d.len() && d[i] == '+') { i += 1 }
+    if i == d.len() { fail .Malformed }
+    let exp = 0i64
+    while i < d.len() {
+        if !digit(d[i]) { fail .Malformed }
+        if exp <= 4 * d.len().to_i64() + 2048 { exp = exp * 10 + (d[i] - '0').to_i64() }
+        i += 1
+    }
+    let sign = if neg { 1u64 << 63 } else { 0u64 }
+    let power = scale + n.to_i64() - 1 + (if minus { -exp } else { exp })
+    if n == 0 || power < -1075 { return std.f64.from_bits(sign) }
+    if power > 1023 { fail LookupError.FloatOverflow(neg) }
+    bits = bits << (54 - n)
+    let exponent = 0u64
+    if power < -1022 {
+        let extra = (-1022 - power).to_u64()
+        sticky = sticky || (bits & ((1u64 << extra) - 1)) != 0
+        bits = bits >> extra
+    } else { exponent = (power + 1022).to_u64() << 52 }
+    let rounded = bits >> 1
+    if (bits & 1) != 0 && (sticky || (rounded & 1) != 0) { rounded += 1 }
+    let value = std.f64.from_bits(sign | (exponent + rounded))
+    if !std.f64.is_finite(value) { fail LookupError.FloatOverflow(neg) }
+    value
+}

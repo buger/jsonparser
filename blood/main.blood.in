@@ -50,9 +50,24 @@ priv fn each(data: [u8]) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
 
 @overflow(wrap)
 priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    if mode == "set" { return hash_bytes(0, set(data, "1234", ["user", "id"])?) }
+    if mode == "append" { return hash_bytes(0, append(data, "1234", ["items"])?) }
+    if mode == "delete" { return hash_bytes(0, delete(data, ["user", "id"])) }
     if mode == "document" {
         let v = get(data, [])?
         return (v.raw.len() * 31 + v.end).to_i64()
+    }
+    if mode == "multi" {
+        let paths: [[str]; 4] = [["uuid"], ["tz"], ["ua"], ["st"]]
+        let hits = each_key(data, paths)
+        let h = 0i64
+        loop {
+            let .Some((j, v)) = hits.next()? else { break }
+            if j == 1 || j == 3 { h = h * 31 + parse_int(v.raw)? }
+            else { h = hash_bytes(h, v.bytes()) }
+        }
+        if hits.offset() is .None { fail .Missing }
+        return h
     }
     if mode == "each" { return each(data)? }
     if mode == "small" {

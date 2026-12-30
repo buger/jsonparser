@@ -1,6 +1,3 @@
-//go:build ignore
-// +build ignore
-
 // Run via compare.py. Keep this workload in sync with main.blood.in.
 package main
 
@@ -58,6 +55,21 @@ var done = errors.New("all requested keys found")
 
 func once(data []byte, mode string) int64 {
 	switch mode {
+	case "set", "append", "delete":
+		var out []byte
+		var err error
+		switch mode {
+		case "set":
+			out, err = jp.Set(data, []byte("1234"), "user", "id")
+		case "append":
+			out, err = jp.Append(data, []byte("1234"), "items")
+		case "delete":
+			out = jp.Delete(data, "user", "id")
+		}
+		if err != nil {
+			panic(err)
+		}
+		return hashBytes(0, out)
 	case "document":
 		v, _, end, err := jp.Get(data)
 		if err != nil {
@@ -95,7 +107,7 @@ func once(data []byte, mode string) int64 {
 			panic("object lookup failed")
 		}
 		return h
-	case "each":
+	case "each", "multi":
 		var h int64
 		seen := 0
 		jp.EachKey(data, func(idx int, v []byte, _ jp.ValueType, err error) {

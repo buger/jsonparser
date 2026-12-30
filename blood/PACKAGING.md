@@ -10,7 +10,7 @@ their release dates, APIs or supported platforms to coincide.
 
 - Go consumers still import `github.com/buger/jsonparser`. The root Go module,
   dependencies and existing library sources are unchanged. The timing driver
-  has an ignore build constraint. A Go module download may include additional
+  is compiled from a [temporary Go source](baseline.go.in). A Go module download may include additional
   source and documentation files.
 - The Blood package has `caps: []` and no external runtime dependencies.
   Its API includes `jsonparser.get` and `jsonparser.get_int`.
@@ -84,6 +84,11 @@ answer comes from the examples. Go and Blood both need to meet it.
 | [SYS-REQ-003](../specs/system/requirements/SYS-REQ-003.req.yaml) | Negative signed integer and maximum signed value | Unsigned API, detailed overflow and syntax error mapping |
 | [SYS-REQ-045](../specs/system/requirements/SYS-REQ-045.req.yaml) | Unterminated root string | Every caller of the internal string scanner |
 | [SYS-REQ-046](../specs/system/requirements/SYS-REQ-046.req.yaml) | Truncated array and object | Every caller and recovery rule |
+
+The suite now has 17 examples. The nine additional workflows cover
+SYS-REQ-009 and 010 (string edits and deletion), and 112 through 118
+(counting, wildcards, compiled paths, optional syntax, streaming, float
+overflow and append). Each workflow calls the public API of both packages.
 
 These are example witnesses. The script neither interprets FRETish nor
 submits verification credit. Existing requirements include Go-specific

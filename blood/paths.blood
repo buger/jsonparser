@@ -1,0 +1,97 @@
+namespace jsonparser
+
+// SYS-REQ-114. Parse the JSONPath subset understood by Go ParsePath.
+// Numeric components keep their original spelling, including leading zeros.
+@derive(Copy, Eq, Show)
+pub enum PathError { Empty, Malformed, UnterminatedKey }
+
+priv fn path_component(d: [u8], start: u64, end: u64) -> str fails { PathError } {
+    try { std.bytes.to_str(d[start..end])? } catch { _ => fail .Malformed }
+}
+
+priv fn path_quoted(d: [u8], start: u64) -> (str, u64) fails { PathError } {
+    let i = start + 1
+    while i < d.len() {
+        if d[i] == '"' {
+            let key = try { parse_string(d[start + 1..i])? }
+                catch { _ => fail .Malformed }
+            return (key, i + 1)
+        }
+        if d[i] < 32 { fail .Malformed }
+        if d[i] == '\\' { i += 1 }
+        i += 1
+    }
+    fail .UnterminatedKey
+}
+
+pub fn parse_path(path: str) -> Vec<str> fails { PathError } {
+    let d: [u8] = path
+    let parts = Vec.new<str>()
+    if d.len() == 0 { fail .Empty }
+    let i: u64 = 0
+    if d[0] == '$' {
+        if d.len() == 1 { return parts }
+        if d[1] == '.' { i = 2 } else if d[1] == '[' { i = 1 } else { fail .Malformed }
+    }
+    loop {
+        if i >= d.len() || d[i] == '.' { fail .Malformed }
+        if d[i] == '"' {
+            let (name, end) = path_quoted(d, i)?
+            parts.push(name)
+            i = end
+        } else if d[i] != '[' {
+            let start = i
+            while i < d.len() && d[i] != '.' && d[i] != '[' {
+                if d[i] == ']' || d[i] == '"' { fail .Malformed }
+                i += 1
+            }
+            parts.push(path_component(d, start, i)?)
+        }
+        while i < d.len() && d[i] == '[' {
+            let start = i
+            i += 1
+            if i < d.len() && d[i] == '*' { i += 1 } else {
+                while i < d.len() && digit(d[i]) { i += 1 }
+            }
+            if i == start + 1 || i == d.len() || d[i] != ']' { fail .Malformed }
+            i += 1
+            parts.push(path_component(d, start, i)?)
+        }
+        if i == d.len() { return parts }
+        if d[i] != '.' { fail .Malformed }
+        i += 1
+    }
+}
+
+pub struct CompiledPath { priv keys: Vec<str> }
+
+pub fn compile_path(path: str) -> CompiledPath fails { PathError } {
+    CompiledPath { keys: parse_path(path)? }
+}
+
+/// A read-only view. The compiled path owns its components.
+pub fn CompiledPath.parts(p: CompiledPath) -> [str] { p.keys.view_of() }
+
+pub fn CompiledPath.get(p: CompiledPath, data: [u8]) -> Value fails { LookupError } {
+    get(data, p.keys)?
+}
+
+pub fn CompiledPath.get_int(p: CompiledPath, data: [u8]) -> i64 fails { LookupError } {
+    get_int(data, p.keys)?
+}
+
+pub fn CompiledPath.get_string(p: CompiledPath, data: [u8]) -> str fails { LookupError } {
+    get_string(data, p.keys)?
+}
+
+pub fn CompiledPath.set(p: CompiledPath, data: [u8], value: [u8]) -> Vec<u8> fails { LookupError } {
+    set(data, value, p.keys)?
+}
+
+pub fn CompiledPath.delete(p: CompiledPath, data: [u8]) -> Vec<u8> {
+    delete(data, p.keys)
+}
+
+pub fn CompiledPath.elements(p: CompiledPath, data: [u8]) -> Elements fails { LookupError } {
+    elements(data, p.keys)?
+}

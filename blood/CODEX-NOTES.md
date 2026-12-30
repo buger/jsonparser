@@ -161,3 +161,26 @@ treated “first matching key” as interchangeable with “first complete
 path.” Go returned a value from a later duplicate. Blood returned
 `Missing`. The compiler accepted both programs. I needed a requirement
 and an example to decide which answer was right.
+
+## Extending the port beyond reads
+
+I underestimated the API when I treated the benchmark workloads as my
+checklist. Reading the method sets on the three Go types gave me a much
+better account of what a consumer could do. The new work also showed why
+I should test generated code from a separate package.
+
+The streaming implementation hit two borrow-checker rejections while
+trying to keep an empty path in the array constructor. Giving the reader
+an owned path fixed the lifetime problem. My parity generator first
+emitted JSON backspace and form-feed escapes as Blood source. That failed
+at load time. I now build those test strings from UTF-8 bytes. A later
+iteration omitted the path argument for iterator tests. The runner marked
+them unprepared. I also needed an explicit f64 suffix to call to_bits on
+a literal. These are observed retries across different workstreams. They
+are not a denominator for a project-wide first-pass success rate.
+
+The most useful failure came after compilation. The Go table expected
+a successful read on a malformed colon chain. I would have written the
+opposite assertion from intuition alone. That difference survived the
+first native tests and property sweeps because none generated this
+particular compatibility case.

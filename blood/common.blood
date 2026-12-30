@@ -1,7 +1,7 @@
 namespace jsonparser
 
 @derive(Copy, Eq, Show)
-pub enum LookupError { Missing, WrongType, BadIndex, Malformed, Overflow }
+pub enum LookupError { Missing, WrongType, BadIndex, Malformed, Overflow, NullValue, FloatOverflow(bool), NoProgress }
 
 /// A borrowed token and its exclusive end offset in the input.
 @derive(Copy)
@@ -27,4 +27,18 @@ priv fn index_of(s: [u8]) -> u64 fails { LookupError } {
         n = n * 10 + digit
     }
     n
+}
+
+/// Go ArrayEach reports end minus the unquoted payload length.
+pub fn Value.array_offset(v: Value) -> u64 { v.end - v.bytes().len() }
+
+pub fn Value.type_name(v: Value) -> str {
+    match v.kind {
+        .Str => "string",
+        .Number => "number",
+        .Bool => "boolean",
+        .Null => "null",
+        .Object => "object",
+        .Array => "array",
+    }
 }

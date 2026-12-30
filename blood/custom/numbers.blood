@@ -28,7 +28,8 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
     let i = seek(data, path)?
     if i >= data.len() { fail .Malformed }
     if data[i] != '-' && !digit(data[i]) {
-        token(data, i, .Selected)?
+        let (_, kind) = token(data, i, .Selected)?
+        if kind is .Null { fail .NullValue }
         fail .WrongType
     }
     let neg = data[i] == '-'
@@ -40,7 +41,12 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
         let x = (data[i] - '0').to_u64()
         if i - start >= 18 {
             let limit = if neg { 9223372036854775808u64 } else { 9223372036854775807u64 }
-            if n > (limit - x) / 10 { fail .Overflow }
+            if n > (limit - x) / 10 {
+                // A long digit prefix followed by a fraction is not an integer.
+                let end = digits(data, i)?
+                if !boundary(data, end) || data[start] == '0' { fail .Malformed }
+                fail .Overflow
+            }
         }
         n = n * 10 + x
         i += 1
@@ -48,4 +54,36 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
     if i == start || (i > start + 1 && data[start] == '0') || !boundary(data, i) { fail .Malformed }
     if neg { return -n.to_i64() }
     n.to_i64()
+}
+
+// ParseInt accepts leading zeroes in a standalone decimal. GetInt additionally
+// checks JSON syntax and the delimiter in the document.
+priv fn magnitude(d: [u8], limit: u64) -> u64 fails { LookupError } {
+    if d.len() == 0 { fail .Malformed }
+    let n: u64 = 0
+    let overflow = false
+    for c in d {
+        if !digit(c) { fail .Malformed }
+        let x = (c - '0').to_u64()
+        if n > (limit - x) / 10 { overflow = true; continue }
+        n = n * 10 + x
+    }
+    if overflow { fail .Overflow }
+    n
+}
+
+@overflow(wrap)
+pub fn parse_int(d: [u8]) -> i64 fails { LookupError } {
+    if d.len() > 0 && d[0] == '-' {
+        return -magnitude(d[1..], 9223372036854775808u64)?.to_i64()
+    }
+    magnitude(d, 9223372036854775807u64)?.to_i64()
+}
+
+pub fn get_uint64(data: [u8], path: [str]) -> u64 fails { LookupError } {
+    let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
+    if !(v.kind is .Number) { fail .WrongType }
+    if std.bytes.eq(v.raw, "-0") { return 0 }
+    magnitude(v.raw, 18446744073709551615u64)?
 }

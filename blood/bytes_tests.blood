@@ -1,0 +1,72 @@
+namespace jsonparser
+
+test "standalone scalar conversions and typed reads" {
+    assert parse_int("-0002")? == -2
+    assert parse_int("-9223372036854775808")? == -9223372036854775807i64 - 1
+    assert get_uint64("18446744073709551615", [])? == 18446744073709551615u64
+    assert get_uint64("-0", [])? == 0
+    assert try { get_uint64("18446744073709551616", [])?; false } catch { LookupError.Overflow => true, _ => ? }
+    assert try { parse_int("18446744073709551616.0")?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert try { get_int("null", [])?; false } catch { LookupError.NullValue => true, _ => ? }
+    assert try { get_float("1e999", [])?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert try { parse_float_with_range_error("1e")?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert parse_float("+1.234e5")? == 123400.0
+    assert !parse_boolean("false")?
+    assert parse_boolean("true")?
+    assert std.bytes.eq(get_unsafe_string(r#"{"a":"x\ny"}"#, ["a"])?, r#"x\ny"#)
+}
+
+test "escape output and surrogate pairs" {
+    assert std.bytes.eq(escape("\n\r\t\"\\"), r#""\n\r\t\"\\""#)
+    assert parse_string(r#"\u0041\u00e9\u20AC\ud83d\ude00"#)? == "Aé€😀"
+    assert std.bytes.eq(unescape(r#"a\/b"#)?, "a/b")
+    assert parse_string(r#"\ud800\u0041\ude00"#)? == "�A�"
+    for bad in [r#"\ud800\u0"#, r#"\u12ZZ"#, r#"\z"#, "\n"] {
+        assert (parse_string(bad) ?? "invalid") == "invalid"
+    }
+    let buffer = b"xx"
+    assert write_to_buffer(mut buffer, "abc") == 3
+    assert std.bytes.eq(buffer, "ab")
+    assert std.bytes.eq(string_to_bytes("Ada"), "Ada")
+}
+
+test "container lengths include duplicates and reject truncated numbers" {
+    assert get_object_len(r#"{"a":1,"a":2}"#, [])? == 2
+    assert get_array_len(r#"{"x":[null,{},[1e]]}"#, ["x"])? == 3
+    assert (get_array_len("[1e]", []) ?? 9) == 9
+    assert get_object_len("{}", [])? == 0
+    assert get_array_len("[]", [])? == 0
+}
+
+test "property codec round trip" (seed: u64, mut t: std.Tape) {
+    let s = t.draw<str>()
+    let encoded = escape(s)
+    assert get_string(encoded, [])? == s
+}
+
+test "negative float overflow retains signed infinity" {
+    let f = try { parse_float_with_range_error("-1e999")? } catch { e => e.infinity() ?? 0.0 }
+    assert f < 0.0 && !std.f64.is_finite(f)
+}
+
+test "invalid surrogate keys and reusable output storage" {
+    assert get_int(r#"{"\ud800":7}"#, ["�"])? == 7
+    let buf = Vec.new<u8>()
+    unescape_into("previous", mut buf)?
+    unescape_into(r#"x\ny"#, mut buf)?
+    assert std.bytes.eq(buf, "x\ny")
+}
+
+test "raw Go floats allow separators and hexadecimal while JSON stays strict" {
+    assert parse_float("1_234.5_6")? == 1234.56
+    assert parse_float("-0x_1.8p+2")? == -6.0
+    assert parse_float("0x1p-1074")?.to_bits() == 1
+    assert parse_float("0x1p-1075")?.to_bits() == 0
+    assert parse_float("0x3p-1075")?.to_bits() == 2
+    assert parse_float("0x1.00000000000008p0")? == 1.0
+    assert parse_float("0x1.0000000000000801p0")?.to_bits() == 1.0f64.to_bits() + 1
+    for bad in ["1__2", "_1", "0x1", "0x1p", "0x.p0", "1_e2", "1e_2", "0x1_p2"] {
+        assert try { parse_float(bad)?; false } catch { LookupError.Malformed => true, _ => ? }
+    }
+    assert (get_float("0x1p2", []) ?? 0.0) == 0.0
+}

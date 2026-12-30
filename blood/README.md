@@ -1,4 +1,4 @@
-# Blood read-path experiment
+# jsonparser for Blood
 
 The Go baseline is the local library at `cd57c9a`, verified against the
 [upstream master branch](https://github.com/buger/jsonparser/tree/cd57c9a).
@@ -12,6 +12,64 @@ No changes to the Go library are required.
 - [Whole-document experiment](#whole-document-optimization) gives the latest results and matched controls.
 - [Package and shared specifications](PACKAGING.md) explains the Go and Blood consumer checks.
 - [Codex field notes](CODEX-NOTES.md) records syntax, diagnostics and the retry ledger.
+
+## Read and edit a document
+
+Install the package using the [root README](../README.md#blood). The following
+example belongs inside a function that propagates `jsonparser.LookupError`.
+
+```blood
+let original = r#"{"user":{"id":7},"tags":["a"]}"#
+let named = jsonparser.set_string(original, "Ada", ["user", "name"])?
+let tagged = jsonparser.append(named, r#""b""#, ["tags"])?
+let updated = jsonparser.set(tagged, "8", ["user", "id"])?
+let (result, removed) = jsonparser.delete_found(updated, ["tags", "[0]"])
+assert removed
+assert jsonparser.get_int(original, ["user", "id"])? == 7
+assert jsonparser.get_int(result, ["user", "id"])? == 8
+assert jsonparser.get_string(result, ["tags", "[0]"])? == "b"
+```
+
+Reads borrow the input. Edits return a new `Vec<u8>` and leave the source
+untouched. Pass an encoded JSON value to `set`, `append` and `set_wildcard`.
+Use `set_string` for unquoted text. A missing path can create intermediate
+containers. An index beyond the end appends one element without padding.
+An empty path selects the root for reads and array append. It fails for
+`set` and deletes the whole document for `delete`.
+
+## Go API map
+
+| Go | Blood |
+| --- | --- |
+| Get, ValueType.String | `get` returns a `Value` with `raw`, `kind`, `end`, `bytes()` and `type_name()` |
+| GetString, GetUnsafeString | `get_string` decodes UTF-8 text. `get_unsafe_string` borrows unquoted bytes with escapes intact. |
+| GetBoolean, GetInt, GetUint64 | `get_boolean`, `get_int`, `get_uint64` |
+| GetFloat, GetFloatWithRangeError | `get_float`, `get_float_with_range_error` |
+| ParseString, ParseBoolean, ParseInt, ParseFloat, ParseFloatWithRangeError | `parse_string`, `parse_boolean`, `parse_int`, `parse_float`, `parse_float_with_range_error` on raw token bodies |
+| GetArrayLen, GetObjectLen | `get_array_len`, `get_object_len` |
+| ArrayEach, EachArray, ArrayEachErr, EachArrayErr | `elements` and `next()?`. Use `value.array_offset()` for the Go callback offset and `it.offset()` for the closing bracket. |
+| ObjectEach, EachObject | `fields` with `next_decoded()?` for decoded keys or `next()?` for borrowed raw keys |
+| EachKey, EachKeyErr | [`each_key` and `offset()`](PATHS.md) |
+| ParsePath, CompilePath, CompiledPath methods | [`parse_path`, `compile_path` and compiled operations](PATHS.md) |
+| EachKeyWildcard, ArrayEachWildcard, EachArrayWildcard, SetWildcard | [`each_key_wildcard`, `array_each_wildcard`, `set_wildcard`](PATHS.md) |
+| Set, SetString, Append, Delete, DeleteFound | [`set`, `set_string`, `append`, `delete`, `delete_found`](mutation.blood) |
+| Escape, Unescape | `escape` adds quotes. `unescape` takes a string body. `unescape_into` reuses a separate destination vector. |
+| StringToBytes, WriteToBuffer | `string_to_bytes`, `write_to_buffer` |
+| Config, DefaultConfig, Lenient | [`Config`, `DEFAULT_CONFIG`, `LENIENT`](STREAMING.md) |
+| NewReaderParser, ReaderParser.Get, GetString, ArrayEach | [`ReaderParser.new`, `get`, `get_string` and `ReaderParser.array`](STREAMING.md) |
+
+Blood uses fallible iterators for callback APIs. Count each yielded value
+before processing it, break for a graceful stop, or propagate your own error.
+Callers supply chunks and handle I/O errors for streams. A compiled path
+lends a read-only view of its parts. Go's exported fuzz harnesses are
+test infrastructure. Blood uses [generated tests](PROPERTIES.md) instead.
+
+Errors use `LookupError` and `PathError`. Typed reads distinguish `NullValue`
+from `WrongType`. Float overflow maps to `Malformed` by default. The range
+variants fail with `FloatOverflow(negative)`, and `e.infinity()` recovers
+the signed infinity. Raw bytes can contain arbitrary data. Conversion to
+a Blood `str` requires UTF-8. The Go and Blood error types, exact malformed
+input recovery and allocation behavior can differ.
 
 ## Scanner layout
 
@@ -71,13 +129,10 @@ SIMD compares 16 bytes at once, then counts trailing zeros in a lane mask.
 Hybrid checks one SWAR word before switching to SIMD. All use a scalar tail
 and bounded loads. The default `jsonparser` implementation uses SWAR for strings and a SIMD scan on array entry.
 
-This is a partial port. The custom parser scans container boundaries without
-validating all nested grammar or UTF-8. It checks escapes and selected
-numbers, but malformed input and duplicate paths can behave differently
-across implementations. Use `get_string` to decode escapes, `get_boolean`
-for booleans and `get_float` for floating-point numbers. This package does not implement mutation, streaming
-file reads, wildcard or compiled paths, general multi-path EachKey, or Go's
-configurable syntax extensions.
+Lookup skips unrelated subtrees and can stop before the end of the document.
+It does not validate all nested grammar or UTF-8. For compatibility with Go,
+a read can even find `b` in the malformed input `{"a":"b":"c"}`. Edits use a
+separate traversal that checks the prefix before writing.
 
 ## Reproduce
 
@@ -86,8 +141,8 @@ on PATH alongside Go and Python 3. Run `python3 blood/compare.py` from the
 repository root. For just the Blood tests, run `blood test --release` here.
 
 [compare.py](compare.py) copies the source into temporary build directories,
-chooses the workload namespace and string scanner at build time, and runs
-the tests for each build. The [Go](baseline.go) and [Blood](main.blood.in)
+chooses the implementation and string scanner at build time, and runs
+the tests for each build. The [Go](baseline.go.in) and [Blood](main.blood.in)
 runners use the same literals from [benchmark.go](../benchmark/benchmark.go).
 Each process reads its fixture and runs once before timing. The inner loop
 alternates between two identical in-memory copies. An initial shorter round
@@ -275,3 +330,44 @@ multi-component lookups using a stack that can allocate on misses.
 The original Pull implementation still selects the first matching key
 at each step. The [shared tests](contracts.py) target the custom parser.
 They do not claim complete Go compatibility.
+
+## Writes and general multi-key lookup
+
+Run `python3 -B blood/writes.py` from the repository root. The [raw samples](write-samples.txt)
+show all 12 rotating rounds after warm-up, in nanoseconds per operation.
+The same Apple M4 Max ran Go 1.26.3 and Blood 0.0.27 with full LTO.
+
+| Operation | Input | Go median | Blood median |
+| --- | ---: | ---: | ---: |
+| Replace user.id | 60 B | 71.8 | 54.7 |
+| Append to items | 60 B | 133.9 | 102.8 |
+| Delete user.id | 60 B | 92.7 | 78.2 |
+| Four fields with EachKey / each_key | 189 B | 236.0 | 207.0 |
+
+The edit runs include hashing every output byte. Both runners receive the
+same input with no preparatory copy. Python computes the expected checksum
+from a separately edited object. The multi-key run uses the general public
+iterator, unlike the specialized loop in the historical read benchmarks.
+The fixtures are small and hot in cache. Larger edits may be dominated by
+copying the unchanged regions.
+
+## Compatibility checks
+
+Run these from the repository root with Go, Python 3 and Blood on PATH.
+
+```sh
+(cd blood && blood check && blood test --release)
+python3 -B blood/contracts.py
+python3 -B blood/read_parity.py
+python3 -B blood/mutation_parity.py
+python3 -B blood/paths_parity.py
+python3 -B blood/verification/check.py
+go test ./...
+```
+
+The read and edit scripts use a temporary Go test overlay to access the
+original test tables. They check 151 read cases and 119 mutation cases,
+including exact bytes, success flags, and applicable kinds and offsets.
+The path script compares 27 downstream scenarios. The 17 shared consumer
+examples are separately tied to requirement IDs. These tests do not
+establish identical error identities or exhaustive behavior on malformed input.

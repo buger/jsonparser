@@ -1,4 +1,4 @@
-# I ported the read path of my Go JSON parser to Blood. The most useful result was two bytes.
+# I ported my Go JSON parser to Blood. The most useful result was two bytes.
 
 `[}`
 
@@ -30,8 +30,9 @@ Codex helped implement the ports, run the comparisons, and inspect the
 test evidence. The original Go library stayed untouched.
 
 I picked the part I could compare directly. Read a field, follow a path,
-parse a signed integer, iterate an array. The port still leaves out writes,
-general multi-path queries, streaming file reads and several other APIs.
+parse a signed integer, iterate an array. My first pass left out writes, general
+multi-path queries, streaming and several other APIs. I returned to those
+after the benchmark experiments.
 The headline comparisons with jq and simdjson remain separate experiments.
 
 ## The first version lost every round
@@ -419,3 +420,47 @@ the only public path. We kept the specialized signed integer loop. For
 decoded strings and floats, Blood's standard library converts just the
 selected token. A regression test now checks the duplicate-key case
 across all four typed getters.
+
+## The write path changed how I tested the port
+
+The obvious question after reading the README was whether I could also
+update a document. At that point the answer was no. I went back to
+`go doc` and listed the package functions and methods on Config,
+CompiledPath and ReaderParser. The [API map](README.md#go-api-map)
+became the checklist.
+
+One case explains why a write needs its own traversal. Go can read `b`
+from `{"a":"b":"c"}` and return `c`. The input is malformed, but this
+behavior has a regression test. A writer must reject that broken prefix.
+When I first replayed the Go read tables, this was the only mismatch
+among 120 cases. I kept that recovery in lookup. The editor tracks the
+matching parent and checks the prefix before joining the unchanged spans
+to the replacement. Four traversal frames fit inline. Deeper paths spill
+into a vector.
+
+I made a measurement mistake here too. My first Go delete benchmark
+copied its input before calling Delete. The library already promises
+to preserve the source. I removed the copy, reran both programs and
+kept [the corrected samples](write-samples.txt). For a 60-byte object,
+the final medians for replacement, append and deletion were 54.7, 102.8
+and 78.2 ns in Blood and 71.8, 133.9 and 92.7 ns in Go. The checksum
+consumes every output byte. For four fields in the small fixture, the
+general Blood iterator needed 207.0 ns against 236.0 ns for Go EachKey.
+Both sides now support arbitrary paths for that measurement.
+
+For verification, the smallest useful document was an array of zeroes and
+ones next to a field that must survive every edit. I represented those
+elements as bits and implemented deletion by shifting the upper bits
+down. That gave me an expected result independent of JSON syntax. Blood
+[exhausted all 127 arrays](verification/README.md#a-fourth-test-for-writes)
+through length six. For complicated cases I also let Go supply the answer.
+A temporary test overlay gives access to its private test tables without
+maintaining a second copy.
+
+The most visible language difference is streaming. I give the parser
+chunks and get back the number of bytes it consumed. A number may only
+become complete when the next chunk starts with a comma. In that case
+the parser can return zero bytes consumed and a value ready to use.
+The caller handles I/O errors and feeds the comma again after consuming
+the value. That split keeps filesystem and network permissions out of
+the library.

@@ -1,0 +1,105 @@
+namespace jsonparser
+
+test "mutation creates nested paths, quotes keys and replaces incompatible values" {
+    let data = r#"{"a":1,"b":[7]}"#
+    let out = set_string(data, "a\nb", ["a", "[9]", "x\"y"])?
+    assert std.bytes.eq(out, r#"{"a":[{"x\"y":"a\nb"}],"b":[7]}"#)
+    assert std.bytes.eq(data, r#"{"a":1,"b":[7]}"#)
+    assert std.bytes.eq(set("{}", "2", ["[4]", "v"])?, r#"[{"v":2}]"#)
+    assert std.bytes.eq(set("{ }", "3", [""])?, r#"{ "":3}"#)
+    assert std.bytes.eq(set(r#"{"[0]":0}"#, "2", ["[0]"])?, r#"{"[0]":2}"#)
+    assert std.bytes.eq(set(" [1, ] ", "2", ["[6]"])?, " [1,2] ")
+    assert try { set(data, "0", [])?; false } catch { LookupError.Missing => true, _ => ? }
+}
+
+test "mutation uses first complete path through duplicate parents" {
+    let doc = r#"{"a":{},"\u0061":[{"x":2}],"a":[{"x":3}]}"#
+    let path = ["a", "[0]", "x"]
+    assert std.bytes.eq(set(doc, "4", path)?, r#"{"a":{},"\u0061":[{"x":4}],"a":[{"x":3}]}"#)
+    let (out, found) = delete_found(doc, path)
+    assert found
+    assert std.bytes.eq(out, r#"{"a":{},"\u0061":[{}],"a":[{"x":3}]}"#)
+}
+
+test "mutation preserves deletion separators and reports misses" {
+    assert std.bytes.eq(delete("[0,0 ]", ["[1]"]), "[0 ]")
+    assert std.bytes.eq(delete("[0,1,2]", ["[1]"]), "[0,2]")
+    assert std.bytes.eq(delete(r#"{"a": 1 , "b":2}"#, ["a"]), r#"{ "b":2}"#)
+    let (out, found) = delete_found("{}", [])
+    assert found && out.len() == 0
+    for d in ["{}", "{\"a\":1", "{\"a\":1,\"b\":[}"] {
+        let (result, removed) = delete_found(d, ["a"])
+        assert !removed && std.bytes.eq(result, d)
+    }
+}
+
+test "mutation validates prefixes, closed arrays and append targets" {
+    for d in [r#"{"bad":[1 2],"ok":[]}"#, r#"{"bad":01,"ok":[]}"#, r#"{"bad":{"x":1,},"ok":[]}"#] {
+        assert try { set(d, "1", ["ok"])?; false } catch { LookupError.Malformed => true, _ => ? }
+        assert try { append(d, "1", ["ok"])?; false } catch { LookupError.Malformed => true, _ => ? }
+        assert !delete_found(d, ["ok"]).1
+    }
+    for d in ["[1,]", "[1 2]", "[{]", "[[1]"] {
+        assert try { append(d, "1", [])?; false } catch { LookupError.Malformed => true, _ => ? }
+    }
+    assert try { set("[[1]", "2", ["[0]"])?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert std.bytes.eq(append(r#"{"a":[1],"b":"#, "2", ["a"])?, r#"{"a":[1,2],"b":"#)
+    assert std.bytes.eq(append("[ ]", "1", [])?, "[ 1]")
+    assert std.bytes.eq(append("{}", "42", ["items"])?, r#"{"items":[42]}"#)
+    assert std.bytes.eq(append(r#"{"a":[1, ]}"#, "2", ["a", "[2]"])?, r#"{"a":[1,[2]]}"#)
+}
+
+test "property mutation round trip preserves text and siblings" (seed: u64, mut t: std.Tape) {
+    let key = "key:"
+    key.push(t.draw<str>())
+    let text = t.draw<str>()
+    let doc = r#"{"keep":[0,1],"obj":{}}"#
+    let path = ["obj", key.clone()]
+    let updated = set_string(doc, text, path)?
+    assert get_string(updated, path)? == text
+    let (restored, found) = delete_found(updated, path)
+    assert found && std.bytes.eq(restored, doc)
+}
+
+test "mutation preserves deep paths without recursive descent" {
+    let doc = "["
+    for _ in 0..512 { doc.push("[") }
+    doc.push("0")
+    for _ in 0..512 { doc.push("]") }
+    doc.push("]")
+    let out = append(doc, "1", [])?
+    assert out.len() == doc.len() + 2
+    let bytes: [u8] = doc
+    assert std.bytes.eq(out[..doc.len() - 1], bytes[..doc.len() - 1])
+    assert std.bytes.eq(out[doc.len() - 1..], ",1]")
+}
+
+test "property mutation on arbitrary bytes preserves unsuccessful deletions" (seed: u64, mut t: std.Tape) {
+    let d = Vec.new<u8>()
+    let start = match t.pick(5) {
+        0 => "[",
+        1 => "{",
+        2 => r#"{"a":"#,
+        3 => r#"{"a":1,"#,
+        _ => "",
+    }
+    d.push_bytes(start)
+    d.push_bytes(t.bytes(64))
+    d.push_bytes("}]")
+    let path = [if t.pick(2) == 0 { "a" } else { "[0]" }]
+    let _ = set(d, "1", path) ?? Vec.new<u8>()
+    let _ = append(d, "1", path) ?? Vec.new<u8>()
+    let (out, found) = delete_found(d, path)
+    if found { assert out.len() < d.len() }
+    else { assert std.bytes.eq(out, d) }
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn measured_edit(data: [u8]) -> u64 fails { LookupError } {
+    edit_scan(data, ["user", "items", "[0]", "id"], .Locate)?.start
+}
+
+test "mutation planning fits four inline frames without allocation" {
+    let data = r#"{"user":{"items":[{"id":7}]}}"#
+    assert measured_edit(data)? == 24
+}

@@ -47,3 +47,10 @@ pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { LookupError 
     let value = Value { raw: it.data[m.value..end], end, kind }
     .Some((it.data[m.start..m.end], value))
 }
+
+/// The position of the closing bracket after the last element.
+pub fn Elements.offset(it: Elements) -> Option<u64> {
+    let i = space(it.data, it.pos)
+    if i < it.data.len() && it.data[i] == ']' { return .Some(i) }
+    .None
+}

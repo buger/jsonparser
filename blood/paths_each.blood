@@ -1,0 +1,185 @@
+namespace jsonparser
+
+// SYS-REQ-008. Search object members in document order. Array elements
+// report matching requests in caller order, including repeated paths.
+@derive(Copy)
+priv enum Requests { One([str]), Many([[str]]) }
+
+priv fn requested(paths: Requests, index: u64) -> [str] {
+    match paths { .One(p) => p, .Many(ps) => ps[index] }
+}
+
+pub struct KeyMatches {
+    priv data: [u8],
+    priv paths: Requests,
+    priv total: u64,
+    priv remaining: u64,
+    priv found: u64 = 0,
+    priv spill: Vec<bool>,
+    priv ancestors: Vec<Member>,
+    priv pos: u64,
+    priv array: bool,
+    priv open: u64,
+    priv complete: Option<u64> = .None,
+    priv malformed: bool,
+    priv first: bool = true,
+    priv index: u64 = 0,
+    priv heads: Map<u64, u64>,
+    priv links: Vec<u64>,
+    priv resume: u64 = 0,
+    priv pending: Option<Member> = .None,
+    priv candidate: u64 = 0,
+    priv descend: bool = false,
+}
+
+priv fn key_matches(data: [u8], move paths: Requests, total: u64) -> KeyMatches {
+    let at = space(data, 0)
+    let array = at < data.len() && data[at] == '['
+    let active = array || (at < data.len() && data[at] == '{')
+    let malformed = false
+    if at < data.len() && !active {
+        if data[at] == '}' || data[at] == ']' { malformed = true }
+        if data[at] == '"' {
+            let end = try { quoted(data, at + 1)?.0 + 1 } catch { _ => data.len() }
+            let next = space(data, end)
+            malformed = next < data.len() && data[next] == ':'
+        }
+    }
+    let spill = Vec.new<bool>()
+    if total > 64 { for _ in 64..total { spill.push(false) } }
+    KeyMatches {
+        data, paths, total, array, open: at, malformed, spill, ancestors: Vec.new<Member>(),
+        heads: Map.new<u64, u64>(), links: Vec.new<u64>(),
+        remaining: if active { total } else { 0 }, pos: at + 1,
+    }
+}
+
+/// Yields (requested path index, value). A missing path yields nothing.
+/// Stop calling next() to end the scan early, including on a caller error.
+pub fn each_key(data: [u8], paths: [[str]]) -> KeyMatches {
+    key_matches(data, move Requests.Many(paths), paths.len())
+}
+
+pub fn CompiledPath.each_key(p: CompiledPath, data: [u8]) -> KeyMatches {
+    key_matches(data, move Requests.One(p.parts()), 1)
+}
+
+priv fn prefix_matches(d: [u8], ancestors: [Member], path: [str]) -> bool {
+    for i in 0..ancestors.len() {
+        let m = ancestors[i]
+        if !matches(d[m.start..m.end], m.escaped, path[i]) { return false }
+    }
+    true
+}
+
+priv fn key_candidate(d: [u8], array: bool, depth: u64, m: Member, path: [str]) -> Option<(u64, u64, std.json.Kind)> fails { LookupError } {
+    if array {
+        if path.len() > depth + 1 && (m.value >= d.len() ||
+            (d[m.value] != '{' && d[m.value] != '[')) { return .None }
+        let v = try { get(d[m.value..], path[depth + 1..])? } catch {
+            LookupError.Missing | LookupError.WrongType | LookupError.BadIndex => return .None,
+            _ => ?,
+        }
+        let end = m.value + v.end
+        return .Some((end - v.raw.len(), end, v.kind))
+    }
+    let (end, kind) = token(d, m.value, .Selected)?
+    .Some((m.value, end, kind))
+}
+
+priv fn already_found(it: KeyMatches, j: u64) -> bool {
+    if j < 64 { return (it.found & (1u64 << j)) != 0 }
+    it.spill[j - 64]
+}
+
+// Group array requests once per array. Reverse insertion gives each
+// index a forward list of request numbers, with total as its sentinel.
+priv fn index_requests(mut it: KeyMatches) {
+    it.heads.clear()
+    if it.links.len() == 0 {
+        for _ in 0..it.total { it.links.push(it.total) }
+    }
+    let depth = it.ancestors.len()
+    let j = it.total
+    while j > 0 {
+        j -= 1
+        if already_found(it, j) { continue }
+        let path = requested(it.paths, j)
+        if path.len() <= depth || !prefix_matches(it.data, it.ancestors, path) { continue }
+        let index = try { index_of(path[depth])? } catch { _ => continue }
+        let head = it.heads.get(index) ?? it.total
+        it.links[j] = head
+        it.heads.insert(index, j)
+    }
+}
+
+/// Go EachKey's completion position, or None until every request matched.
+/// This marks the final member colon or the opening bracket of the array.
+pub fn KeyMatches.offset(it: KeyMatches) -> Option<u64> { it.complete }
+
+pub fn KeyMatches.next(mut it: KeyMatches) -> Option<(u64, Value)> fails { LookupError } {
+    if it.malformed { fail .Malformed }
+    while it.remaining > 0 {
+        if it.pending is .Some(m) {
+            let depth = it.ancestors.len()
+            while it.candidate < it.total {
+                let j = it.candidate
+                it.candidate = if it.array { it.links[j] } else { j + 1 }
+                if already_found(it, j) { continue }
+                let path = requested(it.paths, j)
+                if !it.array {
+                    if path.len() <= depth || !matches(it.data[m.start..m.end], m.escaped, path[depth]) { continue }
+                    if !prefix_matches(it.data, it.ancestors, path) { continue }
+                    if path.len() > depth + 1 { it.descend = true; continue }
+                }
+                let .Some((start, end, kind)) = key_candidate(it.data, it.array, depth, m, path)? else { continue }
+                if start == m.value { it.resume = end }
+                if j < 64 { it.found |= 1u64 << j } else { it.spill[j - 64] = true }
+                it.remaining -= 1
+                if it.remaining == 0 {
+                    it.complete = .Some(if it.array { it.open } else { space(it.data, m.end + 1) })
+                }
+                return .Some((j, Value { raw: it.data[start..end], end, kind }))
+            }
+            it.pending = .None
+            if it.descend && m.value < it.data.len() && (it.data[m.value] == '{' || it.data[m.value] == '[') {
+                it.ancestors.push(m)
+                it.open = m.value
+                it.pos = m.value + 1
+                it.array = it.data[m.value] == '['
+                it.first = true
+                it.index = 0
+            } else {
+                it.pos = if it.resume != 0 { it.resume } else {
+                    try { token(it.data, m.value, .Skipped)?.0 } catch { _ => it.data.len() }
+                }
+                it.first = false
+                it.index += 1
+            }
+        }
+        let i = space(it.data, it.pos)
+        if i >= it.data.len() { it.remaining = 0; return .None }
+        let close = if it.array { ']' } else { '}' }
+        if it.data[i] == close {
+            if it.ancestors.len() == 0 { it.remaining = 0; return .None }
+            let _ = it.ancestors.pop() ?? Member { start: 0, end: 0, value: 0, escaped: false }
+            it.pos = i + 1
+            it.first = false
+            it.array = false
+            continue
+        }
+        if !it.first {
+            if it.data[i] != ',' { fail .Malformed }
+            i = space(it.data, i + 1)
+        }
+        let m = if it.array {
+            Member { start: i, end: i, escaped: false, value: i }
+        } else { try { member(it.data, i)? } catch { _ => { it.remaining = 0; return .None } } }
+        it.pending = .Some(m)
+        it.resume = 0
+        if it.array && it.first { index_requests(mut it) }
+        it.candidate = if it.array { it.heads.get(it.index) ?? it.total } else { 0 }
+        it.descend = false
+    }
+    .None
+}

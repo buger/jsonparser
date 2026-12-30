@@ -1,0 +1,143 @@
+namespace jsonparser
+
+priv fn splice_bytes(data: [u8], start: u64, end: u64, value: [u8]) -> Vec<u8> {
+    let out = Vec.with_capacity<u8>(data.len() - (end - start) + value.len())
+    out.push_bytes(data[..start])
+    out.push_bytes(value)
+    out.push_bytes(data[end..])
+    out
+}
+
+pub fn string_to_bytes(s: str) -> [u8] {
+    let bytes: [u8] = s
+    bytes
+}
+
+/// Like WriteToBuffer, return the required length even on a short write.
+pub fn write_to_buffer(mut buffer: [u8], s: str) -> u64 {
+    let bytes: [u8] = s
+    for i in 0..s.len() {
+        if i == buffer.len() { break }
+        buffer[i] = bytes[i]
+    }
+    s.len()
+}
+
+/// SYS-REQ-014. Escape a UTF-8 string including both surrounding quotes.
+pub fn escape(s: str) -> Vec<u8> {
+    let bytes: [u8] = s
+    let out = Vec.with_capacity<u8>(s.len() + 2)
+    out.push('"')
+    let start: u64 = 0
+    for i in 0..bytes.len() {
+        let c = bytes[i]
+        if c >= 32 && c != '"' && c != '\\' { continue }
+        out.push_bytes(bytes[start..i])
+        out.push('\\')
+        match c {
+            8 => out.push('b'),
+            9 => out.push('t'),
+            10 => out.push('n'),
+            12 => out.push('f'),
+            13 => out.push('r'),
+            '"' | '\\' => out.push(c),
+            _ => {
+                let hex = b"0123456789abcdef"
+                out.push_bytes(b"u00")
+                out.push(hex[(c >> 4).to_u64()])
+                out.push(hex[(c & 15).to_u64()])
+            },
+        }
+        start = i + 1
+    }
+    out.push_bytes(bytes[start..])
+    out.push('"')
+    out
+}
+
+priv fn hex_quad(d: [u8], i: u64) -> u64 fails { LookupError } {
+    if i + 4 > d.len() { fail .Malformed }
+    let n: u64 = 0
+    for c in d[i..i + 4] {
+        let lower = c | 32
+        n *= 16
+        if digit(c) { n += (c - '0').to_u64() }
+        else if lower >= 'a' && lower <= 'f' { n += (lower - 'a').to_u64() + 10 }
+        else { fail .Malformed }
+    }
+    n
+}
+
+priv fn emit_utf8(mut out: Vec<u8>, n: u64) {
+    if n < 128 { out.push(n.to_u8()); return }
+    if n < 2048 { out.push((192 | (n >> 6)).to_u8()) }
+    else {
+        if n < 65536 { out.push((224 | (n >> 12)).to_u8()) }
+        else {
+            out.push((240 | (n >> 18)).to_u8())
+            out.push((128 | ((n >> 12) & 63)).to_u8())
+        }
+        out.push((128 | ((n >> 6) & 63)).to_u8())
+    }
+    out.push((128 | (n & 63)).to_u8())
+}
+
+/// Decode an unquoted body, preserving arbitrary unescaped bytes.
+pub fn unescape(d: [u8]) -> Vec<u8> fails { LookupError } {
+    let out = Vec.with_capacity<u8>(d.len())
+    unescape_into(d, mut out)?
+    out
+}
+
+/// Reuse caller-owned storage. The input must be a separate borrow.
+pub fn unescape_into(d: [u8], mut out: Vec<u8>) fails { LookupError } {
+    out.clear()
+    let i: u64 = 0
+    while i < d.len() {
+        let slash = d.find_byte(i, d.len(), '\\')
+        out.push_bytes(d[i..slash])
+        if slash == d.len() { break }
+        i = slash + 2
+        if i > d.len() { fail .Malformed }
+        let c = d[i - 1]
+        match c {
+            '"' | '/' | '\\' => out.push(c),
+            'b' => out.push(8),
+            't' => out.push(9),
+            'n' => out.push(10),
+            'f' => out.push(12),
+            'r' => out.push(13),
+            'u' => {
+                let n = hex_quad(d, i)?
+                i += 4
+                if n >= 0xd800 && n <= 0xdfff {
+                    // Go replaces an unpaired surrogate and reprocesses the
+                    // following escape unless it completed a valid pair.
+                    let high = n
+                    n = 0xfffd
+                    if high < 0xdc00 && i + 2 <= d.len() && d[i] == '\\' && d[i + 1] == 'u' {
+                        let low = hex_quad(d, i + 2)?
+                        if low >= 0xdc00 && low <= 0xdfff {
+                            n = 0x10000 + ((high - 0xd800) << 10) + (low - 0xdc00)
+                            i += 6
+                        }
+                    }
+                }
+                emit_utf8(mut out, n)
+            },
+            _ => fail .Malformed,
+        }
+    }
+}
+
+pub fn parse_string(d: [u8]) -> str fails { LookupError } {
+    let escaped = false
+    for c in d {
+        if c < 32 { fail .Malformed }
+        if c == '\\' { escaped = true }
+    }
+    if !escaped { return std.text.from_utf8_slice(d) ?? fail .Malformed }
+    let decoded = unescape(d)?
+    let bytes = std.bytes.Bytes.from_vec(move decoded)
+    std.bytes.Bytes.into_str(move bytes) ?? fail .Malformed
+}

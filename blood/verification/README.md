@@ -1,4 +1,4 @@
-# Checking the delimiter stack with Blood
+# Checking the delimiter stack and writes with Blood
 
 Can a closing brace end an array, or can a bracket inside a quoted string
 end its enclosing object? The custom scanner packs 64 delimiter choices
@@ -12,13 +12,13 @@ Run from the repository root with Python 3 and Blood 0.0.27 on PATH.
 python3 blood/verification/check.py
 ```
 
-The [runner](check.py) copies the current scanner and shared token types into
+The [runner](check.py) copies the production Blood sources into
 a disposable package. Use the runner so the test compiles against the
 current code. The production benchmark has no verification dependency.
 The first run needs access to the [pinned verify package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/verify)
 if it isn't already cached. No solver or external proof assistant is needed.
 
-## The three tests
+## Three delimiter tests
 
 1. **Proved.** The [model](scanner_model_tests.blood) starts with either
    `[` or `{`. Each step appends one of four delimiters or the fixed
@@ -50,3 +50,19 @@ It does not establish full JSON validity, all possible strings or depths,
 the correctness of key lookup or skipped siblings, or memory safety of the
 compiler. The engine executes compiled code and compares observations to
 a specification. A mistake shared by both can escape detection.
+
+## A fourth test for writes
+
+The [edit model](edit_model_tests.blood) enumerates every binary array of
+length zero through six inside `{"a":[...],"keep":true}`. The independent
+state consists of a length and an integer. Bit operations compute the
+expected result without using the parser. Each state exercises append,
+replacement, extension, deletion with a found flag, and wildcard replacement.
+The index range includes two positions past the last element. The test
+compares the entire document, including the untouched sibling, and
+rechecks the input.
+
+The checker returned `Proved` for all 127 states and 126 edges at depth 6.
+The result only covers this object shape, compact spelling, binary values
+and bounded lengths. It says nothing about arbitrary nested edits, escaping,
+duplicate names or malformed prefixes.

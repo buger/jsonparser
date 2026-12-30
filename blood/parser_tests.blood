@@ -55,7 +55,18 @@ test "typed reads follow the first complete path" {
 test "typed lookup failures" {
     assert try { get_int("true", [])?; false } catch { LookupError.WrongType => true, _ => ? }
     assert try { get_boolean("1", [])?; false } catch { LookupError.WrongType => true, _ => ? }
-    assert try { get_string("null", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_string("null", [])?; false } catch { LookupError.NullValue => true, _ => ? }
     assert try { get_float("[]", [])?; false } catch { LookupError.WrongType => true, _ => ? }
-    assert try { get_float("1e999", [])?; false } catch { LookupError.Overflow => true, _ => ? }
+    assert try { get_float_with_range_error("1e999", [])?; false } catch { LookupError.FloatOverflow(negative) => !negative, _ => ? }
+}
+
+test "Go iteration offsets and decoded keys" {
+    let it = elements(r#" ["a",0 ]"#, [])?
+    let .Some(v) = it.next()? else { assert false; return }
+    assert v.array_offset() == 4 && v.type_name() == "string"
+    assert it.next()? is .Some(_)
+    assert (it.offset() ?? 0) == 8
+    let obj = fields(r#"{"\u0061":1}"#, [])?
+    let .Some((key, value)) = obj.next_decoded()? else { assert false; return }
+    assert key == "a" && value.type_name() == "number"
 }

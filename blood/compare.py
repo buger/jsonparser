@@ -23,9 +23,20 @@ def signed(n):
 
 def reference(mode, data):
     doc = json.loads(data)
+    if mode in ("set", "append", "delete"):
+        if mode == "set":
+            doc["user"]["id"] = 1234
+        elif mode == "append":
+            doc["items"].append(1234)
+        else:
+            del doc["user"]["id"]
+        h = 0
+        for b in json.dumps(doc, separators=(",", ":")).encode():
+            h = signed(h * 31 + b)
+        return signed(h * 31 + 256)
     if mode == "document":
         return len(data.strip()) * 31 + len(data.rstrip())
-    if mode in ("each", "object"):
+    if mode in ("each", "object", "multi"):
         values = [v for k, v in doc.items() if k in ("uuid", "tz", "ua", "st")]
     elif mode == "small":
         values = [doc[k] for k in ("uuid", "tz", "ua", "st")]
@@ -58,8 +69,9 @@ def substitute(path, old, new):
 
 def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
     go = tmp / "go-base"
+    shutil.copyfile(HERE / "baseline.go.in", tmp / "baseline.go")
     for cmd in (["go", "version"], ["blood", "--version"],
-                ["go", "build", "-o", go, "baseline.go"]):
+                ["go", "build", "-o", go, tmp / "baseline.go"]):
         subprocess.run(cmd, cwd=HERE, check=True)
     runners = [go]
     for name in variants:
