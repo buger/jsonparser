@@ -218,7 +218,7 @@ reported 191 unprofiled functions and zero stale functions.
 ### Measuring short and long strings
 
 From `blood/`, run `blood bench --samples 20 --min-ms 20 --warmup-ms 100`.
-The [benchmark](custom/micro.blood) uses the preceding result to choose
+The [benchmark](custom/micro_tests.blood) uses the preceding result to choose
 the next offset, cycling through eight starting positions. The remaining
 payload allows full-width loads. [Measured medians](micro-samples.txt)
 for 4–11 plain bytes before a quote were 4.45 ns for SWAR and 6.44 ns

@@ -97,7 +97,7 @@ lowest median on all three separate-lookup fixtures. It took 22%, 8% and
 Those ratios compare programs in the *same run*. Comparing a new Blood
 binary to a Go number from yesterday can easily manufacture a win.
 
-Blood's own [microbenchmark harness](custom/micro.blood) let me isolate
+Blood's own [microbenchmark harness](custom/micro_tests.blood) let me isolate
 the question. I used the previous answer to choose the next starting
 position. A scanner often has to find the end of one string before it
 knows where to start looking for the next. This dependency matters.
