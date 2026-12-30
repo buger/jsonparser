@@ -470,7 +470,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@4ac155d53ac9bc8e51ed9a34068542187d9703a3 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@207f90639a01af7031a1559f0458944c2c2a78b9 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
