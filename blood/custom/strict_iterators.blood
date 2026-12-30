@@ -1,0 +1,56 @@
+namespace jsonparser
+
+@derive(Copy)
+priv struct StrictCursor {
+    data: [u8],
+    pos: u64,
+    depth: u64,
+    first: bool,
+}
+
+priv fn strict_open(data: [u8], path: [str], open: u8) -> StrictCursor fails { LookupError } {
+    let i = strict_seek(data, path)?
+    if i >= data.len() || path.len() >= std.json.MAX_DEPTH { fail .Malformed }
+    if data[i] != open { fail .WrongType }
+    StrictCursor { data, pos: i + 1, depth: path.len() + 1, first: true }
+}
+
+priv fn StrictCursor.start(it: StrictCursor, close: u8) -> Option<u64> fails { LookupError } {
+    let i = space(it.data, it.pos)
+    if i >= it.data.len() { fail .Malformed }
+    if it.data[i] == close { return .None }
+    if it.first { return .Some(i) }
+    if it.data[i] != ',' { fail .Malformed }
+    .Some(space(it.data, i + 1))
+}
+
+@derive(Copy)
+pub struct StrictElements { priv cursor: StrictCursor }
+
+pub fn strict_elements(data: [u8], path: [str]) -> StrictElements fails { LookupError } {
+    StrictElements { cursor: strict_open(data, path, '[')? }
+}
+
+pub fn StrictElements.next(mut it: StrictElements) -> Option<Value> fails { LookupError } {
+    let .Some(i) = it.cursor.start(']')? else { return .None }
+    let v = strict_value(it.cursor.data, i, it.cursor.depth)?
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some(v)
+}
+
+@derive(Copy)
+pub struct StrictFields { priv cursor: StrictCursor }
+
+pub fn strict_fields(data: [u8], path: [str]) -> StrictFields fails { LookupError } {
+    StrictFields { cursor: strict_open(data, path, '{')? }
+}
+
+pub fn StrictFields.next(mut it: StrictFields) -> Option<([u8], Value)> fails { LookupError } {
+    let .Some(i) = it.cursor.start('}')? else { return .None }
+    let (end, start) = strict_member(it.cursor.data, i)?
+    let v = strict_value(it.cursor.data, start, it.cursor.depth)?
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some((it.cursor.data[i + 1..end], v))
+}

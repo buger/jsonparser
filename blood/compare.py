@@ -87,7 +87,9 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
             'entry: "jsonparser.main" }\n')
         main = (HERE / "main.blood.in").read_text()
-        if name == "pull":
+        if name == "strict":
+            main = re.sub(r"\b(get|get_int|elements|fields)\(", r"strict_\1(", main)
+        elif name == "pull":
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
             main = re.sub(r"\b(get|get_int|elements|fields)\(", r"pull_\1(", main)
@@ -147,13 +149,13 @@ def compare(tmp, runners, cases=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--readme", action="store_true",
-                        help="compare Go, std.json.Pull and the default Blood port")
+                        help="compare Go, std.json.Pull and both Blood port modes")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         if options.readme:
             # The specialized EachKey comparison is a separate experiment.
             cases = (case for case in workloads() if case[1] != "each")
-            compare(tmp, build(tmp, ("pull", "swar")), cases)
+            compare(tmp, build(tmp, ("pull", "swar", "strict")), cases)
         else:
             compare(tmp, build(tmp))

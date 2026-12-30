@@ -85,6 +85,15 @@ priv fn token(d: [u8], i: u64, mode: ScanMode) -> (u64, std.json.Kind) fails { L
     if c == '"' { return (quoted(d, i + 1)?.0 + 1, .Str) }
     if c == '{' { return (block(d, i, mode)?, .Object) }
     if c == '[' { return (block(d, i, mode)?, .Array) }
+    let (end, kind) = scalar_token(d, i)?
+    if !boundary(d, end) { fail .Malformed }
+    (end, kind)
+}
+
+// The caller checks the delimiter for its container or document context.
+@inline(always)
+priv fn scalar_token(d: [u8], i: u64) -> (u64, std.json.Kind) fails { LookupError } {
+    let c = d[i]
     let end = i
     let kind = std.json.Kind.Number
     if c == 'n' || c == 't' || c == 'f' {
@@ -93,6 +102,5 @@ priv fn token(d: [u8], i: u64, mode: ScanMode) -> (u64, std.json.Kind) fails { L
         if end > d.len() || !std.bytes.eq(d[i..end], word) { fail .Malformed }
         kind = if c == 'n' { .Null } else { .Bool }
     } else { end = number_end(d, i)? }
-    if !boundary(d, end) { fail .Malformed }
     (end, kind)
 }

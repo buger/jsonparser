@@ -23,7 +23,6 @@ priv fn number_end(d: [u8], start: u64) -> u64 fails { LookupError } {
     i
 }
 
-@overflow(wrap)
 pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
     let i = seek(data, path)?
     if i >= data.len() { fail .Malformed }
@@ -32,6 +31,12 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
         if kind is .Null { fail .NullValue }
         fail .WrongType
     }
+    integer_at(data, i, false)?
+}
+
+@inline(always) @overflow(wrap)
+priv fn integer_at(data: [u8], pos: u64, root: bool) -> i64 fails { LookupError } {
+    let i = pos
     let neg = data[i] == '-'
     if neg { i += 1 }
     let start = i
@@ -44,16 +49,22 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
             if n > (limit - x) / 10 {
                 // A long digit prefix followed by a fraction is not an integer.
                 let end = digits(data, i)?
-                if !boundary(data, end) || data[start] == '0' { fail .Malformed }
+                if !integer_boundary(data, end, root) || data[start] == '0' { fail .Malformed }
                 fail .Overflow
             }
         }
         n = n * 10 + x
         i += 1
     }
-    if i == start || (i > start + 1 && data[start] == '0') || !boundary(data, i) { fail .Malformed }
+    if i == start || (i > start + 1 && data[start] == '0') || !integer_boundary(data, i, root) { fail .Malformed }
     if neg { return -n.to_i64() }
     n.to_i64()
+}
+
+@inline(always)
+priv fn integer_boundary(d: [u8], i: u64, root: bool) -> bool {
+    if root { return document_boundary(d, i) }
+    boundary(d, i)
 }
 
 // ParseInt accepts leading zeroes in a standalone decimal. GetInt additionally

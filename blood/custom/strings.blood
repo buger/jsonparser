@@ -32,21 +32,28 @@ priv fn quoted(d: [u8], start: u64) -> (u64, bool) fails { LookupError } {
     (escape_end(d, i)?, true)
 }
 
+@inline(always)
+priv fn after_escape(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    if i + 1 >= d.len() || d[i] != '\\' { fail .Malformed }
+    let c = d[i + 1]
+    i += 2
+    if c == 'u' {
+        if i + 4 > d.len() { fail .Malformed }
+        for x in d[i..i + 4] {
+            let lower = x | 32
+            if !digit(x) && (lower < 'a' || lower > 'f') { fail .Malformed }
+        }
+        i += 4
+    } else if !std.json.is_simple_escape(c) { fail .Malformed }
+    i
+}
+
 @cold
 priv fn escape_end(d: [u8], start: u64) -> u64 fails { LookupError } {
     let i = start
     loop {
-        if i + 1 >= d.len() || d[i] != '\\' { fail .Malformed }
-        let c = d[i + 1]
-        i += 2
-        if c == 'u' {
-            if i + 4 > d.len() { fail .Malformed }
-            for x in d[i..i + 4] {
-                let lower = x | 32
-                if !digit(x) && (lower < 'a' || lower > 'f') { fail .Malformed }
-            }
-            i += 4
-        } else if !std.json.is_simple_escape(c) { fail .Malformed }
+        i = after_escape(d, i)?
         // Escapes often cluster. Avoid starting another wide scan if
         // the next special byte is only a few characters away.
         if SELECTED is .Swar {

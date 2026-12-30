@@ -1,0 +1,100 @@
+namespace jsonparser
+
+// Compare success, exact source span and kind. The readers have different
+// error types, so compare rejection rather than diagnostic wording.
+priv fn compare_strict(d: [u8], path: [str]) {
+    let want = try { pull_get(d, path)? } catch {
+        _ => {
+            let accepted = try { let _ = strict_get(d, path)?; true } catch { _ => false }
+            assert !accepted
+            return
+        },
+    }
+    let got = try { strict_get(d, path)? } catch { _ => { assert false; return } }
+    assert got.end == want.end
+    assert got.kind == want.kind
+    assert std.bytes.eq(got.raw, want.raw)
+}
+
+priv fn compare_strict_int(d: [u8], path: [str]) {
+    let want = try { pull_get_int(d, path)? } catch {
+        _ => {
+            let accepted = try { let _ = strict_get_int(d, path)?; true } catch { _ => false }
+            assert !accepted
+            return
+        },
+    }
+    let got = try { strict_get_int(d, path)? } catch { _ => { assert false; return } }
+    assert got == want
+}
+
+test "strict selected skipped and unread values agree with Pull" {
+    let cases: [str] = [
+        "[1,]", "[1 2]", "[01]", "[1e]", "[tru]", "01", "1e", "tru",
+        r#"{"x" 1}"#, r#"{"x":}"#, r#"{"x":1,}"#, "[{]", r#"["\q"]"#,
+        r#"["\u12xz"]"#, "[\"\n\"]", r#""\ud800""#, r#""a"junk"#,
+        "true false", "{} trailing", "7,", "0{}", "true[", "1true", "true]", "[1]", r#""aé🐈\n""#,
+    ]
+    for v in cases {
+        let d = "{\"bad\":$v,\"ok\":7}"
+        compare_strict_int(v, [])
+        compare_strict(v, [])
+        compare_strict(d, [])
+        compare_strict(d, ["bad"])
+        compare_strict(d, ["ok"])
+        compare_strict("{\"ok\":7,\"bad\":$v}", ["ok"])
+    }
+    let bad = Vec.new<u8>()
+    bad.push_bytes(b"{\"abc")
+    bad.push(255)
+    bad.push_bytes(b"\":1,\"ok\":7}")
+    compare_strict(bad, ["ok"])
+    compare_strict(r#"{"a":{},"a":{"b":7}}"#, ["a", "b"])
+    assert strict_get_int(r#"{"a":7,"bad":[1,]}"#, ["a"])? == 7
+    assert strict_get_int("-9223372036854775808", [])? == -9223372036854775808i64
+}
+
+test "strict iterators validate each returned subtree and delimiters" {
+    let a = strict_elements(r#"{"a":[1, [2 3]]}"#, ["a"])?
+    let .Some(first) = a.next()? else { assert false; return }
+    assert std.bytes.eq(first.raw, "1")
+    let failed = try { let _ = a.next()?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert failed
+    let f = strict_fields(r#"{"k\u0065y":[1],}"#, [])?
+    let .Some((key, v)) = f.next()? else { assert false; return }
+    assert std.json.key_eq(key, "key")
+    assert std.bytes.eq(v.raw, "[1]")
+    let trailing = try { let _ = f.next()?; false } catch { LookupError.Malformed => true, _ => ? }
+    assert trailing
+}
+
+test "strict differential mutation against Pull" (seed: u64, mut t: std.Tape) {
+    let src: [u8] = r#"{"x":[true,null,-1.2e+3,{"k":"é🐈\u1234"}],"ok":7}"#
+    let at = t.pick(src.len() + 1)
+    let d = Vec.new<u8>()
+    d.push_bytes(src[..at])
+    let op = t.pick(5)
+    if op == 0 { d.push(t.draw<u8>()) }
+    if op == 1 { d.push_bytes(t.bytes(12)) }
+    if op == 2 { d.push(src[t.pick(src.len())]) }
+    if op != 3 && at < src.len() { d.push_bytes(src[at + 1..]) }
+    compare_strict(d, [])
+    compare_strict(d, ["ok"])
+    compare_strict_int(d, ["ok"])
+    compare_strict(d, ["x", "[3]", "k"])
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn strict_measured(data: [u8]) -> i64 fails { LookupError } {
+    let rows = strict_elements(data, ["rows"])?
+    let sum = 0i64
+    loop {
+        let .Some(row) = rows.next()? else { break }
+        sum += strict_get_int(row.raw, ["id"])?
+    }
+    sum
+}
+
+test "strict borrowed reads use no allocations or copies" {
+    assert strict_measured(r#"{"noise":["é🐈",null],"rows":[{"i\u0064":3},{"id":7}]}"#)? == 10
+}

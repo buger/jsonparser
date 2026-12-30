@@ -1,0 +1,125 @@
+namespace jsonparser
+
+// Stop on non-ASCII as well as quotes, escapes and control characters.
+// Validate each UTF-8 scalar in place, without decoding to an owned str.
+@inline
+priv fn strict_string(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    while i < d.len() {
+        if i + 8 <= d.len() {
+            let word = std.bytes.load_u64_le(d, i)
+            let hits = word_hits(word) | (word & 0x8080808080808080)
+            if hits == 0 { i += 8; continue }
+            i += hits.trailing_zeros() / 8
+        }
+        let c = d[i]
+        if c == '"' { return i + 1 }
+        if c >= 128 {
+            let scalar = std.bytes.decode_utf8_at(d, i) ?? fail .Malformed
+            i += scalar.len
+        } else if c == '\\' {
+            i = after_escape(d, i)?
+        } else {
+            if c < 32 { fail .Malformed }
+            i += 1
+        }
+    }
+    fail .Malformed
+}
+
+@inline
+priv fn strict_member(d: [u8], i: u64) -> (u64, u64) fails { LookupError } {
+    if i >= d.len() || d[i] != '"' { fail .Malformed }
+    let end = strict_string(d, i + 1)?
+    let colon = space(d, end)
+    if colon >= d.len() || d[colon] != ':' { fail .Malformed }
+    (end - 1, space(d, colon + 1))
+}
+
+// Recursion is bounded by the same limit as Pull, including ancestors
+// entered during lookup. No container or string is materialized.
+priv fn strict_token(d: [u8], start: u64, depth: u64) -> (u64, std.json.Kind) fails { LookupError } {
+    if start >= d.len() { fail .Malformed }
+    let c = d[start]
+    if c == '"' { return (strict_string(d, start + 1)?, .Str) }
+    if c != '{' && c != '[' { return scalar_token(d, start)? }
+    if depth >= std.json.MAX_DEPTH { fail .Malformed }
+    let object = c == '{'
+    let kind = if object { std.json.Kind.Object } else { std.json.Kind.Array }
+    let close = c + 2
+    let i = space(d, start + 1)
+    if i < d.len() && d[i] == close { return (i + 1, kind) }
+    loop {
+        if object { i = strict_member(d, i)?.1 }
+        i = space(d, strict_token(d, i, depth + 1)?.0)
+        if i >= d.len() { fail .Malformed }
+        if d[i] == close { return (i + 1, kind) }
+        if d[i] != ',' { fail .Malformed }
+        i = space(d, i + 1)
+    }
+}
+
+priv fn strict_seek(d: [u8], path: [str]) -> u64 fails { LookupError } {
+    let i = space(d, 0)
+    for depth in 0..path.len() {
+        if i >= d.len() || depth >= std.json.MAX_DEPTH { fail .Malformed }
+        let object = d[i] == '{'
+        if !object && d[i] != '[' { fail .WrongType }
+        let key = path[depth]
+        let left = if object { 0u64 } else { index_of(key)? }
+        let close = d[i] + 2
+        i = space(d, i + 1)
+        if i < d.len() && d[i] == close { fail .Missing }
+        loop {
+            if i >= d.len() || d[i] == close { fail .Malformed }
+            if object {
+                let (end, value) = strict_member(d, i)?
+                let matched = std.json.key_eq(d[i + 1..end], key)
+                i = value
+                if matched { break }
+            } else {
+                if left == 0 { break }
+                left -= 1
+            }
+            i = space(d, strict_token(d, i, depth + 1)?.0)
+            if i >= d.len() { fail .Malformed }
+            if d[i] == close { fail .Missing }
+            if d[i] != ',' { fail .Malformed }
+            i = space(d, i + 1)
+        }
+    }
+    i
+}
+
+// Pull allows consecutive documents when the next one is self-delimiting.
+@inline(always)
+priv fn document_boundary(d: [u8], i: u64) -> bool {
+    if i == d.len() { return true }
+    let c = d[i]
+    std.json.is_ws(c) || c == '{' || c == '[' || c == '"'
+}
+
+@inline
+priv fn strict_value(d: [u8], start: u64, depth: u64) -> Value fails { LookupError } {
+    let (end, kind) = strict_token(d, start, depth)?
+    if depth > 0 {
+        if !boundary(d, end) { fail .Malformed }
+    } else if !(kind is .Str | .Array | .Object) && !document_boundary(d, end) {
+        fail .Malformed
+    }
+    Value { raw: d[start..end], kind, end }
+}
+
+/// Validate skipped siblings and the selected value. Like Pull, stop at
+/// the first matching path without checking unread siblings or trailing input.
+pub fn strict_get(data: [u8], path: [str]) -> Value fails { LookupError } {
+    strict_value(data, strict_seek(data, path)?, path.len())?
+}
+
+pub fn strict_get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
+    let i = strict_seek(data, path)?
+    if i >= data.len() { fail .Malformed }
+    if data[i] == '-' || digit(data[i]) { return integer_at(data, i, path.len() == 0)? }
+    if strict_value(data, i, path.len())?.kind is .Null { fail .NullValue }
+    fail .WrongType
+}
