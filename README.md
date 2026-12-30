@@ -469,7 +469,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@3d2e94e24514f63da589860768eac9dc8eeb3868 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@ad1a5ebfbe051411990c24a26046e3353a00c860 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -479,7 +479,7 @@ the path as a list, using `"[0]"` for the first array element.
 namespace demo
 
 pub fn main() needs { std.sys.Stdio }
-    fails { jsonparser.LookupError, std.json.Bad, std.sys.IoError } {
+    fails { jsonparser.LookupError, std.sys.IoError } {
     let data = r#"{"users":[{"name":"Ada","id":7}]}"#
     let name = jsonparser.get_string(data, ["users", "[0]", "name"])?
     let id = jsonparser.get_int(data, ["users", "[0]", "id"])?
@@ -488,10 +488,11 @@ pub fn main() needs { std.sys.Stdio }
 }
 ```
 
-These helpers use Blood’s standard JSON reader. The `jsonparser.fast`
-namespace exposes the custom scanner for raw lookups, signed integers
-and iteration. See the [Blood guide](blood/README.md) for API differences,
-benchmarks and verification results.
+All getters and iterators use the optimized scanner. Use `jsonparser.get`
+for a borrowed token or `jsonparser.get_string` for decoded text. Lookups
+can stop early, so they do not validate the entire document. See the
+[Blood guide](blood/README.md) for API differences, benchmarks and
+verification results.
 
 ## Formal Verification
 
