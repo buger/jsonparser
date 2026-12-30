@@ -10,7 +10,7 @@ Read and update individual JSON fields in Go without defining a struct.
 Pass a path to `Get` to read a slice of the original input, use `EachKey`
 for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
-[Reference](#reference) · [Benchmarks](#benchmarks) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
+[Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
 
 ## Example
 
@@ -458,6 +458,40 @@ preceding members and the enclosing delimiters.
 
 See the [benchmark report](benchmark/README.md) for all twelve workloads,
 allocation counts and reproduction commands.
+
+## Blood
+
+The experimental [Blood](https://blood-lang.org/) package supports read-only
+lookups and iteration. Go users need no extra tools or dependencies.
+
+To try it with Blood 0.0.27, create a project and install this revision:
+
+```sh
+blood new demo
+cd demo
+blood pkg add github:buger/jsonparser@3d2e94e24514f63da589860768eac9dc8eeb3868 --path blood --name jsonparser
+```
+
+Replace `main.blood` with the following code and run `blood run`. Pass
+the path as a list, using `"[0]"` for the first array element.
+
+```blood
+namespace demo
+
+pub fn main() needs { std.sys.Stdio }
+    fails { jsonparser.LookupError, std.json.Bad, std.sys.IoError } {
+    let data = r#"{"users":[{"name":"Ada","id":7}]}"#
+    let name = jsonparser.get_string(data, ["users", "[0]", "name"])?
+    let id = jsonparser.get_int(data, ["users", "[0]", "id"])?
+    std.sys.Stdio.write_out("$name has ID $id\n")?
+    // Ada has ID 7
+}
+```
+
+These helpers use Blood’s standard JSON reader. The `jsonparser.fast`
+namespace exposes the custom scanner for raw lookups, signed integers
+and iteration. See the [Blood guide](blood/README.md) for API differences,
+benchmarks and verification results.
 
 ## Formal Verification
 

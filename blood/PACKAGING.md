@@ -20,7 +20,8 @@ their release dates, APIs or supported platforms to coincide.
 - [The consumer check](contracts.py) builds a separate Go module with a
   local replace and a separate Blood workspace member with a path dependency.
   Both import the library through its public API. This tests the checkout.
-  No release or remote installation has been performed.
+  The [root README](../README.md#blood) also shows a tested Git install.
+  The package has no release tag yet.
 - The [model checker](verification/package.blood) depends on `verify` only
   in tests. Its lockfile pins a specific upstream commit and package hash.
   Fetched libraries don't transfer their test dependencies to consumers.
@@ -50,12 +51,12 @@ also illustrate why the toolchain version matters.
    Pin the tested compiler in the consuming workspace or standalone project
    with `toolchain: "0.0.27"` if that version is required.
 
-For example, after a future commit containing this package is available
-on GitHub, a downstream app could run the following with a full commit ID.
+For a Git dependency, set `COMMIT_SHA` to a full commit ID containing the
+package, then run the following in the consuming project.
 
 ```sh
-blood pkg add "github:buger/jsonparser@${COMMIT_SHA}" --path blood --dry-run
-blood pkg add "github:buger/jsonparser@${COMMIT_SHA}" --path blood
+blood pkg add "github:buger/jsonparser@${COMMIT_SHA}" --path blood --name jsonparser --dry-run
+blood pkg add "github:buger/jsonparser@${COMMIT_SHA}" --path blood --name jsonparser
 ```
 
 For independent releases I would reserve `v1.x.y` for the existing Go
