@@ -39,6 +39,27 @@ containers. An index beyond the end appends one element without padding.
 An empty path selects the root for reads and array append. It fails for
 `set` and deletes the whole document for `delete`.
 
+### Strict reads
+
+Use `strict_get`, `strict_get_int`, `strict_elements` and `strict_fields`
+when skipped siblings and returned values must pass the same checks as
+Blood's Pull reader. The original APIs keep their Go-compatible behavior.
+
+```blood
+let data = r#"{"ignored":[1,2],"user":{"id":7}}"#
+let id = jsonparser.strict_get_int(data, ["user", "id"])?
+assert id == 7
+let user = jsonparser.strict_get(data, ["user"])?
+assert std.bytes.eq(user.raw, r#"{"id":7}"#)
+```
+
+Strict lookup takes the first matching key at each level, even if a later
+duplicate would complete the path. Iterators validate each item as you
+request it. To check a complete input, call `strict_get(data, [])` and
+check that all bytes after `value.end` are JSON whitespace. A lookup can
+finish before a malformed suffix, and a root read can leave a second
+document unread.
+
 ## Go API map
 
 | Go | Blood |
@@ -86,6 +107,8 @@ their failure sets if they only used it for these reads.
 | [parser.blood](parser.blood) | Decoded strings, booleans and floating-point values |
 | [common.blood](common.blood) | Borrowed values, typed errors and index syntax shared with Pull |
 | [custom/scanner.blood](custom/scanner.blood) | Direct lookup and the shared object member parser |
+| [custom/strict.blood](custom/strict.blood) | Strict lookup, UTF-8, grammar and depth checks |
+| [custom/strict_iterators.blood](custom/strict_iterators.blood) | Incremental strict array and object traversal |
 | [custom/duplicates.blood](custom/duplicates.blood) | Retry incomplete multi-component paths with duplicate keys |
 | [custom/iterators.blood](custom/iterators.blood) | Borrowed array and object traversal |
 | [custom/tokens.blood](custom/tokens.blood) | Token spans and selected versus skipped container handling |
@@ -139,24 +162,24 @@ separate traversal that checks the prefix before writing.
 ## Blood jsonparser vs the official Blood parser
 
 We compared the Blood port with [an adapter](pull_tests.blood) that uses
-Blood’s standard `std.json.Pull` reader for the same queries. All three
+Blood’s standard `std.json.Pull` reader for the same queries. All four
 implementations returned matching checksums. Times are **median nanoseconds
 per operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
 and Blood 0.0.27. Lower is better.
 
-| Workload | Go jsonparser | Blood std.json.Pull | Blood jsonparser | Speedup vs Pull |
-| --- | ---: | ---: | ---: | ---: |
-| Four separate lookups, 189 B | 324.0 | 388.6 | **252.4** | 1.54× |
-| Four fields in one pass, 189 B | 158.9 | 154.5 | **113.1** | 1.37× |
-| Nested fields and avatars, 2,329 B | 2,175.8 | 3,567.3 | **1,841.2** | 1.94× |
-| Usernames and topics, 28,123 B | 14,459.3 | 20,273.8 | **11,400.2** | 1.78× |
-| Root value span, 28,123 B | 8,623.0 | 13,512.8 | **7,842.5** | 1.72× |
+| Workload | Go | Blood default | Blood strict | Blood std.json.Pull | Pull / strict |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Four separate lookups, 189 B | 319.8 | 250.2 | 250.3 | 382.5 | 1.53× |
+| Four fields in one pass, 189 B | 162.1 | 118.1 | 131.5 | 156.0 | 1.19× |
+| Nested fields and avatars, 2,329 B | 2,236.4 | 1,871.6 | 2,111.7 | 3,684.6 | 1.74× |
+| Usernames and topics, 28,123 B | 14,863.0 | 11,913.5 | 14,598.3 | 21,950.0 | 1.50× |
+| Root value span, 28,123 B | 8,806.5 | 7,934.3 | 9,976.2 | 13,899.4 | 1.39× |
 
-The last column divides the Pull median by the Blood port median.
-Both Blood readers borrow raw bytes. Pull checks the grammar and UTF-8 of
-values it reads or skips. Our port can skip a malformed array like `[1,]`
-and return the next field. The speedups cover the same queries on valid
-inputs with [different validation guarantees](#validation-differences).
+Compare Go with the default port for selective reads. Compare strict with
+Pull for checks on nested syntax, UTF-8 and depth in values read or skipped.
+Both strict readers borrow bytes and stop when they find the requested
+value. The last column divides Pull time by strict time. See the
+[validation tests and limits](#validation-differences).
 The [upstream GSoC benchmark](UPSTREAM.md) does a full traversal.
 Reproduce this table with `python3 -B blood/compare.py --readme` from
 the repository root. [View raw samples](readme-samples.txt).
@@ -164,11 +187,11 @@ the repository root. [View raw samples](readme-samples.txt).
 ### Validation differences
 
 For `{"bad":[1,],"ok":7}`, our `get` returns the raw array for `bad`, the
-number `7` for `ok`, and the entire object for the empty path. The Pull
-adapter rejects all three queries. Move `ok` first and both return `7`
+number `7` for `ok`, and the entire object for the empty path. Both `strict_get`
+and the Pull adapter reject all three queries. Move `ok` first and both return `7`
 before reaching the error.
 
-| Input or operation | Blood jsonparser | Blood 0.0.27 Pull adapter |
+| Input or operation | Default Blood port | Strict port and Blood 0.0.27 Pull adapter |
 | --- | --- | --- |
 | Read `01`, `1e` or `tru` directly | Rejects | Rejects |
 | Read or skip `[01]`, `[1 2]` or `{"x":}` | Returns the span or continues | Rejects |
@@ -184,6 +207,10 @@ The depth limit counts enclosing containers. Neither benchmark lookup
 checks for trailing input after the root value. Run the
 [comparison tests](validation_tests.blood) with
 `blood test --release -k validation` from this directory.
+Run `blood test --engine vm -k strict` for the [strict tests](strict_tests.blood)
+and `blood test --engine vm -k "strict differential" --fuzz 10000` for
+mutations. These compare acceptance, raw spans, kinds, offsets and integer
+values. The parsers expose different error types.
 
 ## Reproduce
 

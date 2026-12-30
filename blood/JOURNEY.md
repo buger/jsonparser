@@ -513,3 +513,33 @@ same bytes. Pull also checks nested syntax and UTF-8 while finding the
 end. The timings alone can't tell me how much that costs. I kept the
 [examples](validation_tests.blood) next to the benchmark adapter so the
 comparison can be checked again when Blood changes.
+
+### Putting the validation back
+
+I wanted to know how much of the lead would survive if both readers had
+to catch that trailing comma. I added four opt-in reads and kept the Go
+behavior as the default. The strict scanner checks nested grammar and
+counts ancestors on the path toward the 128-container limit. It scans
+eight ASCII bytes at a time and calls Blood's UTF-8 decoder on a high
+byte. It shares the escape, scalar and integer code with the default
+reader. A [runtime budget](strict_tests.blood) checks one traversal with
+Unicode and an escaped key for zero heap allocations and buffer copies.
+
+The most useful failure came from the VM fuzzer on candidate 714. It
+replaced the opening brace with a zero. Pull accepted the zero followed
+by the opening quote of the first key. I had assumed a root number needed
+whitespace or EOF. Blood also allows a string, array or object to begin
+immediately after it. I added that rule and regression tests. The final
+differential property passed 10,000 VM fuzz candidates and 10,000 native
+seeds. It mutates a single fixture and compares raw lookups and an integer
+read. This leaves other document shapes, iterator sequences and exact
+error diagnostics outside the randomized comparison.
+
+The [four-way run](readme-samples.txt) gave me a clearer answer. For the
+28,123-byte root, the default took 7.93 µs, strict took 9.98 µs and Pull
+took 13.90 µs. Strict added 26% over the default. The speedup over Pull
+went from 1.75× to 1.39× in the same run. On four small independent
+lookups the two port medians were within 0.1 ns. The overhead depends
+on how much input we have to inspect. The modes also use different
+traversal code, so that 26% measures the cost of switching modes and
+doesn't isolate any individual check.

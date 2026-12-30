@@ -184,3 +184,16 @@ a successful read on a malformed colon chain. I would have written the
 opposite assertion from intuition alone. That difference survived the
 first native tests and property sweeps because none generated this
 particular compatibility case.
+
+### Strict reader follow-up
+
+I guessed `blood search` and two UTF-8 helper names incorrectly. The
+compiler's suggestions pointed me toward `std.bytes`. Reading
+`blood show std.bytes.decode_utf8_at` gave me the operation I needed for
+a borrowed slice. Two fuzz invocations also needed correction. This
+toolchain requires the VM for `--fuzz` and treats `--seed` as an alternative
+case source. I ran native seeds separately. The most important mistake
+compiled cleanly. I had inferred the wrong scalar boundary rule from
+ordinary JSON documents. A shrunk mutation and `blood show json_at_doc_end`
+settled it. These are observations from this pass, outside the earlier
+retry ledger.

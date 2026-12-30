@@ -470,7 +470,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@207f90639a01af7031a1559f0458944c2c2a78b9 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@6c4e2c65040dbb2365f3845062306f3dc13361e6 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -491,32 +491,33 @@ pub fn main() needs { std.sys.Stdio }
 ```
 
 Edits return a new byte vector and preserve the input. Use `jsonparser.get`
-for a borrowed token or `jsonparser.get_string` for decoded text. Lookups
-can stop early, so they do not validate the entire document. See the
+for a borrowed token or `jsonparser.get_string` for decoded text. Use
+[`jsonparser.strict_get`](blood/README.md#strict-reads) to validate the
+values read or skipped along the path. Both modes can stop early. See the
 [Blood guide](blood/README.md) for API differences, benchmarks and
 verification results.
 
 ### Blood jsonparser vs the official Blood parser
 
 We compared the Blood port with [an adapter](blood/pull_tests.blood) that uses
-Blood’s standard `std.json.Pull` reader for the same queries. All three
+Blood’s standard `std.json.Pull` reader for the same queries. All four
 implementations returned matching checksums. Times are **median nanoseconds
 per operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
 and Blood 0.0.27. Lower is better.
 
-| Workload | Go jsonparser | Blood std.json.Pull | Blood jsonparser | Speedup vs Pull |
-| --- | ---: | ---: | ---: | ---: |
-| Four separate lookups, 189 B | 324.0 | 388.6 | **252.4** | 1.54× |
-| Four fields in one pass, 189 B | 158.9 | 154.5 | **113.1** | 1.37× |
-| Nested fields and avatars, 2,329 B | 2,175.8 | 3,567.3 | **1,841.2** | 1.94× |
-| Usernames and topics, 28,123 B | 14,459.3 | 20,273.8 | **11,400.2** | 1.78× |
-| Root value span, 28,123 B | 8,623.0 | 13,512.8 | **7,842.5** | 1.72× |
+| Workload | Go | Blood default | Blood strict | Blood std.json.Pull | Pull / strict |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Four separate lookups, 189 B | 319.8 | 250.2 | 250.3 | 382.5 | 1.53× |
+| Four fields in one pass, 189 B | 162.1 | 118.1 | 131.5 | 156.0 | 1.19× |
+| Nested fields and avatars, 2,329 B | 2,236.4 | 1,871.6 | 2,111.7 | 3,684.6 | 1.74× |
+| Usernames and topics, 28,123 B | 14,863.0 | 11,913.5 | 14,598.3 | 21,950.0 | 1.50× |
+| Root value span, 28,123 B | 8,806.5 | 7,934.3 | 9,976.2 | 13,899.4 | 1.39× |
 
-The last column divides the Pull median by the Blood port median.
-Both Blood readers borrow raw bytes. Pull checks the grammar and UTF-8 of
-values it reads or skips. Our port can skip a malformed array like `[1,]`
-and return the next field. The speedups cover the same queries on valid
-inputs with [different validation guarantees](blood/README.md#validation-differences).
+Compare Go with the default port for selective reads. Compare strict with
+Pull for checks on nested syntax, UTF-8 and depth in values read or skipped.
+Both strict readers borrow bytes and stop when they find the requested
+value. The last column divides Pull time by strict time. See the
+[validation tests and limits](blood/README.md#validation-differences).
 The [upstream GSoC benchmark](blood/UPSTREAM.md) does a full traversal.
 Reproduce this table with `python3 -B blood/compare.py --readme` from
 the repository root. [View raw samples](blood/readme-samples.txt).
