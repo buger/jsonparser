@@ -461,15 +461,16 @@ allocation counts and reproduction commands.
 
 ## Blood
 
-The experimental [Blood](https://blood-lang.org/) package supports read-only
-lookups and iteration. Go users need no extra tools or dependencies.
+The experimental [Blood](https://blood-lang.org/) package supports lookups, edits,
+multi-key and wildcard queries, compiled paths, and incremental parsing.
+Go users need no extra tools or dependencies.
 
 To try it with Blood 0.0.27, create a project and install this revision:
 
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@ad1a5ebfbe051411990c24a26046e3353a00c860 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@4ac155d53ac9bc8e51ed9a34068542187d9703a3 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -481,14 +482,15 @@ namespace demo
 pub fn main() needs { std.sys.Stdio }
     fails { jsonparser.LookupError, std.sys.IoError } {
     let data = r#"{"users":[{"name":"Ada","id":7}]}"#
-    let name = jsonparser.get_string(data, ["users", "[0]", "name"])?
-    let id = jsonparser.get_int(data, ["users", "[0]", "id"])?
+    let updated = jsonparser.set_string(data, "Grace", ["users", "[0]", "name"])?
+    let name = jsonparser.get_string(updated, ["users", "[0]", "name"])?
+    let id = jsonparser.get_int(updated, ["users", "[0]", "id"])?
     std.sys.Stdio.write_out("$name has ID $id\n")?
-    // Ada has ID 7
+    // Grace has ID 7
 }
 ```
 
-All getters and iterators use the optimized scanner. Use `jsonparser.get`
+Edits return a new byte vector and preserve the input. Use `jsonparser.get`
 for a borrowed token or `jsonparser.get_string` for decoded text. Lookups
 can stop early, so they do not validate the entire document. See the
 [Blood guide](blood/README.md) for API differences, benchmarks and
