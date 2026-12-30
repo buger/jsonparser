@@ -1,4 +1,5 @@
 """Build native runners, verify results, then rotate timing order."""
+import argparse
 import ctypes
 import json
 from pathlib import Path
@@ -144,6 +145,15 @@ def compare(tmp, runners, cases=None):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--readme", action="store_true",
+                        help="compare Go, std.json.Pull and the default Blood port")
+    options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
-        compare(tmp, build(tmp))
+        if options.readme:
+            # The specialized EachKey comparison is a separate experiment.
+            cases = (case for case in workloads() if case[1] != "each")
+            compare(tmp, build(tmp, ("pull", "swar")), cases)
+        else:
+            compare(tmp, build(tmp))

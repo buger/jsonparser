@@ -136,6 +136,28 @@ It does not validate all nested grammar or UTF-8. For compatibility with Go,
 a read can even find `b` in the malformed input `{"a":"b":"c"}`. Edits use a
 separate traversal that checks the prefix before writing.
 
+## Blood jsonparser vs the official Blood parser
+
+We compared the Blood port with [an adapter](pull_tests.blood) that uses
+Blood’s standard `std.json.Pull` reader for the same queries. All three
+implementations returned matching checksums. Times are **median nanoseconds
+per operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
+and Blood 0.0.27. Lower is better.
+
+| Workload | Go jsonparser | Blood std.json.Pull | Blood jsonparser | Speedup vs Pull |
+| --- | ---: | ---: | ---: | ---: |
+| Four separate lookups, 189 B | 324.0 | 388.6 | **252.4** | 1.54× |
+| Four fields in one pass, 189 B | 158.9 | 154.5 | **113.1** | 1.37× |
+| Nested fields and avatars, 2,329 B | 2,175.8 | 3,567.3 | **1,841.2** | 1.94× |
+| Usernames and topics, 28,123 B | 14,459.3 | 20,273.8 | **11,400.2** | 1.78× |
+| Root value span, 28,123 B | 8,623.0 | 13,512.8 | **7,842.5** | 1.72× |
+
+The last column divides the Pull median by the Blood port median.
+The root scan finds the end of the value without decoding every field.
+The [upstream GSoC benchmark](UPSTREAM.md) does a full traversal.
+Reproduce this table with `python3 -B blood/compare.py --readme` from
+the repository root. [View raw samples](readme-samples.txt).
+
 ## Reproduce
 
 Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27)
