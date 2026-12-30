@@ -500,3 +500,16 @@ down to the checksum. Pull and simdjson On-Demand were about 4% apart.
 The published test used an earlier checksum and another machine. And
 despite its size the GSoC corpus contains no arrays or numeric values.
 It would never have exercised that missing bracket.
+
+### What does each parser check on the way to a field?
+
+I moved one bad array across the field I wanted. With
+`{"bad":[1,],"ok":7}`, Pull caught the trailing comma while skipping the
+array. Our port found its closing bracket and returned 7. With the fields
+reversed both returned 7. Asking for the root exposed the difference again.
+
+That changed how I read the 1.72× root result. Both readers borrow the
+same bytes. Pull also checks nested syntax and UTF-8 while finding the
+end. The timings alone can't tell me how much that costs. I kept the
+[examples](validation_tests.blood) next to the benchmark adapter so the
+comparison can be checked again when Blood changes.

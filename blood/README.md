@@ -153,10 +153,37 @@ and Blood 0.0.27. Lower is better.
 | Root value span, 28,123 B | 8,623.0 | 13,512.8 | **7,842.5** | 1.72× |
 
 The last column divides the Pull median by the Blood port median.
-The root scan finds the end of the value without decoding every field.
+Both Blood readers borrow raw bytes. Pull checks the grammar and UTF-8 of
+values it reads or skips. Our port can skip a malformed array like `[1,]`
+and return the next field. The speedups cover the same queries on valid
+inputs with [different validation guarantees](#validation-differences).
 The [upstream GSoC benchmark](UPSTREAM.md) does a full traversal.
 Reproduce this table with `python3 -B blood/compare.py --readme` from
 the repository root. [View raw samples](readme-samples.txt).
+
+### Validation differences
+
+For `{"bad":[1,],"ok":7}`, our `get` returns the raw array for `bad`, the
+number `7` for `ok`, and the entire object for the empty path. The Pull
+adapter rejects all three queries. Move `ok` first and both return `7`
+before reaching the error.
+
+| Input or operation | Blood jsonparser | Blood 0.0.27 Pull adapter |
+| --- | --- | --- |
+| Read `01`, `1e` or `tru` directly | Rejects | Rejects |
+| Read or skip `[01]`, `[1 2]` or `{"x":}` | Returns the span or continues | Rejects |
+| Read `[{]` directly | Rejects | Rejects |
+| Skip `[{]` to reach a later field | Continues | Rejects |
+| Read a quoted byte `0xFF` | Returns raw bytes, `get_string` rejects | Rejects |
+| Read `["\q"]`, malformed hex escapes or an unescaped newline in a string | Rejects | Rejects |
+| Read `"\ud800"` as a raw token | Accepts | Accepts |
+| Read 128 / 129 nested arrays at the root | Accepts both | Accepts 128, rejects 129 |
+| Read the root of `{} trailing` | Returns `{}` | Returns `{}` |
+
+The depth limit counts enclosing containers. Neither benchmark lookup
+checks for trailing input after the root value. Run the
+[comparison tests](validation_tests.blood) with
+`blood test --release -k validation` from this directory.
 
 ## Reproduce
 

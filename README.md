@@ -513,7 +513,10 @@ and Blood 0.0.27. Lower is better.
 | Root value span, 28,123 B | 8,623.0 | 13,512.8 | **7,842.5** | 1.72× |
 
 The last column divides the Pull median by the Blood port median.
-The root scan finds the end of the value without decoding every field.
+Both Blood readers borrow raw bytes. Pull checks the grammar and UTF-8 of
+values it reads or skips. Our port can skip a malformed array like `[1,]`
+and return the next field. The speedups cover the same queries on valid
+inputs with [different validation guarantees](blood/README.md#validation-differences).
 The [upstream GSoC benchmark](blood/UPSTREAM.md) does a full traversal.
 Reproduce this table with `python3 -B blood/compare.py --readme` from
 the repository root. [View raw samples](blood/readme-samples.txt).
