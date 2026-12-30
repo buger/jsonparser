@@ -99,17 +99,17 @@ test "strict borrowed reads use no allocations or copies" {
     assert strict_measured(r#"{"noise":["é🐈",null],"rows":[{"i\u0064":3},{"id":7}]}"#)? == 10
 }
 
-test "validated borrows preserve decoded keys, child offsets and duplicate fallback" {
+test "iterator values preserve decoded keys, child offsets and duplicate fallback" {
     let data = r#"{"items":[{"a":{},"a":{"b":2},"na\u006de":"a\nb"}]}"#
     let items = elements(data, ["items"])?
-    let .Some(row) = items.next_validated()? else { assert false; return }
-    assert row.get_int(["a", "b"])? == 2
-    assert row.get_string(["name"])? == "a\nb"
-    assert row.get(["name"])?.end == get(row.value().raw, ["name"])?.end
+    let .Some(row) = items.next()? else { assert false; return }
+    assert get_int(row.raw, ["a", "b"])? == 2
+    assert get_string(row.raw, ["name"])? == "a\nb"
+    assert row.end - row.raw.len() + get(row.raw, ["name"])?.end == get(data, ["items", "[0]", "name"])?.end
     let obj = fields(data, [])?
-    let .Some((_, array)) = obj.next_validated()? else { assert false; return }
-    assert array.get_int(["[0]", "a", "b"])? == 2
-    assert try { get_validated("[1 2]", [])?; false } catch { LookupError.Malformed => true, _ => ? }
+    let .Some((_, array)) = obj.next()? else { assert false; return }
+    assert get_int(array.raw, ["[0]", "a", "b"])? == 2
+    assert try { get("[1 2]", [])?; false } catch { LookupError.Malformed => true, _ => ? }
 }
 
 test "strict long strings validate controls, UTF-8 and escapes in every SIMD lane" {
@@ -149,20 +149,19 @@ test "strict digit spans agree with Pull across vector boundaries" {
     }
 }
 
-test "property validated child reads agree with fresh strict lookups" (seed: u64, mut t: std.Tape) {
+test "property reads from raw child bytes agree with direct paths" (seed: u64, mut t: std.Tape) {
     let value = t.draw<str>()
     let encoded = std.json.encode(value)
     let n = t.draw<i64>()
     let doc = "{\"ignored\":[true, {\"n\":null}],\"child\":{\"n\":$n,\"name\":$encoded}}"
-    let parent = get_validated(doc, [])?
-    let path = ["child", "name"]
-    let child = parent.get(path)?
-    let direct = get(doc, path)?
-    assert child.end == direct.end
+    let parent = get(doc, ["child"])?
+    let child = get(parent.raw, ["name"])?
+    let direct = get(doc, ["child", "name"])?
+    assert parent.end - parent.raw.len() + child.end == direct.end
     assert child.kind == direct.kind
     assert std.bytes.eq(child.raw, direct.raw)
-    assert parent.get_string(path)? == value
-    assert parent.get_int(["child", "n"])? == n
+    assert get_string(parent.raw, ["name"])? == value
+    assert get_int(parent.raw, ["n"])? == n
 }
 
 test "strict streaming rejects invalid UTF-8 across windows and counts ancestors" {

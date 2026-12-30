@@ -9,12 +9,7 @@ priv fn seek(d: [u8], path: [str]) -> u64 fails { LookupError } {
 
 @inline(always)
 priv fn seek_from(d: [u8], path: [str], base: u64) -> u64 fails { LookupError } {
-    find_path(d, path, base, false)?
-}
-
-@inline(always)
-priv fn find_path(d: [u8], path: [str], base: u64, validated: bool) -> u64 fails { LookupError } {
-    try { first_path(d, path, base, validated)? } catch {
+    try { first_path(d, path, base)? } catch {
         e => {
             if path.len() < 2 || e is .Malformed { fail e }
             retry_path(d, path, base, e)?

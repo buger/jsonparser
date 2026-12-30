@@ -1,8 +1,5 @@
 namespace jsonparser
 
-@derive(Copy)
-priv enum ScanMode { Selected, Skipped }
-
 @inline
 priv fn space(d: [u8], start: u64) -> u64 {
     let i = start
@@ -28,13 +25,10 @@ priv fn structural(d: [u8], start: u64) -> u64 {
     i
 }
 
-// Like scanBlockFrom, selected values check mixed delimiters. Skipped
-// siblings need only balance the outer delimiter. Store 64 nesting
-// decisions in a register before spilling to a vector.
+// Structural spans for edits and wildcard arrays already checked by get.
+// Store 64 nesting decisions in a register before spilling to a vector.
 @overflow(wrap)
-priv fn block(d: [u8], start: u64, mode: ScanMode) -> u64 fails { LookupError } {
-    let open = d[start]
-    let close = open + 2
+priv fn block(d: [u8], start: u64) -> u64 fails { LookupError } {
     let stack: u64 = 0
     let spill = Vec.new<u8>()
     let depth: u64 = 0
@@ -49,22 +43,18 @@ priv fn block(d: [u8], start: u64, mode: ScanMode) -> u64 fails { LookupError } 
         } else if (c | 32) != '{' && (c | 32) != '}' {
             continue
         } else if c == '[' || c == '{' {
-            if mode is .Selected {
-                if depth < 64 {
-                    stack = (stack << 1) | ((c.to_u64() >> 5) & 1)
-                } else { spill.push(c + 2) }
-                depth += 1
-            } else if c == open { depth += 1 }
+            if depth < 64 {
+                stack = (stack << 1) | ((c.to_u64() >> 5) & 1)
+            } else { spill.push(c + 2) }
+            depth += 1
             if c == '[' && SELECTED is .Swar { i = structural(d, i) }
         } else if c == ']' || c == '}' {
-            if mode is .Selected {
-                if depth > 64 {
-                    if (spill.pop() ?? 0) != c { fail .Malformed }
-                } else {
-                    if ((c.to_u64() >> 5) & 1) != (stack & 1) { fail .Malformed }
-                    stack = stack >> 1
-                }
-            } else if c != close { continue }
+            if depth > 64 {
+                if (spill.pop() ?? 0) != c { fail .Malformed }
+            } else {
+                if ((c.to_u64() >> 5) & 1) != (stack & 1) { fail .Malformed }
+                stack = stack >> 1
+            }
             depth -= 1
             if depth == 0 { return i }
         }
@@ -79,12 +69,12 @@ priv fn boundary(d: [u8], i: u64) -> bool {
     c == ',' || c == '}' || c == ']' || std.json.is_ws(c)
 }
 
-priv fn token(d: [u8], i: u64, mode: ScanMode) -> (u64, std.json.Kind) fails { LookupError } {
+priv fn token(d: [u8], i: u64) -> (u64, std.json.Kind) fails { LookupError } {
     if i >= d.len() { fail .Malformed }
     let c = d[i]
     if c == '"' { return (quoted(d, i + 1)?.0 + 1, .Str) }
-    if c == '{' { return (block(d, i, mode)?, .Object) }
-    if c == '[' { return (block(d, i, mode)?, .Array) }
+    if c == '{' { return (block(d, i)?, .Object) }
+    if c == '[' { return (block(d, i)?, .Array) }
     let (end, kind) = scalar_token(d, i)?
     if !boundary(d, end) { fail .Malformed }
     (end, kind)

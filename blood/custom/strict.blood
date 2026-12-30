@@ -114,9 +114,8 @@ priv fn strict_token(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fai
     }
 }
 
-// Inline the two constant modes so only validated borrows can skip checks.
 @inline(always)
-priv fn first_path(d: [u8], path: [str], base: u64, validated: bool) -> u64 fails { LookupError } {
+priv fn first_path(d: [u8], path: [str], base: u64) -> u64 fails { LookupError } {
     let i = space(d, 0)
     for depth in 0..path.len() {
         if i >= d.len() || base + depth >= std.json.MAX_DEPTH { fail .Malformed }
@@ -130,7 +129,7 @@ priv fn first_path(d: [u8], path: [str], base: u64, validated: bool) -> u64 fail
         loop {
             if i >= d.len() || d[i] == close { fail .Malformed }
             if object {
-                let m = if validated { member(d, i)? } else { checked_member(d, i)? }
+                let m = checked_member(d, i)?
                 let matched = matches(d[m.start..m.end], m.escaped, key)
                 i = m.value
                 if matched { break }
@@ -138,8 +137,7 @@ priv fn first_path(d: [u8], path: [str], base: u64, validated: bool) -> u64 fail
                 if left == 0 { break }
                 left -= 1
             }
-            let end = if validated { token(d, i, .Skipped)?.0 }
-                else { strict_token(d, i, base + depth + 1)?.0 }
+            let end = strict_token(d, i, base + depth + 1)?.0
             i = space(d, end)
             if i >= d.len() { fail .Malformed }
             if d[i] == close { fail .Missing }

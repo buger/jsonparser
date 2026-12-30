@@ -40,7 +40,7 @@ priv fn edit_scan(d: [u8], path: [str], mode: EditMode) -> EditSite fails { Look
         if i >= d.len() { fail .Malformed }
         if active && depth == path.len() {
             if repaired { fail .Malformed }
-            let end = token(d, i, .Selected)?.0
+            let end = token(d, i)?.0
             return EditSite { depth, key, start: i, end }
         }
         if active && depth > best.depth {
@@ -52,7 +52,7 @@ priv fn edit_scan(d: [u8], path: [str], mode: EditMode) -> EditSite fails { Look
             if active && d[i] == '[' {
                 // An indexed edit needs a complete array. One outer
                 // delimiter check covers all arrays nested inside it.
-                if i >= checked_until { checked_until = block(d, i, .Selected)? }
+                if i >= checked_until { checked_until = block(d, i)? }
                 wanted = index_of(path[depth]) ?? d.len()
             }
             let frame = EditFrame { open: i, active, count: 0, wanted }
@@ -60,7 +60,7 @@ priv fn edit_scan(d: [u8], path: [str], mode: EditMode) -> EditSite fails { Look
             depth += 1
             i = space(d, i + 1)
         } else {
-            let end = token(d, i, .Selected)?.0
+            let end = token(d, i)?.0
             if i == best.start { best.end = end }
             i = space(d, end)
         }
@@ -217,7 +217,7 @@ priv fn delete_plan(data: [u8], path: [str]) -> (u64, u64) fails { LookupError }
     let site = edit_scan(data, path, .Locate)?
     if site.depth != path.len() { fail .Missing }
     // Unlike replacement, removal joins two siblings and needs a closed root.
-    let _ = block(data, space(data, 0), .Selected)?
+    let _ = block(data, space(data, 0))?
     let start = trim_edit_space(data, site.key)
     let end = site.end
     let next = space(data, end)

@@ -87,11 +87,7 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
             'entry: "jsonparser.main" }\n')
         main = (HERE / "main.blood.in").read_text()
-        if name == "reuse":
-            main = (main.replace("let .Some(v) = it.next()", "let .Some(v) = it.next_validated()")
-                    .replace('get_int(v.raw, ["id"])', 'v.get_int(["id"])')
-                    .replace('add(h, v.raw, column)?', 'hash_bytes(h, v.get(column)?.bytes())'))
-        elif name == "pull":
+        if name == "pull":
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
             main = re.sub(r"\b(get|get_int|elements|fields)\(", r"pull_\1(", main)
@@ -169,7 +165,7 @@ def compare(tmp, runners, cases=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--readme", action="store_true",
-                        help="compare Go, std.json.Pull and default and validated child reads")
+                        help="compare Go, std.json.Pull and Blood jsonparser")
     parser.add_argument("--extended", action="store_true",
                         help="time strict reads on additional document shapes with and without PGO")
     options = parser.parse_args()
@@ -177,12 +173,12 @@ if __name__ == "__main__":
         tmp = Path(directory)
         if options.extended:
             from native import optimize
-            runners = build(tmp, ("pull", "swar", "reuse"))
+            runners = build(tmp, ("pull", "swar"))
             runners.append(optimize(tmp / "swar-src", tmp))
             compare(tmp, runners, extended_cases())
         elif options.readme:
             # The specialized EachKey comparison is a separate experiment.
             cases = (case for case in workloads() if case[1] != "each")
-            compare(tmp, build(tmp, ("pull", "swar", "reuse")), cases)
+            compare(tmp, build(tmp, ("pull", "swar")), cases)
         else:
             compare(tmp, build(tmp))

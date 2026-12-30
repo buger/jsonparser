@@ -59,16 +59,14 @@ priv fn wild_value(d: [u8], path: [str], mut stack: Vec<WildFrame>) -> Option<Va
             if d[i] != ',' { fail .Malformed }
             i = space(d, i + 1)
         }
-        let (end, kind) = token(d, i, .Selected)?
+        let (end, kind) = token(d, i)?
         stack[depth] = WildFrame { pos: end, first: false, suffix: frame.suffix, next: frame.next }
         if frame.suffix == path.len() {
             return .Some(Value { raw: d[i..end], kind, end })
         }
         if frame.next == frame.suffix && !(kind is .Array) { fail .WrongType }
         if !(kind is .Array | .Object) { continue }
-        // The initial prefix lookup validated the entire wildcard array.
-        let parent = ValidatedValue { token: Value { raw: d[i..end], kind, end } }
-        let sub = try { parent.get(path[frame.suffix..frame.next])? } catch {
+        let sub = try { get(d[i..end], path[frame.suffix..frame.next])? } catch {
             LookupError.Missing | LookupError.WrongType | LookupError.BadIndex => continue,
             _ => ?,
         }
