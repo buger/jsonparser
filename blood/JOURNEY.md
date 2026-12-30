@@ -571,11 +571,14 @@ A separate trial unrolling the key scan and matching literal words
 helped some inputs and hurt decimal runs. I left that version out.
 
 I expected a borrowed value with a validation guarantee to be a big win.
-The [measured difference](README.md#extended-benchmarks) on the large
+The [measured difference](https://github.com/buger/jsonparser/blob/d6413b0/blood/README.md#extended-benchmarks) on the large
 lookup was only about 1.6%, and the medium case was slightly slower.
-The API can save checks, but looking for a field still costs a scan.
-Only a checked parent can produce this borrow. There is no public way
-to ask the parser to take arbitrary bytes on trust.
+That API saved some checks, but looking for a field still cost a scan.
+We removed the extra type, both entry points and the internal shortcut.
+The [final example](README.md#reading-fields-from-array-elements) uses
+`next()` and passes `user.raw` to the usual strict getters. A generated
+test checks that those reads agree with a path from the document root,
+including the adjustment for the child’s starting offset.
 
 On the same machine the 28 KB strict root went from 9.98 µs in the
 previous run to 8.92 µs. These are separate runs. In the new run Go

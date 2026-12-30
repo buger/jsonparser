@@ -57,26 +57,25 @@ for b in data[root.end..] {
 }
 ```
 
-### Reusing a validated value
+### Reading fields from array elements
 
-When several reads share a parent, use `get_validated` or
-`next_validated` on an array or object iterator. A `ValidatedValue`
-borrows the completed token. Its private field keeps arbitrary raw bytes
-and lenient configuration results out of this path. Child reads can skip
-previously checked subtrees structurally. They still scan to locate keys.
+Call `next()` to borrow the next element and pass its `raw` bytes to
+the same getters you use on a document.
 
 ```blood
 let data = r#"{"users":[{"id":7,"name":"Ada"}]}"#
 let users = jsonparser.elements(data, ["users"])?
-let .Some(user) = users.next_validated()? else { return }
-assert user.get_int(["id"])? == 7
-assert user.get_string(["name"])? == "Ada"
+loop {
+    let .Some(user) = users.next()? else { break }
+    let id = jsonparser.get_int(user.raw, ["id"])?
+    let name = jsonparser.get_string(user.raw, ["name"])?
+    assert id == 7 && name == "Ada"
+}
 ```
 
-`user.value()` returns the ordinary token with the original end offset.
-Offsets from `user.get(path)` are relative to that token's raw bytes.
-A parent lookup checks the entire parent before returning, so a single
-direct path can do less work.
+`user.end` is relative to the original input. A call to
+`jsonparser.get(user.raw, ["name"])` returns an offset relative to
+`user.raw`. Each lookup checks the bytes it consumes.
 
 ## Go API map
 
@@ -126,10 +125,9 @@ their failure sets if they only used it for these reads.
 | [common.blood](common.blood) | Borrowed values, typed errors and index syntax shared with Pull |
 | [custom/scanner.blood](custom/scanner.blood) | Object member offsets for reads and edits |
 | [custom/strict.blood](custom/strict.blood) | Strict lookup, UTF-8, grammar and depth checks |
-| [custom/validated.blood](custom/validated.blood) | Child lookups on already validated bytes |
 | [custom/duplicates.blood](custom/duplicates.blood) | Retry incomplete multi-component paths with duplicate keys |
 | [custom/iterators.blood](custom/iterators.blood) | Borrowed array and object traversal |
-| [custom/tokens.blood](custom/tokens.blood) | Token spans and selected versus skipped container handling |
+| [custom/tokens.blood](custom/tokens.blood) | Scalar tokens and structural spans for edits and wildcard arrays |
 | [custom/numbers.blood](custom/numbers.blood) | Number grammar and checked signed conversion |
 | [custom/strings.blood](custom/strings.blood) | String termination, escapes and key comparison |
 | [custom/config.blood](custom/config.blood) | Compile-time choice among four scanner implementations |
@@ -168,7 +166,7 @@ character for unpaired surrogates in keys.
 
 Edits use their own traversal and do not validate the whole input or
 replacement. The older [scanner variants](custom/variants) remain useful
-for string tails, edits and traversal of validated values.
+for string tails, edits and traversal of wildcard arrays.
 
 ## Blood jsonparser vs the official Blood parser
 
@@ -181,11 +179,11 @@ and Blood 0.0.27. Lower is better.
 
 | Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
 | --- | ---: | ---: | ---: | ---: |
-| Four separate lookups, 189 B | 320.0 | 242.1 | 381.9 | 1.58× |
-| Four fields in one pass, 189 B | 158.8 | 113.7 | 153.2 | 1.35× |
-| Nested fields and avatars, 2,329 B | 2,157.9 | 1,935.7 | 3,566.2 | 1.84× |
-| Usernames and topics, 28,123 B | 14,201.9 | 12,835.7 | 19,993.8 | 1.56× |
-| Root span, 28,123 B | 8,497.6 | 8,921.0 | 13,401.2 | 1.50× |
+| Four separate lookups, 189 B | 325.2 | 245.4 | 388.1 | 1.58× |
+| Four fields in one pass, 189 B | 159.2 | 114.7 | 153.8 | 1.34× |
+| Nested fields and avatars, 2,329 B | 2,225.5 | 1,964.6 | 3,620.5 | 1.84× |
+| Usernames and topics, 28,123 B | 14,439.7 | 13,021.5 | 20,414.8 | 1.57× |
+| Root span, 28,123 B | 8,598.7 | 9,015.2 | 13,552.6 | 1.50× |
 
 The last column divides Pull time by the default Blood port time.
 For the 28 KB root, the port took 5% longer than Go and 33% less time
@@ -207,30 +205,25 @@ five original workloads without PGO, run `python3 -B blood/compare.py --readme`.
 
 | Input | Bytes | Go | Blood jsonparser | Blood std.json.Pull | Blood jsonparser with PGO |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Four separate lookups | 189 | 320.0 | 242.1 | 381.9 | 199.2 |
-| Four fields in one pass | 189 | 158.8 | 113.7 | 153.2 | 87.7 |
-| Nested fields and avatars | 2,329 | 2,157.9 | 1,935.7 | 3,566.2 | 1,856.3 |
-| Usernames and topics | 28,123 | 14,201.9 | 12,835.7 | 19,993.8 | 11,717.3 |
-| Root span | 28,123 | 8,497.6 | 8,921.0 | 13,401.2 | 8,389.1 |
-| Pretty-printed root | 41,020 | 12,497.1 | 13,318.4 | 22,453.3 | 12,189.7 |
-| Multilingual strings | 30,701 | 2,769.9 | 3,455.3 | 4,419.7 | 3,419.5 |
-| Short integers | 26,891 | 8,205.7 | 23,578.6 | 24,801.8 | 16,941.1 |
-| Decimals with exponents | 24,001 | 7,546.1 | 5,925.8 | 5,671.5 | 7,704.9 |
-| Long ASCII strings | 26,731 | 2,448.2 | 1,331.9 | 1,955.3 | 1,313.5 |
-| Escaped strings | 31,451 | 21,422.7 | 26,451.9 | 35,583.1 | 23,578.2 |
-| 120 nested arrays | 241 | 443.7 | 240.5 | 423.0 | 217.3 |
+| Four separate lookups | 189 | 325.2 | 245.4 | 388.1 | 210.6 |
+| Four fields in one pass | 189 | 159.2 | 114.7 | 153.8 | 90.8 |
+| Nested fields and avatars | 2,329 | 2,225.5 | 1,964.6 | 3,620.5 | 1,869.6 |
+| Usernames and topics | 28,123 | 14,439.7 | 13,021.5 | 20,414.8 | 11,466.0 |
+| Root span | 28,123 | 8,598.7 | 9,015.2 | 13,552.6 | 8,495.4 |
+| Pretty-printed root | 41,020 | 12,516.6 | 13,565.0 | 22,502.4 | 12,252.9 |
+| Multilingual strings | 30,701 | 2,759.4 | 3,481.8 | 4,454.6 | 3,469.0 |
+| Short integers | 26,891 | 9,146.3 | 23,718.4 | 25,478.7 | 17,237.8 |
+| Decimals with exponents | 24,001 | 7,395.0 | 5,799.7 | 5,787.8 | 7,489.6 |
+| Long ASCII strings | 26,731 | 2,526.1 | 1,366.2 | 2,019.3 | 1,344.7 |
+| Escaped strings | 31,451 | 21,903.2 | 26,601.5 | 36,246.8 | 25,463.1 |
+| 120 nested arrays | 241 | 442.0 | 247.9 | 433.9 | 246.1 |
 
-The default beat Pull on 11 of 12 workloads. Pull won the decimal case.
-PGO brought the 28 KB root down to 8.39 µs, close to Go's 8.50 µs, and
-slowed decimal parsing by 30%. We keep the ordinary release build as the
+The default had a lower median than Pull on 11 of 12 workloads.
+The two medians were within 0.3% on decimals.
+PGO brought the 28 KB root down to 8.50 µs, close to Go's 8.60 µs, and
+slowed decimal parsing by 29%. We keep the ordinary release build as the
 default. For integer arrays, Go can skip runs that both Blood readers
 check digit by digit or in SIMD batches.
-
-The `reuse` runner changes how the medium and large queries read fields
-from validated array elements. It took 1,947.4 ns versus 1,935.7 ns for
-medium and 12,625.2 ns versus 12,835.7 ns for large. These small differences
-give little reason to change existing callers. Other workloads use the
-same calls in both binaries and illustrate run-to-run variation.
 
 ### Validation differences
 

@@ -470,7 +470,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@df3ef80b423f514f3f1cc11d474a71c3049bad49 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@69e9c7b17c750744c6fb28eb26533454e6461c82 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -494,8 +494,8 @@ Edits return a new byte vector and preserve the input. Use `jsonparser.get`
 for a borrowed token or `jsonparser.get_string` for decoded text.
 [Strict reads](blood/README.md#strict-reads) are the default. They check
 the syntax, UTF-8 and nesting of values read or skipped. Lookups can stop
-before the end of the input. For several lookups within one object, see
-[validated child reads](blood/README.md#reusing-a-validated-value).
+before the end of the input. For [nested reads](blood/README.md#reading-fields-from-array-elements),
+pass the iterator value’s `raw` slice to the same getters.
 
 ### Blood jsonparser vs the official Blood parser
 
@@ -508,11 +508,11 @@ and Blood 0.0.27. Lower is better.
 
 | Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
 | --- | ---: | ---: | ---: | ---: |
-| Four separate lookups, 189 B | 320.0 | 242.1 | 381.9 | 1.58× |
-| Four fields in one pass, 189 B | 158.8 | 113.7 | 153.2 | 1.35× |
-| Nested fields and avatars, 2,329 B | 2,157.9 | 1,935.7 | 3,566.2 | 1.84× |
-| Usernames and topics, 28,123 B | 14,201.9 | 12,835.7 | 19,993.8 | 1.56× |
-| Root span, 28,123 B | 8,497.6 | 8,921.0 | 13,401.2 | 1.50× |
+| Four separate lookups, 189 B | 325.2 | 245.4 | 388.1 | 1.58× |
+| Four fields in one pass, 189 B | 159.2 | 114.7 | 153.8 | 1.34× |
+| Nested fields and avatars, 2,329 B | 2,225.5 | 1,964.6 | 3,620.5 | 1.84× |
+| Usernames and topics, 28,123 B | 14,439.7 | 13,021.5 | 20,414.8 | 1.57× |
+| Root span, 28,123 B | 8,598.7 | 9,015.2 | 13,552.6 | 1.50× |
 
 The last column divides Pull time by the default Blood port time.
 For the 28 KB root, the port took 5% longer than Go and 33% less time

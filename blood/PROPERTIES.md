@@ -23,7 +23,7 @@ needed. The VM can shrink failing assertions and issue a replay token.
 Seven additional properties exercise [mutation](mutation_tests.blood)
 (round trips and arbitrary input), [paths](paths_properties_tests.blood)
 (quoted keys and wildcard updates), [UTF-8 string round trips](bytes_tests.blood)
-[chunk boundaries](reader_tests.blood) and [validated child reads](strict_tests.blood). The mutation tests include an
+[chunk boundaries](reader_tests.blood) and [lookups on raw child slices](strict_tests.blood). The mutation tests include an
 allocation budget for planning a shallow edit before constructing its output.
 
 ## Reproduce
