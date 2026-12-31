@@ -709,6 +709,40 @@ func TestReaderParserRetainedBufferGrowth(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-116 (bounded window over a skipped value)
+// reqproof:proptest:skip deterministic read-window reuse witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderParserSkippedValueReusesWindow(t *testing.T) {
+	const chunkSize = 1024
+	data := `{"skip":"` + strings.Repeat("x", 128*chunkSize) + `","target":"found"}`
+	allocs := testing.AllocsPerRun(3, func() {
+		value, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: chunkSize}).GetString("target")
+		if err != nil || value != "found" {
+			t.Fatalf("GetString after skipped value = %q, %v", value, err)
+		}
+	})
+	// Allow for setup and the result, but not a new buffer for each read.
+	if allocs > 32 {
+		t.Fatalf("%.0f allocations while skipping 128 chunks", allocs)
+	}
+}
+
+func BenchmarkReaderParserSkippedValue(b *testing.B) {
+	data := `{"skip":"` + strings.Repeat("x", 1<<20) + `","target":"found"}`
+	for _, chunkSize := range []int{1024, defaultReaderBufferSize} {
+		b.Run(fmt.Sprintf("chunk=%d", chunkSize), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(data)))
+			for i := 0; i < b.N; i++ {
+				value, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: chunkSize}).GetString("target")
+				if err != nil || value != "found" {
+					b.Fatalf("GetString after skipped value = %q, %v", value, err)
+				}
+			}
+		})
+	}
+}
+
 func BenchmarkReaderParserRetainedValue(b *testing.B) {
 	for _, size := range []int{1 << 20, 8 << 20} {
 		for _, chunkSize := range []int{1024, defaultReaderBufferSize} {

@@ -22,6 +22,7 @@ const (
 // Documents: SYS-REQ-116
 type ReaderParser struct {
 	reader   io.Reader
+	window   []byte
 	buf      []byte
 	bufStart int64
 	pos      int
@@ -609,7 +610,14 @@ func (rp *ReaderParser) readMore() error {
 	}
 
 	oldLen := len(rp.buf)
-	if cap(rp.buf)-oldLen < readSize {
+	if oldLen == 0 {
+		// discardConsumed slices past the consumed prefix. When nothing
+		// is retained we can reuse the entire original read window.
+		if rp.window == nil {
+			rp.window = make([]byte, readSize)
+		}
+		rp.buf = rp.window[:0]
+	} else if cap(rp.buf)-oldLen < readSize {
 		// Captured values may span many reads. Grow geometrically so retaining
 		// one does not copy its entire prefix for every read chunk.
 		newCap := 2 * cap(rp.buf)
