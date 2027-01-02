@@ -610,21 +610,24 @@ func (rp *ReaderParser) readMore() error {
 	}
 
 	oldLen := len(rp.buf)
-	if oldLen == 0 {
-		// discardConsumed slices past the consumed prefix. When nothing
-		// is retained we can reuse the entire original read window.
-		if rp.window == nil {
-			rp.window = make([]byte, readSize)
+	if oldLen <= readSize {
+		// Reclaim the consumed prefix only on refill. A split key or
+		// element can leave a partial token before the next full read.
+		// Keep at most two chunks for reuse, even after a large capture.
+		if len(rp.window) < oldLen+readSize {
+			size := readSize
+			if oldLen != 0 {
+				size *= 2
+			}
+			rp.window = make([]byte, size)
 		}
-		rp.buf = rp.window[:0]
+		copy(rp.window, rp.buf)
+		rp.buf = rp.window[:oldLen]
 	} else if cap(rp.buf)-oldLen < readSize {
-		// Captured values may span many reads. Grow geometrically so retaining
-		// one does not copy its entire prefix for every read chunk.
-		newCap := 2 * cap(rp.buf)
-		if newCap < oldLen+readSize {
-			newCap = oldLen + readSize
-		}
-		grown := make([]byte, oldLen, newCap)
+		// The active value already exceeds one chunk, so doubling
+		// always leaves room for the next read. Keep this allocation
+		// separate from the reusable window.
+		grown := make([]byte, oldLen, 2*cap(rp.buf))
 		copy(grown, rp.buf)
 		rp.buf = grown
 	}

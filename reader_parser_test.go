@@ -843,3 +843,69 @@ func TestReaderParserComparesWholeNameBeforeSkipping(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-116 (retain only the current key or array element)
+// reqproof:proptest:skip deterministic sliding-window allocation witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderParserReusesWindowAcrossSplitTokens(t *testing.T) {
+	const count = 2048
+	// The unaligned window repeatedly splits member names and numbers.
+	config := Config{MaxBufferSize: 31}
+	object := "{" + strings.Repeat(`"skip":0,`, count) + `"target":"value"}`
+	array := "[" + strings.Repeat("1234,", count-1) + "1234]"
+	allocs := testing.AllocsPerRun(3, func() {
+		value, vt, err := NewReaderParser(strings.NewReader(object), config).Get("target")
+		if err != nil || vt != String || string(value) != "value" {
+			t.Fatalf("Get = %q, %v, %v", value, vt, err)
+		}
+		seen := 0
+		err = NewReaderParser(strings.NewReader(array), config).ArrayEach(func(value []byte, vt ValueType, err error) {
+			if err != nil || vt != Number || string(value) != "1234" {
+				t.Fatalf("element %d = %q, %v, %v", seen, value, vt, err)
+			}
+			seen++
+		})
+		if err != nil || seen != count {
+			t.Fatalf("ArrayEach = %d elements, %v", seen, err)
+		}
+	})
+	if allocs > 32 {
+		t.Fatalf("%.0f allocations across many split keys and array elements", allocs)
+	}
+}
+
+func BenchmarkReaderParserSplitTokens(b *testing.B) {
+	const count = 8192
+	config := Config{MaxBufferSize: 1024}
+	for _, size := range []int{1, count} {
+		object := "{" + strings.Repeat(`"skip":0,`, size) + `"target":1}`
+		array := "[" + strings.Repeat("1234,", size-1) + "1234]"
+		b.Run(fmt.Sprintf("keys=%d", size), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(object)))
+			for n := 0; n < b.N; n++ {
+				value, vt, err := NewReaderParser(strings.NewReader(object), config).Get("target")
+				if err != nil || vt != Number || string(value) != "1" {
+					b.Fatalf("Get = %q, %v, %v", value, vt, err)
+				}
+			}
+		})
+		b.Run(fmt.Sprintf("numbers=%d", size), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(array)))
+			for n := 0; n < b.N; n++ {
+				sum := int64(0)
+				err := NewReaderParser(strings.NewReader(array), config).ArrayEach(func(v []byte, _ ValueType, err error) {
+					value, e := ParseInt(v)
+					if err != nil || e != nil {
+						b.Fatalf("ParseInt(%q) = %v, %v", v, err, e)
+					}
+					sum += value
+				})
+				if err != nil || sum != int64(size*1234) {
+					b.Fatalf("sum = %d, %v", sum, err)
+				}
+			}
+		})
+	}
+}
