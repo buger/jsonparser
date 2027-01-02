@@ -3,6 +3,7 @@ package apitest
 import (
 	"bytes"
 	"errors"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -450,7 +451,8 @@ func TestSetWildcardAllocatesPerDocumentNotPerElement(t *testing.T) {
 	if err != nil || string(got) != want {
 		t.Fatalf("SetWildcard() = %s, %v, want %s", got, err, want)
 	}
-	if allocs > 8 {
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 8 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
 		t.Fatalf("SetWildcard() allocated %.0f times for %d elements", allocs, elements)
 	}
 }
