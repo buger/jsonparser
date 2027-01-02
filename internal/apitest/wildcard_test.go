@@ -1,9 +1,10 @@
 package apitest
 
 import (
+	"bytes"
 	"errors"
 	"reflect"
-	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -441,20 +442,79 @@ func TestSetWildcardAllocatesPerDocumentNotPerElement(t *testing.T) {
 	data := []byte(`{"a":[` + strings.Repeat("0,", elements-1) + `0]}`)
 	want := `{"a":[` + strings.Repeat("1,", elements-1) + `1]}`
 
-	var before, after runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&before)
-	got, err := jp.SetWildcard(data, []byte("1"), "a", "[*]")
-	runtime.ReadMemStats(&after)
+	var got []byte
+	var err error
+	allocs := testing.AllocsPerRun(3, func() {
+		got, err = jp.SetWildcard(data, []byte("1"), "a", "[*]")
+	})
 	if err != nil || string(got) != want {
 		t.Fatalf("SetWildcard() = %s, %v, want %s", got, err, want)
 	}
+	if allocs > 8 {
+		t.Fatalf("SetWildcard() allocated %.0f times for %d elements", allocs, elements)
+	}
+}
 
-	// Writing every element through the enclosing array copied the whole
-	// array once per element, which took over 500 input lengths at this
-	// size and grew with the square of the element count.
-	used := after.TotalAlloc - before.TotalAlloc
-	if limit := uint64(32 * len(data)); used > limit {
-		t.Fatalf("SetWildcard() allocated %d bytes for %d bytes of input, want at most %d", used, len(data), limit)
+// Verifies: SYS-REQ-009, SYS-REQ-113
+// reqproof:proptest:skip targeted comparisons with concrete indexed Set calls
+// SYS-REQ-113:malformed_input:negative
+// SYS-REQ-113:boundary:nominal
+func TestWildcardIndexedSetParity(t *testing.T) {
+	for _, tc := range []struct {
+		doc, value string
+		count      int
+		suffix     []string
+	}{
+		{`[{"x":0{}},{}]`, "1", 2, []string{"x"}},
+		{`[[1,],{}]`, "1", 2, []string{"[0]"}},
+		{`[0,0,0]`, "}", 3, nil},
+		// Even a malformed replacement can change the next index.
+		{`[0,0,0]`, "1,2", 3, nil},
+		{`[{},{"x":0{}}]`, "1", 2, []string{"x"}},
+		{`[ {  }, null, "s", 1, [] ]`, "true", 5, []string{""}},
+		{`[ {"x":0}, {"x":1,"x":2}, {  }, "s", null ]`, `[0,1]`, 5, []string{"x"}},
+		{`[ "", "x
+", "🦋", [],{} ]`, `"y"`, 5, nil},
+		{`[{"[1]":0},[0,1],null]`, "7", 3, []string{"[1]"}},
+	} {
+		want := []byte(tc.doc)
+		var wantErr error
+		for i := 0; i < tc.count; i++ {
+			path := append([]string{"[" + strconv.Itoa(i) + "]"}, tc.suffix...)
+			want, wantErr = jp.Set(want, []byte(tc.value), path...)
+			if wantErr != nil {
+				break
+			}
+		}
+		raw := []byte(tc.doc + "sentinel")
+		got, err := jp.SetWildcard(raw[:len(tc.doc)], []byte(tc.value), append([]string{"[*]"}, tc.suffix...)...)
+		if err != wantErr || !bytes.Equal(got, want) || (got == nil) != (want == nil) || string(raw) != tc.doc+"sentinel" {
+			t.Errorf("SetWildcard(%q, %q, %q) = %q, %v, want %q, %v; input now %q", tc.doc, tc.value, tc.suffix, got, err, want, wantErr, raw)
+		}
+	}
+}
+
+func BenchmarkWildcardEdits(b *testing.B) {
+	for _, n := range []int{16, 256, 1024} {
+		for _, w := range []struct {
+			name, before, after string
+			path                []string
+		}{
+			{"replace", `{"id":0}`, `{"id":1}`, []string{"items", "[*]", "id"}},
+			{"insert", `{}`, `{"id":1}`, []string{"items", "[*]", "id"}},
+			{"scalar", "0", "1", []string{"items", "[*]"}},
+		} {
+			doc := func(v string) []byte { return []byte(`{"items":[` + strings.Repeat(v+",", n-1) + v + "]}") }
+			in, want := doc(w.before), doc(w.after)
+			b.Run(w.name+"/"+strconv.Itoa(n), func(b *testing.B) {
+				b.ReportAllocs()
+				for i := 0; i < b.N; i++ {
+					got, err := jp.SetWildcard(in, []byte("1"), w.path...)
+					if err != nil || !bytes.Equal(got, want) {
+						b.Fatalf("unexpected output %q, %v", got, err)
+					}
+				}
+			})
+		}
 	}
 }

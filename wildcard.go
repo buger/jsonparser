@@ -1,5 +1,10 @@
 package jsonparser
 
+import (
+	"io"
+	"strconv"
+)
+
 const wildcardPathComponent = "[*]"
 
 // EachKeyWildcard resolves a path that may contain [*] components. A wildcard
@@ -122,56 +127,85 @@ func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
 		return data, nil
 	}
 
-	// The last wildcard selects disjoint arrays in document order. Apply
-	// Set inside each one so a missing suffix cannot redirect the write
-	// to a later duplicate name. Keep all offsets relative to the input.
-	// Walk each array once and write one element at a time: setting
-	// through the enclosing array rescans it to locate the index and
-	// copies every other element for every write.
+	// The last wildcard selects disjoint arrays. Splice all edits into
+	// one document, retaining only offsets into the original input.
 	result := make([]byte, 0, len(data))
 	cursor := 0
 	for _, target := range arrays {
 		array := data[target.start:target.end]
-		path := make([]string, 1+len(target.suffix))
-		path[0] = "[0]"
-		copy(path[1:], target.suffix)
 		result = append(result, data[cursor:target.start]...)
-		var scratch []byte
-		written := 0
-		// expandWildcardPaths already walked this array, so the elements
-		// below are complete and the callback receives no parse error.
-		if _, err := ArrayEachErr(array, func(value []byte, vt ValueType, offset int, _ error) error {
+		base := len(result)
+		written, index := 0, 0
+		// Expansion already checked every element and the closing bracket.
+		_, err := ArrayEachErr(array, func(value []byte, vt ValueType, offset int, _ error) error {
 			start, end := offset, offset+len(value)
 			if vt == String {
-				// A successful string callback reports the opening quote
-				// plus two and leaves both quotes out of value.
-				start = offset - 2
-			}
-			// Write through a one-element array so each concrete path keeps
-			// the array context that Set checks before an indexed write.
-			scratch = append(scratch[:0], '[')
-			scratch = append(scratch, array[start:end]...)
-			scratch = append(scratch, ']')
-			updated, err := Set(scratch, setValue, path...)
-			if err != nil {
-				return err
+				// The offset includes both quotes, but value omits them.
+				start -= 2
 			}
 			result = append(result, array[written:start]...)
-			result = append(result, updated[1:len(updated)-1]...)
+			begin := len(result)
+			if len(target.suffix) == 0 {
+				result = append(result, setValue...)
+			} else {
+				var err error
+				result, err = appendSet(result, DefaultConfig, array[start:end], setValue, target.suffix, true)
+				if err != nil {
+					return err
+				}
+			}
 			written = end
+			index++
+			// The next indexed Set would validate this element as part of
+			// its prefix. Check each completed sibling just once. If an
+			// edit damaged the prefix, resume the original indexed lookup
+			// to preserve its exact errors and recovery on malformed input.
+			if index < target.count && (index == 1 || len(target.suffix) != 0) &&
+				!mutationPrefix(DefaultConfig, result[begin:], afterValue) {
+				return io.EOF
+			}
 			return nil
-		}); err != nil {
+		})
+		if err != nil {
 			return nil, err
 		}
-		result = append(result, array[written:]...)
+		if index == target.count {
+			result = append(result, array[written:]...)
+		} else {
+			// Only an invalid intermediate value can stop the walk early.
+			array = append(result[base:], array[written:]...)
+			array, err = target.resume(array, setValue, index)
+			if err != nil {
+				return nil, err
+			}
+			result = append(result[:base], array...)
+		}
 		cursor = target.end
 	}
 	return append(result, data[cursor:]...), nil
 }
 
 type wildcardArray struct {
-	start, end int
-	suffix     []string
+	start, end, count int
+	suffix            []string
+}
+
+// A malformed edit can change the number and location of subsequent
+// elements. Resolve the remaining concrete paths against the edited
+// array, exactly as sequential Set calls would.
+// SYS-REQ-113
+func (target wildcardArray) resume(array, setValue []byte, index int) ([]byte, error) {
+	path := make([]string, 1+len(target.suffix))
+	copy(path[1:], target.suffix)
+	for ; index < target.count; index++ {
+		path[0] = "[" + strconv.Itoa(index) + "]"
+		var err error
+		array, err = Set(array, setValue, path...)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return array, nil
 }
 
 // SYS-REQ-113
@@ -210,7 +244,7 @@ func expandWildcardPaths(data []byte, base int, path []string, wildcard int, arr
 		return err
 	}
 	if next == -1 && count > 0 {
-		*arrays = append(*arrays, wildcardArray{base + start, base + end, remaining})
+		*arrays = append(*arrays, wildcardArray{base + start, base + end, count, remaining})
 	}
 
 	// Reads may recover a value from an unfinished array. When a prefix
