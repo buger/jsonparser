@@ -405,7 +405,8 @@ func TestPropertyNumericRanges(t *testing.T) {
 	}
 }
 
-// SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064
+// Verifies: SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064 [property]
+// reqproof:proptest bytes.firstSixteen
 func TestDecimalWordLanes(t *testing.T) {
 	for _, prefix := range []string{"", "-"} {
 		for i := 0; i < 16; i++ {
@@ -423,7 +424,8 @@ func TestDecimalWordLanes(t *testing.T) {
 	}
 }
 
-// SYS-REQ-046, SYS-REQ-115
+// Verifies: SYS-REQ-046, SYS-REQ-115 [property]
+// reqproof:proptest parser.skipArrayRun
 func TestArrayRunStopsBeforeStructuralBytes(t *testing.T) {
 	for i := 0; i < 24; i++ {
 		data := bytes.Repeat([]byte("2"), 24)

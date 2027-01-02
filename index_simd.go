@@ -16,6 +16,11 @@ import "math/bits"
 // The field order is shared with classify64. Bit i describes byte i.
 type blockMasks struct{ quotes, brackets, controls, slashes uint64 }
 
+// classify64 reads exactly count*64 bytes and writes count mask sets.
+//
+//go:noescape
+func classify64(src *byte, dst *blockMasks, count int)
+
 // Keep the portable path for short inputs and configurable quoting.
 // SYS-REQ-046, SYS-REQ-115
 func scanBlockStart(config Config, data []byte, open, close byte, stack []byte) int {
@@ -24,11 +29,6 @@ func scanBlockStart(config Config, data []byte, open, close byte, stack []byte) 
 	}
 	return indexedEnd(data, open, close, stack)
 }
-
-// classify64 reads exactly count*64 bytes and writes count mask sets.
-//
-//go:noescape
-func classify64(src *byte, dst *blockMasks, count int)
 
 // For each bit, compute the parity of all quotes up through that byte.
 func parity(q uint64) uint64 {

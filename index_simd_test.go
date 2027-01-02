@@ -16,7 +16,7 @@ import (
 	"testing"
 )
 
-// SYS-REQ-045, SYS-REQ-046, SYS-REQ-115
+// Verifies: SYS-REQ-045, SYS-REQ-046, SYS-REQ-115 [property]
 func TestClassifierLanes(t *testing.T) {
 	checkClassifier(t, classify64)
 }
@@ -51,7 +51,8 @@ func checkClassifier(t *testing.T, classify func(*byte, *blockMasks, int)) {
 	}
 }
 
-// SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115
+// Verifies: SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115 [property]
+// reqproof:proptest index_simd.indexedEnd
 func TestIndexedEndMatchesScanner(t *testing.T) {
 	check := func(d []byte) {
 		t.Helper()
