@@ -91,3 +91,15 @@ test "streaming validates inactive keys and matches escaped keys at every split"
         assert failed
     }
 }
+
+test "tiny windows preserve empty keys and split UTF-8 in skipped strings" {
+    let data: [u8] = r#"{"a":"🐈\u0041","":{"🐈":"done"}}rest"#
+    for width in 1..9u64 {
+        let cfg = Config { allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: width }
+        let r = ReaderParser.new(["", "🐈"], cfg)
+        let i = 0u64
+        while i < data.len() && !r.ready() && !r.done() { i += r.feed(data[i..])? }
+        assert i == data.len() - 6
+        assert r.get()?.end == i && r.get_string()? == "done"
+    }
+}

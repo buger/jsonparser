@@ -244,7 +244,9 @@ pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { Lookup
     if limit > chunk.len() { limit = chunk.len() }
     let n = 0u64
     while n < limit && !r.ready() && !r.done() {
-        if r.quote == '"' && n + 8 <= limit && !r.escaped && r.hex_left == 0 && r.utf8_left == 0 {
+        // Even two bytes can finish an empty key or let us copy a run.
+        // stop uses its scalar tail when a whole word is unavailable.
+        if r.quote == '"' && n + 2 <= limit && !r.escaped && r.hex_left == 0 && r.utf8_left == 0 {
             // Quotes, escapes and controls still go to read_step. Captured
             // bytes and keys are validated when their complete token is read.
             let d = chunk[n..limit]
@@ -257,7 +259,7 @@ pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { Lookup
                 for c in d[..run] { skip_string_byte(mut r, c)? }
             }
             n += run
-        } else if (r.state is .First | .Entry) && n + 8 <= limit && chunk[n] == '"' {
+        } else if (r.state is .First | .Entry) && n + 2 <= limit && chunk[n] == '"' {
             if r.frames[r.frames.len() - 1].close == '}' {
                 n = read_key_window(mut r, chunk[..limit], n)?
                 continue
