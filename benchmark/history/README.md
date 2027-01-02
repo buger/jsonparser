@@ -4,10 +4,12 @@ The [July 2026 anniversary post](https://blog.reqproof.com/p/celebrating-ten-yea
 compared several APIs and reported the quickest jsonparser method for
 each workload. We ran the first two experiments on an Apple M4 Max
 (macOS arm64, Go 1.26.3, `GOMAXPROCS=1`). The third also uses Linux x86-64.
+The fourth revisits the Mac with a newer Go release.
 
 1. [Check the selected values](#the-same-results-on-the-same-machine) across old and new implementations. This includes Blood and native C++.
 2. [Replay the Go benchmarks](#replaying-the-anniversary-benchmarks) exactly as written to see what changed since the article. Many of those functions discard results.
 3. [Change Go versions and machines](#what-did-go-and-the-machine-change) with the parser held fixed, then measure what the parser contributed.
+4. [Upgrade to Go 1.27.5](#go-1275-on-the-m4-max) and isolate the effect of the new standard library JSON decoder.
 
 ## The same results on the same machine
 
@@ -256,6 +258,88 @@ the two revisions for nine rounds after a discarded warmup, using
 controls after each pair. [All samples](replay.txt) include the old invalid
 easyjson medium result. The original functions often discard values, so
 keep these times separate from the result-checked table.
+
+## Go 1.27.5 on the M4 Max
+
+What happens if you keep the PR source and only upgrade Go? We rebuilt
+the same checkouts under Go 1.26.3 and [Go 1.27.5](https://go.dev/dl/#go1.27.5).
+Each row uses fresh runs of both versions. The last two columns compare
+the versions **within each of 12 pairs**, reversing their order each round.
+The change is the median percentage change in time. Negative means faster.
+
+| Checked PR #322 workload | Go 1.26.3 | Go 1.27.5 | Paired change | Go 1.27.5 faster |
+|---|---:|---:|---:|---:|
+| Log | 398 ns | 406 ns | +2.0% | 2/12 |
+| Profile | 1.852 µs | 1.855 µs | +0.3% | 4/12 |
+| Users and topics | 10.95 µs | 10.85 µs | −1.0% | 10/12 |
+| Sum 5,600 integers | 44.24 µs | 44.22 µs | +0.7% | 5/12 |
+
+The two PR builds were close. The small query usually got a little slower
+and the large query a little faster. Both builds summed the integers in about 44 µs
+in this run. Comparing the new build with the earlier 58.69 µs result
+would have overstated the benefit of upgrading Go. The median paired
+change can have a different sign from the change in medians. The
+[raw samples](go127.txt) include the original six Go benchmarks too.
+Those timings were noisier. Allocation medians were unchanged, at zero
+for the direct and `EachKey` benchmarks and 64 B in two allocations for
+`ObjectEach` into a struct.
+
+Here are the **Go 1.27.5** results alongside the other binaries timed in
+the same rounds. The query and API differences above still apply.
+
+| Implementation | Log, ns | Profile, µs | Users and topics, µs | Sum, µs |
+|---|---:|---:|---:|---:|
+| Go launch | 206 | wrong company | 59.24 | 240.80 |
+| Go v1.6.1 | 504 | 4.48 | 30.58 | 93.48 |
+| Go v1.8.0 | 442 | 3.02 | 19.91 | 138.37 |
+| **Go PR #322** | **406** | **1.86** | **10.85** | **44.22** |
+| GJSON `GetBytes` | 562 | 3.05 | 31.84 | 190.36 |
+| easyjson, corrected adapter | 447 | 3.83 | 48.64 | — |
+| Go `encoding/json` | 1,139 | 6.83 | 116.88 | 204.20 |
+| Blood jsonparser | 305 | 2.49 | 15.01 | 13.22 |
+| Blood `std.json.Pull` | 534 | 5.01 | 28.05 | 41.16 |
+| C++ simdjson On-Demand | 80 | 0.49 | 7.60 | 23.42 |
+
+We omitted Sonic because the pinned v1.15.2 selects
+[its standard library fallback](https://github.com/bytedance/sonic/blob/v1.15.2/compat.go)
+on Go 1.27. The log records the files selected by `go list` on each build.
+
+### Why the standard library gained more
+
+On the large query `encoding/json.Unmarshal` went from 187.62 to
+116.88 µs. The PR's throughput relative to that baseline went from 17.1×
+to 10.8×. The standard library fills fresh structs while jsonparser
+selects individual values. Both answer the same query.
+
+[Go 1.27 routes the original API through the v2 implementation](https://go.dev/doc/go1.27#jsonv2).
+We repeated the standard library measurements on **Go 1.27.5 only**,
+changing the build setting to `GOEXPERIMENT=nojsonv2` for one binary.
+We checked the selected decoder files and kept the same calls, types
+and checksum. The default won all 12 pairs on each input.
+
+| `encoding/json` query | Old implementation | Default | Paired time change |
+|---|---:|---:|---:|
+| Log | 2,234 ns | 1,374 ns | −40.7% |
+| Profile | 16.71 µs | 8.06 µs | −52.0% |
+| Users and topics | 210.22 µs | 129.63 µs | −38.5% |
+| Sum 5,600 integers | 567.93 µs | 246.48 µs | −56.4% |
+
+Use [this run's samples](jsonv2.txt) for the backend comparison. Host
+load changed between runs. [The runner](upgrade.py) uses `GOMAXPROCS=1`,
+rotates the first parser each round and runs both builds of each Go
+parser consecutively. It uses the same iteration counts as `run.py`
+except for `encoding/json`, which runs one fifth as many iterations.
+The original `go test` benchmarks use an 80 ms target. All timings
+exclude warmup.
+
+```sh
+python3 -B benchmark/history/upgrade.py --simdjson /path/to/simdjson/singleheader
+python3 -B benchmark/history/upgrade.py --stdlib
+```
+
+The first command uses Blood 0.0.27. Omit `--simdjson` to skip C++.
+The second needs only Python and Go. Both select Go via `GOTOOLCHAIN`
+in child processes and leave the installed default alone.
 
 ## Reproduce
 

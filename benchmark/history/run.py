@@ -60,11 +60,12 @@ def peers(tmp, suite, correct):
     return tmp / label
 
 
-def build(tmp, simdjson):
+def build(tmp, simdjson, *, labels=REVS, go_only=False):
     samples = {}
     fixtures = compare.fixtures()
     sources = {}
-    for label, rev in REVS.items():
+    for label in labels:
+        rev = REVS[label]
         root = sources[label] = checkout(tmp, label + "-source", rev)
         literals = (root / "benchmark/benchmark.go").read_bytes()
         old = dict(re.findall(rb"var (\w+)Fixture .*?`([^`]+)`", literals))
@@ -88,6 +89,8 @@ def build(tmp, simdjson):
     exe = peers(tmp, suite, True)
     for name in ("gjson", "easyjson", "sonic", "encoding"):
         samples[name] = (exe, name + "/")
+    if go_only:
+        return samples, old_easy
     bdir = tmp / "blood"
     bdir.mkdir()
     # Reuse the shipping Blood driver, including its independent Pull adapter.

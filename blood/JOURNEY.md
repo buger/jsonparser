@@ -1170,6 +1170,28 @@ If I'd stopped after reading the usernames and topics, I'd have said
 the best thing about the Blood port was what it taught me to do in Go.
 Then I gave it a column of integers and it beat every parser I tried.
 
+### I upgraded Go and my lead shrank
+
+On the users and topics query, my parser went from 17.1 times the
+throughput of `encoding/json` to 10.8 times. All I did was change Go
+versions.
+
+I [rebuilt both programs](../benchmark/history/README.md#go-1275-on-the-m4-max)
+with Go 1.26.3 and Go 1.27.5, then ran them in pairs on the M4 Max.
+My code went from **10.95 to 10.85 µs**. The standard library went
+from **187.62 to 116.88 µs**. I was still calling `json.Unmarshal`
+on the same structs.
+
+[Go 1.27 changed what happens behind that call](https://go.dev/doc/go1.27#jsonv2).
+I could even ask for the old implementation back. I built the same program
+twice with Go 1.27.5, once with `GOEXPERIMENT=nojsonv2` and once with
+the defaults. The new decoder took 38.5% less time on the large document
+and 56.4% less time on the integer array.
+
+My integer loop looked faster too. My earlier run took 58.69 µs. Go
+1.27.5 took 44.22 µs. Then I looked at the Go 1.26.3 binary I ran
+alongside it. **44.24 µs.**
+
 [The full results](../benchmark/history/README.md) include the first
 tagged release, the original Go benchmark replay, allocation counts,
 compiler settings, every timing sample and the programs to run it again.
