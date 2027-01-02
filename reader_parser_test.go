@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -722,7 +723,8 @@ func TestReaderParserSkippedValueReusesWindow(t *testing.T) {
 		}
 	})
 	// Allow for setup and the result, but not a new buffer for each read.
-	if allocs > 32 {
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
 		t.Fatalf("%.0f allocations while skipping 128 chunks", allocs)
 	}
 }
@@ -869,7 +871,8 @@ func TestReaderParserReusesWindowAcrossSplitTokens(t *testing.T) {
 			t.Fatalf("ArrayEach = %d elements, %v", seen, err)
 		}
 	})
-	if allocs > 32 {
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
 		t.Fatalf("%.0f allocations across many split keys and array elements", allocs)
 	}
 }
