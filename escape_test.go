@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -880,7 +881,7 @@ func TestPropertyUnicodeEscapes(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-014 [property]
-// reqproof:proptest escape.Escape, escape.appendJSONLiteral, escape.jsonKeyLen, escape.writeJSONKey, escape.SetString
+// reqproof:proptest escape.Escape, escape.writeJSONLiteral, escape.appendJSONLiteral, escape.jsonKeyLen, escape.writeJSONKey, escape.SetString
 // MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 // MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestPropertyQuotedKeysAndValues(t *testing.T) {
@@ -919,5 +920,58 @@ func checkEscapedRoundTrip(t *testing.T, value string) {
 		if err != nil || string(got) != value {
 			t.Fatalf("shift %d decoding %q: %q, %v", shift, body, got, err)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-014
+// reqproof:proptest:skip exhaustive byte encoding and single allocation check
+// MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
+func TestEscapeEveryByte(t *testing.T) {
+	var input, want strings.Builder
+	want.WriteByte('"')
+	for n := 0; n < 256; n++ {
+		c := byte(n)
+		input.WriteByte(c)
+		// Escape works on bytes. Preserve high bytes, including invalid UTF-8.
+		if c >= 32 && c != '"' && c != '\\' {
+			want.WriteByte(c)
+		} else {
+			encoded, err := json.Marshal(string(c))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want.Write(encoded[1 : len(encoded)-1])
+		}
+	}
+	want.WriteByte('"')
+	value := input.String()
+	var got []byte
+	allocs := testing.AllocsPerRun(10, func() { got = Escape(value) })
+	if string(got) != want.String() || len(got) != jsonKeyLen(value) {
+		t.Fatalf("got %q, want %q", got, want.String())
+	}
+	if allocs > 1 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("%.0f allocations for a single literal", allocs)
+	}
+}
+
+var benchmarkEscaped []byte
+
+func BenchmarkEscapeSizes(b *testing.B) {
+	for _, tc := range []struct{ name, input, want string }{
+		{"short", "abc", `"abc"`},
+		{"plain", strings.Repeat("a", 1024), `"` + strings.Repeat("a", 1024) + `"`},
+		{"tabs", strings.Repeat("a\t", 512), `"` + strings.Repeat(`a\t`, 512) + `"`},
+		{"control", strings.Repeat("\x01", 1024), `"` + strings.Repeat(`\u0001`, 1024) + `"`},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				benchmarkEscaped = Escape(tc.input)
+				if string(benchmarkEscaped) != tc.want {
+					b.Fatalf("Escape = %q", benchmarkEscaped)
+				}
+			}
+		})
 	}
 }

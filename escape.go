@@ -230,58 +230,67 @@ const lowerHex = "0123456789abcdef"
 // quotation marks.
 // SYS-REQ-014
 func Escape(in string) []byte {
-	var stackbuf [unescapeStackBufSize]byte
-	return appendJSONLiteral(stackbuf[:0], in)
+	out := make([]byte, jsonKeyLen(in))
+	writeJSONLiteral(out, in)
+	return out
+}
+
+// The caller has already measured the complete literal. If the two quotes
+// account for all extra bytes we can copy the string without scanning it again.
+// SYS-REQ-009, SYS-REQ-014
+func writeJSONLiteral(out []byte, in string) {
+	if len(out) == len(in)+2 {
+		out[0], out[len(out)-1] = '"', '"'
+		copy(out[1:], in)
+		return
+	}
+	appendJSONLiteral(out[:0], in)
+}
+
+// Extra bytes for a JSON string body. Control bytes use a six-byte Unicode
+// escape except for the five short escapes. Quote and backslash also double.
+var escapeExtra = [256]byte{
+	5, 5, 5, 5, 5, 5, 5, 5,
+	1, 1, 1, 5, 1, 1, 5, 5,
+	5, 5, 5, 5, 5, 5, 5, 5,
+	5, 5, 5, 5, 5, 5, 5, 5,
+	'"': 1, '\\': 1,
+}
+
+var shortEscape = [256]byte{
+	'"': '"', '\\': '\\', '\b': 'b', '\f': 'f', '\n': 'n', '\r': 'r', '\t': 't',
 }
 
 // SYS-REQ-009, SYS-REQ-014
 func appendJSONLiteral(out []byte, in string) []byte {
 	out = append(out, '"')
-
 	start := 0
 	for i := 0; i < len(in); i++ {
 		c := in[i]
-		if c >= 0x20 && c != '"' && c != '\\' {
+		extra := escapeExtra[c]
+		if extra == 0 {
 			continue
 		}
-
-		out = append(out, in[start:i]...)
-		switch c {
-		case '"', '\\':
-			out = append(out, '\\', c)
-		case '\b':
-			out = append(out, '\\', 'b')
-		case '\f':
-			out = append(out, '\\', 'f')
-		case '\n':
-			out = append(out, '\\', 'n')
-		case '\r':
-			out = append(out, '\\', 'r')
-		case '\t':
-			out = append(out, '\\', 't')
-		default:
+		if i != start {
+			out = append(out, in[start:i]...)
+		}
+		if extra == 1 {
+			out = append(out, '\\', shortEscape[c])
+		} else {
 			out = append(out, '\\', 'u', '0', '0', lowerHex[c>>4], lowerHex[c&0x0f])
 		}
 		start = i + 1
 	}
-
 	out = append(out, in[start:]...)
 	return append(out, '"')
 }
 
 // jsonKeyLen includes quotes and the extra bytes written by appendJSONLiteral.
-// SYS-REQ-009
+// SYS-REQ-009, SYS-REQ-014
 func jsonKeyLen(key string) int {
 	n := len(key) + 2
 	for i := 0; i < len(key); i++ {
-		switch key[i] {
-		case '"', '\\', '\b', '\f', '\n', '\r', '\t':
-			n++
-		default:
-			if key[i] < 0x20 {
-				n += 5 // Six bytes for a Unicode escape in place of one byte.
-			}
-		}
+		n += int(escapeExtra[key[i]])
 	}
 	return n
 }
@@ -298,7 +307,7 @@ func SetString(data []byte, val string, keys ...string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	appendJSONLiteral(slot[:0], val)
+	writeJSONLiteral(slot, val)
 	return out, nil
 }
 
