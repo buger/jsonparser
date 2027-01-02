@@ -963,6 +963,8 @@ func BenchmarkEscapeSizes(b *testing.B) {
 		{"plain", strings.Repeat("a", 1024), `"` + strings.Repeat("a", 1024) + `"`},
 		{"sparse", strings.Repeat("x", 1023) + "\t", `"` + strings.Repeat("x", 1023) + `\t"`},
 		{"mixed", strings.Repeat("test\t", 205), `"` + strings.Repeat(`test\t`, 205) + `"`},
+		{"front", "\n" + strings.Repeat("x", 1023), `"\n` + strings.Repeat("x", 1023) + `"`},
+		{"prose", strings.Repeat("plain text and symbols!\t", 43), `"` + strings.Repeat(`plain text and symbols!\t`, 43) + `"`},
 		{"tabs", strings.Repeat("a\t", 512), `"` + strings.Repeat(`a\t`, 512) + `"`},
 		{"control", strings.Repeat("\x01", 1024), `"` + strings.Repeat(`\u0001`, 1024) + `"`},
 	} {

@@ -261,29 +261,18 @@ var shortEscape = [256]byte{
 // SYS-REQ-009, SYS-REQ-014
 func appendJSONLiteral(out []byte, in string, first int) []byte {
 	out = append(out, '"')
-	start := 0
+	out = append(out, in[:first]...)
 	for i := first; i < len(in); i++ {
 		c := in[i]
-		extra := escapeExtra[c]
-		if extra == 0 {
-			continue
-		}
-		if i != start {
-			// Write isolated bytes directly, keeping longer runs as one copy.
-			if i == start+1 {
-				out = append(out, in[start])
-			} else {
-				out = append(out, in[start:i]...)
-			}
-		}
-		if extra == 1 {
+		switch escapeExtra[c] {
+		case 0:
+			out = append(out, c)
+		case 1:
 			out = append(out, '\\', shortEscape[c])
-		} else {
-			out = append(out, '\\', 'u', '0', '0', lowerHex[c>>4], lowerHex[c&0x0f])
+		default:
+			out = append(out, '\\', 'u', '0', '0', lowerHex[c>>4], lowerHex[c&15])
 		}
-		start = i + 1
 	}
-	out = append(out, in[start:]...)
 	return append(out, '"')
 }
 
