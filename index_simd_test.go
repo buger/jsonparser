@@ -17,6 +17,7 @@ import (
 )
 
 // Verifies: SYS-REQ-045, SYS-REQ-046, SYS-REQ-115 [property]
+// reqproof:proptest index_simd.blockMasks
 func TestClassifierLanes(t *testing.T) {
 	checkClassifier(t, classify64)
 }

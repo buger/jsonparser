@@ -46,7 +46,7 @@ func TestStringControlFirstHit(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-010, SYS-REQ-035, SYS-REQ-046, SYS-REQ-056 [property]
-// reqproof:proptest parser.deleteFoundConfig, parser.scanMutation, parser.scanBlockFrom
+// reqproof:proptest parser.deleteFoundConfig, parser.scanMutation, parser.scanBlockFrom, index_simd.scanBlockStart
 // MCDC SYS-REQ-010: delete_found_matches_removal=T, delete_leaves_source_intact=T, delete_path_is_provided=T, delete_returns_empty_document_without_path=F => TRUE
 // MCDC SYS-REQ-035: delete_completes_without_panic=T, delete_input_is_unusable_for_requested_path=T, delete_path_is_provided=T, delete_returns_original_input_on_unusable_input=T => TRUE
 // MCDC SYS-REQ-046: blockEnd_returns_negative_one=T, caller_handles_blockEnd_sentinel=T => TRUE
@@ -179,6 +179,28 @@ func TestArrayElementNumberBoundaries(t *testing.T) {
 		count, err := ArrayEachErr(doc, func([]byte, ValueType, int, error) error { return nil })
 		if count != 1 || err != MalformedJsonError {
 			t.Fatalf("%q: count %d, error %v", doc, count, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-042, SYS-REQ-046 [property]
+// reqproof:proptest parser.scanBlock
+func TestLargeContainerNeedsClosingByte(t *testing.T) {
+	for _, open := range []byte{'[', '{'} {
+		for n := 65534; n <= 65538; n++ {
+			doc := string(open) + strings.Repeat(" ", n-1)
+			for _, suffix := range []string{"", string(open + 2), string(open+2) + " more", `"` + string(open+2) + `"`} {
+				in := []byte(doc + suffix)
+				for _, selected := range []bool{false, true} {
+					want := -1
+					if len(suffix) > 0 && suffix[0] == open+2 {
+						want = n + 1
+					}
+					if got := scanBlock(DefaultConfig, in, open, open+2, selected); got != want {
+						t.Fatalf("%c length %d suffix %q selected %t: got %d want %d", open, n, suffix, selected, got, want)
+					}
+				}
+			}
 		}
 	}
 }

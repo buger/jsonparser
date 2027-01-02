@@ -392,6 +392,15 @@ func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int
 // delimiters. When returning a value every nested delimiter must match.
 // SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115
 func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool) int {
+	// Reject a large unfinished container before growing a stack for
+	// every opener. Complete documents usually end on their closer.
+	// A possible match (even inside a string) still needs the full scan.
+	if len(data) >= 64<<10 {
+		close := closingDelimiter(data[0])
+		if data[len(data)-1] != close && bytes.IndexByte(data, close) < 0 {
+			return -1
+		}
+	}
 	var local [32]byte
 	var stack []byte
 	if selected {

@@ -174,7 +174,8 @@ class GoLemmaTests(unittest.TestCase):
                 snapshot.mkdir()
                 archive = subprocess.check_output(["git", "archive", revision], cwd=ROOT)
                 subprocess.run(["tar", "-xf", "-"], input=archive, cwd=snapshot, check=True)
-            for item in [*snapshot.glob("*.go"), snapshot / "go.mod", snapshot / "go.sum"]:
+            # The default Go build links the architecture-specific scanners.
+            for item in [*snapshot.glob("*.go"), *snapshot.glob("*.s"), snapshot / "go.mod", snapshot / "go.sum"]:
                 if item.exists():
                     shutil.copyfile(item, pkg / item.name)
             fixtures = snapshot / HERE.relative_to(ROOT)
