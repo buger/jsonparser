@@ -1042,10 +1042,16 @@ func isIndexComponent(key string) bool {
 
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
 func createInsertComponent(keys []string, setValue []byte, comma, object bool) []byte {
+	buffer := make([]byte, calcAllocateSpace(keys, setValue, comma, object))
+	writeInsertComponent(buffer, keys, setValue, comma, object)
+	return buffer
+}
+
+// Write directly into the final document, including missing ancestors.
+// SYS-REQ-009, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113
+func writeInsertComponent(buffer []byte, keys []string, setValue []byte, comma, object bool) {
 	isIndex := isIndexComponent(keys[0])
 	offset := 0
-	lk := calcAllocateSpace(keys, setValue, comma, object)
-	buffer := make([]byte, lk, lk)
 	if comma {
 		offset += WriteToBuffer(buffer[offset:], ",")
 	}
@@ -1084,7 +1090,6 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 	if object && !isIndex {
 		offset += WriteToBuffer(buffer[offset:], "}")
 	}
-	return buffer
 }
 
 // SYS-REQ-009, SYS-REQ-111
@@ -1290,11 +1295,17 @@ func Set(data []byte, setValue []byte, keys ...string) (value []byte, err error)
 
 // SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110, SYS-REQ-111, SYS-REQ-115
 func setConfig(config Config, data []byte, setValue []byte, keys ...string) (value []byte, err error) {
-	// ensure keys are set
 	if len(keys) == 0 {
 		return nil, KeyPathNotFoundError
 	}
+	return appendSet(nil, config, data, setValue, keys, false)
+}
 
+// appendSet is the common Set operation. A wildcard has already resolved
+// the leading array index. Its element is a nested parent, even when
+// the remaining path is missing and the element is a scalar.
+// SYS-REQ-009, SYS-REQ-068, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113, SYS-REQ-115
+func appendSet(dst []byte, config Config, data, setValue []byte, keys []string, indexed bool) ([]byte, error) {
 	_, _, startOffset, endOffset, err := lookupValue(config, data, keys, true)
 	if err != nil {
 		if err != KeyPathNotFoundError {
@@ -1311,6 +1322,10 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 		} else {
 			for {
 				if depth == 0 {
+					if indexed {
+						startOffset, endOffset, err = 0, len(data), nil
+						break
+					}
 					first := nextTokenConfig(config, data)
 					if first < 0 || (data[first] != '{' && data[first] != '[') {
 						return nil, KeyPathNotFoundError
@@ -1358,29 +1373,30 @@ func setConfig(config Config, data []byte, setValue []byte, keys ...string) (val
 				}
 				comma, object = true, false
 				startOffset, depthOffset = insert, endOffset-1
-			} else if depth == 0 && object {
+			} else if depth == 0 && object && !indexed {
 				// Preserve the original padding inside an empty root object.
 				object = false
 				startOffset, depthOffset = insert, endOffset-1
 			}
 		}
-		insertComponent := createInsertComponent(keys[depth:], setValue, comma, object)
-		value = make([]byte, startOffset+len(insertComponent)+len(data)-depthOffset)
-		offset := copy(value, data[:startOffset])
-		offset += copy(value[offset:], insertComponent)
-		copy(value[offset:], data[depthOffset:])
-	} else {
-		// path currently exists
-		startComponent := data[:startOffset]
-		endComponent := data[endOffset:]
-
-		value = make([]byte, len(startComponent)+len(endComponent)+len(setValue))
-		newEndOffset := startOffset + len(setValue)
-		copy(value[0:startOffset], startComponent)
-		copy(value[startOffset:newEndOffset], setValue)
-		copy(value[newEndOffset:], endComponent)
+		rest := keys[depth:]
+		size := calcAllocateSpace(rest, setValue, comma, object)
+		if dst == nil {
+			dst = make([]byte, 0, startOffset+size+len(data)-depthOffset)
+		}
+		dst = append(dst, data[:startOffset]...)
+		n := len(dst)
+		dst = append(dst, make([]byte, size)...)
+		writeInsertComponent(dst[n:], rest, setValue, comma, object)
+		return append(dst, data[depthOffset:]...), nil
 	}
-	return value, nil
+
+	if dst == nil {
+		dst = make([]byte, 0, startOffset+len(setValue)+len(data)-endOffset)
+	}
+	dst = append(dst, data[:startOffset]...)
+	dst = append(dst, setValue...)
+	return append(dst, data[endOffset:]...), nil
 }
 
 // SYS-REQ-001, SYS-REQ-027, SYS-REQ-115
