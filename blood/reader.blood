@@ -102,8 +102,10 @@ priv fn read_close(mut r: ReaderParser) {
 priv fn reader_key_matches(r: ReaderParser) -> bool fails { LookupError } {
     let depth = r.frames.len() - 1
     let active = r.frames[depth].active
-    if needs_normalization(r.config, r.buf) {
-        let key = r.config.get_string(r.buf, [])?
+    let first = first_extension(r.config, r.buf)
+    if first < r.buf.len() {
+        let norm = normalize_json(r.config, r.buf, first)
+        let key = get_string(norm.bytes, [])?
         return active && key == r.path[depth]
     }
     let end = strict_string(r.buf, 1)?

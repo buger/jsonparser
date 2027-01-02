@@ -103,3 +103,21 @@ test "tiny windows preserve empty keys and split UTF-8 in skipped strings" {
         assert r.get()?.end == i && r.get_string()? == "done"
     }
 }
+
+test "lenient streaming borrows split names with ordinary JSON escapes" {
+    let cfg = Config { allow_single_quotes: true, allow_unknown_escapes: true, max_buffer_size: 3 }
+    let r = ReaderParser.new(["target"], cfg)
+    let prefix: [u8] = r#"{"reserve a long key":0,"#
+    let i = 0u64
+    while i < prefix.len() { i += r.feed(prefix[i..])? }
+    let tail: [u8] = r#""don't":0,"t\u0061rget":7}"#
+    assert feed_after_key(mut r, tail)? == tail.len() - 1
+    assert std.bytes.eq(r.get()?.raw, "7")
+
+    let extended = ReaderParser.new(["aq"], cfg)
+    let doc: [u8] = r#"{"a\q":8}"#
+    i = 0
+    while i < doc.len() && !extended.ready() { i += extended.feed(doc[i..])? }
+    assert extended.get()?.end == doc.len() - 1
+    assert std.bytes.eq(extended.get()?.raw, "8")
+}
