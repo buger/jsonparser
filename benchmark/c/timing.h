@@ -43,7 +43,7 @@ static uint64_t nanos(void) {
 }
 
 int main(int argc, char **argv) {
-    require(argc == 4, "usage: runner file mode iterations");
+    require(argc == 4 || argc == 5, "usage: runner file mode iterations [alternate]");
     const char *names[] = {"small", "medium", "large", "array-int", "validate"};
     int m = 0;
     while (m <= VALIDATE && strcmp(argv[2], names[m]) != 0) m++;
@@ -61,7 +61,14 @@ int main(int argc, char **argv) {
     char *data = malloc(len * 2);
     require(data && fread(data, 1, len, file) == len, "cannot read input");
     fclose(file);
-    memcpy(data + len, data, len);
+    if (argc == 5) {
+        file = fopen(argv[4], "rb");
+        require(file && fread(data + len, 1, len, file) == len && fgetc(file) == EOF &&
+                !ferror(file), "expected equal-length alternate input");
+        fclose(file);
+    } else {
+        memcpy(data + len, data, len);
+    }
 
     setup(len);
     uint64_t first = once(data, len, (enum mode)m), sum = 0;

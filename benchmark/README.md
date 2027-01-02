@@ -12,7 +12,7 @@ are reported separately.
 | --- | --- |
 | Go lookups and edits | [v1.8.0 comparison](#comparing-the-scanner-changes-with-v180) · [Read plans](PLANS.md) · [Streaming and wildcard edits](REUSE.md) |
 | Scanning and iteration | [Integer arrays](#integer-arrays) · [SIMD and portable code](blood/SIMD.md) |
-| Pure C | [Cursor, repeated lookups, validation, simdjson and yyjson](c/README.md) · [All samples](c/results/m4.txt) |
+| Pure C | [Cursor, learned layouts, integer batches, simdjson and yyjson](c/README.md) · [Timings](c/results/m4-layouts.txt) · [First run](c/results/m4.txt) |
 | Blood and the official parser | [Workloads and commands](blood/README.md) · [Blood website benchmarks](blood/UPSTREAM.md) |
 | Historical comparisons | [Releases, competitors and Go toolchains](history/README.md) · [Charts](history/charts/) |
 | Migration notes | [Blog draft](notes/JOURNEY.md) · [Codex field notes and retries](notes/CODEX-NOTES.md) |

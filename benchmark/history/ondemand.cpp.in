@@ -1,5 +1,5 @@
 // Optional simdjson On-Demand runner for the anniversary comparison.
-// Pass a fixture path, mode, and iteration count, as for benchmark/blood/main.blood.in.
+// Pass a fixture path, mode, iteration count and optional second fixture to alternate.
 #include "simdjson.h"
 
 #include <chrono>
@@ -65,9 +65,10 @@ struct Query {
 };
 
 int main(int argc, char **argv) {
-    if (argc != 4) return 2;
+    if (argc != 4 && argc != 5) return 2;
     auto a = simdjson::padded_string::load(argv[1]).value();
-    simdjson::padded_string b(a.data(), a.size());
+    auto b = argc == 5 ? simdjson::padded_string::load(argv[4]).value()
+                       : simdjson::padded_string(a.data(), a.size());
     std::string_view mode(argv[2]);
     int n = std::stoi(argv[3]);
     if (n < 1) return 2;

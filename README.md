@@ -620,11 +620,15 @@ reads and integer batches. Both borrow the input. Call `jp_validate`
 first when the whole document must be valid. This is a read-only API.
 The Go package still builds without a C compiler or cgo.
 
-The [C comparison](benchmark/c/README.md) includes Go, Blood, native C++
-simdjson On-Demand and C yyjson. On the M4 Max the C cursor extracted 92
-values from 28 KB in 8.38 µs, compared with 9.24 µs for simdjson. Full
-validation followed by the C query took 23.75 µs. Simdjson was fastest on
-the two smaller inputs. Blood led on the mixed signed integer sum.
+For records with stable layouts, `jp_apply` checks the full input and
+reuses learned field positions. On an Apple M4 Max the 92-field query
+took 41.48 µs to learn and read with workspace allocated, then 2.39 µs
+per matching document.
+The ordinary cursor took 5.80 µs and C++ simdjson On-Demand took 7.59 µs.
+Simdjson still led the cursor on both smaller queries. On mixed signed
+integers, C batches took 12.64 µs versus 29.35 µs for Blood. The
+[C comparison](benchmark/c/README.md) includes Go, yyjson, changing
+layouts, portable builds and all timing samples.
 
 ## Formal Verification
 
