@@ -473,24 +473,28 @@ func TestWildcardIndexedSetParity(t *testing.T) {
 		{`[{},{"x":0{}}]`, "1", 2, []string{"x"}},
 		{`[ {  }, null, "s", 1, [] ]`, "true", 5, []string{""}},
 		{`[ {"x":0}, {"x":1,"x":2}, {  }, "s", null ]`, `[0,1]`, 5, []string{"x"}},
-		{`[ "", "x
-", "🦋", [],{} ]`, `"y"`, 5, nil},
+		{`[ "", "x\n", "🦋", [],{} ]`, `"y"`, 5, nil},
 		{`[{"[1]":0},[0,1],null]`, "7", 3, []string{"[1]"}},
 	} {
-		want := []byte(tc.doc)
-		var wantErr error
-		for i := 0; i < tc.count; i++ {
-			path := append([]string{"[" + strconv.Itoa(i) + "]"}, tc.suffix...)
-			want, wantErr = jp.Set(want, []byte(tc.value), path...)
-			if wantErr != nil {
-				break
-			}
+		checkWildcardIndexes(t, tc.doc, tc.value, tc.count, tc.suffix)
+	}
+}
+
+func checkWildcardIndexes(t *testing.T, doc, value string, count int, suffix []string) {
+	t.Helper()
+	want := []byte(doc)
+	var wantErr error
+	for i := 0; i < count; i++ {
+		path := append([]string{"[" + strconv.Itoa(i) + "]"}, suffix...)
+		want, wantErr = jp.Set(want, []byte(value), path...)
+		if wantErr != nil {
+			break
 		}
-		raw := []byte(tc.doc + "sentinel")
-		got, err := jp.SetWildcard(raw[:len(tc.doc)], []byte(tc.value), append([]string{"[*]"}, tc.suffix...)...)
-		if err != wantErr || !bytes.Equal(got, want) || (got == nil) != (want == nil) || string(raw) != tc.doc+"sentinel" {
-			t.Errorf("SetWildcard(%q, %q, %q) = %q, %v, want %q, %v; input now %q", tc.doc, tc.value, tc.suffix, got, err, want, wantErr, raw)
-		}
+	}
+	raw := []byte(doc + "sentinel")
+	got, err := jp.SetWildcard(raw[:len(doc)], []byte(value), append([]string{"[*]"}, suffix...)...)
+	if err != wantErr || !bytes.Equal(got, want) || (got == nil) != (want == nil) || string(raw) != doc+"sentinel" {
+		t.Errorf("SetWildcard(%q, %q, %q) = %q, %v, want %q, %v; input now %q", doc, value, suffix, got, err, want, wantErr, raw)
 	}
 }
 
@@ -515,6 +519,23 @@ func BenchmarkWildcardEdits(b *testing.B) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-113 [property]
+// reqproof:proptest wildcard.SetWildcard, wildcard.resume, parser.appendSet, parser.writeInsertComponent
+// Compare the bulk write with concrete Set calls, including intermediate
+// results that change later indexes or damage the mutation prefix.
+func TestPropertyWildcardConcretePaths(t *testing.T) {
+	elements := []string{`{"x":0}`, `{ }`, `{"x":0,"x":1}`, `"text"`, `[0,1]`, `null`, `{"x":0{}}`}
+	for _, a := range elements {
+		for _, b := range elements {
+			for _, suffix := range [][]string{nil, {"x"}, {""}, {"[1]"}, {"a", "b"}} {
+				for _, v := range []string{"7", `"x\n"`, "[0,1]", "1,2", "}"} {
+					checkWildcardIndexes(t, "["+a+", "+b+", {}]", v, 3, suffix)
+				}
+			}
 		}
 	}
 }
