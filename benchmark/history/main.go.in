@@ -1,4 +1,4 @@
-// Timed loop and digest match blood/main.blood.in. Fixture strings have no escapes.
+// Timed loop and digest match benchmark/blood/main.blood.in. Fixture strings have no escapes.
 package main
 
 import (

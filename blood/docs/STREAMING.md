@@ -66,7 +66,7 @@ Each call consumes at most 64 KiB or a smaller nonzero
 the supplied chunk when possible. Split or escaped names use a reusable
 buffer. The reader keeps its path, nesting stack and the current key or
 selected value between calls. Large names and values may exceed the read
-window. The [benchmarks](../benchmark/REUSE.md) include seven-byte feeds.
+window. The [benchmarks](../../benchmark/REUSE.md) include seven-byte feeds.
 
 The reader checks skipped containers with the same frame stack used for
 path descent. It validates skipped numbers and literals incrementally and
@@ -100,5 +100,5 @@ to the original bytes. Edits preserve untouched escapes and quote styles.
 
 The reader only normalizes individual keys and values. Split keys can use
 its retained buffer, even with ordinary JSON escapes. The package-level
-functions skip the optional syntax scan entirely. See the [measurements](../benchmark/REUSE.md#further-reuse-in-go-and-blood)
+functions skip the optional syntax scan entirely. See the [measurements](../../benchmark/REUSE.md#further-reuse-in-go-and-blood)
 for long strings and documents with many short fields.

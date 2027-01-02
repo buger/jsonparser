@@ -1,30 +1,30 @@
 # Two implementations, one repository
 
 Keep the existing Go module at the root. Give Blood a separate package at
-[`blood/package.blood`](package.blood), a separate release tag series and
+[`blood/package.blood`](../package.blood), a separate release tag series and
 its own verification results. Sharing a commit makes it possible to review
 a specification change and both implementations together. It doesn't force
 their release dates, APIs or supported platforms to coincide.
 
 ## What works now
 
-- Go consumers still import `github.com/buger/jsonparser`. The module
-  path, dependencies and public Go API are unchanged. The Go scanner
-  now selects optimized ARM64 and AMD64 paths with a portable fallback.
-  The timing driver
-  is compiled from a [temporary Go source](baseline.go.in). A Go module download may include additional
-  source and documentation files.
+- Go consumers still import `github.com/buger/jsonparser`. The Go scanner
+  selects optimized ARM64 and AMD64 paths with a portable fallback.
+  The [benchmark module](../../benchmark/go.mod) has its own dependencies.
+  Go excludes that module, including the [timing driver](../../benchmark/blood/baseline.go.in),
+  results and migration notes, from the library download. The Blood
+  source, tests and package guides remain in the library archive.
 - The Blood package has `caps: []` and no external runtime dependencies.
   Its API includes `jsonparser.get` and `jsonparser.get_int`.
-  The benchmark entry point is a [template](main.blood.in) staged only
+  The benchmark entry point is a [template](../../benchmark/blood/main.blood.in) staged only
   for timing runs. Only the disposable executable package receives the
   filesystem, environment and standard I/O capabilities.
-- [The consumer check](contracts.py) builds a separate Go module with a
+- [The consumer check](../compat/contracts.py) builds a separate Go module with a
   local replace and a separate Blood workspace member with a path dependency.
   Both import the library through its public API. This tests the checkout.
-  The [root README](../README.md#blood) also shows a tested Git install.
+  The [root README](../../README.md#blood) also shows a tested Git install.
   The package has no release tag yet.
-- The [model checker](verification/package.blood) depends on `verify` only
+- The [model checker](../verification/package.blood) depends on `verify` only
   in tests. Its lockfile pins a specific upstream commit and package hash.
   Fetched libraries don't transfer their test dependencies to consumers.
 
@@ -70,22 +70,22 @@ on both axes, package version and compiler version.
 
 ## Reusing ReqProof specifications
 
-The current [project configuration](../proof.yaml) names Go components.
-The [verification workflow](../docs/verification.md) describes the Go
+The current [project configuration](../../proof.yaml) names Go components.
+The [verification workflow](../../docs/verification.md) describes the Go
 test, coverage and MC/DC evidence. Keep that audit independent of Blood
 until the second implementation has equivalent tooling and reviewed links.
 
-Run `python3 -B blood/contracts.py` from the repository root. The script
+Run `python3 -B blood/compat/contracts.py` from the repository root. The script
 checks each referenced requirement ID against the authored YAML and
 compiles separate tests from one set of hand-written examples. The expected
 answer comes from the examples. Go and Blood both need to meet it.
 
 | Shared source | Examples exercised | Scope still open |
 | --- | --- | --- |
-| [SYS-REQ-001](../specs/system/requirements/SYS-REQ-001.req.yaml) | Escaped key and raw string, array path, first complete duplicate path, type and exclusive end | Recovery from malformed prefixes, all duplicate shapes, Go slice capacity |
-| [SYS-REQ-003](../specs/system/requirements/SYS-REQ-003.req.yaml) | Negative signed integer and maximum signed value | Unsigned API, detailed overflow and syntax error mapping |
-| [SYS-REQ-045](../specs/system/requirements/SYS-REQ-045.req.yaml) | Unterminated root string | Every caller of the internal string scanner |
-| [SYS-REQ-046](../specs/system/requirements/SYS-REQ-046.req.yaml) | Truncated array and object | Every caller and recovery rule |
+| [SYS-REQ-001](../../specs/system/requirements/SYS-REQ-001.req.yaml) | Escaped key and raw string, array path, first complete duplicate path, type and exclusive end | Recovery from malformed prefixes, all duplicate shapes, Go slice capacity |
+| [SYS-REQ-003](../../specs/system/requirements/SYS-REQ-003.req.yaml) | Negative signed integer and maximum signed value | Unsigned API, detailed overflow and syntax error mapping |
+| [SYS-REQ-045](../../specs/system/requirements/SYS-REQ-045.req.yaml) | Unterminated root string | Every caller of the internal string scanner |
+| [SYS-REQ-046](../../specs/system/requirements/SYS-REQ-046.req.yaml) | Truncated array and object | Every caller and recovery rule |
 
 The suite now has 17 examples. The nine additional workflows cover
 SYS-REQ-009 and 010 (string edits and deletion), and 112 through 118

@@ -20,7 +20,7 @@ warms up once, then rotates the four executables for 12 timed rounds.
 
 These are medians in nanoseconds on an Apple M4 Max, Go 1.26.3 and Blood
 0.0.27 with release, opt 3 and full LTO. Lower is better. Compare each
-language with its own baseline. The ratios in the [raw samples](simd-samples.txt)
+language with its own baseline. The ratios in the [raw samples](results/simd-samples.txt)
 all use the old Go executable as their denominator. Small differences can
 move with code layout and machine load.
 
@@ -65,17 +65,17 @@ from an end-to-end comparison alone is risky.
 
 ## What changed
 
-- [Go](../parser.go) folds bracket types together and checks eight bytes
+- [Go](../../parser.go) folds bracket types together and checks eight bytes
   for quotes or brackets after an array starts with a digit. Its existing
   structural scan resumes at the first potentially interesting word.
   Key lookup now reuses the existing plain-string scan with an escape
   fallback that retains the original key start.
-- [Blood](custom/strict.blood) checks digit, comma and zero masks across
+- [Blood](../../blood/custom/strict.blood) checks digit, comma and zero masks across
   16 lanes. Only complete unsigned integer prefixes are consumed. Decimal
   points, signs, whitespace, uncertain leading zeros and invalid separators
   return control to the normal strict parser. Scalar reads can finish
   before entering the container loop.
-- [Go](../bytes.go) starts word conversion at 16 digits. [Blood](custom/numbers.blood)
+- [Go](../../bytes.go) starts word conversion at 16 digits. [Blood](../../blood/custom/numbers.blood)
   starts at eight and uses a vector range check for longer fractions.
   Both combine up to 16 decimal digits before resuming checked arithmetic.
   Syntax errors after overflow still take priority.
@@ -85,7 +85,7 @@ and [number parser](https://github.com/simdjson/simdjson/blob/v5.6.1/include/sim
 That revision used no external dependency, input padding, assembly,
 public API change or full-document structural index.
 
-The [Go tests](../bytes_test.go) and [Blood tests](strict_tests.blood)
+The [Go tests](../../bytes_test.go) and [Blood tests](../../blood/strict_tests.blood)
 exercise every byte in every position of a 16-digit input. The Blood
 tests also compare array boundaries against Pull, both at the root and
 when skipping a sibling. The finite scanner model covers nesting and
@@ -93,9 +93,9 @@ delimiters. It does not prove the new arithmetic or SIMD masks.
 
 ## Bounded indexes
 
-Run `python3 -B blood/simd_compare.py --index` with `614748f` available
+Run `python3 -B benchmark/blood/simd_compare.py --index` with `614748f` available
 locally. The old binaries already include the numeric optimizations.
-The [raw samples](index-samples.txt) use the same host, flags and
+The [raw samples](results/index-samples.txt) use the same host, flags and
 12-round protocol. Every operation builds its own masks in the timed
 loop. The first two short workloads overlapped part of a race test run.
 Treat small differences as noise.
@@ -122,19 +122,19 @@ grammar, escapes and UTF-8, so the two root timings cover different work.
 
 ### Portability and checks
 
-- [ARM64 NEON](../index_arm64.s) and [AMD64 AVX2 or SSE2](../index_amd64.s)
-  classify up to four complete 64-byte blocks. [Shared Go code](../index_simd.go)
+- [ARM64 NEON](../../index_arm64.s) and [AMD64 AVX2 or SSE2](../../index_amd64.s)
+  classify up to four complete 64-byte blocks. [Shared Go code](../../index_simd.go)
   resolves quote parity, carries escapes across blocks and consumes the
   bracket masks. The portable path handles input slices under 512 bytes,
   single quotes, other architectures, `purego`, App Engine, TinyGo, race
   and sanitizer builds.
-- [Blood](custom/strict.blood) uses native `std.simd.u8x64` and a rolling
+- [Blood](../../blood/custom/strict.blood) uses native `std.simd.u8x64` and a rolling
   string-stop index in the strict container walker. The index lives for
   one traversal. UTF-8, escapes and short tails use existing routines.
   There is no new target-specific source or public API.
-- [SIMD differential tests](../index_simd_test.go) check every classifier
+- [SIMD differential tests](../../index_simd_test.go) check every classifier
   lane, long escape runs and randomized inputs in both delimiter modes.
-  Race tests exercise the portable fallback. The [Blood tests](strict_tests.blood)
+  Race tests exercise the portable fallback. The [Blood tests](../../blood/strict_tests.blood)
   compare indexed reads against Pull across vector boundaries, including
   invalid UTF-8. Both suites test the shipped code. The finite models
   do not cover register-level masks or the assembly implementation.
@@ -180,7 +180,7 @@ measure hardware counters. The SSE2 code kept its original instructions.
 The table shows the subsequent 12-round medians in µs on CPU 2 with
 GOMAXPROCS=1. All drivers alternated between two copies of the same bytes,
 rotated execution order and checked both single and aggregate results
-against Python. [Raw samples](epyc-samples.txt) include a second run with
+against Python. [Raw samples](results/epyc-samples.txt) include a second run with
 two distinct cores available. The multiplexed VM is a single test host.
 
 | Operation | Portable | SSE2 | AVX2 | MinIO | C++ On-Demand | C++ DOM |
@@ -209,7 +209,7 @@ with different APIs and validation guarantees.
 These tests compare [5ad76c6](https://github.com/buger/jsonparser/commit/5ad76c6f4655c76c36f22a9a39cda248db54104d)
 with the [next scanner](https://github.com/buger/jsonparser/commit/bf4fb13).
 The starting point **already includes** NEON, AVX2 and SSE2. See the
-[release comparison](../benchmark/README.md) for the older Go baseline.
+[release comparison](../README.md) for the older Go baseline.
 
 ### Why did the portable build win on a small object?
 
@@ -234,7 +234,7 @@ AMD EPYC 7R13, Linux, pinned to vCPU 2 with GOMAXPROCS=1. The first
 table uses Go 1.26.3, GOAMD64=v1, cgo disabled, `-trimpath`, one warm-up
 and 12 timed rounds in rotating order. Each revision uses the same
 historical driver. Times are median ns/op. Compare old and new **within
-one build mode**. [All samples](scanner-samples.txt) include an eight-round
+one build mode**. [All samples](results/scanner-samples.txt) include an eight-round
 cross-check with Go 1.27.4. That compiler measured 297.2 → 286.9 ns on
 the one-pass object query.
 
@@ -261,7 +261,7 @@ on the 241-byte deeply nested portable case is also visible.
 
 The next table uses Go 1.27.4 on the same VM. Each executable ran six
 times in alternating order, 100 ms per benchmark. These are **µs/op**.
-The [benchmark source](../scan_benchmark_test.go) builds a compact array
+The [benchmark source](../../scan_benchmark_test.go) builds a compact array
 of 5,600 integers, then embeds it as a child or a sibling. The dense
 case contains 1,000 tiny objects. The string case skips 28,000 ordinary
 bytes. Both reader cases fit in one window.
@@ -303,7 +303,7 @@ bytes. Both reader cases fit in one window.
   boundaries fall back to byte validation. Only an inactive array
   may skip proven integer runs without counting indexes. Configured
   reads and edits avoid a normalization buffer when there are no
-  extension markers. [Allocation tests](custom/budgets_tests.blood)
+  extension markers. [Allocation tests](../../blood/custom/budgets_tests.blood)
   cover ordinary lenient reads. Extending the rolling string index
   to every cursor increased cursor size without a reliable improvement.
 
@@ -314,8 +314,8 @@ of 5ad76c6 and alternate the two test binaries.
 
 ```sh
 export GOMAXPROCS=1 CGO_ENABLED=0
-python3 -B blood/scan_compare.py --layout
-python3 -B blood/scan_compare.py
+python3 -B benchmark/blood/scan_compare.py --layout
+python3 -B benchmark/blood/scan_compare.py
 go test -run '^$' -bench '^BenchmarkSharedScans$' -benchtime=100ms -benchmem .
 ```
 
@@ -323,14 +323,14 @@ In the final regression run we compared each implementation with its
 own previous version on 10,000 generated inputs and 40,000 mutations,
 seed 42. All 15 observed operations matched their respective baselines.
 Go and Blood also agreed with each other across the valid generation
-run. The [known differences on malformed input](differential/README.md)
+run. The [known differences on malformed input](../../blood/differential/README.md)
 still apply.
 
 ## How Blood fits 64 bytes into NEON
 
 We inspected the ARM64 executable from the standard benchmark runner on
 the M4 Max. Blood 0.0.27 (`fcb6d629`) compiled the actual
-[`stop_mask`](custom/strict.blood#L56) with release mode, optimization
+[`stop_mask`](../../blood/custom/strict.blood#L56) with release mode, optimization
 level 3 and full LTO. A `u8x64` describes 64 byte lanes. Each
 [NEON register](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Neon%20Programmers%20Guide/102159_0104_01_CodingForNeon.pdf#page=10)
 holds 16 of them. In the inlined loop, `otool -tvV` showed these loads
@@ -356,12 +356,12 @@ and targets may select other instructions.
 
 ## Validating batches of integers in Go
 
-Blood's [integer loop](custom/strict.blood#L247) uses 16 lanes to validate
+Blood's [integer loop](../../blood/custom/strict.blood#L247) uses 16 lanes to validate
 compact unsigned integers. We adapted the algorithm to Go's 64-byte
 blocks and kept the comma positions so we can hand out individual tokens.
 The string scan above and this number scan answer different questions.
 
-[Go](../parser.go) builds one mask each for digits, commas and zeroes.
+[Go](../../parser.go) builds one mask each for digits, commas and zeroes.
 Shifting the commas left and setting bit zero marks every number start.
 A comma at a start means a missing element. A zero at a start followed
 by another digit means a leading zero. Either case, or any byte other
@@ -375,20 +375,20 @@ point, an exponent or an invalid character.
   callback. The usual parser handles the remaining suffix.
 * `GetArrayLen` counts the set bits. Set and Append can skip a validated
   prefix while retaining the requirement for a value after each comma.
-* [ReaderParser](../reader_parser.go) only uses bytes already in its
+* [ReaderParser](../../reader_parser.go) only uses bytes already in its
   window. It leaves the final separator for normal refill and error
   handling. A block holds at most 32 complete integers with commas,
   so a lookup can skip a batch when its target is at least 32 items away.
 * A root span still uses the structural scanner. `ParseInt` still does
   the conversion and overflow check when a caller asks for the number.
 
-The implementations use [NEON](../index_arm64.s), [AVX2 or SSE2](../index_amd64.s)
-and [portable Go](../index_generic.go). The [mask test](../integer_masks_test.go)
+The implementations use [NEON](../../index_arm64.s), [AVX2 or SSE2](../../index_amd64.s)
+and [portable Go](../../index_generic.go). The [mask test](../../integer_masks_test.go)
 checks all 256 possible bytes at every lane and 64 starting offsets.
 Both x86 paths ran under Rosetta with AVX2 advertised and hidden. The
 earlier native EPYC results predate this change.
 
-The [new measurements](../benchmark/README.md#integer-arrays) include
+The [new measurements](../README.md#integer-arrays) include
 iteration, integer sums, counts, reads through a stream and edits.
 
 ## Returning integer boundaries to Blood
@@ -399,7 +399,7 @@ Returning each element requires every boundary along the way. Replacing
 the skip loop with the iterator classifier slowed the root-span trial
 from about 2.8 to 3.9 µs, so the two loops have different jobs.
 
-[The batch classifier](custom/integer_runs.blood) uses `std.simd.u8x64`
+[The batch classifier](../../blood/custom/integer_runs.blood) uses `std.simd.u8x64`
 to locate digits, minus signs, zeros and commas. A second check handles
 a space after every comma. With 16–63 bytes left, it tries compact input
 in 16-byte blocks. Other layouts go through the usual strict reader.
@@ -424,7 +424,7 @@ After a miss the iterator waits 64 bytes before probing again.
   decimal pairs, and finishes the tail one digit at a time. Longer numbers
   keep the existing overflow checks. No new CPU-specific assembly is needed.
 
-The [array tests](array_runs_tests.blood) cover separator boundaries,
+The [array tests](../../blood/array_runs_tests.blood) cover separator boundaries,
 negative zero, malformed inputs, overflow, original offsets and a
-zero-allocation sum. The [comparison](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+zero-allocation sum. The [comparison](../README.md#comparing-with-blood-on-the-same-array)
 includes signed inputs and comma-space separators.

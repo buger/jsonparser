@@ -1,6 +1,6 @@
 namespace jsonparser
 
-// Exercise the same two raw lookup paths as compare.py --readme.
+// Exercise the same two raw lookup paths as benchmark/blood/compare.py --readme.
 // A missing key or wrong type must never count as a syntax error.
 priv fn port_rejects(d: [u8], path: [str]) -> bool fails { LookupError } {
     try { let _ = get(d, path)?; false } catch {

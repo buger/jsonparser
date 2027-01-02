@@ -16,7 +16,7 @@ The fourth revisits the Mac with a newer Go release.
 Each cell is the median time to answer one query on a hot input, including
 a checksum over the requested results. **Lower is better.** The first
 column uses nanoseconds. All others use microseconds. The fourth workload
-is a new control. See [all samples and paired changes](checked.txt).
+is a new control. See [all samples and paired changes](results/checked.txt).
 
 | Implementation | Small, ns | Medium, µs | Large, µs | Sum 5,600 integers, µs |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ is a new control. See [all samples and paired changes](checked.txt).
 | Blood `std.json.Pull` | 540 | 5.26 | 28.03 | 55.90 |
 | Native C++ simdjson v5.6.1 On-Demand | 80 | 0.49 | 7.53 | 30.82 |
 
-![Time to select the same 92 values, by release and implementation](ten-years.svg)
+![Time to select the same 92 values, by release and implementation](charts/ten-years.svg)
 
 The March 2016 source and the first tagged release are four years apart.
 We compiled each checkout with the same modern compiler and left the
@@ -63,7 +63,7 @@ checksum](main.go.in). Strings in these selected fields have no JSON
 escapes. There is a separator after each string. A null contributes
 the literal `null`. The integer control returns a sum. Each executable
 reports one result and the accumulated result of all timed iterations.
-Both have to agree with [Python's independent reference](../../blood/compare.py).
+Both have to agree with [Python's independent reference](../blood/compare.py).
 Matching these valid inputs says nothing about error handling on other data.
 
 **Three results are deliberately excluded.**
@@ -98,7 +98,7 @@ uses a forward cursor in source order and feeds results into the checksum
 in the agreed order. It reuses parser storage, a vector of URL views and
 two already padded inputs. Apple Clang 21.0.0 compiled it with C++20,
 `-O3 -DNDEBUG -march=native`. MinIO's Go port is a different implementation.
-Its [earlier x86-64 numbers](../../blood/SIMD.md#native-amd64-on-miso)
+Its [earlier x86-64 numbers](../blood/SIMD.md#native-amd64-on-miso)
 come from a different machine and are excluded here.
 
 Each program warms up once, then the starting position rotates by one
@@ -117,14 +117,14 @@ On the large query PR #322 took less time in all 12 rounds against the
 2016 launch, v1.6.1, v1.8.0, GJSON and Blood jsonparser. On the integer
 sum, Blood jsonparser took less time than the Go PR in all 12 rounds.
 
-![Comparing extraction and integer conversion at similar input sizes](two-workloads.svg)
+![Comparing extraction and integer conversion at similar input sizes](charts/two-workloads.svg)
 
 ### When the input is already a string
 
 The [GJSON v1.19.0 byte adapter](https://github.com/tidwall/gjson/blob/v1.19.0/gjson.go#L3302-L3344)
 views the input as a string for lookup and copies the selected results.
 A caller that already owns a string can use `Get`. We measured both in a
-[separate run](strings.txt) against the same Go PR and Sonic v1.16.0's
+[separate run](results/strings.txt) against the same Go PR and Sonic v1.16.0's
 `ast.NewSearcher` with its default validation. String preparation was
 outside the timer. A fresh search started on each query.
 
@@ -158,7 +158,7 @@ machine to the March 20 results.
 Go 1.6 predates [native Go on Apple silicon](https://go.dev/doc/go1.16).
 We ran it alongside Go 1.26.3 on one virtual CPU of an AMD EPYC 7R13
 Linux VM. We also repeated the modern builds on the M4 Max. Here are the
-medians from the [x86-64](toolchains-x86.txt) and [arm64](toolchains-m4.txt)
+medians from the [x86-64](results/toolchains-x86.txt) and [arm64](results/toolchains-m4.txt)
 runs of this separate control. Both check every result. The launch
 parser fails the profile query, so we omitted that query from the checked runs.
 
@@ -171,7 +171,7 @@ parser fails the profile query, so we omitted that query from the checked runs.
 | `encoding/json` into structs | 1.6 | 4,245 | 641.78 | — | — |
 | `encoding/json` into structs | 1.26.3 | 2,654 | 235.16 | 1,945 | 193.53 |
 
-![Changing Go and then changing jsonparser on one AMD VM](go-toolchain.svg)
+![Changing Go and then changing jsonparser on one AMD VM](charts/go-toolchain.svg)
 
 On the **same AMD VM**, the checked large query shows two effects, using
 ratios of medians.
@@ -221,7 +221,7 @@ The [2016 `GetNumber`](https://github.com/buger/jsonparser/blob/faf14254f6280583
 called `strconv.ParseFloat(string(v), 64)`. Go 1.6 reported that
 `string(v)` escaped to the heap. Go 1.26.3 reported that it did not.
 The [allocation probe](allocations.go.in) collects the 30 topics once,
-then reads all 30 IDs 1,000 times with each method. [Raw results](allocations.txt)
+then reads all 30 IDs 1,000 times with each method. [Raw results](results/allocations.txt)
 show zero allocations per pass for `Get` on either toolchain. `GetNumber`
 went from 30 to zero, accounting for the entire 32 → 2 difference.
 This identifies the allocation change. We have no breakdown of how
@@ -255,7 +255,7 @@ for `EachKey`.
 The July results were five-run medians. Our [replay](replay.py) alternates
 the two revisions for nine rounds after a discarded warmup, using
 `go test -cpu=1 -benchmem` with an 80 ms target. It runs the competitor
-controls after each pair. [All samples](replay.txt) include the old invalid
+controls after each pair. [All samples](results/replay.txt) include the old invalid
 easyjson medium result. The original functions often discard values, so
 keep these times separate from the result-checked table.
 
@@ -279,7 +279,7 @@ and the large query a little faster. Both builds summed the integers in about 44
 in this run. Comparing the new build with the earlier 58.69 µs result
 would have overstated the benefit of upgrading Go. The median paired
 change can have a different sign from the change in medians. The
-[raw samples](go127.txt) include the original six Go benchmarks too.
+[raw samples](results/go127.txt) include the original six Go benchmarks too.
 Those timings were noisier. Allocation medians were unchanged, at zero
 for the direct and `EachKey` benchmarks and 64 B in two allocations for
 `ObjectEach` into a struct.
@@ -324,7 +324,7 @@ and checksum. The default won all 12 pairs on each input.
 | Users and topics | 210.22 µs | 129.63 µs | −38.5% |
 | Sum 5,600 integers | 567.93 µs | 246.48 µs | −56.4% |
 
-Use [this run's samples](jsonv2.txt) for the backend comparison. Host
+Use [this run's samples](results/jsonv2.txt) for the backend comparison. Host
 load changed between runs. [The runner](upgrade.py) uses `GOMAXPROCS=1`,
 rotates the first parser each round and runs both builds of each Go
 parser consecutively. It uses the same iteration counts as `run.py`

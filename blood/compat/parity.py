@@ -5,19 +5,19 @@ from pathlib import Path
 import shutil
 import subprocess
 
-HERE = Path(__file__).resolve().parent
+BLOOD = Path(__file__).resolve().parents[1]
 
 def replay(tmp, name, oracle_source, blood_test):
     oracle = tmp / "export_test.go"
     oracle.write_text(oracle_source)
     overlay = tmp / "overlay.json"
-    overlay.write_text(json.dumps({"Replace": {str(HERE.parent / oracle.name): str(oracle)}}))
+    overlay.write_text(json.dumps({"Replace": {str(BLOOD.parent / oracle.name): str(oracle)}}))
     cases = tmp / "cases.jsonl"
     subprocess.run(["go", "test", "-count=1", "-run", "^TestExportCases$",
-                    "-overlay", overlay, "."], cwd=HERE.parent, check=True,
+                    "-overlay", overlay, "."], cwd=BLOOD.parent, check=True,
                    env=dict(os.environ, PARITY_CASES=str(cases)))
     package = tmp / "blood"
-    shutil.copytree(HERE, package, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(BLOOD, package, ignore=shutil.ignore_patterns("__pycache__"))
     rows = cases.read_text().splitlines()
     if not rows:
         raise ValueError("Go exported no comparison cases")

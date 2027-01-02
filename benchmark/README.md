@@ -6,6 +6,21 @@ includes GJSON, easyjson, Sonic, Go's standard library, Blood and C++
 simdjson. The historical Go benchmarks and the result-checked queries
 are reported separately.
 
+## Find an experiment
+
+| Topic | Method and results |
+| --- | --- |
+| Go lookups and edits | [v1.8.0 comparison](#comparing-the-scanner-changes-with-v180) · [Read plans](PLANS.md) · [Streaming and wildcard edits](REUSE.md) |
+| Scanning and iteration | [Integer arrays](#integer-arrays) · [SIMD and portable code](blood/SIMD.md) |
+| Blood and the official parser | [Workloads and commands](blood/README.md) · [Blood website benchmarks](blood/UPSTREAM.md) |
+| Historical comparisons | [Releases, competitors and Go toolchains](history/README.md) · [Charts](history/charts/) |
+| Migration notes | [Blog draft](notes/JOURNEY.md) · [Codex field notes and retries](notes/CODEX-NOTES.md) |
+
+The raw measurements live next to the corresponding reports in
+[results/](results/), [blood/results/](blood/results/) and
+[history/results/](history/results/). They retain the original commands
+and filenames. Use the commands in the guides for the current checkout.
+
 ## Integer arrays
 
 This follow-up compares [v1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0),
@@ -13,7 +28,7 @@ the [earlier PR](https://github.com/buger/jsonparser/tree/6cad271961ff7e4487e6a2
 and the [integer scanner](https://github.com/buger/jsonparser/tree/ee8519214eb0ce649c615e2c68de973fb7f686e6).
 The array contains the integers 0 through 5,599, occupies 26,891 bytes
 and sums to 15,677,200. The [Go benchmarks](../scan_benchmark_test.go)
-use the same inputs in all three builds. The [scanner notes](../blood/SIMD.md#validating-batches-of-integers-in-go)
+use the same inputs in all three builds. The [scanner notes](blood/SIMD.md#validating-batches-of-integers-in-go)
 describe which operations can consume many values at once.
 
 Times are **median ns/op** on an Apple M4 Max, macOS arm64, Go 1.26.3,
@@ -24,7 +39,7 @@ median of each round's time change from 6cad271 to ee85192. **Faster in**
 counts rounds with less time than 6cad271. Different machine load across
 rounds means the change can differ from dividing the two column medians.
 Median allocations and bytes allocated stayed the same. See the
-[raw samples](integer-samples.txt).
+[raw samples](results/integer-samples.txt).
 
 | Workload | v1.8.0 | 6cad271 | ee85192 | Paired change | Faster in |
 |---|---:|---:|---:|---:|---:|
@@ -98,10 +113,10 @@ go test -c -o scans.test .
 **Blood now wins the integer sum.** The [updated port](https://github.com/buger/jsonparser/tree/e5ec6cb74b45ac26800b4c0fc2fecea141c1ece6/blood)
 keeps the validated comma positions between calls to `next()`.
 It still yields a borrowed slice for every element, and the caller
-still uses `parse_int`. The [scanner notes](../blood/SIMD.md#returning-integer-boundaries-to-blood)
+still uses `parse_int`. The [scanner notes](blood/SIMD.md#returning-integer-boundaries-to-blood)
 explain the signed, comma-space and short-input paths.
 
-The [driver](../blood/simd_compare.py) built Go, the previous Blood
+The [driver](blood/simd_compare.py) built Go, the previous Blood
 implementation at `a6394e2`, the new one and `std.json.Pull`.
 All programs checked the same answers against Python. These are
 **median µs per document** over 12 rotating rounds after a warm-up.
@@ -138,17 +153,17 @@ row. A second 12-round run on a subset confirmed the gains for integer
 sums and widths. Decimal token widths changed direction, from 32.78 to
 36.57 µs in the first run and 40.63 to 36.60 µs in the repeat. The
 large object median rose in both runs, by 16% and 6% respectively.
-Treat that as a possible regression. The [raw samples](../blood/iteration-samples.txt)
+Treat that as a possible regression. The [raw samples](blood/results/iteration-samples.txt)
 include both runs and their spread.
 
-Run `GOMAXPROCS=1 python3 -B blood/simd_compare.py --iteration` from the
+Run `GOMAXPROCS=1 python3 -B benchmark/blood/simd_compare.py --iteration` from the
 repository root with `a6394e2` in local Git history. For just the
-[three original questions](../blood/UPSTREAM.md#one-array-three-answers)
-at the current checkout, run `GOMAXPROCS=1 python3 -B blood/compare.py --arrays`.
+[three original questions](blood/UPSTREAM.md#one-array-three-answers)
+at the current checkout, run `GOMAXPROCS=1 python3 -B benchmark/blood/compare.py --arrays`.
 
 #### Before Blood adopted integer batches
 
-A separate run of the [cross-language driver](../blood/compare.py)
+A separate run of the [cross-language driver](blood/compare.py)
 kept all 26,891 bytes identical and checked every result against Python.
 The table gives **µs per document** as medians over 12 rounds on the same M4 Max
 with Go 1.26.3, GOMAXPROCS=1, Blood 0.0.27 release, opt 3 and full LTO.
@@ -166,8 +181,8 @@ Both Blood parsers check more grammar than Go on the first row.
 Go can now reuse the positions of validated commas to deliver slices.
 Converting a slice to an integer still requires a second look at the digits.
 Pull's `read_i64` converts directly. Its median was the lowest for the sum,
-with some overlap across samples. See the [raw timings](integer-samples.txt)
-for both Go revisions. Run `GOMAXPROCS=1 python3 -B blood/compare.py --arrays`
+with some overlap across samples. See the [raw timings](results/integer-samples.txt)
+for both Go revisions. Run `GOMAXPROCS=1 python3 -B benchmark/blood/compare.py --arrays`
 for the current Go checkout and both Blood implementations.
 
 ## Other performance PRs
@@ -243,7 +258,7 @@ Apple M4 Max, macOS arm64, Go 1.26.3. We built each binary once. The
 two revisions ran in alternating order for six rounds, 180 ms per case,
 one logical CPU. Negative changes mean less time per operation. Median
 allocation counts and bytes allocated were the same for both versions.
-[Samples for every round](v1.8-comparison.txt) include regressions.
+[Samples for every round](results/v1.8-comparison.txt) include regressions.
 
 | Workload | v1.8.0 ns/op | PR ns/op | Time change | B/op | Allocs/op |
 |---|---:|---:|---:|---:|---:|
@@ -312,7 +327,7 @@ rather than filling the structs used by some of the Go benchmarks above.
 Use each row for its own comparison. CPU load varied, especially on the
 small fixture. We used Go 1.26.3 with GOMAXPROCS=1 and Blood 0.0.27 with
 release, opt 3 and full LTO. Each runner warms up before 12 timed rounds
-in rotating order. Numbers are median **ns/op**. The [raw samples](../blood/release-samples.txt)
+in rotating order. Numbers are median **ns/op**. The [raw samples](blood/results/release-samples.txt)
 include input sizes, counts and every timed round.
 
 | Workload | Go v1.8.0 | Go PR | Blood before SIMD | Blood PR | std.json.Pull |
@@ -350,7 +365,7 @@ with Blood's general multi-key iterator. We omit Pull for the edit and
 multi-key rows because the driver has no independent Pull implementation
 of those operations.
 
-Run `GOMAXPROCS=1 python3 -B blood/simd_compare.py --release` from a
+Run `GOMAXPROCS=1 python3 -B benchmark/blood/simd_compare.py --release` from a
 checkout containing both baseline commits. It uses `git archive` to build
 the older code in temporary directories with the same benchmark programs.
 The candidate is the current checkout. For the measured parser sources
@@ -365,9 +380,9 @@ git worktree remove --force "$dir/candidate"
 rmdir "$dir"
 ```
 
-[CPU-specific comparisons](../blood/SIMD.md#following-the-scanner-through-the-library)
+[CPU-specific comparisons](blood/SIMD.md#following-the-scanner-through-the-library)
 use a different starting point that already includes the vectorized
-scanner. [The array experiment](../blood/UPSTREAM.md#one-array-three-answers)
+scanner. [The array experiment](blood/UPSTREAM.md#one-array-three-answers)
 explains why the ranking changes when the caller needs integers.
 
 ## Lookups, iteration and edits in v1.8.0

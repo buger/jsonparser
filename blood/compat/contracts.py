@@ -6,8 +6,8 @@ import shutil
 import subprocess
 import tempfile
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+BLOOD = Path(__file__).resolve().parents[1]
+ROOT = BLOOD.parent
 # Requirement, example name, input, path, expected bytes or integer, exclusive end.
 # These examples witness individual clauses. They do not discharge whole requirements.
 CASES = [
@@ -80,7 +80,7 @@ def consumers(folder):
     app = folder / "consumer"
     app.mkdir()
     (folder / "workspace.blood").write_text('Workspace { members: ["blood", "consumer"] }\n')
-    shutil.copytree(HERE, folder / "blood", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(BLOOD, folder / "blood", ignore=shutil.ignore_patterns("__pycache__"))
     (app / "package.blood").write_text(
         'Package { name: "consumer", src: ".", caps: [], deps: ['
         'Dep { name: "jsonparser", source: .Path { path: "../blood" }, caps: [] }] }\n')

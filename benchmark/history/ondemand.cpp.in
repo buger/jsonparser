@@ -1,5 +1,5 @@
 // Optional simdjson On-Demand runner for the anniversary comparison.
-// Pass a fixture path, mode, and iteration count, as for blood/main.blood.in.
+// Pass a fixture path, mode, and iteration count, as for benchmark/blood/main.blood.in.
 #include "simdjson.h"
 
 #include <chrono>

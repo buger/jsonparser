@@ -48,7 +48,7 @@ def layouts(tmp, old, driver):
 
 
 def main(tmp, layout):
-    root = compare.HERE.parent
+    root = compare.ROOT
     archive = tmp / "old.tar"
     subprocess.run(["git", "archive", "-o", archive, BASE], cwd=root, check=True)
     old = tmp / "base"

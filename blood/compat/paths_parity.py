@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-HERE = Path(__file__).resolve().parent
+BLOOD = Path(__file__).resolve().parents[1]
 
 # Keep the Go calls in an ordinary downstream program, without test hooks.
 ORACLE = r"""
@@ -97,11 +97,11 @@ def check(folder):
     rows = list(cases())
     oracle = folder / "oracle.go"
     oracle.write_text(ORACLE)
-    answers = subprocess.check_output(["go", "run", oracle], cwd=HERE.parent,
+    answers = subprocess.check_output(["go", "run", oracle], cwd=BLOOD.parent,
                                       input=json.dumps(rows), text=True).splitlines()
     if len(answers) != len(rows):
         raise ValueError("Missing Go path comparisons")
-    shutil.copytree(HERE, folder / "blood", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(BLOOD, folder / "blood", ignore=shutil.ignore_patterns("__pycache__"))
     app = folder / "consumer"
     app.mkdir()
     (folder / "workspace.blood").write_text('Workspace { members: ["blood", "consumer"] }\n')

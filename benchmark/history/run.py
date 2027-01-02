@@ -14,7 +14,7 @@ import tempfile
 import replay
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "blood"))
+sys.path.insert(0, str(HERE.parent / "blood"))
 import compare
 from simd_compare import checkout
 
@@ -93,9 +93,10 @@ def build(tmp, simdjson, *, labels=REVS, go_only=False):
         return samples, old_easy
     bdir = tmp / "blood"
     bdir.mkdir()
-    # Reuse the shipping Blood driver, including its independent Pull adapter.
-    _, pull, blood = compare.build(bdir, ("pull", "swar"), source=sources["PR322"] / "blood",
-                                   stdout=sys.stderr)
+    # This snapshot kept its drivers alongside the Blood package.
+    archived = sources["PR322"] / "blood"
+    _, pull, blood = compare.build(bdir, ("pull", "swar"), source=archived,
+                                   drivers=archived, stdout=sys.stderr)
     samples["Blood"] = (blood, "")
     samples["Pull"] = (pull, "")
     if simdjson:

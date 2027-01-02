@@ -605,11 +605,11 @@ The last column divides Pull time by the Blood port time. Reading a
 whole array as a slice and summing its numbers exercise different paths.
 On the compact array of 5,600 integers, the [latest run](benchmark/README.md#comparing-with-blood-on-the-same-array)
 measured **13.92 µs** for the sum in Blood jsonparser, 39.14 µs in Pull
-and 40.23 µs in Go. Go returned the root span fastest. See the [original experiment](blood/UPSTREAM.md#one-array-three-answers),
+and 40.23 µs in Go. Go returned the root span fastest. See the [original experiment](benchmark/blood/UPSTREAM.md#one-array-three-answers),
 [validation differences](blood/README.md#validation-differences) and
 [full comparison with v1.8.0](benchmark/README.md).
-Reproduce the [raw samples](blood/release-samples.txt) with
-`GOMAXPROCS=1 python3 -B blood/simd_compare.py --release` in a checkout
+Reproduce the [raw samples](benchmark/blood/results/release-samples.txt) with
+`GOMAXPROCS=1 python3 -B benchmark/blood/simd_compare.py --release` in a checkout
 with the branch history and release tag.
 
 ## Formal Verification
@@ -659,7 +659,9 @@ Please report bugs and suggestions in [GitHub Issues](https://github.com/buger/j
 Use `go test ./...` for the package tests and `make test-full` for the full
 suite with the race detector. Run `go generate .` after editing the shared
 `EachKey` scanner in `internal/eachkey`. The [benchmark module](benchmark/README.md)
-has its own dependencies and commands.
+has its own dependencies and commands. Its [experiment index](benchmark/README.md#find-an-experiment)
+links to the raw results, historical comparisons and migration notes.
+The [Blood guide](blood/README.md) covers its API and compatibility tests.
 
 Run `make check-portability` to test the portable Go scanner locally and
 cross-compile the library for a selection of other targets.

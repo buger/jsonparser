@@ -72,9 +72,9 @@ walks the original input.
 
 ## Check the Go and Blood consumers
 
-Run `python3 -B blood/paths_parity.py` from the repository root. It calls
+Run `python3 -B blood/compat/paths_parity.py` from the repository root. It calls
 the local Go package to derive path components, ordered matches and edited
 bytes, then checks them from a separate Blood package. Its 27 scenarios
 include duplicate keys, sparse branches, escaped names, scalar replacement
 and 68 requests for two array indices. They supplement the generated
-tests in [paths_properties_tests.blood](paths_properties_tests.blood).
+tests in [paths_properties_tests.blood](../paths_properties_tests.blood).

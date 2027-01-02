@@ -13,8 +13,8 @@
   give medians of 17.68 ms for release, 17.57 ms for ThinLTO and 25.14 ms
   for simdjson. Release gives approximately 1.42× and ThinLTO 1.43×.
 
-Our [original read experiment](pull-original.txt) used the same standard
-Pull API through [a path adapter](pull_tests.blood) with different data
+Our [original read experiment](results/pull-original.txt) used the same standard
+Pull API through [a path adapter](../../blood/pull_tests.blood) with different data
 and work. Root-span lookup stops at the end of a value. The upstream
 benchmark visits every member and decodes strings. Blood also has a
 [separate serde_json comparison](https://github.com/anomalyco/blood/tree/v0.0.27/bench/jsonbench).
@@ -36,7 +36,7 @@ and iteration count with the updated checksum.
 | Blood std.json.Doc | 69.572 ms |
 | Blood std.json.Value | 88.355 ms |
 
-[Raw samples](gsoc-samples.txt) include one common checksum. All outputs
+[Raw samples](results/gsoc-samples.txt) include one common checksum. All outputs
 matched. The difference between Pull and On-Demand was about 1.04×, with
 overlapping samples. It would be premature to call that a general win.
 The corpus has many strings and no numeric values or arrays.
@@ -67,7 +67,7 @@ position each round and record 20 timed rounds.
 
 The GSoC file has 3,793 objects, 18,960 member names and 15,168 string
 values per traversal. It has no arrays, numbers, booleans or nulls.
-The total counters in [the original output](gsoc-samples.txt) cover 20
+The total counters in [the original output](results/gsoc-samples.txt) cover 20
 passes. A digit inside a quoted project ID contributes to string handling.
 It never exercises numeric conversion.
 
@@ -93,10 +93,10 @@ a particular schema.
 ## One array, three answers
 
 The table below records the original comparison before either iterator
-used integer batches. The [follow-up](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+used integer batches. The [follow-up](../README.md#comparing-with-blood-on-the-same-array)
 holds the answers fixed and measures the updated Go and Blood code.
 
-Run `python3 -B blood/compare.py --arrays` from the repository root. The
+Run `python3 -B benchmark/blood/compare.py --arrays` from the repository root. The
 [Go driver](baseline.go.in), [Blood driver](main.blood.in) and
 [Python reference](compare.py) all operate on the same compact JSON
 encoding of `list(range(5600))`. This synthetic input favors an unsigned
@@ -106,7 +106,7 @@ These are median µs per 26,891-byte document on an Apple M4 Max, Go 1.26.3
 and Blood 0.0.27 (release, opt 3, full LTO). Each driver reads the file
 once outside the timer and alternates two copies in memory. One warm-up
 precedes 12 rounds in rotating order. Python checks both the answer for
-one pass and the accumulated answer after timing. See [raw samples](array-samples.txt).
+one pass and the accumulated answer after timing. See [raw samples](results/array-samples.txt).
 
 | Work per document | Repetitions per sample | Go jsonparser | Blood jsonparser | std.json.Pull |
 |---|---:|---:|---:|---:|
@@ -153,7 +153,7 @@ PY
 Time `./pull pull FILE PASSES` and `./simd ondemand-reuse FILE PASSES`
 as whole processes, including startup and file reads. We discarded one
 warm-up per runner and used 20 pairs with each runner going first 10
-times in shuffled order. The [samples](array-samples.txt) include file
+times in shuffled order. The [samples](results/array-samples.txt) include file
 digests, order, counts and output checksums.
 
 | Input | Bytes | Passes | Pull, ms | On-Demand, ms |

@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BLOOD = ROOT / "blood"
 ROUNDS = 12
 COUNTS = {
     "small": 400000, "each": 400000, "object": 400000,
@@ -78,9 +80,10 @@ def substitute(path, old, new):
     path.write_text(source.replace(old, new))
 
 
-def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=HERE, stdout=None):
+def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"),
+          *, source=BLOOD, drivers=HERE, stdout=None):
     go = tmp / "go-base"
-    shutil.copyfile(source / "baseline.go.in", tmp / "baseline.go")
+    shutil.copyfile(drivers / "baseline.go.in", tmp / "baseline.go")
     for cmd in (["go", "version"], ["blood", "--version"],
                 ["go", "build", "-o", go, tmp / "baseline.go"]):
         subprocess.run(cmd, cwd=source, check=True, stdout=stdout)
@@ -96,7 +99,7 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=
         (src / "package.blood").write_text(
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
             'entry: "jsonparser.main" }\n')
-        main = (source / "main.blood.in").read_text()
+        main = (drivers / "main.blood.in").read_text()
         if name == "pull":
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
@@ -120,7 +123,7 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=
 
 
 def fixtures():
-    source = (HERE.parent / "benchmark/benchmark.go").read_bytes()
+    source = (HERE.parent / "benchmark.go").read_bytes()
     return dict(re.findall(rb"var (\w+)Fixture .*?`([^`]+)`", source))
 
 

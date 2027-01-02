@@ -24,7 +24,7 @@ def cases():
 
 def checkout(tmp, label, revision):
     archive = tmp / (label + ".tar")
-    subprocess.run(["git", "archive", "-o", archive, revision], cwd=compare.HERE.parent, check=True)
+    subprocess.run(["git", "archive", "-o", archive, revision], cwd=compare.ROOT, check=True)
     target = tmp / label
     shutil.unpack_archive(archive, target)
     return target
@@ -54,11 +54,8 @@ def iteration_cases():
 
 
 def main(tmp, index=False, release=False, iteration=False):
-    here = compare.HERE
     baseline = PRE_BATCH if iteration else PRE_INDEX if index else BASE
     old = checkout(tmp, "before", baseline)
-    for driver in ("baseline.go.in", "main.blood.in"):
-        shutil.copy(here / driver, old / "blood")
     if iteration:
         old_build = tmp / "build-old"
         old_build.mkdir()
@@ -73,7 +70,7 @@ def main(tmp, index=False, release=False, iteration=False):
         # snapshot before SIMD for the independent Blood comparison.
         prior = checkout(tmp, "release", RELEASE)
         go_old = tmp / "go-1.8"
-        shutil.copy(here / "baseline.go.in", tmp / "release.go")
+        shutil.copy(compare.HERE / "baseline.go.in", tmp / "release.go")
         subprocess.run(["go", "build", "-o", go_old, tmp / "release.go"], cwd=prior, check=True)
         old_build = tmp / "build-old"
         old_build.mkdir()
@@ -89,7 +86,7 @@ def main(tmp, index=False, release=False, iteration=False):
         return
 
     runners = []
-    for label, source in [("old", old / "blood"), ("new", here)]:
+    for label, source in [("old", old / "blood"), ("new", compare.BLOOD)]:
         target = tmp / label
         target.mkdir()
         go, blood = compare.build(target, ("swar",), source=source)

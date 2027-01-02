@@ -42,7 +42,7 @@ The headline comparisons with jq and simdjson remain separate experiments.
 ## The first version lost every round
 
 Blood ships a streaming JSON reader called `std.json.Pull`. I used it
-in [the first port](pull_tests.blood) to skip siblings and descend into a
+in [the first port](../../blood/pull_tests.blood) to skip siblings and descend into a
 matching value. The result would borrow the input, preserve escape sequences
 and report the byte immediately after the value.
 
@@ -61,7 +61,7 @@ The caller's buffer is now visibly the source of the returned bytes. The
 same idea came back later when I wanted to return both a key and its value
 while advancing an iterator.
 
-The [first measurements](pull-original.txt) were sobering. Each number is
+The [first measurements](../blood/results/pull-original.txt) were sobering. Each number is
 the median time for one iteration of the specified workload.
 
 | Workload | Go | Blood Pull |
@@ -83,7 +83,7 @@ can be ignored. I care about a quote, a backslash or a raw control byte.
 The Go scanner uses subtraction and bit masks to test eight byte lanes
 together. This is often called SWAR, or SIMD within a register.
 
-There's a subtle contract in [the mask](custom/variants/swar.blood). A
+There's a subtle contract in [the mask](../../blood/custom/variants/swar.blood). A
 borrow during subtraction can light up a later lane. Only the first hit
 has to be reliable. Read the word in little-endian order and count the
 trailing zeros to locate that byte. Using the mask to count *all* special
@@ -96,13 +96,13 @@ and a narrowing instruction. I also ported the ideas around the inner loop.
 Plain keys are compared as bytes. Only escaped keys need decoding. Short
 integers accumulate without a per-digit overflow check until digit 19.
 
-In [the first four-way scanner comparison](samples.txt), SWAR had the
+In [the first four-way scanner comparison](../blood/results/samples.txt), SWAR had the
 lowest median on all three separate-lookup fixtures. It took 22%, 8% and
 12% less time than Go respectively. Go still won the large root scan.
 Those ratios compare programs in the *same run*. Comparing a new Blood
 binary to a Go number from yesterday can easily manufacture a win.
 
-Blood's own [microbenchmark harness](custom/micro_tests.blood) let me isolate
+Blood's own [microbenchmark harness](../../blood/custom/micro_tests.blood) let me isolate
 the question. I used the previous answer to choose the next starting
 position. A scanner often has to find the end of one string before it
 knows where to start looking for the next. This dependency matters.
@@ -130,7 +130,7 @@ reported 191 unprofiled live functions. It had useful information and
 incomplete coverage. I left out a CPU-specific flag after LLVM warned it
 was ignoring the requested features.
 
-[The PGO run](native-samples.txt) cut median time for the four-key loop by
+[The PGO run](../blood/results/native-samples.txt) cut median time for the four-key loop by
 12–17% across two repetitions. The medium and root workloads got slightly
 slower. I'd keep the profile as an optional build input. An application
 with long, heavily escaped strings might teach the compiler a different
@@ -151,7 +151,7 @@ A new call site could quietly keep using the default implementation.
 I moved the choice into a Blood enum, a compile-time constant and an
 exhaustive match. The runner still stages copies for isolated builds and
 selects the benchmark namespace. For the scanner itself it changes one
-[constant](custom/config.blood). Adding another enum variant now gives the
+[constant](../../blood/custom/config.blood). Adding another enum variant now gives the
 compiler a chance to tell me which case I forgot.
 
 ```blood
@@ -164,7 +164,7 @@ match SELECTED {
 ```
 
 I split the scanner by responsibility, keeping the private helpers in
-one namespace. [Member](custom/scanner.blood) is a small copyable record
+one namespace. [Member](../../blood/custom/scanner.blood) is a small copyable record
 of offsets and an escape flag. Both object iteration and path lookup
 use it. An enum now distinguishes a selected value from a skipped sibling.
 That's a meaningful difference. For the former I need to check the kind of
@@ -184,7 +184,7 @@ The review caught a real bug in my custom port. Ask for `y` here.
 The scanner finished reading the number, skipped the space, saw something
 other than a comma and reported that the key was missing. That conflated
 a perfectly ordinary lookup miss with a malformed separator. I reproduced
-the failure in a [regression test](custom/scanner_tests.blood) before
+the failure in a [regression test](../../blood/custom/scanner_tests.blood) before
 changing the loop. A proper closing delimiter ends the search. A comma
 requires another member. Anything else at that boundary is malformed.
 
@@ -203,7 +203,7 @@ priv fn packed_end(data: [u8]) -> u64 fails { jsonparser.LookupError } {
 ```
 
 I built the input outside that function. With 64 nested arrays, the
-[test](custom/budgets_tests.blood) passed. In a disposable copy I added
+[test](../../blood/custom/budgets_tests.blood) passed. In a disposable copy I added
 one opening and one closing bracket, adjusted the expected length and ran it
 again. Blood trapped with `heap_budget_exceeded` inside `block`.
 
@@ -214,13 +214,13 @@ memory to find them. I can show exactly where my allocation claim ends.
 
 ## Three ways to be wrong
 
-I already use [requirements and test evidence](../docs/verification.md)
+I already use [requirements and test evidence](../../docs/verification.md)
 in the Go project. For Blood I wanted to try something more targeted.
 Can I express what a particular optimization must preserve, then make
 the machine try to break the claim?
 
 **Generated inputs.** Blood's [test runner](https://github.com/anomalyco/blood/blob/v0.0.27/docs/guide/testing.md)
-can pass a seed and a `std.Tape` into a test. One of my [four properties](custom/property_tests.blood)
+can pass a seed and a `std.Tape` into a test. One of my [four properties](../../blood/custom/property_tests.blood)
 builds a path containing an escaped name, an array index and a generated
 key. I record where the selected value ends while constructing the input.
 Then I compare my scanner with Pull *and* with that recorded offset.
@@ -238,7 +238,7 @@ is software verification in the sense of explicit-state model checking.
 I give it initial states, possible actions, a transition rule and a claim
 to check. I can run actual compiled code while evaluating that claim.
 
-My [model](verification/scanner_model_tests.blood) uses a plain stack of
+My [model](../../blood/verification/scanner_model_tests.blood) uses a plain stack of
 expected closing bytes. Start with an array or object. At each step,
 append one of four delimiters or a fixed quoted string containing an
 escaped quote and misleading brackets. Stop at the first complete root,
@@ -288,7 +288,7 @@ We already had the answer in the masks.
 Go's `unescapedQuote` had a trick my first port had missed. Keep the
 quote mask separate. Compare the positions of the first set bits. If
 the quote wins, jump directly past it. I brought that idea into
-[the Blood container loop](custom/variants/swar.blood). The compiler
+[the Blood container loop](../../blood/custom/variants/swar.blood). The compiler
 can now compute the two positions independently.
 
 One compiler-counter sample made the change interesting. For the same
@@ -314,7 +314,7 @@ string scan. With closely spaced escapes that avoids repeated setup.
 | Escape-heavy array | 20.66 µs | 25.98 µs | 26.26 µs | 12.29 µs |
 | Integer array | 8.54 µs | 11.14 µs | 12.22 µs | 0.87 µs |
 
-These numbers are from [one new run](document-samples.txt), with
+These numbers are from [one new run](../blood/results/document-samples.txt), with
 12 rounds and three Blood configurations compiled from the same sources.
 The final build won all 12 rounds against Go on the original document.
 Split alone was a little faster there. I kept the more balanced version.
@@ -326,12 +326,12 @@ grammar. Quoting that result as a JSON decoding speedup would be wrong.
 ## The test that needed two languages
 
 I wanted Go and Blood to live in one repository and share a specification.
-I kept the existing Go module, made [Blood a separate library](package.blood)
+I kept the existing Go module, made [Blood a separate library](../../blood/package.blood)
 and moved benchmark I/O into a temporary executable. A consumer can now
 read JSON without granting the library access to files, the environment
 or standard output.
 
-The first [shared consumer check](contracts.py) went seven for eight.
+The first [shared consumer check](../../blood/compat/contracts.py) went seven for eight.
 The failure was small enough to read in one line.
 
 ```json
@@ -339,18 +339,18 @@ The failure was small enough to read in one line.
 ```
 
 Ask for `a.b`. Go returned `ok`. Blood reported a missing key.
-[SYS-REQ-001](../specs/system/requirements/SYS-REQ-001.req.yaml)
+[SYS-REQ-001](../../specs/system/requirements/SYS-REQ-001.req.yaml)
 requires the first occurrence satisfying the *entire path*. My lookup
 had committed to the first `a` before knowing whether it contained a
 `b`. A parser that materializes a map can lose that distinction before
 the query even starts.
 
-The custom parser now uses a [second, iterative search](custom/duplicates.blood)
+The custom parser now uses a [second, iterative search](../../blood/custom/duplicates.blood)
 after certain failed nested lookups. Successful direct reads still take
 the original path. The retry can allocate and revisit input on misses.
 Both consumers now pass all eight examples. That is a small start on
 a common contract. The Go project's coverage, review and MC/DC evidence
-still belongs to Go. I would keep [separate evidence for each implementation](PACKAGING.md).
+still belongs to Go. I would keep [separate evidence for each implementation](../../blood/docs/PACKAGING.md).
 
 ## A note from Codex, the model that worked on the port
 
@@ -382,7 +382,7 @@ and failed performance ideas separate.
 
 I started with a version that lost every comparison. The latest custom
 port beat Go on the original root scan and both extraction workloads
-in the [follow-up run](document-samples.txt). Keeping the original
+in the [follow-up run](../blood/results/document-samples.txt). Keeping the original
 implementation in the benchmark changed which ideas I trusted.
 
 There are limits to what I would publish as a performance claim. I timed
@@ -406,9 +406,9 @@ container it opened.
 
 ## Reproduction notes
 
-[The experiment log](README.md) contains the build flags, all timing tables,
+[The experiment log](../blood/README.md) contains the build flags, all timing tables,
 raw samples and links to each implementation. Start with
-[the generated tests](PROPERTIES.md) or [the finite model](verification/README.md)
+[the generated tests](../../blood/docs/PROPERTIES.md) or [the finite model](../../blood/verification/README.md)
 to reproduce the verification results without running the benchmark suite.
 
 ## Choosing the public API
@@ -430,7 +430,7 @@ across all four typed getters.
 The obvious question after reading the README was whether I could also
 update a document. At that point the answer was no. I went back to
 `go doc` and listed the package functions and methods on Config,
-CompiledPath and ReaderParser. The [API map](README.md#go-api-map)
+CompiledPath and ReaderParser. The [API map](../../blood/README.md#go-api-map)
 became the checklist.
 
 One case explains why a write needs its own traversal. Go can read `b`
@@ -445,7 +445,7 @@ into a vector.
 I made a measurement mistake here too. My first Go delete benchmark
 copied its input before calling Delete. The library already promises
 to preserve the source. I removed the copy, reran both programs and
-kept [the corrected samples](write-samples.txt). For a 60-byte object,
+kept [the corrected samples](../blood/results/write-samples.txt). For a 60-byte object,
 the final medians for replacement, append and deletion were 54.7, 102.8
 and 78.2 ns in Blood and 71.8, 133.9 and 92.7 ns in Go. The checksum
 consumes every output byte. For four fields in the small fixture, the
@@ -456,7 +456,7 @@ For verification, the smallest useful document was an array of zeroes and
 ones next to a field that must survive every edit. I represented those
 elements as bits and implemented deletion by shifting the upper bits
 down. That gave me an expected result independent of JSON syntax. Blood
-[exhausted all 127 arrays](verification/README.md#a-fourth-test-for-writes)
+[exhausted all 127 arrays](../../blood/verification/README.md#a-fourth-test-for-writes)
 through length six. For complicated cases I also let Go supply the answer.
 A temporary test overlay gives access to its private test tables without
 maintaining a second copy.
@@ -490,7 +490,7 @@ the second backslash as an unknown escape and manufactured the letter
 the broken escape. I also tightened wildcard writes after an edit went
 through inside an element with a missing separator.
 
-Across the [three final campaigns](differential/README.md), 273,431 valid
+Across the [three final campaigns](../../blood/differential/README.md), 273,431 valid
 document cases agreed. There were 19,821 disagreements among 126,569
 invalid ones. For example Go returned the raw token `-` as a number and
 Blood rejected it. Making the numbers agree by accepting every malformed
@@ -499,7 +499,7 @@ checked in reduced examples for both seeds.
 
 I also went back to the benchmark that got me interested. We had already
 timed Blood's official Pull API on our lookup fixtures. This time I ran
-the [upstream GSoC drivers](UPSTREAM.md) on the Mac. All four modes agreed
+the [upstream GSoC drivers](../blood/UPSTREAM.md) on the Mac. All four modes agreed
 down to the checksum. Pull and simdjson On-Demand were about 4% apart.
 The published test used an earlier checksum and another machine. And
 despite its size the GSoC corpus contains no arrays or numeric values.
@@ -515,7 +515,7 @@ reversed both returned 7. Asking for the root exposed the difference again.
 That changed how I read the 1.72× root result. Both readers borrow the
 same bytes. Pull also checks nested syntax and UTF-8 while finding the
 end. The timings alone can't tell me how much that costs. I kept the
-[examples](validation_tests.blood) next to the benchmark adapter so the
+[examples](../../blood/validation_tests.blood) next to the benchmark adapter so the
 comparison can be checked again when Blood changes.
 
 ### Putting the validation back
@@ -526,7 +526,7 @@ behavior as the default. The strict scanner checks nested grammar and
 counts ancestors on the path toward the 128-container limit. It scans
 eight ASCII bytes at a time and calls Blood's UTF-8 decoder on a high
 byte. It shares the escape, scalar and integer code with the default
-reader. A [runtime budget](strict_tests.blood) checks one traversal with
+reader. A [runtime budget](../../blood/strict_tests.blood) checks one traversal with
 Unicode and an escaped key for zero heap allocations and buffer copies.
 
 The most useful failure came from the VM fuzzer on candidate 714. It
@@ -539,7 +539,7 @@ seeds. It mutates a single fixture and compares raw lookups and an integer
 read. This leaves other document shapes, iterator sequences and exact
 error diagnostics outside the randomized comparison.
 
-The [four-way run](readme-samples.txt) gave me a clearer answer. For the
+The [four-way run](../blood/results/readme-samples.txt) gave me a clearer answer. For the
 28,123-byte root, the default took 7.93 µs, strict took 9.98 µs and Pull
 took 13.90 µs. Strict added 26% over the default. The speedup over Pull
 went from 1.75× to 1.39× in the same run. On four small independent
@@ -579,7 +579,7 @@ The [measured difference](https://github.com/buger/jsonparser/blob/d6413b0/blood
 lookup was only about 1.6%, and the medium case was slightly slower.
 That API saved some checks, but looking for a field still cost a scan.
 We removed the extra type, both entry points and the internal shortcut.
-The [final example](README.md#reading-fields-from-array-elements) uses
+The [final example](../../blood/README.md#reading-fields-from-array-elements) uses
 `next()` and passes `user.raw` to the usual strict getters. A generated
 test checks that those reads agree with a path from the document root,
 including the adjustment for the child’s starting offset.
@@ -596,7 +596,7 @@ enough for a positive example. The generator now supplies commas and
 object keys so it can still distinguish a wrong closer from an unrelated
 syntax error. The finite check passed again, including the negative
 control. The Go replay matched 149 read examples and checks two explicit
-differences for an extra colon. [Generated comparisons](differential/README.md)
+differences for an extra colon. [Generated comparisons](../../blood/differential/README.md)
 keep the valid and damaged input counts separate.
 
 ## What I could borrow from simdjson
@@ -638,7 +638,7 @@ brought the integer-array scan from about 10 µs to about 2 µs. A separate
 attempt to inspect 64 bytes of string data at once lost to our existing
 16-byte loop. I dropped it.
 
-The [paired measurements](SIMD.md) distinguish scanning a document,
+The [paired measurements](../blood/SIMD.md) distinguish scanning a document,
 extracting values and converting a standalone ID. The array result is
 the one I would be most tempted to put in a headline. It also tells me
 the least about retrieving a few fields from the users and topics response.
@@ -673,7 +673,7 @@ walker still decides whether the next byte should be a key, value,
 comma or closer. I learned more from removing three quarters of the
 cache than I did from adding it.
 
-The [paired results](SIMD.md#bounded-indexes) include building the
+The [paired results](../blood/SIMD.md#bounded-indexes) include building the
 indexes. The large query moved from 14.09 to 8.05 µs in Go and from
 13.04 to 10.28 µs in Blood. I still pay for looking back into a row
 after the iterator returns it. Now I know how much I could gain before
@@ -718,7 +718,7 @@ a different algorithm. I had needed a machine where I could see the
 cost of the instruction sequence I had written.
 
 The VM also settled a question I had been asking about simdjson-go.
-The [longer run](SIMD.md#native-amd64-on-miso) put our Go parser at
+The [longer run](../blood/SIMD.md#native-amd64-on-miso) put our Go parser at
 17.58 µs, MinIO at 57.04 µs and C++ On-Demand at 9.17 µs. I had been
 using one name for two competitors. On this particular query, they
 landed on opposite sides of our parser.
@@ -737,7 +737,7 @@ integer conversion in my parser, that file could still give me a perfect
 checksum.
 
 It would be easy to take that observation too far. The [full benchmark
-suite](UPSTREAM.md) also runs Twitter, CITM and Canada. Both streaming
+suite](../blood/UPSTREAM.md) also runs Twitter, CITM and Canada. Both streaming
 drivers have code to walk arrays and convert numbers. In the version I
 ran, they also hash every decoded key and string. That is real work.
 The separate 15× comparison with jq times a command-line filter that
@@ -777,7 +777,7 @@ both walked every element and converted it to a double. Pull took about
 I couldn't make a case that Blood generally falls apart on arrays. I
 could show exactly where my own shortcut stopped helping.
 
-[The experiment](UPSTREAM.md#one-array-three-answers) is now one command.
+[The experiment](../blood/UPSTREAM.md#one-array-three-answers) is now one command.
 The next time I see “JSON parsing” in a benchmark, the first line of code
 I'll look for is the one that consumes the result.
 
@@ -816,7 +816,7 @@ The cursor grew and I couldn't measure a consistent win. Skipping
 indentation in words and letting the streaming reader consume runs of
 ordinary bytes worked better. The tests I cared about most split an
 escape, a UTF-8 character or a number right at the window boundary.
-[Measurements and regression tests](SIMD.md#following-the-scanner-through-the-library)
+[Measurements and regression tests](../blood/SIMD.md#following-the-scanner-through-the-library)
 record what survived.
 
 ## How did 64 bytes fit in a 16-byte register?
@@ -824,7 +824,7 @@ record what survived.
 I had written `std.simd.u8x64` in Blood on an ARM laptop. The vector I
 asked for was four times the width of a NEON register. What did I get?
 
-I opened the [compiled benchmark](SIMD.md#how-blood-fits-64-bytes-into-neon)
+I opened the [compiled benchmark](../blood/SIMD.md#how-blood-fits-64-bytes-into-neon)
 in the disassembler. Two paired loads filled four registers. I could
 see four comparisons with a quote, four with a backslash, and the steps
 that reduced the answers to one 64-bit mask. Blood let me choose how many
@@ -845,7 +845,7 @@ zero illegal. I stopped at the comma after 12 and let the next pass see
 the zero again. I also had to remember that a comma creates an obligation.
 If the next byte is a closing bracket, the array is malformed.
 
-I went back to the [same array of 5,600 integers](../benchmark/README.md#integer-arrays)
+I went back to the [same array of 5,600 integers](../README.md#integer-arrays)
 and measured what happened when the caller actually consumed every
 value. This time the optimization reached the callbacks too.
 
@@ -898,7 +898,7 @@ Python writes by default. That was enough to disable the first version.
 Checking for a consistent separator once per block brought it back.
 It costs another word in the iterator and some work on compact arrays.
 
-The [four-program run](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+The [four-program run](../README.md#comparing-with-blood-on-the-same-array)
 put the new sum at **13.92 µs**. All four programs returned 15,677,200.
 The same public loop still yields every value and checks the conversion.
 On the larger object fixture, Go still won. The new Blood code may have
@@ -910,7 +910,7 @@ the streaming window eliminated almost every allocation when skipping a
 large string. It barely helped a stream where I needed every integer.
 Rewriting an array once made a wildcard edit dramatically faster, but
 also removed a check that had happened incidentally when the next edit
-reread the output. The [two small counterexamples](../benchmark/README.md#other-performance-prs)
+reread the output. The [two small counterexamples](../README.md#other-performance-prs)
 are what I'd want to settle before merging that change.
 
 ## What happened between two edits?
@@ -954,7 +954,7 @@ chunks. The first result looked good until I cut the feed size to seven.
 The loop waited for eight bytes to run a scanner that could already
 handle shorter inputs. Starting at two bytes fixed that regression.
 Skipping a megabyte of text was still slower in the final run. It only
-had two keys to compare. The [comparison and samples](../benchmark/REUSE.md)
+had two keys to compare. The [comparison and samples](../REUSE.md)
 keep both workloads together.
 
 ## An apostrophe cost us a whole document
@@ -979,7 +979,7 @@ we can hand the original bytes to the strict parser. That lookup took
 about 92% less time across 24 paired measurements. Delete the apostrophe
 and the gain disappears. Fill the document with 256 tiny fields that
 really do use unknown escapes and it got about 6% slower. I'd keep all
-three examples together in the [benchmark table](../benchmark/REUSE.md#further-reuse-in-go-and-blood).
+three examples together in the [benchmark table](../REUSE.md#further-reuse-in-go-and-blood).
 They tell you when the new check earns its keep.
 
 The Go string writer taught me to move the odd character around. One
@@ -1039,7 +1039,7 @@ M4 Max and made every parser do something with the answers. Read all
 Feed those 92 values into the same checksum and compare the result
 with Python.
 
-![The same 92 values across ten years of Go and four other implementations](../benchmark/history/ten-years.svg)
+![The same 92 values across ten years of Go and four other implementations](../history/charts/ten-years.svg)
 
 The original code took **60.41 µs** on this test. July's v1.6.1 took
 **31.05 µs**. The [Go code in this PR](https://github.com/buger/jsonparser/pull/322)
@@ -1084,7 +1084,7 @@ Go 1.6      string(v) escapes to heap
 Go 1.26.3   string(v) does not escape
 ```
 
-I [pulled the thirty topics out of the document](../benchmark/history/allocations.go.in)
+I [pulled the thirty topics out of the document](../history/allocations.go.in)
 and measured just the ID lookups. Reading the bytes cost zero allocations
 on both versions. Asking for numbers cost thirty on Go 1.6 and zero on
 Go 1.26.3. There's the whole difference, down to the last allocation.
@@ -1093,7 +1093,7 @@ What did that mean for speed? I went back to the query that checks
 all 92 answers. I changed Go first, then changed the parser, keeping
 the same virtual CPU throughout.
 
-![On one AMD VM, changing Go cut query time by 24% and updating the parser cut the remaining time by 69%](../benchmark/history/go-toolchain.svg)
+![On one AMD VM, changing Go cut query time by 24% and updating the parser cut the remaining time by 69%](../history/charts/go-toolchain.svg)
 
 Upgrading Go alone took the 2016 code from **64.14 to 48.68 µs**.
 That includes ten years of changes to the compiler, runtime and
@@ -1101,7 +1101,7 @@ standard library. I can't tell how many microseconds those allocations
 were worth. Switching to the new parser took it to **15.03 µs**.
 
 With Go 1.26.3 on both ends, that's **3.24×** the original throughput
-on the AMD VM. I [repeated this run on the M4 Max](../benchmark/history/README.md#what-did-go-and-the-machine-change)
+on the AMD VM. I [repeated this run on the M4 Max](../history/README.md#what-did-go-and-the-machine-change)
 and got **5.41×**. The 2016 parser actually ran faster on the AMD VM.
 The new parser ran faster on the Mac. Even if I knew what computer I
 used in 2016, I couldn't correct for it with a single multiplier.
@@ -1131,7 +1131,7 @@ first comparison, with a checksum for every query.
 Why does July's version lose to GJSON on the profile here? In July I
 used `EachKey` to look for several fields in one pass. Here I made each
 Go version start from the root for each path because the original
-release had no `EachKey`. I [replayed both methods](../benchmark/history/README.md#replaying-the-anniversary-benchmarks).
+release had no `EachKey`. I [replayed both methods](../history/README.md#replaying-the-anniversary-benchmarks).
 On July's code `EachKey` won, 2.31 µs to 4.36 µs. On the new code the
 individual lookups won, 1.79 µs to 2.09 µs. The advice I gave myself
 in July had already gone stale for this document.
@@ -1139,7 +1139,7 @@ in July had already gone stale for this document.
 I owe GJSON a qualification. The anniversary benchmark passed it a
 byte slice. GJSON copied the two selected arrays into strings, allocating
 28,672 bytes. Give it a string to start with and those allocations
-disappear. In a [separate run](../benchmark/history/strings.txt) our Go
+disappear. In a [separate run](../history/results/strings.txt) our Go
 code still took about 66% less time on the large query. I'd retire my
 old claim about being the only parser doing this without allocations.
 
@@ -1159,7 +1159,7 @@ The Discourse response is 28,123 bytes. An array containing every integer
 from 0 through 5,599 comes to 26,891 bytes. I asked each parser to add
 them up. The answer has to be 15,677,200.
 
-![C++ leads field extraction and Blood jsonparser leads the integer sum](../benchmark/history/two-workloads.svg)
+![C++ leads field extraction and Blood jsonparser leads the integer sum](../history/charts/two-workloads.svg)
 
 Blood jsonparser took **18.76 µs**. C++ On-Demand took **30.82 µs**.
 Blood's standard reader took **55.90 µs** and our Go version took
@@ -1176,7 +1176,7 @@ On the users and topics query, my parser went from 17.1 times the
 throughput of `encoding/json` to 10.8 times. All I did was change Go
 versions.
 
-I [rebuilt both programs](../benchmark/history/README.md#go-1275-on-the-m4-max)
+I [rebuilt both programs](../history/README.md#go-1275-on-the-m4-max)
 with Go 1.26.3 and Go 1.27.5, then ran them in pairs on the M4 Max.
 My code went from **10.95 to 10.85 µs**. The standard library went
 from **187.62 to 116.88 µs**. I was still calling `json.Unmarshal`
@@ -1192,6 +1192,6 @@ My integer loop looked faster too. My earlier run took 58.69 µs. Go
 1.27.5 took 44.22 µs. Then I looked at the Go 1.26.3 binary I ran
 alongside it. **44.24 µs.**
 
-[The full results](../benchmark/history/README.md) include the first
+[The full results](../history/README.md) include the first
 tagged release, the original Go benchmark replay, allocation counts,
 compiler settings, every timing sample and the programs to run it again.

@@ -7,7 +7,7 @@ from statistics import median
 import subprocess
 import tempfile
 
-from compare import HERE, ROUNDS, signed
+from compare import BLOOD, HERE, ROUNDS, signed
 from simd_compare import checkout
 
 BASE = "d0dfa39d25ff5846d8ac50af4abb8f3e69a92bfd"
@@ -100,7 +100,7 @@ def lenient_cases():
 def main(tmp, lenient=False):
     previous = checkout(tmp, "before", PRE_REUSE if lenient else BASE) / "blood"
     driver = "lenient.blood.in" if lenient else "reuse.blood.in"
-    runners = [build(tmp, "prev", previous, driver), build(tmp, "helper", HERE, driver)]
+    runners = [build(tmp, "prev", previous, driver), build(tmp, "helper", BLOOD, driver)]
     for name, mode, raw, count, expected in (lenient_cases() if lenient else cases()):
         path = tmp / (name + ".json")
         path.write_bytes(raw)

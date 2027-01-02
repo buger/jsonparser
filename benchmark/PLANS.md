@@ -39,7 +39,7 @@ Learning and rereading the original input allocated 10,920 bytes in 193 allocati
 
 [BenchmarkPlan](../plan_benchmark_test.go) uses the 28,123-byte Discourse fixture. Reordering moves user IDs to the end and swaps the two title keys in each topic. The last case gives each user ID key and each topic's `fancy_title` key a unique name of equal length. Those names repeat across documents. This test does not model an unbounded stream of new keys.
 
-[Raw samples](plans-m4.txt) were recorded on an Apple M4 Max with Go 1.27.5 on macOS ARM64. The tables use the median of nine sequential samples per case, with throughput calculated as the ratio of medians. Each timed loop alternates two in-memory copies. I check the first result and the accumulated checksum. The build with `purego` used five samples. These numbers include the callback but exclude file I/O. The plans handle valid in-memory JSON. Skipping unrelated subtrees gives different guarantees from whole-document validation.
+[Raw samples](results/plans-m4.txt) were recorded on an Apple M4 Max with Go 1.27.5 on macOS ARM64. The tables use the median of nine sequential samples per case, with throughput calculated as the ratio of medians. Each timed loop alternates two in-memory copies. I check the first result and the accumulated checksum. The build with `purego` used five samples. These numbers include the callback but exclude file I/O. The plans handle valid in-memory JSON. Skipping unrelated subtrees gives different guarantees from whole-document validation.
 
 ```sh
 GOTOOLCHAIN=go1.27.5 GOMAXPROCS=1 go test -run '^$' -bench '^BenchmarkPlan$' -benchmem -benchtime=95ms -count=9 .

@@ -114,7 +114,7 @@ final run. There is little key work to remove in that fixture.
 ## Further reuse in Go and Blood
 
 The next comparison starts at `905ac62`, with the earlier changes on
-both contributor branches already included. The [samples](reuse-followup-samples.txt)
+both contributor branches already included. The [samples](results/reuse-followup-samples.txt)
 include every round, the controls and the earlier Go experiments. The
 machine had other work running. Timings moved substantially between
 runs, including on unchanged code. We report the median of the paired
@@ -230,7 +230,7 @@ Run these commands from the repository root to repeat the measurements and share
 
 ```sh
 python3 -B benchmark/reuse_go.py --followup
-python3 -B blood/reuse.py --lenient
+python3 -B benchmark/blood/reuse.py --lenient
 python3 -B blood/differential/run.py --seed 905323 --cases 100000 --output "$(mktemp -d)"
 ```
 
@@ -264,7 +264,7 @@ Apple M4 Max, macOS arm64. Go 1.26.3, one logical processor, nine
 rounds rotating the three builds after warmup, 40 ms benchmark target.
 Blood 0.0.27, release, optimization level 3, full LTO, twelve alternating
 rounds after warmup. The tables show per-version medians. See
-[all samples](reuse-samples.txt) for variation. Compare versions within
+[all samples](results/reuse-samples.txt) for variation. Compare versions within
 each language. Go compares full edit bytes and Blood times a hash of all
 output bytes. The streaming fixtures and reader interfaces also differ.
 
@@ -281,7 +281,7 @@ and the accumulated digest for every invocation.
 
 ```sh
 python3 -B benchmark/reuse_go.py
-python3 -B blood/reuse.py
+python3 -B benchmark/blood/reuse.py
 python3 -B blood/differential/run.py --seed 319323 --cases 100000 --output "$(mktemp -d)"
 ```
 
