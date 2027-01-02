@@ -2,6 +2,7 @@ package apitest
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -39,7 +40,8 @@ func TestSingleBufferEdits(t *testing.T) {
 			if err != nil || string(out) != tc.want || string(store) != doc+"untouched" {
 				t.Fatalf("got %q, %v; input now %q", out, err, store)
 			}
-			if allocs > 1 {
+			// MC/DC probes allocate while recording branches. Keep output checks active.
+			if allocs > 1 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
 				t.Fatalf("got %.0f allocations, want just the output", allocs)
 			}
 		})
