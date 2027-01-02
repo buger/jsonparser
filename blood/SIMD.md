@@ -1,6 +1,8 @@
 # Which simdjson techniques helped jsonparser?
 
-The largest improvement came from recognizing compact runs of integers.
+The [bounded index follow-up](#bounded-indexes) measures the next revision.
+
+In the first experiment the largest improvement came from recognizing compact runs of integers.
 The 28 KB users and topics query still took about 14 µs in Go and 13 µs
 in Blood. The earlier C++ On-Demand measurement was about 5.4 µs.
 It used ordered access and could leave parts of skipped values unchecked.
@@ -8,7 +10,8 @@ That last number is context from a separate run.
 
 ## Method
 
-Run `python3 -B blood/simd_compare.py` in a checkout containing
+For this first experiment run `python3 -B blood/simd_compare.py` at
+revision `614748f` in a checkout containing
 [the baseline commit](https://github.com/buger/jsonparser/tree/2b7de063b276c6ff9abfcf00344b1ae28369f197).
 The script extracts that revision into a temporary directory, builds both
 revisions with the same benchmark drivers and checks each checksum against
@@ -79,12 +82,62 @@ from an end-to-end comparison alone is risky.
 
 These are local adaptations of ideas from the [simdjson paper](https://arxiv.org/abs/1902.08318)
 and [number parser](https://github.com/simdjson/simdjson/blob/v5.6.1/include/simdjson/generic/numberparsing.h).
-There is no external dependency, required input padding, assembly, public API
-change or full-document structural index. The last idea remains open. Its
-construction cost would have to count even when the first field matches.
+That revision used no external dependency, input padding, assembly,
+public API change or full-document structural index.
 
 The [Go tests](../bytes_test.go) and [Blood tests](strict_tests.blood)
 exercise every byte in every position of a 16-digit input. The Blood
 tests also compare array boundaries against Pull, both at the root and
 when skipping a sibling. The finite scanner model covers nesting and
 delimiters. It does not prove the new arithmetic or SIMD masks.
+
+## Bounded indexes
+
+Run `python3 -B blood/simd_compare.py --index` with `614748f` available
+locally. The old binaries already include the numeric optimizations.
+The [raw samples](index-samples.txt) use the same host, flags and
+12-round protocol. Every operation builds its own masks in the timed
+loop. The first two short workloads overlapped part of a race test run.
+Treat small differences as noise.
+
+| Workload | Go before | Go after | Blood before | Blood after |
+|---|---:|---:|---:|---:|
+| small | 296.3 | 297.3 | 226.3 | 230.4 |
+| object | 166.9 | 167.0 | 117.6 | 118.4 |
+| medium | 2136.3 | 1340.3 | 1979.7 | 1815.2 |
+| large | 14087.7 | 8053.4 | 13036.4 | 10275.1 |
+| document | 8540.9 | 2302.5 | 9099.2 | 6236.0 |
+| pretty | 12438.9 | 3206.8 | 13376.2 | 12033.2 |
+| unicode | 2735.5 | 2238.7 | 3458.9 | 3439.6 |
+| numbers | 3082.6 | 1900.5 | 2015.9 | 2028.7 |
+| decimals | 2745.7 | 1702.9 | 4167.4 | 4066.6 |
+| long | 2388.3 | 1935.1 | 1327.0 | 810.4 |
+| escaped | 21078.9 | 2359.8 | 26565.2 | 27587.7 |
+| deep | 442.4 | 444.5 | 246.7 | 245.7 |
+
+The large extraction took 43% less time in Go and 21% less in Blood.
+Blood spent about 4% more time on escape-heavy strings. On the root span
+Go checks delimiter matching and raw controls. Blood also validates
+grammar, escapes and UTF-8, so the two root timings cover different work.
+
+### Portability and checks
+
+- The [Go classifier](../index_arm64.s) uses ARM64 NEON on up to four
+  complete 64-byte blocks. [Go code](../index_arm64.go) resolves quote
+  parity, carries escapes across blocks and consumes the bracket masks.
+  The portable path handles input slices under 512 bytes, single quotes,
+  non-ARM64 builds, `purego`, App Engine, TinyGo, race and sanitizer builds.
+  An x86 accelerator would need a classifier and dispatch for supported CPU
+  features. The bit operations and delimiter logic can be shared.
+- [Blood](custom/strict.blood) uses native `std.simd.u8x64` and a rolling
+  string-stop index in the strict container walker. The index lives for
+  one traversal. UTF-8, escapes and short tails use existing routines.
+  There is no new target-specific source or public API.
+- [ARM64 differential tests](../index_arm64_test.go) check every classifier
+  lane, long escape runs and randomized inputs in both delimiter modes.
+  Race tests exercise the portable fallback. The [Blood tests](strict_tests.blood)
+  compare indexed reads against Pull across vector boundaries, including
+  invalid UTF-8. Both suites test the shipped code. The finite models
+  do not cover register-level masks or the assembly implementation.
+- All timings here are native macOS ARM64. Linux AMD64, 386 and ARM64
+  builds of the Go package were cross-compiled only.

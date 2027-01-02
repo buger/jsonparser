@@ -45,10 +45,58 @@ priv fn unicode_end(d: [u8], i: u64) -> u64 fails { LookupError } {
     end + 1
 }
 
+// The grammar walker needs only string boundaries. Index every potential
+// stop so escapes, raw controls and UTF-8 still go through the strict path.
+priv struct StringIndex {
+    base: u64,
+    mask: u64,
+}
+
+@inline(always)
+priv fn stop_mask(d: [u8], at: u64) -> u64 {
+    let v = std.simd.u8x64.load_slice(d, at)
+    ((v == std.simd.u8x64.splat('"')) | (v == std.simd.u8x64.splat('\\'))
+        | (!std.simd.u8x64.in_range(v, 32, 127))).bitmask()
+}
+
+@inline(always) @overflow(wrap)
+priv fn indexed_string(d: [u8], start: u64, mut ix: StringIndex) -> u64 fails { LookupError } {
+    // The first subtraction wraps because base starts at d.len().
+    // An offset outside the cached word causes a fresh, bounded load.
+    let i = start
+    loop {
+        let off = i - ix.base
+        if off >= 64 {
+            if i + 64 > d.len() { return strict_string(d, i)? }
+            if d[i] >= 128 { return unicode_end(d, i)? }
+            ix.base = i
+            ix.mask = stop_mask(d, i)
+            off = 0
+        }
+        let hits = ix.mask >> off
+        if hits != 0 {
+            i += hits.trailing_zeros()
+            if d[i] == '"' { return i + 1 }
+            return unicode_end(d, i)?
+        }
+        i = ix.base + 64
+    }
+}
+
 @inline
 priv fn strict_member(d: [u8], i: u64) -> (u64, u64) fails { LookupError } {
     if i >= d.len() || d[i] != '"' { fail .Malformed }
-    let end = strict_string(d, i + 1)?
+    member_value(d, strict_string(d, i + 1)?)?
+}
+
+@inline(always)
+priv fn indexed_member(d: [u8], i: u64, mut ix: StringIndex) -> u64 fails { LookupError } {
+    if i >= d.len() || d[i] != '"' { fail .Malformed }
+    member_value(d, indexed_string(d, i + 1, mut ix)?)?.1
+}
+
+@inline(always)
+priv fn member_value(d: [u8], end: u64) -> (u64, u64) fails { LookupError } {
     if end < d.len() && d[end] == ':' { return (end - 1, space(d, end + 1)) }
     let colon = space(d, end)
     if colon >= d.len() || d[colon] != ':' { fail .Malformed }
@@ -69,6 +117,7 @@ priv fn strict_token(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fai
 // bit per ancestor in two words. The enclosing path consumes depth too.
 @overflow(wrap)
 priv fn strict_container(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fails { LookupError } {
+    let ix = StringIndex { base: d.len(), mask: 0 }
     let root = d[start]
     let kind = if root == '[' { std.json.Kind.Array } else { std.json.Kind.Object }
     let depth = 0u64
@@ -87,7 +136,7 @@ priv fn strict_container(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind)
             if i >= d.len() { fail .Malformed }
             if d[i] != c + 2 {
                 if d[i] == '[' && c == '[' { continue }
-                if c == '{' { i = strict_member(d, i)?.1 }
+                if c == '{' { i = indexed_member(d, i, mut ix)? }
                 else if digit(d[i]) { i = integer_run(d, i) }
                 continue
             }
@@ -95,7 +144,7 @@ priv fn strict_container(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind)
             depth -= 1
             bits = if depth == 64 { outer } else { bits >> 1 }
         } else if c == '"' {
-            i = strict_string(d, i + 1)?
+            i = indexed_string(d, i + 1, mut ix)?
         } else {
             i = scalar_token(d, i)?.0
         }
@@ -112,7 +161,7 @@ priv fn strict_container(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind)
             let object = (bits & 1) != 0
             if sep == ',' {
                 i = space(d, i)
-                if object { i = strict_member(d, i)?.1 }
+                if object { i = indexed_member(d, i, mut ix)? }
                 break
             }
             if sep != (if object { '}' } else { ']' }) { fail .Malformed }

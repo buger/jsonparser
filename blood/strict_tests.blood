@@ -205,3 +205,25 @@ test "all eight digit lanes reject non-digits" {
     assert parse_int("12345678")? == 12345678
     assert parse_int("-1234567890123456")? == -1234567890123456
 }
+
+test "rolling string index agrees with Pull at every lane and tail" {
+    let prefix = ""
+    let padding = ""
+    for _ in 0..80 { padding.push("z") }
+    for _ in 0..130 {
+        for suffix in ["", "é", "🐈", "\\u0041", "\\q", "\\\"", "\\\\", "\n", "\\u0"] {
+            let obj = "{\"$prefix$suffix\":\"$prefix$suffix\",\"a\":\"$padding\",\"b\":1}"
+            compare_strict(obj, [])
+            compare_strict("[$obj,2]", [])
+            compare_strict("{\"skip\":$obj,\"x\":2}", ["x"])
+        }
+        let bad = Vec.new<u8>()
+        bad.push_bytes(b"[\"")
+        bad.push_bytes(prefix)
+        bad.push(255)
+        bad.push_bytes(padding)
+        bad.push_bytes(b"\"]")
+        compare_strict(bad, [])
+        prefix.push("a")
+    }
+}

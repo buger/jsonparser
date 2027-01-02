@@ -414,7 +414,7 @@ func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool
 	if selected {
 		stack = local[:0]
 	}
-	return scanBlockFrom(config, data, openSym, closeSym, stack)
+	return scanBlockStart(config, data, openSym, closeSym, stack)
 }
 
 // unescapedQuote starts just after a double quote. It returns the absolute

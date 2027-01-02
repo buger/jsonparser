@@ -638,3 +638,39 @@ The [paired measurements](SIMD.md) distinguish scanning a document,
 extracting values and converting a standalone ID. The array result is
 the one I would be most tempted to put in a headline. It also tells me
 the least about retrieving a few fields from the users and topics response.
+
+## How long does an index need to live?
+
+I had pictured a table of structural positions for the entire document.
+Then I traced a row through both APIs. The iterator finds the end of a
+topic and gives me a slice. When I call a getter with that slice, nothing
+in the argument tells it about the iterator. Keeping an index alive across
+those calls would change the interface or require hidden state.
+
+I tried a shorter lifetime. In Go, one NEON routine produces four masks
+per 64 bytes. A bit tells me whether its byte is a quote, bracket,
+backslash or control character. Go then works out which quotes are
+escaped and which brackets count. Four blocks fit in 128 bytes of
+scratch space. Once the scan passes them I can reuse that space.
+
+My first version sent a whole block back to the scalar scanner when it
+saw a control character. The pretty-printed document took about 53 µs
+instead of 13. I had optimized away the ordinary work only to do it
+again on every newline. Once I knew which bytes were inside strings,
+I could discard controls outside them. Inside strings I kept their
+positions alongside the brackets. That matters when a valid object ends
+before an invalid string later in the same block.
+
+In Blood I needed to check every comma and colon. I tried caching four
+blocks of potential string ends, then two different widths of rolling
+masks. The version I kept fits in two words, a byte position and a
+64-bit mask. Several short keys can use the same mask. The grammar
+walker still decides whether the next byte should be a key, value,
+comma or closer. I learned more from removing three quarters of the
+cache than I did from adding it.
+
+The [paired results](SIMD.md#bounded-indexes) include building the
+indexes. The large query moved from 14.09 to 8.05 µs in Go and from
+13.04 to 10.28 µs in Blood. I still pay for looking back into a row
+after the iterator returns it. Now I know how much I could gain before
+asking users to change the way they read JSON.
