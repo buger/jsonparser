@@ -49,3 +49,45 @@ test "streaming bulk reads reject malformed skipped input at window boundaries" 
     let r = ReaderParser.new(["ok"], DEFAULT_CONFIG)
     assert try { r.feed(invalid)?; false } catch { LookupError.Malformed => true, _ => ? }
 }
+
+// The first key has already reserved space in the reusable token buffer.
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn feed_after_key(mut r: ReaderParser, data: [u8]) -> u64 fails { LookupError } {
+    let i = 0u64
+    while i < data.len() && !r.ready() && !r.done() { i += r.feed(data[i..])? }
+    i
+}
+
+test "streaming compares plain and split keys without allocating after warmup" {
+    let cfg = Config { allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: 7 }
+    let r = ReaderParser.new(["target"], cfg)
+    let prefix: [u8] = r#"{"reserve this long member name":0,"#
+    let i = 0u64
+    while i < prefix.len() { i += r.feed(prefix[i..])? }
+    let doc: [u8] = r#""a":1,"🐈":false,"a split key":2,"t\u0061rget":7}rest"#
+    let n = feed_after_key(mut r, doc)?
+    assert n == doc.len() - 5
+    assert r.get()?.end == prefix.len() + n && std.bytes.eq(r.get()?.raw, "7")
+}
+
+test "streaming validates inactive keys and matches escaped keys at every split" {
+    let good: [u8] = r#"{"a":{"target":"bad"},"t\u0061rget":7}"#
+    let bad = Vec.new<u8>()
+    bad.push_bytes(b"{\"a\":{\"name")
+    bad.push(0xff)
+    bad.push_bytes(b"\":0},\"target\":7}")
+    for size in 1..good.len() + 1 {
+        let cfg = Config { allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: size }
+        let r = ReaderParser.new(["target"], cfg)
+        let i = 0u64
+        while i < good.len() && !r.ready() && !r.done() { i += r.feed(good[i..])? }
+        assert i == good.len() - 1 && std.bytes.eq(r.get()?.raw, "7")
+        let invalid = ReaderParser.new(["target"], cfg)
+        let failed = try {
+            let j = 0u64
+            while j < bad.len() && !invalid.ready() && !invalid.done() { j += invalid.feed(bad[j..])? }
+            false
+        } catch { LookupError.Malformed => true, _ => ? }
+        assert failed
+    }
+}

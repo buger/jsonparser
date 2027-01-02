@@ -97,6 +97,19 @@ priv fn read_close(mut r: ReaderParser) {
     else { r.state = .Missing }
 }
 
+// Validate skipped keys too. Compare the buffered bytes directly so the
+// same storage can be reused even when a key crosses feed boundaries.
+priv fn reader_key_matches(r: ReaderParser) -> bool fails { LookupError } {
+    let depth = r.frames.len() - 1
+    let active = r.frames[depth].active
+    if needs_normalization(r.config, r.buf) {
+        let key = r.config.get_string(r.buf, [])?
+        return active && key == r.path[depth]
+    }
+    let end = strict_string(r.buf, 1)?
+    active && matches(r.buf[1..end - 1], true, r.path[depth])
+}
+
 // Returns false if the byte belongs to the next state, e.g. a number's
 // trailing delimiter. The caller reuses it without advancing the input.
 priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
@@ -131,9 +144,7 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
             if r.escaped { r.escaped = false }
             else if b == '\\' { r.escaped = true }
             else if b == r.quote {
-                let key = r.config.get_string(r.buf, [])?
-                let depth = r.frames.len() - 1
-                r.selected = r.frames[depth].active && key == r.path[depth]
+                r.selected = reader_key_matches(r)?
                 r.quote = 0
                 r.buf.clear()
                 r.state = .Colon
@@ -198,6 +209,25 @@ priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
     true
 }
 
+// Plain member names can be validated and compared entirely in the
+// current window. Leave split or escaped keys in the reusable buffer.
+@inline(never)
+priv fn read_key_window(mut r: ReaderParser, d: [u8], start: u64) -> u64 fails { LookupError } {
+    let depth = r.frames.len() - 1
+    let end = stop(d, start + 1)
+    if end < d.len() && d[end] == '"' {
+        if !std.bytes.is_valid_utf8_range(d, start + 1, end) { fail .Malformed }
+        r.selected = r.frames[depth].active && std.bytes.eq(d[start + 1..end], r.path[depth])
+        r.state = .Colon
+        return end + 1
+    }
+    r.buf.clear()
+    r.buf.push_bytes(d[start..end])
+    r.quote = '"'
+    r.state = .Key
+    end
+}
+
 /// Offer input and return the consumed prefix length. Keep the unused suffix
 /// for the next call. A ready value may end immediately before this chunk.
 pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { LookupError } {
@@ -227,6 +257,11 @@ pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { Lookup
                 for c in d[..run] { skip_string_byte(mut r, c)? }
             }
             n += run
+        } else if (r.state is .First | .Entry) && n + 8 <= limit && chunk[n] == '"' {
+            if r.frames[r.frames.len() - 1].close == '}' {
+                n = read_key_window(mut r, chunk[..limit], n)?
+                continue
+            }
         } else if (r.state is .First | .Entry) && n + 16 <= limit && digit(chunk[n]) {
             let frame = r.frames[r.frames.len() - 1]
             // An inactive array can never match an index in the requested
