@@ -3,7 +3,9 @@
 The original port used the Go library at `cd57c9a`, verified against the
 [upstream master branch](https://github.com/buger/jsonparser/tree/cd57c9a).
 The later [simdjson experiment](SIMD.md) changes both implementations
-and measures each against its own earlier revision.
+and measures each against its own earlier revision. See the
+[release comparison](../benchmark/README.md) for measurements on this
+branch against jsonparser v1.8.0 and the earlier Blood implementation.
 
 ## Start here
 
@@ -12,7 +14,7 @@ and measures each against its own earlier revision.
 - [Migration story and blog draft](JOURNEY.md) follows the experiments in order.
 - [Property tests and allocation budgets](PROPERTIES.md) exercise the real parser.
 - [Model checking](verification/README.md) explains the finite proof, a counterexample and an incomplete search.
-- [Extended benchmarks](#extended-benchmarks) cover the current scanner, document shapes and PGO.
+- [Extended benchmarks](#extended-benchmarks) cover the earlier scanner, document shapes and PGO.
 - [Package and shared specifications](PACKAGING.md) explains the Go and Blood consumer checks.
 - [Codex field notes](CODEX-NOTES.md) records syntax, diagnostics and the retry ledger.
 
@@ -171,6 +173,9 @@ for string tails, edits and traversal of wildcard arrays.
 
 ## Blood jsonparser vs the official Blood parser
 
+See the [current comparisons](../benchmark/README.md#fixed-driver-comparison-across-languages)
+for the optimized implementations. The following table predates the SIMD changes.
+
 Both Blood readers borrow raw bytes and validate the values they consume.
 The [Pull adapter](pull_tests.blood) uses the standard library directly.
 Go can skip malformed subtrees, so its timings cover less validation.
@@ -194,7 +199,23 @@ See [validation differences](#validation-differences) and
 Reproduce the [raw samples](readme-samples.txt) with
 `python3 -B blood/compare.py --extended` from the repository root.
 
+### What happens when the caller needs the integers?
+
+On one compact array of 5,600 integers, the Blood port returned a
+validated span in 3.10 µs versus 40.33 µs for `std.json.Pull`.
+Adding the widths of every number took 43.46 versus 49.28 µs. Summing
+the integers reversed the result. Pull read them directly in 39.91 µs
+while the port iterated over raw values and converted them in 55.45 µs.
+These are separate measurements on the M4 Max. Run
+`python3 -B blood/compare.py --arrays` for the
+[three workloads and their checksums](UPSTREAM.md#one-array-three-answers).
+
 ### Extended benchmarks
+
+These measurements and the five-row table above describe the
+[pre-SIMD PR snapshot](https://github.com/buger/jsonparser/tree/2b7de063b276c6ff9abfcf00344b1ae28369f197).
+The [current run](release-samples.txt) uses the same driver on both
+revisions and reports all samples, including slower workloads.
 
 The following medians are from the same run, in ns/op. Rows after
 the first five measure a complete root value. `swar` in the samples

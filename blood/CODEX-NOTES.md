@@ -226,3 +226,24 @@ came partly from the tests I wrote. I supplied the input to Go's
 `t.Fatalf` and gave Blood only a boolean comparison. The test expectation
 needed fixing in both languages. These are additional observations from
 the simdjson experiment, outside the earlier retry ledger.
+
+## Following the benchmark into the library
+
+I made my most consequential mistake in the language I already knew.
+I replaced a Go call to Get inside array iteration with a helper that
+started at byte zero. The existing truncated-array test panicked. After
+a comma the remaining slice can be empty or start with whitespace.
+Get had handled both for me. The helper now checks the offset first,
+and the new test varies the padding from zero to 31 spaces.
+
+The Blood streaming work had one recorded compiler error in the temporary
+timing driver. The Config literal omitted required fields. The first
+64-byte mask version compiled, but short windows and dense UTF-8 got
+slower. Reusing the existing stop function and checking skipped UTF-8
+runs gave better results. I also tried carrying StringIndex through
+lookup and iteration and dropped both variants after timing them.
+
+Those are different kinds of retry. Counting compiler diagnostics would
+have missed the performance mistakes and the Go panic. The work was
+split across several agents and temporary builds. I don't have a complete
+attempt log for this round, so it stays outside the earlier retry rate.

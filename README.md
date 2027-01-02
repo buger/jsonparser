@@ -1,6 +1,6 @@
 # jsonparser
 
-The [**fastest JSON parser for Go**](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser) in our field extraction benchmarks. **Pure Go. Zero dependencies.**
+The [**fastest JSON parser for Go**](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser) in our field extraction benchmarks. **Zero dependencies. No cgo required.**
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/buger/jsonparser)](https://goreportcard.com/report/github.com/buger/jsonparser)
 [![Go Reference](https://pkg.go.dev/badge/github.com/buger/jsonparser.svg)](https://pkg.go.dev/github.com/buger/jsonparser)
@@ -450,14 +450,11 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-Three deletions from a 2,329-byte profile took **3.52 µs** in one run
-and **6.59 µs** under heavier load. Both measurements were about 22%
-faster than the previous release draft, with three allocations. Results
-were close to v1.7.0 and varied with machine load. Deletion still checks
-preceding members and the enclosing delimiters.
-
-See the [benchmark report](benchmark/README.md) for all twelve workloads,
-allocation counts and reproduction commands.
+In a side-by-side run on an Apple M4 Max, extracting usernames, topic
+IDs and slugs from the 28 KB fixture took 12.36 µs on this branch and
+26.69 µs with v1.8.0. Results depend on the operation, CPU and machine
+load. See the [release comparison](benchmark/README.md) for the full
+workloads, regressions, allocation counts and reproduction commands.
 
 For larger container scans, Go uses NEON on ARM64 and selects AVX2 or
 SSE2 at runtime on AMD64. Other architectures use the portable Go scanner.
@@ -475,7 +472,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@69e9c7b17c750744c6fb28eb26533454e6461c82 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@134406b06f270b8a22015ff6e3beef056f2655f3 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -513,19 +510,21 @@ and Blood 0.0.27. Lower is better.
 
 | Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
 | --- | ---: | ---: | ---: | ---: |
-| Four separate lookups, 189 B | 325.2 | 245.4 | 388.1 | 1.58× |
-| Four fields in one pass, 189 B | 159.2 | 114.7 | 153.8 | 1.34× |
-| Nested fields and avatars, 2,329 B | 2,225.5 | 1,964.6 | 3,620.5 | 1.84× |
-| Usernames and topics, 28,123 B | 14,439.7 | 13,021.5 | 20,414.8 | 1.57× |
-| Root span, 28,123 B | 8,598.7 | 9,015.2 | 13,552.6 | 1.50× |
+| Four lookups, 189 B | 516.3 | 338.6 | 618.9 | 1.83× |
+| ObjectEach / fields, 189 B | 214.1 | 157.0 | 212.8 | 1.36× |
+| Nested fields and avatars, 2,329 B | 1,831.7 | 2,453.3 | 4,925.3 | 2.01× |
+| Users and topics, 28,123 B | 12,363.5 | 18,232.9 | 38,166.0 | 2.09× |
+| Root span, 28,123 B | 3,215.4 | 8,910.9 | 18,721.8 | 2.10× |
 
-The last column divides Pull time by the default Blood port time.
-For the 28 KB root, the port took 5% longer than Go and 33% less time
-than Pull. These lookups differ from the [upstream GSoC traversal](blood/UPSTREAM.md).
-See [validation differences](blood/README.md#validation-differences) and
-[additional inputs and compiler profiles](blood/README.md#extended-benchmarks).
-Reproduce the [raw samples](blood/readme-samples.txt) with
-`python3 -B blood/compare.py --extended` from the repository root.
+The last column divides Pull time by the Blood port time. Reading a
+whole array as a slice and summing its numbers exercise different paths.
+On 5,600 integers Pull won the sum, 40.32 µs versus 56.91 µs for the
+Blood port. See the [array experiment](blood/UPSTREAM.md#one-array-three-answers),
+[validation differences](blood/README.md#validation-differences) and
+[full comparison with v1.8.0](benchmark/README.md).
+Reproduce the [raw samples](blood/release-samples.txt) with
+`GOMAXPROCS=1 python3 -B blood/simd_compare.py --release` in a checkout
+with the branch history and release tag.
 
 ## Formal Verification
 

@@ -8,8 +8,10 @@ their release dates, APIs or supported platforms to coincide.
 
 ## What works now
 
-- Go consumers still import `github.com/buger/jsonparser`. The root Go module,
-  dependencies and existing library sources are unchanged. The timing driver
+- Go consumers still import `github.com/buger/jsonparser`. The module
+  path, dependencies and public Go API are unchanged. The Go scanner
+  now selects optimized ARM64 and AMD64 paths with a portable fallback.
+  The timing driver
   is compiled from a [temporary Go source](baseline.go.in). A Go module download may include additional
   source and documentation files.
 - The Blood package has `caps: []` and no external runtime dependencies.

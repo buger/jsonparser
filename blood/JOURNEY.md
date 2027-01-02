@@ -718,3 +718,99 @@ The [longer run](SIMD.md#native-amd64-on-miso) put our Go parser at
 17.58 µs, MinIO at 57.04 µs and C++ On-Demand at 9.17 µs. I had been
 using one name for two competitors. On this particular query, they
 landed on opposite sides of our parser.
+
+## What did I mean by “parse”?
+
+The number that sent me down this road was [1.42× faster than
+simdjson](https://blood-lang.org/). By the time I had a parser of my
+own, I could make a much bigger number appear. I could also make it
+disappear without changing a single byte of the input.
+
+First I counted what was in the homepage example. One pass over
+`gsoc-2018.json` visits 3,793 objects, 18,960 keys and 15,168 string
+values. It contains **zero arrays and zero numbers**. If I broke every
+integer conversion in my parser, that file could still give me a perfect
+checksum.
+
+It would be easy to take that observation too far. The [full benchmark
+suite](UPSTREAM.md) also runs Twitter, CITM and Canada. Both streaming
+drivers have code to walk arrays and convert numbers. In the version I
+ran, they also hash every decoded key and string. That is real work.
+The separate 15× comparison with jq times a command-line filter that
+actually selects array entries by status and prints their IDs.
+
+I wanted a test where I could say exactly what the caller took home.
+I generated one JSON array containing the integers 0 through 5,599. It
+occupies 26,891 bytes. I kept the array in memory and timed three small
+programs on the same Mac. Each table entry is the median time in
+microseconds to answer the question once.
+
+| What do I want back? | Go jsonparser | Blood jsonparser | Blood std.json.Pull |
+|---|---:|---:|---:|
+| The raw array and the offset after it | 3.18 | 3.10 | 40.33 |
+| The combined width of all 5,600 number tokens | 59.13 | 43.46 | 49.28 |
+| The sum of all 5,600 integers | 82.10 | 55.45 | 39.91 |
+
+On the first row I could claim a 13× win over Blood's standard library.
+Our Blood scanner can prove that entire groups of digits and commas are
+well formed without ever constructing an integer. Go does less checking
+here. Its root scan can return a balanced array with a missing comma.
+
+On the second row the answer has to be 21,290. Now the scanner owes me
+5,600 separate token boundaries. I can't jump over a run of integers and
+call the job done. Our Blood advantage over Pull shrank to about 1.13×.
+
+On the last row the answer has to be 15,677,200. **Pull won.** Its
+`read_i64()` reads the number directly from the cursor. Our public
+iterator first returns a validated slice. Then `parse_int` visits its
+digits again. Go has the same division of work between `ArrayEach` and
+`ParseInt`. The timing includes those API choices. Subtracting the rows
+would be a poor way to price integer conversion alone.
+
+I went back to the upstream drivers too. On the same integer array, they
+both walked every element and converted it to a double. Pull took about
+59 µs per pass and simdjson On-Demand took 61 µs. The samples overlapped.
+I couldn't make a case that Blood generally falls apart on arrays. I
+could show exactly where my own shortcut stopped helping.
+
+[The experiment](UPSTREAM.md#one-array-three-answers) is now one command.
+The next time I see “JSON parsing” in a benchmark, the first line of code
+I'll look for is the one that consumes the result.
+
+## The assembly routine that never ran
+
+One result from the EPYC still bothered me. Why did compiling in AVX2
+make a 189-byte object slower when the vector scanner only starts at
+512 bytes? I put a panic at the entry to the container scanner in a
+temporary build. All three small queries finished. The object was flat.
+We never even reached the size check.
+
+I added a function to the benchmark and called it once before starting
+the clock. Changing its size moved the callback in the executable.
+The parser stayed put. The original took 330 ns. Five placements took
+about 308 ns. One took 503 ns. I could reproduce a difference bigger
+than the one I was trying to explain without changing a parser instruction
+in the hot path. That pinned down a sensitivity to layout. I still don't
+know which CPU resource accounted for the difference.
+
+I stopped trying to tune a size threshold for code that never ran. I
+worked on quoted keys, spaces and number boundaries. The small query
+landed at 295 ns in the default build and 302 ns in portable Go. A
+second compiler gave a smaller before-and-after improvement. I would
+have little confidence in a promise about the last few nanoseconds.
+
+The bigger payoff came from asking where we were still scanning the
+same bytes twice. In Go, counting a two-element array containing a
+large child went from 30.10 µs to 2.98 µs. My first attempt also made
+counting a thousand tiny objects slower. The scanner saw a long suffix
+of the document and kept preparing a vector index for the next seven
+bytes. Reusing the stack and looking for a nearby closer brought it
+back to within 2% of the old time. Both paths still check the delimiters.
+
+In Blood I tried carrying the string index into the field iterator.
+The cursor grew and I couldn't measure a consistent win. Skipping
+indentation in words and letting the streaming reader consume runs of
+ordinary bytes worked better. The tests I cared about most split an
+escape, a UTF-8 character or a number right at the window boundary.
+[Measurements and regression tests](SIMD.md#following-the-scanner-through-the-library)
+record what survived.

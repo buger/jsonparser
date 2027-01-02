@@ -1,5 +1,157 @@
 # jsonparser benchmarks
 
+## Comparing the scanner changes with v1.8.0
+
+[Version 1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0)
+(`a415de6`) is the last published Go release. Its production Go sources
+match the PR base `cd57c9a`. The candidate libraries are at
+[134406b](https://github.com/buger/jsonparser/tree/134406b06f270b8a22015ff6e3beef056f2655f3).
+There was no released Blood package. The independent Blood baseline is
+[2b7de06](https://github.com/buger/jsonparser/tree/2b7de063b276c6ff9abfcf00344b1ae28369f197/blood),
+the PR snapshot before the SIMD experiments.
+
+These timings refer to the measured snapshot. Later commits adjusted
+Go verification and added an early rejection for containers of at least
+64 KiB with no closing byte. The largest fixture in these tables is
+41,020 bytes. Rebuilding can also change code layout, which affects small
+queries even when the extra check never fires.
+
+### Go benchmarks
+
+The first 12 rows repeat the previous release's suite. The remaining
+11 use [shared scanner benchmarks](../scan_benchmark_test.go) with a
+26,891-byte array or a long string. All measurements were taken on an
+Apple M4 Max, macOS arm64, Go 1.26.3. We built each binary once. The
+two revisions ran in alternating order for six rounds, 180 ms per case,
+one logical CPU. Negative changes mean less time per operation. Median
+allocation counts and bytes allocated were the same for both versions.
+[Samples for every round](v1.8-comparison.txt) include regressions.
+
+| Workload | v1.8.0 ns/op | PR ns/op | Time change | B/op | Allocs/op |
+|---|---:|---:|---:|---:|---:|
+| Large array traversal | 24,205 | 14,036 | -42.0% | 0 | 0 |
+| Medium lookup | 3,787 | 2,645.5 | -30.1% | 0 | 0 |
+| Medium Delete ×3 | 6,583 | 6,085.5 | -7.6% | 9983 | 3 |
+| Medium EachKey | 2,984.5 | 3,087 | +3.4% | 0 | 0 |
+| Medium EachKey into struct | 3,229.5 | 3,553.5 | +10.0% | 272 | 9 |
+| Medium ObjectEach into struct | 3,878.5 | 2,733.5 | -29.5% | 272 | 9 |
+| Small Get and GetInt | 530.85 | 556.3 | +4.8% | 0 | 0 |
+| Small EachKey | 375.3 | 452.9 | +20.7% | 0 | 0 |
+| Small EachKey into struct | 507.9 | 552.9 | +8.9% | 64 | 2 |
+| Small ObjectEach into struct | 317.45 | 330.75 | +4.2% | 64 | 2 |
+| Small Set ×4 | 793.3 | 828.65 | +4.5% | 768 | 4 |
+| Small Delete ×4 | 991.25 | 1,094 | +10.4% | 591 | 3 |
+| Count 5,600 numbers | 146,788 | 48,888.5 | -66.7% | 0 | 0 |
+| Count two elements, one nested | 38,290.5 | 3,390.5 | -91.1% | 0 | 0 |
+| Count 1,000 tiny objects | 14,923 | 15,786 | +5.8% | 0 | 0 |
+| Count object members | 41,009.5 | 3,604.5 | -91.2% | 0 | 0 |
+| ArrayEach and sum lengths | 123,553.5 | 62,166.5 | -49.7% | 0 | 0 |
+| ArrayEachErr | 111,026 | 60,047 | -45.9% | 0 | 0 |
+| Set after array | 111,294 | 54,572 | -51.0% | 27264 | 1 |
+| Delete before array | 17,551.5 | 6,241 | -64.4% | 27264 | 1 |
+| Append to array | 126,498 | 57,106 | -54.9% | 27264 | 1 |
+| Reader past array | 86,620.5 | 9,150.5 | -89.4% | 65584 | 2 |
+| Reader past string | 101,523.5 | 8,812.5 | -91.3% | 65584 | 2 |
+
+**Paired follow-up.** The first sweep was noisy. To shorten the gap between measurements we ran each original workload on the two binaries back to back, with 12 pairs, 85 ms per case, shuffled workload order (seed 42) and alternating revision order. The median within-pair change for large traversal was **−46.6%** (faster in 12/12 pairs). Small EachKey was **+2.0%** (faster in 4/12), versus +20.7% in the first sweep. Small Get and GetInt changed from +4.8% in the first sweep to −7.1% paired. The small-input results do not support a blanket speedup claim.
+
+| Benchmark | Median paired time change | PR faster in |
+|---|---:|---:|
+| `Large` | -46.6% | 12/12 |
+| `Medium` | -39.1% | 12/12 |
+| `DeleteMedium` | -21.1% | 12/12 |
+| `EachKeyManualMedium` | +1.7% | 5/12 |
+| `EachKeyStructMedium` | -1.1% | 9/12 |
+| `ObjectEachStructMedium` | -36.2% | 12/12 |
+| `Small` | -7.1% | 11/12 |
+| `EachKeyManualSmall` | +2.0% | 4/12 |
+| `EachKeyStructSmall` | -0.6% | 8/12 |
+| `ObjectEachStructSmall` | -4.1% | 12/12 |
+| `SetSmall` | -7.1% | 11/12 |
+| `DelSmall` | -4.1% | 10/12 |
+
+For the paired check, run only the exact selected benchmark name in
+each process and change the duration to `-test.benchtime=85ms`. The
+paired column takes the median of the twelve PR/release ratios.
+
+To reproduce, use two clean checkouts and copy the candidate's
+`scan_benchmark_test.go` into the release checkout. The benchmark module
+uses the local library through its `replace` directive. Its benchmark
+sources are identical on both revisions. From each root, alternate runs
+of the two corresponding executables. Use unique output paths per build.
+
+```sh
+(cd benchmark && go test -c -o ../payload.test .)
+go test -c -o ./scans.test .
+./payload.test -test.run '^$' -test.cpu=1 -test.benchmem -test.benchtime=180ms -test.bench '^BenchmarkJsonParser.*$'
+./scans.test -test.run '^$' -test.cpu=1 -test.benchmem -test.benchtime=180ms -test.bench '^BenchmarkSharedScans$'
+```
+
+### Fixed-driver comparison across languages
+
+These measurements use a separate harness. The programs return checksums
+rather than filling the structs used by some of the Go benchmarks above.
+Use each row for its own comparison. CPU load varied, especially on the
+small fixture. We used Go 1.26.3 with GOMAXPROCS=1 and Blood 0.0.27 with
+release, opt 3 and full LTO. Each runner warms up before 12 timed rounds
+in rotating order. Numbers are median **ns/op**. The [raw samples](../blood/release-samples.txt)
+include input sizes, counts and every timed round.
+
+| Workload | Go v1.8.0 | Go PR | Blood before SIMD | Blood PR | std.json.Pull |
+|---|---:|---:|---:|---:|---:|
+| Four lookups | 570.9 | 516.3 | 366.6 | 338.6 | 618.9 |
+| ObjectEach / fields | 225.2 | 214.1 | 168.3 | 157.0 | 212.8 |
+| Nested fields and avatars | 2,977.8 | 1,831.7 | 2,668.8 | 2,453.3 | 4,925.3 |
+| Users and topics | 26,693.7 | 12,363.5 | 24,169.8 | 18,232.9 | 38,166.0 |
+| Root span | 11,807.8 | 3,215.4 | 12,497.7 | 8,910.9 | 18,721.8 |
+| Pretty root | 17,331.6 | 4,614.4 | 18,827.3 | 14,977.3 | 31,106.6 |
+| Unicode root | 3,821.4 | 3,087.9 | 4,795.0 | 4,766.2 | 6,165.8 |
+| Integer array span | 12,523.1 | 2,647.7 | 31,726.0 | 2,835.5 | 34,195.9 |
+| Decimals root | 10,245.1 | 2,339.3 | 7,773.1 | 5,782.3 | 8,069.8 |
+| Long strings root | 3,412.6 | 2,703.7 | 1,862.1 | 1,147.0 | 2,709.0 |
+| Escaped strings root | 29,811.7 | 3,263.5 | 36,279.3 | 36,732.2 | 49,496.4 |
+| Deep root | 606.2 | 594.1 | 343.5 | 341.5 | 587.5 |
+| Add raw lengths | 107,362.3 | 60,422.1 | 43,386.0 | 45,486.7 | 49,796.9 |
+| Sum integers | 131,422.1 | 84,341.4 | 60,319.8 | 56,909.2 | 40,315.9 |
+| Set | 99.4 | 97.0 | 71.0 | 72.4 | — |
+| Append | 186.4 | 168.6 | 138.9 | 138.2 | — |
+| Delete | 142.7 | 138.9 | 112.0 | 108.6 | — |
+| Multi-key iterator | 342.6 | 334.6 | 324.9 | 270.0 | — |
+
+The first two rows read four fields from 189 bytes. The second uses
+Go ObjectEach and Blood field iteration with early termination. Medium
+and large queries fetch fields from 2,329 and 28,123 bytes respectively.
+Rows from root span through deep root request a single raw value.
+Go can return a balanced value without validating all nested grammar.
+Both Blood readers check the values they consume.
+
+The integer array span, raw lengths and sum use identical data. Only
+the last row of those three converts integers. The edits hash the entire
+output from the same 60-byte document. The last row compares Go EachKey
+with Blood's general multi-key iterator. We omit Pull for the edit and
+multi-key rows because the driver has no independent Pull implementation
+of those operations.
+
+Run `GOMAXPROCS=1 python3 -B blood/simd_compare.py --release` from a
+checkout containing both baseline commits. It uses `git archive` to build
+the older code in temporary directories with the same benchmark programs.
+The candidate is the current checkout. For the measured parser sources
+and the exact driver, start from this PR and use a separate worktree.
+
+```sh
+dir=$(mktemp -d)
+git worktree add --detach "$dir/candidate" 134406b
+git archive 9a5b679 blood | tar -x -C "$dir/candidate"
+(cd "$dir/candidate" && GOMAXPROCS=1 python3 -B blood/simd_compare.py --release)
+git worktree remove --force "$dir/candidate"
+rmdir "$dir"
+```
+
+[CPU-specific comparisons](../blood/SIMD.md#following-the-scanner-through-the-library)
+use a different starting point that already includes the vectorized
+scanner. [The array experiment](../blood/UPSTREAM.md#one-array-three-answers)
+explains why the ranking changes when the caller needs integers.
+
 ## Lookups, iteration and edits in v1.8.0
 
 Three deletions from the medium profile took about 22% less time than

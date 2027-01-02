@@ -203,3 +203,125 @@ and 59.97 µs in MinIO. MinIO builds a full tape even when the caller
 needs only three columns. C++ On-Demand uses direct field access in input
 order. These comparisons measure the cost of retrieving the same data
 with different APIs and validation guarantees.
+
+## Following the scanner through the library
+
+These tests compare [5ad76c6](https://github.com/buger/jsonparser/commit/5ad76c6f4655c76c36f22a9a39cda248db54104d)
+with the [next scanner](https://github.com/buger/jsonparser/commit/bf4fb13).
+The starting point **already includes** NEON, AVX2 and SSE2. See the
+[release comparison](../benchmark/README.md) for the older Go baseline.
+
+### Why did the portable build win on a small object?
+
+All three 189-byte queries completed in a disposable build that panics
+at the entry to `scanBlock`. They cannot reach the SIMD selector, even
+to compare the length with 512. They read flat fields.
+
+With Go 1.26.3 on the EPYC, the old default build took 330.0 ns for
+`ObjectEach`. Inserting an out-of-line function into the benchmark and
+calling it once **before timing** moved the callback. Five placements
+measured 307.7–308.3 ns and one measured 502.6 ns. The parser stayed
+fixed. We compared addresses and instruction bytes from `go tool objdump`
+for `objectEachConfig`, `stringEndControl`, `parseInt`, `jsonNumberEnd`
+and `getTypeConfig` across all seven executables. They matched exactly.
+The callback and other driver code moved together. This demonstrates
+layout sensitivity without identifying a particular hardware cause.
+No padding or benchmark-specific choice went into the library.
+
+### Native AMD64 results
+
+AMD EPYC 7R13, Linux, pinned to vCPU 2 with GOMAXPROCS=1. The first
+table uses Go 1.26.3, GOAMD64=v1, cgo disabled, `-trimpath`, one warm-up
+and 12 timed rounds in rotating order. Each revision uses the same
+historical driver. Times are median ns/op. Compare old and new **within
+one build mode**. [All samples](scanner-samples.txt) include an eight-round
+cross-check with Go 1.27.4. That compiler measured 297.2 → 286.9 ns on
+the one-pass object query.
+
+| Workload | Old portable | New portable | Old default | New default |
+|---|---:|---:|---:|---:|
+| Four lookups | 581.1 | 562.5 | 580.7 | 557.5 |
+| EachKey | 491.5 | 479.8 | 498.1 | 483.8 |
+| ObjectEach | 309.7 | 301.7 | 327.5 | 294.5 |
+| Nested lookup | 4136.0 | 4000.0 | 2496.7 | 2479.1 |
+| Users and topics | 27605.4 | 26857.9 | 17568.0 | 14897.4 |
+| Root span | 16512.1 | 16161.4 | 4402.3 | 4403.9 |
+| Pretty root | 24559.6 | 24425.7 | 6609.8 | 6662.8 |
+| Unicode root | 8951.0 | 8902.9 | 4412.2 | 4394.9 |
+| Integer array span | 7450.5 | 6469.7 | 3784.2 | 3777.3 |
+| Decimal array span | 6724.5 | 5807.5 | 3354.2 | 3360.5 |
+| Long strings | 8031.1 | 7962.6 | 3855.1 | 3859.5 |
+| Escaped strings | 42641.6 | 39161.1 | 5912.8 | 5912.9 |
+| Deep nesting | 907.7 | 937.5 | 980.2 | 939.4 |
+| Minified ObjectEach | 295.3 | 288.6 | 296.3 | 284.1 |
+
+The default build improved on small reads and large extraction. It barely
+moved on root spans, which already used the same vector loop. A 3% loss
+on the 241-byte deeply nested portable case is also visible.
+
+The next table uses Go 1.27.4 on the same VM. Each executable ran six
+times in alternating order, 100 ms per benchmark. These are **µs/op**.
+The [benchmark source](../scan_benchmark_test.go) builds a compact array
+of 5,600 integers, then embeds it as a child or a sibling. The dense
+case contains 1,000 tiny objects. The string case skips 28,000 ordinary
+bytes. Both reader cases fit in one window.
+
+| Workload | Before | After | Allocations per operation in both |
+|---|---:|---:|---:|
+| Count direct numbers | 147.73 | 52.79 | 0 |
+| Count two elements including a large nested array | 30.10 | 2.98 | 0 |
+| Count 1,000 tiny objects | 19.04 | 19.32 | 0 |
+| Count object members | 30.15 | 3.01 | 0 |
+| ArrayEach and sum raw lengths | 132.81 | 76.24 | 0 |
+| ArrayEachErr with an empty callback | 129.70 | 71.57 | 0 |
+| Set after the array | 133.27 | 66.78 | 1 |
+| Delete before the array | 9.25 | 5.59 | 1 |
+| Append to the array | 134.57 | 68.04 | 1 |
+| Reader lookup past the array | 104.22 | 9.01 | 2 |
+| Reader lookup past the string | 84.75 | 11.22 | 2 |
+
+### What changed and where it stops
+
+* String scans share the word test for closing quotes, escapes and
+  controls. Dense escapes stay scalar. Indentation skips groups of
+  spaces. Number scanning checks syntax and the callback boundary
+  before delivering a token. Both array callback APIs and the stream
+  iterator share the element reader.
+* Length queries validate direct primitives and skip balanced children.
+  A nearby closer suggests a small child in a long suffix. The scalar
+  scanner still checks strings and nesting. A first version that indexed
+  every long suffix took 29 µs on the dense case.
+* Set and Append still require full syntax checks on the relevant
+  prefix. They use the one-pass primitive scanner. Delete can continue
+  the structural scan with pending closers from the checked prefix.
+* A complete buffered composite can use the shared container scanner.
+  An incomplete or damaged window falls back to the streaming state
+  machine for the correct error, refill and offset. The string scanner
+  leaves an escape crossing the edge of the window to that state machine.
+* Blood skips runs of spaces and uses its existing quote scanner to
+  copy or skip ordinary string bytes in the reader. Unknown UTF-8
+  boundaries fall back to byte validation. Only an inactive array
+  may skip proven integer runs without counting indexes. Configured
+  reads and edits avoid a normalization buffer when there are no
+  extension markers. [Allocation tests](custom/budgets_tests.blood)
+  cover ordinary lenient reads. Extending the rolling string index
+  to every cursor increased cursor size without a reliable improvement.
+
+To reproduce, use a checkout with the PR history and run the following
+commands on the same host. The scripts default to the installed toolchain.
+For the shared scans, copy the same benchmark file into a clean checkout
+of 5ad76c6 and alternate the two test binaries.
+
+```sh
+export GOMAXPROCS=1 CGO_ENABLED=0
+python3 -B blood/scan_compare.py --layout
+python3 -B blood/scan_compare.py
+go test -run '^$' -bench '^BenchmarkSharedScans$' -benchtime=100ms -benchmem .
+```
+
+In the final regression run we compared each implementation with its
+own previous version on 10,000 generated inputs and 40,000 mutations,
+seed 42. All 15 observed operations matched their respective baselines.
+Go and Blood also agreed with each other across the valid generation
+run. The [known differences on malformed input](differential/README.md)
+still apply.
