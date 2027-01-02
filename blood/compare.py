@@ -26,6 +26,10 @@ def reference(mode, data):
     doc = json.loads(data)
     if mode == "integer":
         return doc
+    if mode == "array-count":
+        return len(doc)
+    if mode == "array-index":
+        return doc[5599]
     if mode == "array-raw":
         return sum(len(str(value)) for value in doc)
     if mode == "array-int":
@@ -98,6 +102,7 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=
             (src / "pull_tests.blood").rename(src / "pull.blood")
             main = re.sub(r"\b(get|get_int|elements|fields)\(", r"pull_\1(", main)
             main = main.replace("return array_total(", "return pull_array_total(")
+            main = main.replace("get_array_len(data, [])?", "pull_count(data)?")
         else:
             scanner = src / "custom/strings.blood"
             variant = "swar" if name == "unhinted" else name

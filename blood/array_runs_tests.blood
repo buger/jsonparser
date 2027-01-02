@@ -1,0 +1,189 @@
+namespace jsonparser
+
+// Advancing by three bytes visits every position modulo 16 and 64.
+test "integer runs preserve raw spans and resume at mixed array values" {
+    let prefix = ""
+    let tail = ""
+    for _ in 0..12 { tail.push("0,1,22,333,") }
+    for _ in 0..64 {
+        let data = "{\"a\":[${prefix}0,1.25,2e-4,-7, [8,9],true,\"x\",${tail}42 ]}"
+        let it = elements(data, ["a"])?
+        let reference = pull_elements(data, ["a"])?
+        loop {
+            let .Some(want) = reference.next()? else { break }
+            let .Some(v) = it.next()? else { assert false; return }
+            assert v.kind == want.kind
+            assert v.end == want.end
+            assert std.bytes.eq(v.raw, want.raw)
+            if v.kind is .Number { assert v.array_offset() == want.end - want.raw.len() }
+        }
+        assert it.next()? is .None
+        assert (it.offset() ?? 0) == data.len() - 2
+        prefix.push("11,")
+    }
+}
+
+test "integer runs deliver valid siblings before a malformed token" {
+    // Keep enough input after invalid commas and leading zeros to exercise
+    // a full block as well as the partial block at end of input.
+    let tail = ""
+    for _ in 0..24 { tail.push(",23") }
+    let errors: [str] = ["", "]", ",7]", "01,3]", "1e+]", "1.]", "1x]", ",7$tail]", "00$tail]", "01$tail]",
+        "-$tail]", "--1$tail]", "1-2$tail]", "-01$tail]", "0-$tail]"]
+    let prefix = "11,"
+    for n in 1..65 {
+        for bad in errors {
+            let data = "[$prefix$bad"
+            let it = elements(data, [])?
+            for _ in 0..n {
+                let .Some(v) = it.next()? else { assert false; return }
+                assert std.bytes.eq(v.raw, "11")
+            }
+            assert try { it.next()?; false } catch { LookupError.Malformed => true, _ => ? }
+            assert try { get_array_len(data, [])?; false } catch { LookupError.Malformed => true, _ => ? }
+            assert try { get(data, ["[$n]"])?; false } catch { LookupError.Malformed => true, _ => ? }
+        }
+        prefix.push("11,")
+    }
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn sum_integer_run(data: [u8]) -> i64 fails { LookupError } {
+    let it = elements(data, [])?
+    let sum = 0i64
+    loop {
+        let .Some(v) = it.next()? else { break }
+        sum += parse_int(v.raw)?
+    }
+    sum
+}
+
+test "integer runs sum borrowed values and defer overflow to conversion" {
+    let data = "[0"
+    for i in 1..201 { data.push(",$i") }
+    data.push(",-201]")
+    assert sum_integer_run(data)? == 19899
+    let it = elements("[9223372036854775808,-9223372036854775809,123456789012345678901234567890,7]", [])?
+    for _ in 0..3 {
+        let .Some(v) = it.next()? else { assert false; return }
+        assert v.kind is .Number
+        assert try { parse_int(v.raw)?; false } catch { LookupError.Overflow => true, _ => ? }
+    }
+    let .Some(last) = it.next()? else { assert false; return }
+    assert parse_int(last.raw)? == 7
+    assert parse_int("-9223372036854775808")? == -9223372036854775808i64
+    assert parse_int("9223372036854775807")? == 9223372036854775807i64
+    assert parse_int("000000000000000000000007")? == 7
+    assert try { parse_int("92233720368547758080x")?; false } catch { LookupError.Malformed => true, _ => ? }
+}
+
+test "all short standalone integer digits" {
+    for width in 1..9 {
+        let data = Vec.new<u8>()
+        for _ in 0..width { data.push('1') }
+        for i in 0..width {
+            for byte in 0..256 {
+                data[i] = byte.to_u8()
+                let ok = try { parse_int(data)?; true } catch { LookupError.Malformed => false, _ => ? }
+                assert ok == ((byte >= 48 && byte <= 57) || (width > 1 && i == 0 && byte == 45))
+            }
+            data[i] = '1'
+        }
+    }
+    assert parse_int("0000")? == 0
+    assert parse_int("-0000")? == 0
+    assert parse_int("0123456")? == 123456
+    assert parse_int("-0123456")? == -123456
+    assert parse_int("1234567")? == 1234567
+    assert parse_int("9223372036854775807")? == 9223372036854775807
+    assert try { parse_int("9223372036854775808")?; false } catch { LookupError.Overflow => true, _ => ? }
+    assert try { parse_int("-9223372036854775809")?; false } catch { LookupError.Overflow => true, _ => ? }
+    assert try { parse_int("123456789012345678901A")?; false } catch { LookupError.Malformed => true, _ => ? }
+}
+
+test "batch counts and paths resume past whitespace after a comma" {
+    let prefix = ""
+    for n in 0..80 {
+        let data = "[$prefix \n -42,0]"
+        assert get_array_len(data, [])? == n + 2
+        assert get_int(data, ["[$n]"])? == -42
+        assert try { get(data, ["[100]"])?; false } catch { LookupError.Missing => true, _ => ? }
+        prefix.push("2,")
+    }
+}
+
+test "comma-space batches check every sign and resume at the last separator" {
+    let prefix = ""
+    let tail = ""
+    for _ in 0..32 { tail.push(", 23") }
+    for n in 0..65 {
+        let valid = "[$prefix-0$tail]"
+        assert get_array_len(valid, [])? == n + 33
+        assert get_int(valid, ["[$n]"])? == 0
+        for bad in ["", "-", "-01", "--1", "11-2", "00", "- 2", "1 2"] {
+            let data = "[$prefix$bad$tail]"
+            assert try { get_array_len(data, [])?; false } catch { LookupError.Malformed => true, _ => ? }
+            assert try { get(data, ["[120]"])?; false } catch { LookupError.Malformed => true, _ => ? }
+        }
+        prefix.push("-12, ")
+    }
+}
+
+test "configured and wildcard batches keep original byte offsets" {
+    let body = ""
+    for _ in 0..40 { body.push("-1,0,234,") }
+    let data = "[$body-42]"
+    let wild = each_key_wildcard(data, ["[*]"])?
+    let config = LENIENT.elements("['a\\q',$body-42]", [])?
+    let .Some(first) = config.next()? else { assert false; return }
+    assert std.bytes.eq(first.raw, "'a\\q'")
+    let reference = pull_elements(data, [])?
+    for n in 0..121 {
+        let .Some(want) = reference.next()? else { assert false; return }
+        let .Some((index, got)) = wild.next()? else { assert false; return }
+        let .Some(v) = config.next()? else { assert false; return }
+        assert index == n && got.end == want.end && v.end == want.end + 6
+        assert std.bytes.eq(got.raw, want.raw) && std.bytes.eq(v.raw, want.raw)
+    }
+    assert config.next()? is .None && wild.next()? is .None
+    assert (config.offset() ?? 0) == data.len() + 5
+}
+
+test "property integer batches agree with Pull and preserve the selected slice" (seed: u64, mut t: std.Tape) {
+    let count = 32 + t.pick(80)
+    let index = t.pick(count)
+    let data = "["
+    let separator = if t.pick(2) == 0 { "," } else { ", " }
+    let tokens = ["0", "1", "-0", "-7", "1234", "-12345", "6789012", "998877665544", "9223372036854775807"]
+    for i in 0..count {
+        if i != 0 { data.push(separator) }
+        if i == index && t.pick(2) == 0 { data.push(" \t") }
+        data.push(tokens[t.pick(tokens.len())])
+    }
+    data.push("]")
+    let it = elements(data, [])?
+    let reference = pull_elements(data, [])?
+    assert get_array_len(data, [])? == count
+    let selected = get(data, ["[$index]"])?
+    for i in 0..count {
+        let .Some(v) = it.next()? else { assert false; return }
+        let .Some(r) = reference.next()? else { assert false; return }
+        assert v.kind == r.kind && v.end == r.end && std.bytes.eq(v.raw, r.raw)
+        if i == index { assert selected.end == r.end && std.bytes.eq(selected.raw, r.raw) }
+    }
+    assert it.next()? is .None
+    // One byte can turn a signed number into an empty field, a leading
+    // zero, or a non-number. Only whole, valid tokens may be counted.
+    let damaged = Vec.new<u8>()
+    damaged.push_bytes(data)
+    let bad: [u8] = ['0', '-', ',', '.', 'e', ' ', 'x', ']', '1']
+    damaged[1 + t.pick(data.len() - 2)] = bad[t.pick(bad.len())]
+    let observed = try { get_array_len(damaged, [])? } catch { _ => data.len() }
+    let expected = try {
+        let p = pull_elements(damaged, [])?
+        let total = 0u64
+        while p.next()? is .Some { total += 1 }
+        total
+    } catch { _ => data.len() }
+    assert observed == expected
+}

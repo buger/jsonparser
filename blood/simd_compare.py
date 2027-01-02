@@ -1,5 +1,6 @@
 """Compare the same Go and Blood drivers before and after the scanner optimizations."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ import compare
 
 RELEASE = "a415de62fd19aca9154a4d46dd14f44b06ebfb41"  # v1.8.0
 BASE = "2b7de063b276c6ff9abfcf00344b1ae28369f197"
+PRE_BATCH = "a6394e27d4e4af2d48bbf5315078dce55a57b872"
 PRE_INDEX = "614748f912e033b70e7c45518606475bd7de59c9"
 
 
@@ -28,11 +30,43 @@ def checkout(tmp, label, revision):
     return target
 
 
-def main(tmp, index=False, release=False):
+def iteration_cases():
+    yield from compare.array_cases()
+    data = next(compare.array_cases())[-1]
+    for mode in ("array-count", "array-index"):
+        yield mode, mode, 1000, data
+
+    for name, values in (
+        ("ten", list(range(10))),
+        ("single-digit", [i % 10 for i in range(5600)]),
+        ("mixed-width", [10 ** (i % 9) + 1 for i in range(5600)]),
+        ("signed", list(range(-2800, 2800))),
+        ("padded", list(range(5600))),
+        ("fractions", [1.25] * 3000),
+    ):
+        comma = ", " if name == "padded" else ","
+        raw = json.dumps(values, separators=(comma, ":")).encode()
+        mode = "array-raw" if name == "fractions" else "array-int"
+        yield name, mode, 250000 if name == "ten" else 1000, raw
+    for case in compare.workloads():
+        if case[0] in ("small", "medium", "large"):
+            yield case
+
+
+def main(tmp, index=False, release=False, iteration=False):
     here = compare.HERE
-    old = checkout(tmp, "before", PRE_INDEX if index else BASE)
+    baseline = PRE_BATCH if iteration else PRE_INDEX if index else BASE
+    old = checkout(tmp, "before", baseline)
     for driver in ("baseline.go.in", "main.blood.in"):
         shutil.copy(here / driver, old / "blood")
+    if iteration:
+        old_build = tmp / "build-old"
+        old_build.mkdir()
+        _, previous = compare.build(old_build, ("swar",), source=old / "blood")
+        go, blood, pull = compare.build(tmp, ("swar", "pull"))
+        runners = [go, previous.rename(tmp / "previous"), blood.rename(tmp / "blood"), pull]
+        compare.compare(tmp, runners, iteration_cases())
+        return
     if release:
         from writes import DATA
         # The released Go module contains no Blood package. Use the PR
@@ -69,6 +103,7 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--release", action="store_true", help="compare Go with v1.8.0 and Blood with the pre-SIMD PR snapshot")
     group.add_argument("--index", action="store_true", help="compare with the numeric optimizations already enabled")
+    group.add_argument("--iteration", action="store_true", help="compare array iteration before and after Blood integer batches")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        main(Path(directory), options.index, options.release)
+        main(Path(directory), options.index, options.release, options.iteration)

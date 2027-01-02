@@ -79,11 +79,25 @@ priv fn integer_boundary(d: [u8], i: u64, root: bool) -> bool {
 
 // ParseInt accepts leading zeroes in a standalone decimal. GetInt additionally
 // checks JSON syntax and the delimiter in the document.
-@overflow(wrap)
+@inline(always) @overflow(wrap)
 priv fn magnitude(d: [u8], limit: u64) -> u64 fails { LookupError } {
     if d.len() == 0 { fail .Malformed }
     let n: u64 = 0
     if d.len() < 8 {
+        // Apply the same byte range check as the eight-digit loop.
+        // The two decimal pairs fit in separate 16-bit lanes.
+        if d.len() >= 4 {
+            let word = std.bytes.load_u32_le(d, 0)
+            let digits = word - 0x30303030
+            if ((digits | (word + 0x46464646)) & 0x80808080) != 0 { fail .Malformed }
+            let pairs = (digits * 10 + (digits >> 8)) & 0x00ff00ff
+            n = ((pairs & 0xffff) * 100 + (pairs >> 16)).to_u64()
+            for c in d[4..] {
+                if !digit(c) { fail .Malformed }
+                n = n * 10 + (c - '0').to_u64()
+            }
+            return n
+        }
         for c in d {
             if !digit(c) { fail .Malformed }
             n = 10 * n + (c - '0').to_u64()
@@ -114,7 +128,7 @@ priv fn magnitude(d: [u8], limit: u64) -> u64 fails { LookupError } {
     n
 }
 
-@overflow(wrap)
+@inline(always) @overflow(wrap)
 pub fn parse_int(d: [u8]) -> i64 fails { LookupError } {
     if d.len() > 0 && d[0] == '-' {
         return -magnitude(d[1..], 9223372036854775808u64)?.to_i64()

@@ -184,6 +184,11 @@ priv fn first_path(d: [u8], path: [str], base: u64) -> u64 fails { LookupError }
         let close = d[i] + 2
         i = space(d, i + 1)
         if i < d.len() && d[i] == close { fail .Missing }
+        if left >= 8 {
+            let (next, skipped) = integer_prefix(d, i, left)
+            i = next
+            left -= skipped
+        }
         loop {
             if i >= d.len() || d[i] == close { fail .Malformed }
             if object {

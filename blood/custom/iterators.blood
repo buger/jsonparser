@@ -15,7 +15,10 @@ priv fn strict_open(data: [u8], path: [str], open: u8) -> StrictCursor fails { L
     StrictCursor { data, pos: i + 1, depth: path.len() + 1, first: true }
 }
 
-priv fn StrictCursor.start(it: StrictCursor, close: u8) -> Option<u64> fails { LookupError } {
+priv fn cursor_start(it: StrictCursor, close: u8) -> Option<u64> fails { LookupError } {
+    if !it.first && it.pos < it.data.len() && it.data[it.pos] == ',' {
+        return .Some(space(it.data, it.pos + 1))
+    }
     let i = space(it.data, it.pos)
     if i >= it.data.len() { fail .Malformed }
     if it.data[i] == close { return .None }
@@ -25,18 +28,40 @@ priv fn StrictCursor.start(it: StrictCursor, close: u8) -> Option<u64> fails { L
 }
 
 @derive(Copy)
-pub struct Elements { priv cursor: StrictCursor }
-
-pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
-    Elements { cursor: strict_open(data, path, '[')? }
+pub struct Elements {
+    priv cursor: StrictCursor,
+    priv batch: IntegerBatch,
 }
 
+pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
+    Elements { cursor: strict_open(data, path, '[')?, batch: EMPTY_BATCH }
+}
+
+@inline(always)
 pub fn Elements.next(mut it: Elements) -> Option<Value> fails { LookupError } {
-    let .Some(i) = it.cursor.start(']')? else { return .None }
-    let v = strict_value(it.cursor.data, i, it.cursor.depth)?
+    let d = it.cursor.data
+    // Inside a batch the separator and its width are already known.
+    let i = it.cursor.pos + it.batch.width
+    if it.batch.commas == 0 {
+        let .Some(start) = cursor_start(it.cursor, ']')? else { return .None }
+        i = start
+    }
+    let end = take_integer(mut it.batch, d, i)
+    let v = if end == i { strict_value(d, i, it.cursor.depth)? }
+        else { Value { raw: d[i..end], kind: .Number, end } }
     it.cursor.pos = v.end
     it.cursor.first = false
     .Some(v)
+}
+
+// The first value has already been delivered. Count all remaining
+// complete values in this batch without constructing their slices.
+priv fn count_batch(mut it: Elements) -> u64 {
+    let mask = it.batch.commas
+    if mask == 0 { return 0 }
+    it.cursor.pos = it.batch.base + 63 - mask.leading_zeros()
+    it.batch.commas = 0
+    mask.popcount()
 }
 
 @derive(Copy)
@@ -47,7 +72,7 @@ pub fn fields(data: [u8], path: [str]) -> Fields fails { LookupError } {
 }
 
 pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { LookupError } {
-    let .Some(i) = it.cursor.start('}')? else { return .None }
+    let .Some(i) = cursor_start(it.cursor, '}')? else { return .None }
     let (end, start) = strict_member(it.cursor.data, i)?
     let v = strict_value(it.cursor.data, start, it.cursor.depth)?
     it.cursor.pos = v.end

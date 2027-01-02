@@ -143,6 +143,14 @@ func once(data []byte, mode string) int64 {
 		return rows(add(sum, data, "company"), data, "url", "person", "gravatar", "avatars")
 	case "large":
 		return rows(rows(0, data, "username", "users"), data, "slug", "topics", "topics")
+	case "array-count":
+		n, err := jp.GetArrayLen(data)
+		if err != nil {
+			panic(err)
+		}
+		return int64(n)
+	case "array-index":
+		return number(data, "[5599]")
 	case "array-raw":
 		var sum int64
 		_, err := jp.ArrayEach(data, func(v []byte, _ jp.ValueType, _ int, err error) {

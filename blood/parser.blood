@@ -75,7 +75,7 @@ pub fn LookupError.infinity(e: LookupError) -> Option<f64> {
 pub fn get_array_len(data: [u8], path: [str]) -> u64 fails { LookupError } {
     let it = try { elements(data, path)? } catch { LookupError.WrongType => fail .Missing, _ => ? }
     let n: u64 = 0
-    while it.next()? is .Some { n += 1 }
+    while it.next()? is .Some { n += 1 + count_batch(mut it) }
     n
 }
 

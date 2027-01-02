@@ -131,7 +131,7 @@ priv struct ConfigCursor {
     first: bool,
 }
 
-pub struct ConfigElements { priv cursor: ConfigCursor }
+pub struct ConfigElements { priv cursor: ConfigCursor, priv batch: IntegerBatch }
 pub struct ConfigFields { priv cursor: ConfigCursor }
 
 priv fn config_cursor(c: Config, data: [u8], path: [str], open: u8) -> ConfigCursor fails { LookupError } {
@@ -145,52 +145,55 @@ priv fn config_cursor(c: Config, data: [u8], path: [str], open: u8) -> ConfigCur
 }
 
 pub fn Config.elements(c: Config, data: [u8], path: [str]) -> ConfigElements fails { LookupError } {
-    ConfigElements { cursor: config_cursor(c, data, path, '[')? }
+    ConfigElements { cursor: config_cursor(c, data, path, '[')?, batch: EMPTY_BATCH }
 }
 
 pub fn Config.fields(c: Config, data: [u8], path: [str]) -> ConfigFields fails { LookupError } {
     ConfigFields { cursor: config_cursor(c, data, path, '{')? }
 }
 
-priv fn config_next(mut it: ConfigCursor, close: u8) -> Option<(u64, u64, u64, u64, std.json.Kind)> fails { LookupError } {
-    let d = if it.norm.bytes.len() == 0 { it.raw } else { it.norm.bytes.view_of() }
-    let i = space(d, it.pos)
-    if i >= d.len() { fail .Malformed }
-    if d[i] == close { return .None }
-    if !it.first {
-        if d[i] != ',' { fail .Malformed }
-        i = space(d, i + 1)
-    }
-    let a = 0u64
-    let b = 0u64
-    if close == '}' {
-        let m = checked_member(d, i)?
-        a = m.start
-        b = m.end
-        i = m.value
-    }
-    let v = strict_value(d, i, it.depth)?
+// The normalized buffer belongs to the iterator. Borrow it only for
+// this step and retain offsets and masks between calls.
+priv fn ConfigCursor.strict(it: ConfigCursor) -> StrictCursor {
+    let data = if it.norm.bytes.len() == 0 { it.raw } else { it.norm.bytes.view_of() }
+    StrictCursor { data, pos: it.pos, depth: it.depth, first: it.first }
+}
+
+priv fn config_field(mut it: ConfigCursor) -> Option<(u64, u64, u64, u64, std.json.Kind)> fails { LookupError } {
+    let cursor = it.strict()
+    let .Some(i) = cursor_start(cursor, '}')? else { return .None }
+    let m = checked_member(cursor.data, i)?
+    let v = strict_value(cursor.data, m.value, it.depth)?
     let end = v.end
     let kind = v.kind
     it.pos = end
     it.first = false
-    .Some((a, b, source_offset(it.norm.changes, i), source_offset(it.norm.changes, end), kind))
+    .Some((m.start, m.end, source_offset(it.norm.changes, m.value), source_offset(it.norm.changes, end), kind))
 }
 
 pub fn ConfigElements.next(mut it: ConfigElements) -> Option<Value> fails { LookupError } {
-    let .Some((_, _, start, end, kind)) = config_next(mut it.cursor, ']')? else { return .None }
+    let items = Elements { cursor: it.cursor.strict(), batch: it.batch }
+    let .Some(v) = items.next()? else { return .None }
+    let batch = items.batch
+    let pos = v.end
+    let kind = v.kind
+    let start = source_offset(it.cursor.norm.changes, pos - v.raw.len())
+    let end = source_offset(it.cursor.norm.changes, pos)
+    it.batch = batch
+    it.cursor.pos = pos
+    it.cursor.first = false
     .Some(Value { raw: it.cursor.raw[start..end], kind, end })
 }
 
 pub fn ConfigFields.next(mut it: ConfigFields) -> Option<([u8], Value)> fails { LookupError } {
-    let .Some((a, b, start, end, kind)) = config_next(mut it.cursor, '}')? else { return .None }
+    let .Some((a, b, start, end, kind)) = config_field(mut it.cursor)? else { return .None }
     let from = source_offset(it.cursor.norm.changes, a)
     let until = source_offset(it.cursor.norm.changes, b)
     .Some((it.cursor.raw[from..until], Value { raw: it.cursor.raw[start..end], kind, end }))
 }
 
 pub fn ConfigFields.next_decoded(mut it: ConfigFields) -> Option<(str, Value)> fails { LookupError } {
-    let .Some((a, b, start, end, kind)) = config_next(mut it.cursor, '}')? else { return .None }
+    let .Some((a, b, start, end, kind)) = config_field(mut it.cursor)? else { return .None }
     let d = if it.cursor.norm.bytes.len() == 0 { it.cursor.raw } else { it.cursor.norm.bytes.view_of() }
     .Some((parse_string(d[a..b])?, Value { raw: it.cursor.raw[start..end], kind, end }))
 }

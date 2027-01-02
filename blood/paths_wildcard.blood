@@ -6,6 +6,7 @@ namespace jsonparser
 priv struct WildFrame {
     pos: u64,
     first: bool,
+    batch: IntegerBatch,
     suffix: u64,
     next: u64,
 }
@@ -25,7 +26,7 @@ priv fn next_star(path: [str], start: u64) -> u64 {
 }
 
 priv fn wild_frame(start: u64, path: [str], suffix: u64) -> WildFrame {
-    WildFrame { pos: start + 1, first: true, suffix, next: next_star(path, suffix) }
+    WildFrame { pos: start + 1, first: true, batch: EMPTY_BATCH, suffix, next: next_star(path, suffix) }
 }
 
 /// Each match is numbered in document order. A missing initial prefix
@@ -59,8 +60,11 @@ priv fn wild_value(d: [u8], path: [str], mut stack: Vec<WildFrame>) -> Option<Va
             if d[i] != ',' { fail .Malformed }
             i = space(d, i + 1)
         }
-        let (end, kind) = token(d, i)?
-        stack[depth] = WildFrame { pos: end, first: false, suffix: frame.suffix, next: frame.next }
+        let stop = take_integer(mut frame.batch, d, i)
+        let (end, kind) = if stop == i { token(d, i)? } else { (stop, std.json.Kind.Number) }
+        frame.pos = end
+        frame.first = false
+        stack[depth] = frame
         if frame.suffix == path.len() {
             return .Some(Value { raw: d[i..end], kind, end })
         }
