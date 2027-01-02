@@ -42,6 +42,30 @@ func BenchmarkSharedScans(b *testing.B) {
 			n, e := ArrayEachErr(d, func([]byte, ValueType, int, error) error { return nil })
 			return e == nil && n == 5600
 		}},
+		{"sum", array, func(d []byte) bool {
+			var sum int64
+			_, err := ArrayEach(d, func(v []byte, _ ValueType, _ int, _ error) {
+				n, err := ParseInt(v)
+				if err != nil {
+					b.Fatal(err)
+				}
+				sum += n
+			})
+			return err == nil && sum == 15677200
+		}},
+		{"index", array, func(d []byte) bool {
+			v, e := GetInt(d, "[5599]")
+			return e == nil && v == 5599
+		}},
+		{"reader-each", array, func(d []byte) bool {
+			n := 0
+			err := NewReaderParser(bytes.NewReader(d)).ArrayEach(func(v []byte, _ ValueType, _ error) { n += len(v) })
+			return err == nil && n == len(d)-5601
+		}},
+		{"reader-index", array, func(d []byte) bool {
+			v, t, e := NewReaderParser(bytes.NewReader(d)).Get("[5599]")
+			return e == nil && t == Number && string(v) == "5599"
+		}},
 		{"set", object, func(d []byte) bool { out, e := Set(d, []byte("22"), "id"); return e == nil && len(out) == len(d)+1 }},
 		{"delete", object, func(d []byte) bool { out, ok := DeleteFound(d, "drop"); return ok && len(out) == len(d)-9 }},
 		{"append", object, func(d []byte) bool {
@@ -65,4 +89,32 @@ func BenchmarkSharedScans(b *testing.B) {
 func readID(d []byte) bool {
 	v, t, e := NewReaderParser(bytes.NewReader(d)).Get("id")
 	return e == nil && t == Number && string(v) == "7"
+}
+
+// Control inputs should quickly fall back to scalar number parsing.
+func BenchmarkIntegerControls(b *testing.B) {
+	for _, tc := range []struct {
+		name, token string
+		count       int
+	}{
+		{"small", "12", 8},
+		{"ones", "1", 5600},
+		{"wide", "12345678901234567890", 1280},
+		{"decimal", "1.25", 5600},
+		{"signed", "-123", 5600},
+		{"spaces", " 123", 5600},
+		{"mixed", `"x",1,null,true`, 1400},
+	} {
+		d := []byte("[" + strings.Repeat(tc.token+",", tc.count-1) + tc.token + "]")
+		want := tc.count * (strings.Count(tc.token, ",") + 1)
+		b.Run(tc.name, func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				n := 0
+				_, err := ArrayEach(d, func([]byte, ValueType, int, error) { n++ })
+				if err != nil || n != want {
+					b.Fatal(n, err)
+				}
+			}
+		})
+	}
 }

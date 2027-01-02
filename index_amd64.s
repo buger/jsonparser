@@ -165,3 +165,92 @@ part:
 	DECQ CX
 	JNZ block
 	RET
+
+// Wrap each input byte by adding 0x50. Only '0'..'9' land in the
+// signed range [-128, -119], so one signed comparison suffices.
+TEXT ·integerMasks(SB), NOSPLIT, $0-32
+	MOVQ src+0(FP), SI
+	CMPB ·hasAVX2(SB), $0
+	JE integerSSE2
+	VMOVDQU (SI), Y4
+	VMOVDQU 32(SI), Y5
+	MOVL $0x50, AX
+	VMOVD AX, X0
+	VPBROADCASTB X0, Y0
+	MOVL $0x8a, AX
+	VMOVD AX, X1
+	VPBROADCASTB X1, Y1
+	MOVL $44, AX
+	VMOVD AX, X2
+	VPBROADCASTB X2, Y2
+	MOVL $48, AX
+	VMOVD AX, X3
+	VPBROADCASTB X3, Y3
+	VPADDB Y0, Y4, Y6
+	VPADDB Y0, Y5, Y7
+	VPCMPEQB Y2, Y4, Y8
+	VPCMPEQB Y2, Y5, Y9
+	VPCMPGTB Y6, Y1, Y6
+	VPCMPGTB Y7, Y1, Y7
+	VPCMPEQB Y3, Y4, Y4
+	VPCMPEQB Y3, Y5, Y5
+	VPMOVMSKB Y8, AX
+	VPMOVMSKB Y9, DX
+	SHLQ $32, DX
+	ORQ DX, AX
+	MOVQ AX, commas+8(FP)
+	VPMOVMSKB Y6, AX
+	VPMOVMSKB Y7, DX
+	SHLQ $32, DX
+	ORQ DX, AX
+	MOVQ AX, digits+16(FP)
+	VPMOVMSKB Y4, AX
+	VPMOVMSKB Y5, DX
+	SHLQ $32, DX
+	ORQ DX, AX
+	MOVQ AX, zeroes+24(FP)
+	VZEROUPPER
+	RET
+
+integerSSE2:
+	MOVL $0x50505050, AX
+	MOVD AX, X0
+	PSHUFL $0, X0, X0
+	MOVL $0x8a8a8a8a, AX
+	MOVD AX, X1
+	PSHUFL $0, X1, X1
+	MOVL $0x2c2c2c2c, AX
+	MOVD AX, X2
+	PSHUFL $0, X2, X2
+	MOVL $0x30303030, AX
+	MOVD AX, X3
+	PSHUFL $0, X3, X3
+	// Start with the high lanes and append sixteen bits at a time.
+	MOVL $48, CX
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+integerPart:
+	MOVOU (SI)(CX*1), X4
+	MOVO X4, X5
+	PADDB X0, X5
+	MOVO X1, X6
+	PCMPGTB X5, X6
+	MOVO X4, X7
+	PCMPEQB X2, X7
+	PCMPEQB X3, X4
+	SHLQ $16, R8
+	SHLQ $16, R9
+	SHLQ $16, R10
+	PMOVMSKB X7, AX
+	ORQ AX, R8
+	PMOVMSKB X6, AX
+	ORQ AX, R9
+	PMOVMSKB X4, AX
+	ORQ AX, R10
+	SUBQ $16, CX
+	JGE integerPart
+	MOVQ R8, commas+8(FP)
+	MOVQ R9, digits+16(FP)
+	MOVQ R10, zeroes+24(FP)
+	RET

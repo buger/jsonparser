@@ -3,6 +3,7 @@ package jsonparser
 import (
 	"bytes"
 	"io"
+	"math/bits"
 	"strconv"
 )
 
@@ -133,21 +134,31 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 		return nil
 	}
 
+	var retryAt int64
 	for {
-		raw, captureErr := rp.captureValue()
-		if captureErr != nil {
-			cb(nil, Unknown, captureErr)
-			return captureErr
-		}
+		if run, commas := rp.bufferedIntegers(&retryAt); commas != 0 {
+			start := 0
+			for ; commas != 0; commas &= commas - 1 {
+				end := bits.TrailingZeros64(commas)
+				cb(run[start:end:end], Number, nil)
+				start = end + 1
+			}
+		} else {
+			raw, captureErr := rp.captureValue()
+			if captureErr != nil {
+				cb(nil, Unknown, captureErr)
+				return captureErr
+			}
 
-		value, vt, _, valueErr := arrayElement(rp.config, raw)
-		if vt == Number && valueErr != nil {
-			cb(nil, Unknown, MalformedArrayError)
-			return MalformedArrayError
-		}
-		cb(value, vt, valueErr)
-		if valueErr != nil {
-			return valueErr
+			value, vt, _, valueErr := arrayElement(rp.config, raw)
+			if vt == Number && valueErr != nil {
+				cb(nil, Unknown, MalformedArrayError)
+				return MalformedArrayError
+			}
+			cb(value, vt, valueErr)
+			if valueErr != nil {
+				return valueErr
+			}
 		}
 
 		b, err = rp.skipWhitespace()
@@ -178,6 +189,28 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 			return MalformedArrayError
 		}
 	}
+}
+
+// Only consume whole integers already in the read window. Leave the last
+// comma for the caller's ordinary separator, refill and error handling.
+// SYS-REQ-116
+func (rp *ReaderParser) bufferedIntegers(retryAt *int64) ([]byte, uint64) {
+	data := rp.buf[rp.pos:]
+	if len(data) < 64 || data[0]-'0' > 9 {
+		return nil, 0
+	}
+	pos := rp.bufStart + int64(rp.pos)
+	if pos < *retryAt {
+		return nil, 0
+	}
+	commas, n := integerRun(data)
+	if n == 0 {
+		// Avoid rescanning the same bytes for every decimal or mixed value.
+		*retryAt = pos + 64
+		return nil, 0
+	}
+	rp.pos += n - 1
+	return data[:n], commas
 }
 
 // findValue resolves keys[depth:] against the value at rp.pos. A not-found
@@ -313,6 +346,7 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 		return false, nil, nil
 	}
 
+	var retryAt int64
 	for index := 0; ; index++ {
 		if index == wanted {
 			found, raw, err := rp.findValue(keys, depth+1)
@@ -320,7 +354,15 @@ func (rp *ReaderParser) findArrayValue(keys []string, depth int) (bool, []byte, 
 				return found, raw, err
 			}
 		} else {
-			if err := rp.skipValue(); err != nil {
+			// A 64-byte run can cover at most 32 integers and their
+			// commas. Never skip the requested element.
+			var commas uint64
+			if wanted-index >= 32 {
+				_, commas = rp.bufferedIntegers(&retryAt)
+			}
+			if commas != 0 {
+				index += bits.OnesCount64(commas) - 1
+			} else if err := rp.skipValue(); err != nil {
 				return false, nil, err
 			}
 		}

@@ -661,6 +661,13 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 			stack = append(stack, ']')
 			state = firstValue
 			i++
+			if len(data)-i >= 64 && data[i]-'0' <= 9 {
+				var n int
+				i, n = integerPrefix(data, i)
+				if n != 0 {
+					state = value
+				}
+			}
 		case '"', '\'':
 			if c == '\'' && !config.AllowSingleQuotes {
 				return 0, false
@@ -1610,6 +1617,37 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 	return value[:len(value):len(value)], dataType, offset, endOffset, nil
 }
 
+// integerRun consumes only complete, comma-terminated unsigned integers.
+// The first byte and every byte after a comma start a number. Reject
+// adjacent commas and a zero followed by another digit at those positions.
+// The last partial token is always rechecked, including a zero in lane 63.
+// SYS-REQ-006, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
+func integerRun(data []byte) (uint64, int) {
+	_ = data[63] // The native classifier reads exactly 64 bytes.
+	commas, digits, zeroes := integerBlock(data)
+	starts := (commas << 1) | 1
+	if commas|digits != ^uint64(0) || starts&(commas|(zeroes&(digits>>1))) != 0 {
+		return 0, 0
+	}
+	return commas, bits.Len64(commas)
+}
+
+// Count the compact prefix of an array without constructing its values.
+// On return the next element is still required, even after a final comma.
+// SYS-REQ-009, SYS-REQ-055, SYS-REQ-112, SYS-REQ-118
+func integerPrefix(data []byte, i int) (int, int) {
+	count := 0
+	for len(data)-i >= 64 && data[i]-'0' <= 9 {
+		commas, n := integerRun(data[i:])
+		if n == 0 {
+			break
+		}
+		count += bits.OnesCount64(commas)
+		i += n
+	}
+	return i, count
+}
+
 // arrayElement advances past whitespace after a comma. Numeric syntax and
 // its boundary must be checked before delivery. Other parse errors are
 // reported through the callback just as they are by Get.
@@ -1723,6 +1761,18 @@ func walkArray(config Config, data []byte, locating bool, cb func(value []byte, 
 		return offset, nil
 	}
 
+	for len(data)-offset >= 64 && data[offset]-'0' <= 9 {
+		commas, n := integerRun(data[offset:])
+		if n == 0 {
+			break
+		}
+		base := offset
+		for ; commas != 0; commas &= commas - 1 {
+			end := base + bits.TrailingZeros64(commas)
+			cb(data[offset:end:end], Number, offset, nil)
+			offset = end + 1
+		}
+	}
 	for {
 		v, t, o, e := arrayElement(config, data[offset:])
 		// Path lookup only needs spans here. A malformed child may still
@@ -1832,6 +1882,24 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 		return offset, 0, nil
 	}
 
+	for len(data)-offset >= 64 && data[offset]-'0' <= 9 {
+		commas, n := integerRun(data[offset:])
+		if n == 0 {
+			break
+		}
+		base := offset
+		for ; commas != 0; commas &= commas - 1 {
+			end := base + bits.TrailingZeros64(commas)
+			count++
+			if err := cb(data[offset:end:end], Number, offset, nil); err != nil {
+				if errors.Is(err, io.EOF) {
+					return offset, count, nil
+				}
+				return offset, count, err
+			}
+			offset = end + 1
+		}
+	}
 	for {
 		v, t, o, parseErr := arrayElement(DefaultConfig, data[offset:])
 		if parseErr != nil && (t == Number || t == NotExist || data[offset+o] == ']' || data[offset+o] == ',') {
@@ -2329,7 +2397,14 @@ func scanContainerLen(data []byte, offset int, open byte) (int, error) {
 	if i < len(data) && data[i] == close {
 		return 0, nil
 	}
-	for count := 1; i < len(data); count++ {
+	count := 1
+	if open == '[' && len(data)-i >= 64 && data[i]-'0' <= 9 {
+		var n int
+		i, n = integerPrefix(data, i)
+		i = skipJSONSpace(data, i)
+		count += n
+	}
+	for ; i < len(data); count++ {
 		if open == '{' {
 			if data[i] != '"' {
 				return 0, malformedErr

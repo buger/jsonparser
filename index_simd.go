@@ -21,6 +21,19 @@ type blockMasks struct{ quotes, brackets, controls, slashes uint64 }
 //go:noescape
 func classify64(src *byte, dst *blockMasks, count int)
 
+// integerMasks reads exactly 64 bytes. Bit i marks a comma, an ASCII
+// digit (including zero), or the character '0' in the corresponding mask.
+// SYS-REQ-055, SYS-REQ-112
+//
+//go:noescape
+func integerMasks(src *byte) (commas, digits, zeroes uint64)
+
+// The caller supplies at least 64 bytes.
+// SYS-REQ-006, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
+func integerBlock(data []byte) (uint64, uint64, uint64) {
+	return integerMasks(&data[0])
+}
+
 // Keep the portable path for short inputs and configurable quoting.
 // SYS-REQ-046, SYS-REQ-115
 func scanBlockStart(config Config, data []byte, open, close byte, stack []byte) int {
