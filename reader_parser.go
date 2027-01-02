@@ -389,8 +389,10 @@ func (rp *ReaderParser) readObjectKey(wanted string) (bool, error) {
 		return string(body) == wanted, nil
 	}
 
-	var stackbuf [unescapeStackBufSize]byte
-	unescaped, err := unescapeConfig(rp.config, body, stackbuf[:])
+	// We have consumed the whole key in the reader's private buffer.
+	// Every escape shrinks on decode. Reusing the body leaves the
+	// unread suffix and stream offsets intact, even across refills.
+	unescaped, err := unescapeConfig(rp.config, body, body)
 	if err != nil {
 		return false, err
 	}
