@@ -90,17 +90,80 @@ int print_users(const char *data, size_t len) {
 - Keep input alive and unchanged while using any borrowed result. Discard
   the cursor on a parse error. Use separate cursors for concurrent readers.
 
-This first C implementation covers reads and validation. Writes, incremental
-I/O, wildcard queries, learned plans and floating-point conversion remain
+## Reuse a layout
+
+For repeated records, describe the traversal once with a selector. This
+prints `12` and `34`. The first call learns the byte ranges to check and
+the position of the result. The second checks all nine bytes and borrows
+the new ID from the current record.
+
+```c
+#include "jsonparser.h"
+#include <stdio.h>
+
+static jp_status select_id(jp_cursor *c, jp_plan *plan) {
+    jp_status s = jp_object(c);
+    if (s == JP_OK) s = jp_find(c, "id", 2);
+    if (s == JP_OK) s = jp_capture(c, plan);
+    return s;
+}
+
+int main(void) {
+    unsigned char rules[128];  /* inputs up to 64 bytes */
+    jp_slot slots[1];
+    jp_plan plan;
+    jp_plan_init(&plan, select_id, rules, sizeof rules, slots, 1);
+    const char records[][10] = {"{\"id\":12}", "{\"id\":34}"};
+    for (size_t i = 0; i < 2; ++i) {
+        jp_value id;
+        if (jp_apply(&plan, records[i], sizeof records[i] - 1) != JP_OK ||
+            jp_result(&plan, 0, &id) != JP_OK) return 1;
+        fwrite(id.data, 1, id.len, stdout);
+        putchar('\n');
+    }
+    return 0;
+}
+```
+
+- `jp_apply` validates the **complete** input, including fields the selector
+  ignores. On a new layout it calls the selector and records one span per
+  `jp_capture`. Read results at indices `0` through `plan.count - 1` after
+  success. An error clears the results. Keep the input unchanged while
+  using those spans.
+- Use only the supplied cursor inside the selector. Base the traversal
+  on field names, kinds and array positions. The selector can be skipped
+  on any matching input, so keep side effects, filtering by value and
+  numeric conversion outside it. Use `jp_i64` on a fresh cursor over a
+  number span to check the current value's range.
+- Matching permits plain ASCII string contents and digits to vary within
+  their existing positions. Quotes, escapes, UTF-8 sequences, keys,
+  punctuation, signs, whitespace and literals must match exactly. A
+  change in field width or order triggers a new traversal. The selector
+  must still handle the new order. For arbitrary key order use `jp_key`.
+- Provide scratch of twice the maximum document length, plus one `jp_slot`
+  per captured value. Check for overflow before doubling a runtime size.
+  Insufficient room returns `JP_SPACE`. Keep both buffers alive,
+  unmodified and separate from the input. Scratch retains literal bytes
+  from earlier records. Use a separate plan per concurrent reader.
+- For a few recurring layouts, `jp_try_apply` tests one plan without
+  replacing it. Only `1` permits reading this input's results. On `0`
+  try another plan or call `jp_apply` to validate and learn. The
+  [benchmark](../benchmark/c/plan.c) shows a bounded pool. For one-off
+  inputs or constantly changing layouts, use the cursor directly.
+
+This experimental C implementation covers reads and validation. Writes,
+incremental I/O, wildcard queries and floating-point conversion remain
 outside the C API. A floating-point token is available as a raw number span.
 
 ## Tests and measurements
 
 Run `make test-c` from the repository root with Python 3 and a C11
 compiler. The target tests normal builds and `-DJP_PORTABLE`, which
-disables the optional compiler builtins for bit counting. The
+disables optional bit-counting builtins and the little-endian ARM64
+NEON paths for skipping, integer batches and layout checks. Other
+architectures use the same C11 fallback for those paths. The
 [differential test](differential.py) compares raw spans, types, decoded
 strings and integer conversions with generated Python data.
 
 The [benchmark report](../benchmark/c/README.md) separates repeated paths,
-forward traversal, validation and integer conversion.
+forward traversal, first and repeated plan reads, validation and integer conversion.

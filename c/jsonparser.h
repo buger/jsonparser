@@ -67,6 +67,47 @@ jp_status jp_i64(jp_cursor *c, int64_t *out);
  * items and closes the array. Pass a positive capacity. */
 jp_status jp_ints(jp_cursor *c, int64_t *dst, size_t capacity, size_t *count);
 
+/* Compile a traversal for repeated JSON layouts. A selector records requested
+ * values with jp_capture. It may depend on member names, kinds and array
+ * positions, never on scalar contents. It runs only when binding a layout.
+ * Return the first non-OK status. Avoid side effects in the selector. */
+typedef struct {
+    size_t offset, len;
+    jp_kind kind;
+} jp_slot;
+
+typedef struct jp_plan jp_plan;
+typedef jp_status (*jp_selector)(jp_cursor *cursor, jp_plan *plan);
+
+struct jp_plan {
+    jp_selector select;
+    jp_cursor *binding;
+    unsigned char *rules;
+    size_t bytes;
+    jp_slot *slots;
+    size_t capacity;
+    size_t count;
+    const char *data;
+    size_t len;
+};
+
+/* Supply two bytes of scratch per input byte and one slot per result.
+ * Initialize once. Keep both buffers separate from the input. A plan is
+ * mutable. Use one per concurrent reader. Treat all fields except count
+ * as private. Use the supplied cursor only during the selector call. */
+void jp_plan_init(jp_plan *plan, jp_selector select, void *scratch, size_t bytes,
+                  jp_slot *slots, size_t capacity);
+/* Consume the next value and record its position while binding a plan. */
+jp_status jp_capture(jp_cursor *cursor, jp_plan *plan);
+/* Probe a previously bound layout without replacing it on a miss. Returns
+ * 1 for a complete validated match, 0 for unknown (including bad input).
+ * On 0 the plan is unchanged. Only use results after a successful match. */
+int jp_try_apply(jp_plan *plan, const char *data, size_t len);
+/* Validate the complete new document. Rebind if its layout has changed.
+ * On success, read plan->count results using jp_result before the next call. */
+jp_status jp_apply(jp_plan *plan, const char *data, size_t len);
+jp_status jp_result(const jp_plan *plan, size_t index, jp_value *out);
+
 #ifdef __cplusplus
 }
 #endif

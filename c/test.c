@@ -233,7 +233,211 @@ static void decimal_runs(void) {
     }
 }
 
+/* Put signs, zeroes, commas and the checked 19th digit on either side
+ * of a block boundary. A bad token must also fail in a full batch. */
+static void integer_blocks(void) {
+    static const struct {
+        const char *token;
+        jp_status status;
+        int64_t value;
+    } cases[] = {
+        {"-0", JP_OK, 0}, {"-00", JP_INVALID, 0}, {"--1", JP_INVALID, 0},
+        {"9223372036854775807", JP_OK, INT64_MAX},
+        {"-9223372036854775808", JP_OK, INT64_MIN},
+        {"9223372036854775808", JP_RANGE, 0},
+        {"-9223372036854775809", JP_RANGE, 0},
+    };
+    char doc[512];
+    jp_cursor c;
+    size_t n;
+    int64_t got[128];
+    for (size_t offset = 42; offset <= 65; ++offset) {
+        char *p = doc;
+        *p++ = '[';
+        *p++ = '-';
+        if (!(offset % 2)) *p++ = '1';
+        size_t prefix = 0;
+        while ((size_t)(p - doc - 1) < offset) {
+            *p++ = '1';
+            *p++ = ',';
+            ++prefix;
+        }
+        for (size_t i = 0; i < COUNT(cases); ++i) {
+            char *end = p;
+            size_t width = strlen(cases[i].token);
+            memcpy(end, cases[i].token, width);
+            end += width;
+            for (unsigned j = 0; j < 48; ++j) {
+                memcpy(end, ",-2", 3);
+                end += 3;
+            }
+            *end++ = ']';
+            size_t len = (size_t)(end - doc);
+            CHECK((jp_validate(doc, len) == JP_OK) == (cases[i].status != JP_INVALID));
+            jp_init(&c, doc, len);
+            CHECK(jp_array(&c) == JP_OK);
+            CHECK(jp_ints(&c, got, COUNT(got), &n) == cases[i].status);
+            if (cases[i].status == JP_OK)
+                CHECK(n == prefix + 49 && got[prefix] == cases[i].value && got[n - 1] == -2);
+        }
+    }
+
+    /* The short repeated-width path must verify each digit and delimiter
+     * and stop at the caller's exact capacity. */
+    for (unsigned width = 1; width <= 4; ++width) {
+        size_t len = 1;
+        doc[0] = '[';
+        int64_t want[64];
+        for (size_t i = 0; i < COUNT(want); ++i) {
+            want[i] = 0;
+            for (unsigned j = 0; j < width; ++j) {
+                unsigned d = 1 + (i + j) % 9;
+                doc[len++] = (char)('0' + d);
+                want[i] = want[i] * 10 + d;
+            }
+            doc[len++] = i == COUNT(want) - 1 ? ']' : ',';
+        }
+        for (size_t cap = 7; cap <= 32; ++cap) {
+            size_t used = 0;
+            jp_init(&c, doc, len);
+            CHECK(jp_array(&c) == JP_OK);
+            while (used < COUNT(want)) {
+                CHECK(jp_ints(&c, got + used, cap, &n) == JP_OK && n > 0 && n <= cap);
+                used += n;
+            }
+            CHECK(jp_ints(&c, got, cap, &n) == JP_DONE);
+            CHECK(used == COUNT(want) && memcmp(want, got, sizeof want) == 0);
+        }
+        for (size_t i = 12; i < len - 64; ++i) {
+            char saved = doc[i];
+            doc[i] = 'x';
+            jp_init(&c, doc, len);
+            CHECK(jp_array(&c) == JP_OK);
+            CHECK(jp_ints(&c, got, COUNT(got), &n) != JP_OK);
+            CHECK(jp_validate(doc, len) != JP_OK);
+            doc[i] = saved;
+        }
+    }
+}
+
+/* Instrument binding only. Results must always come from the current input. */
+static unsigned id_bindings;
+
+static jp_status select_ids(jp_cursor *c, jp_plan *plan) {
+    ++id_bindings;
+    jp_status s = jp_array(c);
+    if (s != JP_OK) return s;
+    while ((s = jp_next(c)) == JP_OK) {
+        if ((s = jp_object(c)) != JP_OK) return s;
+        if ((s = jp_find(c, LIT("id"))) != JP_OK) return s;
+        if ((s = jp_capture(c, plan)) != JP_OK) return s;
+        if ((s = jp_close(c)) != JP_OK) return s;
+    }
+    return s == JP_DONE ? JP_OK : s;
+}
+
+static void plans(void) {
+    jp_plan p;
+    unsigned char scratch[1024];
+    jp_slot slots[3];
+    jp_value v;
+    const char sample[] = "[{\"id\":12,\"ix\":34},{\"id\":\"red\"}]";
+    char next[] = "[{\"id\":56,\"ix\":78},{\"id\":\"sky\"}]";
+    id_bindings = 0;
+    jp_plan_init(&p, select_ids, scratch, sizeof scratch, slots, COUNT(slots));
+    CHECK(jp_apply(&p, LIT(sample)) == JP_OK && p.count == 2);
+    CHECK(jp_apply(&p, LIT(next)) == JP_OK && p.count == 2 && id_bindings == 1);
+    CHECK(jp_result(&p, 0, &v) == JP_OK && v.data == strstr(next, "56"));
+    span(v, JP_NUMBER, "56");
+    CHECK(jp_result(&p, 1, &v) == JP_OK && v.data == strstr(next, "\"sky\""));
+    span(v, JP_STRING, "\"sky\"");
+    CHECK(jp_result(&p, 2, &v) != JP_OK);
+
+    /* Refill the same buffer. Only the names of two same-width fields move. */
+    memcpy(next, "[{\"ix\":56,\"id\":78},{\"id\":\"sky\"}]", sizeof next);
+    CHECK(jp_apply(&p, LIT(next)) == JP_OK && p.count == 2 && id_bindings == 2);
+    CHECK(jp_result(&p, 0, &v) == JP_OK);
+    span(v, JP_NUMBER, "78");
+    CHECK(jp_apply(&p, LIT("[{\"id\":56},{\"ix\":78}]")) == JP_MISSING);
+    CHECK(jp_apply(&p, LIT("[]")) == JP_OK && p.count == 0);
+    CHECK(jp_result(&p, 0, &v) != JP_OK);
+
+    const char expanded[] = " [ {\"skip\":[\"}]\"],\"\\u0069d\":\"\\ud83d\\ude00\\u0000\"},"
+                            "{\"id\":-1.5e+24},{\"id\":{\"x\":[true,null]}} ]\n";
+    CHECK(jp_apply(&p, LIT(expanded)) == JP_OK && p.count == 3);
+    CHECK(jp_result(&p, 0, &v) == JP_OK);
+    decoded(v, LIT("\xf0\x9f\x98\x80\0"));
+    CHECK(jp_result(&p, 1, &v) == JP_OK);
+    span(v, JP_NUMBER, "-1.5e+24");
+    CHECK(jp_result(&p, 2, &v) == JP_OK);
+    span(v, JP_OBJECT, "{\"x\":[true,null]}");
+
+    /* Warm each layout with a valid, equally long token. Corrupt only the
+       skipped field. Neither the match nor the fallback can accept it. */
+    const char *const pairs[][2] = {
+        {"12", "01"}, {"1e2", "1e+"}, {"-2.5", "-2.e"}, {"true", "trux"},
+        {"\"x\"", "\"\"\""}, {"\"ab\"", "\"\\q\""}, {"\"x\"", "\"\xff\""},
+        {"\"\\n\"", "\"\\q\""}, {"\"x\"", "\"\t\""}, {"\"\\u1234\"", "\"\\ud800\""},
+        {"\"\xc2\xa2\"", "\"\xc0\xaf\""}, {"[1,2]", "[1 2]"}, {"{\"a\":1}", "{\"a\" 1}"}
+    };
+    for (size_t i = 0; i < COUNT(pairs); i++) {
+        char doc[64];
+        for (size_t j = 0; j < 3; j++) {
+            int n = snprintf(doc, sizeof doc, "[{\"id\":7,\"rest\":%s}]", pairs[i][j % 2]);
+            CHECK(n > 0 && (size_t)n < sizeof doc);
+            CHECK((jp_apply(&p, doc, (size_t)n) == JP_OK) == (j != 1));
+        }
+    }
+    CHECK(jp_apply(&p, LIT("[{\"id\":7}] 0")) != JP_OK);
+    CHECK(jp_apply(&p, LIT("[{\"id\":01}]")) != JP_OK);
+
+    const char small[] = "[{\"id\":9}]";
+    jp_plan_init(&p, select_ids, scratch, sizeof scratch, slots, 1);
+    CHECK(jp_apply(&p, LIT(sample)) == JP_SPACE);
+    CHECK(jp_apply(&p, LIT(small)) == JP_OK && p.count == 1);
+    CHECK(jp_result(&p, 0, &v) == JP_OK);
+    span(v, JP_NUMBER, "9");
+    jp_plan_init(&p, select_ids, scratch, 2 * (sizeof small - 1), slots, COUNT(slots));
+    CHECK(jp_apply(&p, LIT(sample)) == JP_SPACE);
+    CHECK(jp_apply(&p, LIT(small)) == JP_OK && p.count == 1);
+}
+
+/* Check all single-byte changes, including the overlapping final block.
+ * A successful match must agree with full validation and a fresh lookup. */
+static void plan_mutations(void) {
+    const char sample[] = "[{\"id\":-123.45e-67,\"extra\":[true,null,\"abc\\n\\u1234\","
+                          "\"\xc2\xa2\",{\"long\":\"abcdefghijklmnopqrstuvwxyz\"}]},"
+                          "{\"id\":\"a second result across the tail of the last block\"}]";
+    char buf[sizeof sample];
+    unsigned char rules[2 * (sizeof sample - 1)];
+    jp_slot slots[2];
+    jp_plan p;
+    jp_plan_init(&p, select_ids, rules, sizeof rules, slots, COUNT(slots));
+    CHECK(!jp_try_apply(&p, LIT(sample)));
+    CHECK(jp_apply(&p, LIT(sample)) == JP_OK);
+    memcpy(buf, sample, sizeof buf);
+    for (size_t i = 0; i < sizeof buf - 1; ++i) {
+        for (unsigned b = 0; b < 256; ++b) {
+            buf[i] = (char)b;
+            if (!jp_try_apply(&p, LIT(buf))) continue;
+            CHECK(jp_validate(LIT(buf)) == JP_OK && p.count == 2);
+            for (size_t j = 0; j < 2; ++j) {
+                const char *path[] = {j ? "[1]" : "[0]", "id"};
+                jp_value bound, direct;
+                CHECK(jp_result(&p, j, &bound) == JP_OK);
+                CHECK(jp_get(LIT(buf), path, COUNT(path), &direct) == JP_OK);
+                CHECK(direct.data == bound.data && direct.kind == bound.kind && direct.len == bound.len);
+            }
+        }
+        buf[i] = sample[i];
+        CHECK(jp_try_apply(&p, LIT(buf)));
+    }
+}
+
 int main(void) {
+    integer_blocks();
+    plan_mutations();
+    plans();
     boundaries();
     decimal_runs();
     validation();

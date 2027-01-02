@@ -3,6 +3,12 @@
 #include <limits.h>
 #include <string.h>
 
+#if !defined(JP_PORTABLE) && defined(__AARCH64EL__) && defined(__ARM_NEON) && \
+    (defined(__GNUC__) || defined(__clang__))
+#define JP_NEON
+#include <arm_neon.h>
+#endif
+
 _Static_assert(CHAR_BIT == 8, "jsonparser requires 8-bit bytes");
 
 #define JP_ONES UINT64_C(0x0101010101010101)
@@ -299,6 +305,79 @@ static unsigned prefix8(uint64_t x) {
     return first_byte((x | (x + JP_ONES * 118)) & JP_HIGH);
 }
 
+#ifdef JP_NEON
+/* Set one bit per matching byte, then add pairs three times. Each group
+ * of eight bytes reduces to one byte without any carries. */
+static uint64_t pack(uint8x16_t a, uint8x16_t b, uint8x16_t c, uint8x16_t d) {
+    const uint8x16_t bits = {1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
+    uint8x16_t ab = vpaddq_u8(vandq_u8(a, bits), vandq_u8(b, bits));
+    uint8x16_t cd = vpaddq_u8(vandq_u8(c, bits), vandq_u8(d, bits));
+    uint8x16_t all = vpaddq_u8(ab, cd);
+    return vgetq_lane_u64(vreinterpretq_u64_u8(vpaddq_u8(all, all)), 0);
+}
+
+/* Eight unsigned numbers of a shared width, separated by commas. Each
+ * layout describes 8*(width+1) bytes and ignores the rest of the load.
+ * A shuffle places digits into groups of four with leading zero padding. */
+static const char *short_run(const char *p, const char *end, int64_t *dst,
+                             size_t capacity, size_t *count, unsigned width) {
+    const uint8x16_t tens = {10,1,10,1,10,1,10,1,10,1,10,1,10,1,10,1};
+    const uint16x8_t hundreds = {100,1,100,1,100,1,100,1};
+    uint8_t lo[48] = {0}, span[48], index[32];
+    memset(span, 255, sizeof span);
+    memset(index, 255, sizeof index);
+    for (unsigned i = 0; i < 8; ++i) {
+        unsigned start = i * (width + 1);
+        for (unsigned j = 0; j < width; ++j) {
+            unsigned nonzero = !j && width > 1;
+            lo[start + j] = '0' + nonzero;
+            span[start + j] = 9 - nonzero;
+            index[i * 4 + 4 - width + j] = start + j;
+        }
+        lo[start + width] = ',';
+        span[start + width] = 0;
+    }
+    size_t n = *count;
+    while (capacity - n >= 8 && end - p >= 49) {
+        uint8x16x3_t digits;
+        uint8x16_t bad = vdupq_n_u8(0);
+        for (unsigned i = 0; i < 3; ++i) {
+            uint8x16_t v = vld1q_u8((const uint8_t *)p + 1 + 16 * i);
+            bad = vorrq_u8(bad, vcgtq_u8(vsubq_u8(v, vld1q_u8(lo + 16 * i)), vld1q_u8(span + 16 * i)));
+            digits.val[i] = vsubq_u8(v, vdupq_n_u8('0'));
+        }
+        if (vmaxvq_u8(bad)) break;
+        for (unsigned k = 0; k < 8; k += 4) {
+            uint8x16_t v = vqtbl3q_u8(digits, vld1q_u8(index + k * 4));
+            uint16x8_t pairs = vpaddlq_u8(vmulq_u8(v, tens));
+            uint32x4_t values = vpaddlq_u16(vmulq_u16(pairs, hundreds));
+            vst1q_s64(dst + n + k, vreinterpretq_s64_u64(vmovl_u32(vget_low_u32(values))));
+            vst1q_s64(dst + n + k + 2, vreinterpretq_s64_u64(vmovl_high_u32(values)));
+        }
+        n += 8;
+        p += 8 * (width + 1);
+    }
+    *count = n;
+    return p;
+}
+
+/* Right-align 1..16 validated digits. Adding width wraps the last width
+ * indexes to 0..width-1. The table lookup zeroes every preceding lane.
+ * Pairwise widening keeps each product and sum in range. */
+static uint64_t digits16(const char *p, unsigned width) {
+    const uint8x16_t indexes = {240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255};
+    const uint8x16_t tens = {10,1,10,1,10,1,10,1,10,1,10,1,10,1,10,1};
+    const uint16x8_t hundreds = {100,1,100,1,100,1,100,1};
+    const uint32x4_t ten_thousands = {10000,1,10000,1};
+    uint8x16_t v = vandq_u8(vld1q_u8((const uint8_t *)p), vdupq_n_u8(15));
+    v = vqtbl1q_u8(v, vaddq_u8(indexes, vdupq_n_u8((uint8_t)width)));
+    uint16x8_t pairs = vpaddlq_u8(vmulq_u8(v, tens));
+    uint32x4_t quads = vpaddlq_u16(vmulq_u16(pairs, hundreds));
+    uint64x2_t octets = vpaddlq_u32(vmulq_u32(quads, ten_thousands));
+    return vgetq_lane_u64(octets, 0) * 100000000 + vgetq_lane_u64(octets, 1);
+}
+#endif
+
 /* Consume complete compact integer/comma pairs. Validation only needs
  * their boundaries. A full output batch leaves the comma for jp_next.
  * Otherwise the caller must parse the following element, even at EOF. */
@@ -306,6 +385,71 @@ static inline const char *integer_run(const char *p, const char *end, int64_t *d
                                       size_t capacity, size_t *count) {
     size_t n = 0;
     unsigned previous = 0;
+#ifdef JP_NEON
+    /* p always points to the first uncommitted integer. The block may end
+     * partway through it, so the next block inherits three grammar bits.
+     * Reserve 16 bytes beyond each block for the unaligned digits16 loads. */
+    uint64_t after_comma = 1, after_sign = 0, after_zero = 0;
+    for (const char *block = p; capacity >= 8 && end - block >= 80; block += 64) {
+        /* Table indexes begin at ','. Accept only comma, minus and 0..9.
+         * Other bytes (including whitespace) resume at p in the general loop. */
+        const uint8x16_t allowed = {1,1,0,0, 1,1,1,1,1,1,1,1,1,1, 0,0};
+        uint8x16_t valid = vdupq_n_u8(1), comma[4], minus[4], zero[4];
+        for (unsigned i = 0; i < 4; ++i) {
+            uint8x16_t v = vld1q_u8((const uint8_t *)(block + 16 * i));
+            comma[i] = vceqq_u8(v, vdupq_n_u8(','));
+            minus[i] = vceqq_u8(v, vdupq_n_u8('-'));
+            zero[i] = vceqq_u8(v, vdupq_n_u8('0'));
+            valid = vminq_u8(valid, vqtbl1q_u8(allowed, vsubq_u8(v, vdupq_n_u8(','))));
+        }
+        uint64_t commas = pack(comma[0], comma[1], comma[2], comma[3]);
+        uint64_t signs = pack(minus[0], minus[1], minus[2], minus[3]);
+        uint64_t starts = (commas << 1) | after_comma;
+        uint64_t first = starts | (signs << 1) | after_sign;
+        uint64_t leading_zero = first & pack(zero[0], zero[1], zero[2], zero[3]);
+        /* Signs start numbers, commas follow digits and a leading zero
+         * must end its number. The initial position acts like a comma. */
+        if (!commas || !vminvq_u8(valid) || (signs & ~starts) || (commas & first) ||
+            (((leading_zero << 1) | after_zero) & ~commas)) break;
+        after_comma = commas >> 63;
+        after_sign = signs >> 63;
+        after_zero = leading_zero >> 63;
+        if (!dst) {
+            p = block + (64 - __builtin_clzll(commas));
+            continue;
+        }
+        /* Dense unsigned runs often have repeated widths. Prefer the
+         * fixed-width loop below when the first block looks like one. */
+        if (!n && !signs && __builtin_popcountll(commas) >= 8) break;
+        do {
+            const char *last = block + __builtin_ctzll(commas);
+            unsigned negative = *p == '-';
+            const char *digits = p + negative;
+            size_t width = (size_t)(last - digits);
+            if (width <= 16) {
+                int64_t v = (int64_t)digits16(digits, (unsigned)width);
+                dst[n++] = negative ? -v : v;
+            } else {
+                /* Even the largest 19-digit magnitude fits in uint64_t.
+                 * Let the ordinary reader report overflow at this token. */
+                if (width > 19) goto scalar_run;
+                uint64_t head = digits[0] - '0';
+                if (width >= 18) head = head * 10 + (digits[1] - '0');
+                if (width == 19) head = head * 10 + (digits[2] - '0');
+                uint64_t v = head * UINT64_C(10000000000000000) + digits16(last - 16, 16);
+                if (v > (uint64_t)INT64_MAX + negative) goto scalar_run;
+                dst[n++] = v > INT64_MAX ? INT64_MIN : negative ? -(int64_t)v : (int64_t)v;
+            }
+            if (n == capacity) {
+                *count = n;
+                return last;
+            }
+            p = last + 1;
+            commas &= commas - 1;
+        } while (commas);
+    }
+scalar_run:
+#endif
     /* Skip the first byte for the two word loads so a sign doesn't delay
      * finding the comma. Check that first byte and leading zeros separately.
      * Up to 16 digits always fit. Longer values use checked conversion. */
@@ -338,6 +482,11 @@ static inline const char *integer_run(const char *p, const char *end, int64_t *d
         /* Repeated widths let us look directly at the next delimiter.
          * Verify every digit before committing a value to the output. */
         if (width == previous && width <= 8) {
+#ifdef JP_NEON
+            if (dst && width <= 4 && capacity - n >= 8 && end - p >= 49 &&
+                p[8 * (width + 1)] == ',')
+                p = short_run(p, end, dst, capacity, &n, width);
+#endif
             while (n < capacity && end - p >= 10 && p[width + 1] == ',') {
                 if (width != 1 && p[1] == '0') break;
                 uint64_t x = (load_word(p + 1) ^ (JP_ONES * '0')) << (64 - 8 * width);
@@ -402,6 +551,24 @@ jp_status jp_validate(const char *data, size_t len) {
     }
 }
 
+/* Folding bit 5 maps both bracket pairs and backslash into '{' through '}'.
+ * This also selects '|', which the event loop ignores. A block is read
+ * only when at least 64 bytes remain. */
+#ifdef JP_NEON
+static uint8x16_t special(uint8x16_t b) {
+    uint8x16_t folded = vorrq_u8(b, vdupq_n_u8(32));
+    return vcltq_u8(vsubq_u8(folded, vdupq_n_u8('{')), vdupq_n_u8(3));
+}
+
+static void masks(const char *p, uint64_t *quotes, uint64_t *events) {
+    const uint8_t *s = (const uint8_t *)p;
+    uint8x16_t a = vld1q_u8(s), b = vld1q_u8(s + 16);
+    uint8x16_t c = vld1q_u8(s + 32), d = vld1q_u8(s + 48);
+    uint8x16_t q = vdupq_n_u8('"');
+    *quotes = pack(vceqq_u8(a, q), vceqq_u8(b, q), vceqq_u8(c, q), vceqq_u8(d, q));
+    *events = pack(special(a), special(b), special(c), special(d));
+}
+#else
 /* Each input lane holds zero or a distinct power of two within its group
  * of eight. Multiplication sums those bytes into the top byte. The sum
  * never carries and is independent of the host's byte order. */
@@ -414,6 +581,20 @@ static uint64_t pack(const unsigned char bytes[64]) {
     }
     return result;
 }
+
+static void masks(const char *p, uint64_t *quotes, uint64_t *events) {
+    /* An independent test per byte lets compilers use SIMD. */
+    unsigned char q[64], e[64];
+    for (unsigned i = 0; i < 64; ++i) {
+        unsigned char b = (unsigned char)p[i];
+        unsigned flag = 1u << (i % 8);
+        q[i] = b == '"' ? flag : 0;
+        e[i] = (unsigned char)((b | 32) - '{') < 3 ? flag : 0;
+    }
+    *quotes = pack(q);
+    *events = pack(e);
+}
+#endif
 
 static unsigned bit_index(uint64_t x) {
 #if !defined(JP_PORTABLE) && (defined(__GNUC__) || defined(__clang__))
@@ -444,24 +625,18 @@ static jp_status tail(jp_cursor *c, const char *p, char closer) {
     unsigned depth = c->depth;
     if (depth == JP_MAX_DEPTH) return JP_DEPTH;
     c->stack[depth++] = closer;
-    unsigned inside = 0;
+    /* Parity of XOR is XOR of parities. Fold quote masks together and
+     * only count when an event or the final partial block needs it. */
+    uint64_t history = 0;
     while (end - p >= 64) {
-        /* An independent test per byte lets compilers use SIMD. Folding
-         * bit 5 maps both bracket pairs and backslash into '{' through '}'.
-         * This also selects '|', which the event loop ignores. */
-        unsigned char q[64], e[64];
-        for (unsigned i = 0; i < 64; ++i) {
-            unsigned char b = (unsigned char)p[i];
-            unsigned flag = 1u << (i % 8);
-            q[i] = b == '"' ? flag : 0;
-            e[i] = (unsigned char)((b | 32) - '{') < 3 ? flag : 0;
-        }
-        uint64_t quotes = pack(q), events = pack(e);
+        uint64_t quotes, events;
+        masks(p, &quotes, &events);
         /* Count only quotes before the current event. An escape removes
          * the following byte from both masks, even across a block edge. */
         while (events) {
             unsigned i = bit_index(events);
-            unsigned quoted = inside ^ odd(quotes & ((UINT64_C(1) << i) - 1));
+            uint64_t before = (events & -events) - 1;
+            unsigned quoted = odd(history ^ (quotes & before));
             events &= events - 1;
             char ch = p[i];
             if (quoted && ch == '\\') {
@@ -483,9 +658,10 @@ static jp_status tail(jp_cursor *c, const char *p, char closer) {
                 }
             }
         }
-        inside ^= odd(quotes);
+        history ^= quotes;
         p += 64;
     }
+    unsigned inside = odd(history);
     while (p < end) {
         char ch = *p++;
         if (ch == '"') inside ^= 1;
@@ -746,5 +922,141 @@ jp_status jp_ints(jp_cursor *c, int64_t *dst, size_t capacity, size_t *count) {
     }
     c->p = p;
     *count = n;
+    return JP_OK;
+}
+
+void jp_plan_init(jp_plan *plan, jp_selector select, void *scratch, size_t bytes,
+                  jp_slot *slots, size_t capacity) {
+    *plan = (jp_plan){.select = select, .rules = scratch, .bytes = bytes,
+                      .slots = slots, .capacity = capacity};
+}
+
+jp_status jp_capture(jp_cursor *c, jp_plan *plan) {
+    if (c != plan->binding || !c) return JP_INVALID;
+    if (plan->count == plan->capacity) return JP_SPACE;
+    jp_value value;
+    jp_status s = jp_read(c, &value);
+    if (s == JP_OK) {
+        plan->slots[plan->count++] = (jp_slot){
+            (size_t)(value.data - plan->data), value.len, value.kind
+        };
+    }
+    return s;
+}
+
+jp_status jp_result(const jp_plan *plan, size_t index, jp_value *out) {
+    if (index >= plan->count) return JP_MISSING;
+    jp_slot slot = plan->slots[index];
+    *out = (jp_value){plan->data + slot.offset, slot.len, slot.kind};
+    return JP_OK;
+}
+
+/* On a validated sample freeze keys, punctuation, escapes and UTF-8 sequences.
+ * Plain string contents and digits can change without moving any token.
+ * Preserve a nonzero first digit when the integer part has multiple digits. */
+static void learn_rules(unsigned char *lo, const char *data, size_t len) {
+    unsigned char *span = lo + len;
+    memcpy(lo, data, len);
+    memset(span, 0, len);
+    const char *end = data + len;
+    for (size_t i = 0; i < len;) {
+        if (data[i] == '"') {
+            const char *p = data + i;
+            jp_check_string(&p, end);
+            const char *after = ws(p, end);
+            size_t last = (size_t)(p - data) - 1;
+            if (after == end || *after != ':') {
+                for (++i; i < last; ++i) {
+                    if (data[i] == '\\') {
+                        i += data[i + 1] == 'u' ? 5 : 1;
+                    } else if ((unsigned char)data[i] < 128) {
+                        lo[i] = 32;
+                        span[i] = 95;
+                    }
+                }
+            }
+            i = last + 1;
+        } else if (digit(data[i])) {
+            /* A fractional part or exponent can have leading zeros. */
+            unsigned integer = i == 0 || !strchr(".eE+", data[i - 1]);
+            if (i > 1 && data[i - 1] == '-' && (data[i - 2] == 'e' || data[i - 2] == 'E'))
+                integer = 0;
+            unsigned nonzero = integer && i + 1 < len && digit(data[i + 1]);
+            do {
+                lo[i] = '0' + nonzero;
+                span[i] = 9 - nonzero;
+                nonzero = 0;
+                ++i;
+            } while (i < len && digit(data[i]));
+        } else {
+            ++i;
+        }
+    }
+}
+
+/* Test every byte against its allowed interval. Plain string bytes also
+ * exclude quotes and backslashes. All other syntax must match exactly. */
+static int layout_matches(const unsigned char *lo, const char *data, size_t len) {
+    const unsigned char *span = lo + len;
+#ifdef JP_NEON
+    /* Check a block at a time so a mismatching layout need not scan the
+     * rest of a long input. Overlap the last block for unaligned lengths. */
+    if (len >= 64) {
+        size_t offset = 0;
+        for (;;) {
+            uint8x16_t bad = vdupq_n_u8(0);
+            for (size_t j = offset; j < offset + 64; j += 16) {
+                uint8x16_t ch = vld1q_u8((const uint8_t *)data + j);
+                uint8x16_t range = vld1q_u8(span + j);
+                uint8x16_t delta = vsubq_u8(ch, vld1q_u8(lo + j));
+                uint8x16_t special = vorrq_u8(vceqq_u8(ch, vdupq_n_u8('"')),
+                                              vceqq_u8(ch, vdupq_n_u8('\\')));
+                bad = vorrq_u8(bad, vcgtq_u8(delta, range));
+                bad = vorrq_u8(bad, vandq_u8(special, range));
+            }
+            if (vmaxvq_u8(bad)) return 0;
+            if (offset == len - 64) return 1;
+            offset = offset + 64 < len - 64 ? offset + 64 : len - 64;
+        }
+    }
+#endif
+    unsigned char bad = 0;
+    for (size_t i = 0; i < len; ++i) {
+        unsigned char ch = (unsigned char)data[i];
+        bad |= (unsigned char)(ch - lo[i]) > span[i];
+        bad |= ((ch == '"') | (ch == '\\')) & (span[i] != 0);
+    }
+    return !bad;
+}
+
+int jp_try_apply(jp_plan *plan, const char *data, size_t len) {
+    if (!data || !len || plan->len != len || !layout_matches(plan->rules, data, len))
+        return 0;
+    plan->data = data;
+    return 1;
+}
+
+jp_status jp_apply(jp_plan *plan, const char *data, size_t len) {
+    if (jp_try_apply(plan, data, len)) return JP_OK;
+    plan->count = 0;
+    plan->len = 0;
+    plan->data = NULL;
+    if (!data || !plan->select || (!plan->slots && plan->capacity)) return JP_INVALID;
+    if (!plan->rules || len > plan->bytes / 2) return JP_SPACE;
+    jp_status s = jp_validate(data, len);
+    if (s != JP_OK) return s;
+    jp_cursor c;
+    jp_init(&c, data, len);
+    plan->data = data;
+    plan->binding = &c;
+    s = plan->select(&c, plan);
+    plan->binding = NULL;
+    if (s != JP_OK) {
+        plan->count = 0;
+        plan->data = NULL;
+        return s;
+    }
+    learn_rules(plan->rules, data, len);
+    plan->len = len;
     return JP_OK;
 }
