@@ -441,10 +441,10 @@ func runTransformGate(t *testing.T, data []byte) {
 //
 // Closes Dimension 5 (Scale/DoS) for the transform path.
 
-// encodingJSONTransformBudget is the wall-clock budget for each transform
-// call on the deeply-nested input. Generous (10s) because Indent on a
-// million-level nesting is genuinely heavy.
-var encodingJSONTransformBudget = 10 * time.Second
+const encodingJSONTransformBudget = 10 * time.Second
+
+// Only race builds override the deadline for the largest Indent case.
+var deepIndentBudget = encodingJSONTransformBudget
 
 // runTransformDoSGate runs Compact/Indent/HTMLEscape on a deeply-nested
 // input under a wall-clock budget. A panic OR a hang is a finding.
@@ -458,6 +458,10 @@ func runTransformDoSGate(t *testing.T, depth int) {
 			for _, op := range []string{"Compact", "Indent", "HTMLEscape"} {
 				op := op
 				t.Run(op, func(t *testing.T) {
+					budget := encodingJSONTransformBudget
+					if op == "Indent" && depth >= 10000 {
+						budget = deepIndentBudget
+					}
 					done := make(chan struct{})
 					start := time.Now()
 					go func() {
@@ -481,13 +485,13 @@ func runTransformDoSGate(t *testing.T, depth int) {
 					select {
 					case <-done:
 						elapsed := time.Since(start)
-						if elapsed > encodingJSONTransformBudget {
+						if elapsed > budget {
 							t.Errorf("%s took %v on %d-level nesting (budget %v exceeded)",
-								op, elapsed, depth, encodingJSONTransformBudget)
+								op, elapsed, depth, budget)
 						}
-					case <-time.After(encodingJSONTransformBudget):
+					case <-time.After(budget):
 						t.Fatalf("%s hung > %v on %d-level nesting (DoS regression)",
-							op, encodingJSONTransformBudget, depth)
+							op, budget, depth)
 					}
 				})
 			}
