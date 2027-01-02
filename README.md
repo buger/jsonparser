@@ -456,8 +456,10 @@ IDs and slugs from the 28 KB fixture took 12.36 µs on this branch and
 load. See the [release comparison](benchmark/README.md) for the full
 workloads, regressions, allocation counts and reproduction commands.
 
-For larger container scans, Go uses NEON on ARM64 and selects AVX2 or
-SSE2 at runtime on AMD64. Other architectures use the portable Go scanner.
+For larger container scans and compact arrays of nonnegative integers,
+Go uses NEON on ARM64 and selects AVX2 or SSE2 at runtime on AMD64.
+Other architectures use the portable Go scanner. The [integer benchmarks](benchmark/README.md#integer-arrays)
+cover iteration, summing, counting, indexed reads, streaming and edits.
 Use `-tags purego` to disable the assembly paths. The public API and input
 format are the same across targets.
 
@@ -506,7 +508,9 @@ The [Pull adapter](blood/pull_tests.blood) uses the standard library directly.
 Go can skip malformed subtrees, so its timings cover less validation.
 All runners agreed on checksums. Times are **median nanoseconds per
 operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
-and Blood 0.0.27. Lower is better.
+and Blood 0.0.27. These measurements predate the Go integer batches.
+See the [updated array comparison](benchmark/README.md#comparing-with-blood-on-the-same-array)
+for results with the new Go iterator. Lower is better.
 
 | Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
 | --- | ---: | ---: | ---: | ---: |

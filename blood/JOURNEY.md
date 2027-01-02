@@ -814,3 +814,47 @@ ordinary bytes worked better. The tests I cared about most split an
 escape, a UTF-8 character or a number right at the window boundary.
 [Measurements and regression tests](SIMD.md#following-the-scanner-through-the-library)
 record what survived.
+
+## How did 64 bytes fit in a 16-byte register?
+
+I had written `std.simd.u8x64` in Blood on an ARM laptop. The vector I
+asked for was four times the width of a NEON register. What did I get?
+
+I opened the [compiled benchmark](SIMD.md#how-blood-fits-64-bytes-into-neon)
+in the disassembler. Two paired loads filled four registers. I could
+see four comparisons with a quote, four with a backslash, and the steps
+that reduced the answers to one 64-bit mask. Blood let me choose how many
+bytes to reason about together. The compiler took care of distributing
+them across the registers.
+
+The next idea went in the opposite direction. In Blood I had used masks
+to skip a run of valid integers. In Go the most interesting part turned
+out to be the commas. Once I knew that every token up to the last comma
+was a valid integer, I could count the commas to get the number of
+complete values. I could also visit their positions in order to deliver
+the original slices to a callback. The same work paid off in two APIs.
+
+The easiest mistake was to let the batch include its last number.
+Imagine a block ending in `…,12,0`. The next byte could be a comma, a
+decimal point or another digit. That last possibility makes the leading
+zero illegal. I stopped at the comma after 12 and let the next pass see
+the zero again. I also had to remember that a comma creates an obligation.
+If the next byte is a closing bracket, the array is malformed.
+
+I went back to the [same array of 5,600 integers](../benchmark/README.md#integer-arrays)
+and measured what happened when the caller actually consumed every
+value. This time the optimization reached the callbacks too.
+
+I nearly kept a slower version. Putting both callback signatures in a
+shared helper simplified the loops, but in a separate 12-round comparison
+it added 7.6% to the integer sum. I kept the shared validation and the
+two callback loops. The ordinary iterator now advances directly when
+the next byte is already a comma.
+
+The final pairwise comparison against the earlier PR put counting down
+81.7%, delivering raw slices down 75.9%, and summing down 53.9%. The
+decimal and signed controls each won only six rounds out of twelve.
+When I reran the four programs together on a busy machine, the standard
+Blood reader still had the lowest median time for the sum. Even after
+finding the separators in parallel, Go still has to call me 5,600
+times and I still have to convert the slices.

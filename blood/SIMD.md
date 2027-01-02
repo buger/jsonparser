@@ -325,3 +325,68 @@ seed 42. All 15 observed operations matched their respective baselines.
 Go and Blood also agreed with each other across the valid generation
 run. The [known differences on malformed input](differential/README.md)
 still apply.
+
+## How Blood fits 64 bytes into NEON
+
+We inspected the ARM64 executable from the standard benchmark runner on
+the M4 Max. Blood 0.0.27 (`fcb6d629`) compiled the actual
+[`stop_mask`](custom/strict.blood#L56) with release mode, optimization
+level 3 and full LTO. A `u8x64` describes 64 byte lanes. Each
+[NEON register](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Neon%20Programmers%20Guide/102159_0104_01_CodingForNeon.pdf#page=10)
+holds 16 of them. In the inlined loop, `otool -tvV` showed these loads
+and the first comparison with the quote byte in `v20`.
+
+```asm
+ldp       q0, q1, [x10]
+ldp       q2, q3, [x10, #0x20]
+cmeq.16b  v4, v3, v20
+cmeq.16b  v5, v2, v20
+cmeq.16b  v6, v1, v20
+cmeq.16b  v7, v0, v20
+```
+
+The next comparisons flag backslashes and bytes outside 32–127.
+The compiler combines the results, assigns a bit weight to each lane
+with `and.16b`, then uses four `addp.16b` instructions to pack one
+64-bit mask. `rbit` and `clz` locate the first flagged byte. The
+scanner reuses the remaining bits for later strings in the same block.
+The last partial block goes through the short-string scanner. This
+sequence describes the binary we measured. Other compiler versions
+and targets may select other instructions.
+
+## Validating batches of integers in Go
+
+Blood's [integer loop](custom/strict.blood#L247) uses 16 lanes to validate
+compact unsigned integers. We adapted the algorithm to Go's 64-byte
+blocks and kept the comma positions so we can hand out individual tokens.
+The string scan above and this number scan answer different questions.
+
+[Go](../parser.go) builds one mask each for digits, commas and zeroes.
+Shifting the commas left and setting bit zero marks every number start.
+A comma at a start means a missing element. A zero at a start followed
+by another digit means a leading zero. Either case, or any byte other
+than a digit or comma, sends the block to the normal parser. A valid
+block advances only through the last comma. The next value is mandatory.
+A number ending at the block boundary may still be followed by a decimal
+point, an exponent or an invalid character.
+
+* `ArrayEach` and `ArrayEachErr` visit comma positions in order and
+  pass capped views into the original input. The latter can stop at any
+  callback. The usual parser handles the remaining suffix.
+* `GetArrayLen` counts the set bits. Set and Append can skip a validated
+  prefix while retaining the requirement for a value after each comma.
+* [ReaderParser](../reader_parser.go) only uses bytes already in its
+  window. It leaves the final separator for normal refill and error
+  handling. A block holds at most 32 complete integers with commas,
+  so a lookup can skip a batch when its target is at least 32 items away.
+* A root span still uses the structural scanner. `ParseInt` still does
+  the conversion and overflow check when a caller asks for the number.
+
+The implementations use [NEON](../index_arm64.s), [AVX2 or SSE2](../index_amd64.s)
+and [portable Go](../index_generic.go). The [mask test](../integer_masks_test.go)
+checks all 256 possible bytes at every lane and 64 starting offsets.
+Both x86 paths ran under Rosetta with AVX2 advertised and hidden. The
+earlier native EPYC results predate this change.
+
+The [new measurements](../benchmark/README.md#integer-arrays) include
+iteration, integer sums, counts, reads through a stream and edits.

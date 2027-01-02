@@ -1,5 +1,116 @@
 # jsonparser benchmarks
 
+## Integer arrays
+
+This follow-up compares [v1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0),
+the [earlier PR](https://github.com/buger/jsonparser/tree/6cad271961ff7e4487e6a2f2f2af45709e316206)
+and the [integer scanner](https://github.com/buger/jsonparser/tree/ee8519214eb0ce649c615e2c68de973fb7f686e6).
+The array contains the integers 0 through 5,599, occupies 26,891 bytes
+and sums to 15,677,200. The [Go benchmarks](../scan_benchmark_test.go)
+use the same inputs in all three builds. The [scanner notes](../blood/SIMD.md#validating-batches-of-integers-in-go)
+describe which operations can consume many values at once.
+
+Times are **median ns/op** on an Apple M4 Max, macOS arm64, Go 1.26.3,
+one logical CPU. Each case ran back to back on all three builds for
+12 rounds, 60 ms per benchmark. We shuffled workload order with seed 42
+and cycled through the six build orders twice. **Paired change** is the
+median of each round's time change from 6cad271 to ee85192. **Faster in**
+counts rounds with less time than 6cad271. Different machine load across
+rounds means the change can differ from dividing the two column medians.
+Median allocations and bytes allocated stayed the same. See the
+[raw samples](integer-samples.txt).
+
+| Workload | v1.8.0 | 6cad271 | ee85192 | Paired change | Faster in |
+|---|---:|---:|---:|---:|---:|
+| Count 5,600 integers | 218,216.5 | 75,593 | 12,719 | -81.7% | 12/12 |
+| ArrayEach, add raw lengths | 192,185 | 103,882.5 | 23,681 | -75.9% | 11/12 |
+| ArrayEachErr, count | 201,847.5 | 96,016.5 | 23,387.5 | -76.6% | 12/12 |
+| ArrayEach and ParseInt, sum | 276,638 | 155,924 | 78,399.5 | -53.9% | 11/12 |
+| GetInt at index 5,599 | 195,757 | 107,438.5 | 33,495.5 | -70.4% | 12/12 |
+| Reader ArrayEach, add raw lengths | 434,453 | 309,858 | 48,337.5 | -86.2% | 12/12 |
+| Reader Get at index 5,599 | 198,670 | 167,592 | 37,632.5 | -81.0% | 12/12 |
+| Set after array | 199,534 | 102,085 | 18,107 | -81.4% | 12/12 |
+| Append to array | 184,288 | 107,943.5 | 22,302.5 | -77.8% | 12/12 |
+
+### Other inputs and operations
+
+The first seven rows count callbacks with ArrayEach. The remaining rows
+include operations that skip the array structurally. In the compact
+integer rows every value is visited. Spaces, signs, decimal points and
+mixed types send a block to the ordinary parser. Each of the decimal,
+signed and whitespace controls won six of twelve pairs. The largest
+paired slowdown was 1.3% on the small-object count. Membership in a
+fast path matters more here than the overall document size.
+
+| Workload | v1.8.0 | 6cad271 | ee85192 | Paired change | Faster in |
+|---|---:|---:|---:|---:|---:|
+| 8 two-digit integers | 321.65 | 159.65 | 144.85 | -6.2% | 8/12 |
+| 5,600 single digits | 145,309.5 | 90,847.5 | 17,961 | -76.5% | 12/12 |
+| 1,280 twenty-digit integers | 86,566.5 | 38,171.5 | 13,946.5 | -62.3% | 12/12 |
+| Decimals | 204,238 | 101,612.5 | 105,977.5 | -1.3% | 6/12 |
+| Negative integers | 197,857 | 109,567 | 108,266 | -0.3% | 6/12 |
+| Space before each integer | 180,739.5 | 105,594 | 114,167.5 | -0.2% | 6/12 |
+| Strings, numbers, nulls and booleans | 159,673 | 123,763 | 117,058.5 | -9.8% | 9/12 |
+| Count two entries, one nested | 62,865.5 | 6,380 | 5,504 | -0.9% | 7/12 |
+| Count 1,000 tiny objects | 22,902 | 21,001 | 21,411.5 | +1.3% | 4/12 |
+| Count object members | 65,925.5 | 4,937 | 5,752 | -3.8% | 8/12 |
+| Delete before array | 30,460.5 | 14,095.5 | 13,183.5 | -3.0% | 6/12 |
+| Reader past array | 134,269 | 14,604 | 16,532 | -6.8% | 8/12 |
+| Reader past string | 141,232.5 | 19,402 | 17,772.5 | -13.7% | 8/12 |
+
+### Portable Go and NEON
+
+Both builds here use ee85192. The portable build uses `-tags purego`.
+The default build uses NEON. This is a separate comparison, eight rounds
+in alternating order, 60 ms per benchmark. The paired change uses the
+portable build as the baseline. Both builds use the new batching logic.
+
+| Workload | purego | ee85192 | Paired change | Faster in |
+|---|---:|---:|---:|---:|
+| Count 5,600 integers | 24,378 | 13,751.5 | -47.3% | 7/8 |
+| ArrayEach, add raw lengths | 36,819 | 25,247 | -26.9% | 7/8 |
+| ArrayEachErr, count | 41,885 | 27,472 | -40.0% | 6/8 |
+| ArrayEach and ParseInt, sum | 103,446.5 | 76,576.5 | -21.7% | 7/8 |
+| Reader ArrayEach, add raw lengths | 61,260.5 | 57,743 | -14.9% | 5/8 |
+| Reader Get at index 5,599 | 53,977.5 | 23,549 | -50.6% | 7/8 |
+| Set after array | 30,470.5 | 14,695 | -53.1% | 8/8 |
+| Append to array | 33,742.5 | 22,701 | -33.7% | 7/8 |
+
+To reproduce, use a clean tree per revision and copy
+`scan_benchmark_test.go` from ee85192 into each. Build each binary once.
+For each workload run the same named benchmark on all builds before
+moving to the next. For example, to measure counting, run the following
+from each tree.
+
+```sh
+go test -c -o scans.test .
+./scans.test -test.run '^$' -test.cpu 1 -test.benchmem -test.benchtime 60ms -test.bench '^BenchmarkSharedScans$/^length-numbers$'
+```
+
+### Comparing with Blood on the same array
+
+A separate run of the [cross-language driver](../blood/compare.py)
+kept all 26,891 bytes identical and checked every result against Python.
+The table gives **µs per document** as medians over 12 rounds on the same M4 Max
+with Go 1.26.3, GOMAXPROCS=1, Blood 0.0.27 release, opt 3 and full LTO.
+The programs ran in rotating order. Machine load was high and varied
+considerably in this separate run. Use the table for broad differences
+within a row. The times include each API's work.
+Both Blood parsers check more grammar than Go on the first row.
+
+| Result | Go 6cad271 | Go ee85192 | Blood port | std.json.Pull |
+|---|---:|---:|---:|---:|
+| Root span | 4.92 | 4.72 | 4.82 | 94.98 |
+| Sum of token widths, 21,290 | 153.23 | 35.94 | 108.32 | 109.43 |
+| Sum of integers, 15,677,200 | 198.70 | 86.62 | 113.88 | 72.34 |
+
+Go can now reuse the positions of validated commas to deliver slices.
+Converting a slice to an integer still requires a second look at the digits.
+Pull's `read_i64` converts directly. Its median was the lowest for the sum,
+with some overlap across samples. See the [raw timings](integer-samples.txt)
+for both Go revisions. Run `GOMAXPROCS=1 python3 -B blood/compare.py --arrays`
+for the current Go checkout and both Blood implementations.
+
 ## Comparing the scanner changes with v1.8.0
 
 [Version 1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0)
