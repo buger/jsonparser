@@ -103,3 +103,18 @@ test "mutation planning fits four inline frames without allocation" {
     let data = r#"{"user":{"items":[{"id":7}]}}"#
     assert measured_edit(data)? == 24
 }
+
+// One output allocation per edit on short paths and unescaped text.
+@budget(max_heap_allocs: 3)
+priv fn direct_insertions(data: [u8]) fails { LookupError } {
+    assert std.bytes.eq(set(data, "true", ["nested", "id"])?, r#"{"n":0,"nested":{"id":true}}"#)
+    assert std.bytes.eq(set_string(data, "plain", ["n"])?, r#"{"n":"plain"}"#)
+    assert std.bytes.eq(append(data, "42", ["items"])?, r#"{"n":0,"items":[42]}"#)
+}
+
+test "direct insertions share the output across wrappers and quoted fields" {
+    direct_insertions(r#"{"n":0}"#)?
+    let doc = r#"{'a"b':'x\q','n':{},'k':'end'}"#
+    assert std.bytes.eq(LENIENT.set(doc, "1", ["n", "b\"c"])?, r#"{'a"b':'x\q','n':{"b\"c":1},'k':'end'}"#)
+    assert std.bytes.eq(set_string(r#"{"keep":1, }"#, "a\nb", ["new", "[2]"])?, r#"{"keep":1,"new":["a\nb"]}"#)
+}

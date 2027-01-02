@@ -25,8 +25,12 @@ pub fn write_to_buffer(mut buffer: [u8], s: str) -> u64 {
 
 /// SYS-REQ-014. Escape a UTF-8 string including both surrounding quotes.
 pub fn escape(s: str) -> Vec<u8> {
-    let bytes: [u8] = s
     let out = Vec.with_capacity<u8>(s.len() + 2)
+    append_escaped(mut out, s)
+    out
+}
+
+priv fn append_escaped(mut out: Vec<u8>, bytes: [u8]) {
     out.push('"')
     let start: u64 = 0
     for i in 0..bytes.len() {
@@ -52,7 +56,6 @@ pub fn escape(s: str) -> Vec<u8> {
     }
     out.push_bytes(bytes[start..])
     out.push('"')
-    out
 }
 
 priv fn hex_quad(d: [u8], i: u64) -> u64 fails { LookupError } {

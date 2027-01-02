@@ -117,16 +117,27 @@ priv fn edit_index(s: [u8]) -> bool {
     true
 }
 
-priv fn create_plan(data: [u8], value: [u8], path: [str], site: EditSite) -> (u64, u64, Vec<u8>) fails { LookupError } {
+// Locate first. The same plan can be applied to the original bytes of a
+// normalized document or emitted inside an existing wildcard output.
+@derive(Copy)
+priv struct InsertPlan {
+    start: u64,
+    end: u64,
+    nested: u64,
+    comma: bool = false,
+    member: bool = false,
+}
+
+priv fn insert_plan(data: [u8], path: [str], site: EditSite) -> InsertPlan fails { LookupError } {
     let start = site.start
     let end = site.end
-    if site.depth == 0 {
+    let nested = site.depth
+    if nested == path.len() { return InsertPlan { start, end, nested } }
+    if nested == 0 {
         if data[start] != '{' && data[start] != '[' { fail .Missing }
         if data[start] == '[' && path[0].len() == 0 { fail .Missing }
     }
-    let insert = Vec.new<u8>()
-    let nested = site.depth
-    let array = edit_index(path[site.depth])
+    let array = edit_index(path[nested])
     if (array && data[start] == '[') || (!array && data[start] == '{') {
         let at = end - 1
         let last = trim_edit_space(data, at)
@@ -134,57 +145,76 @@ priv fn create_plan(data: [u8], value: [u8], path: [str], site: EditSite) -> (u6
             at = last - 1
             last = trim_edit_space(data, at)
         }
-        if last > start + 1 || (!array && site.depth == 0) {
-            if last > start + 1 { insert.push(',') }
-            if !array {
-                insert.push_bytes(escape(path[nested]))
-                insert.push(':')
-            }
-            nested += 1
-            start = at
-            end -= 1
+        if last > start + 1 || (!array && nested == 0) {
+            return InsertPlan { start: at, end: end - 1, nested: nested + 1,
+                comma: last > start + 1, member: !array }
         }
     }
-    // One selector creates one container, with no padding up to the
-    // requested index. Unrelated bytes stay in the original two slices.
-    for k in nested..path.len() {
-        if edit_index(path[k]) { insert.push('[') }
-        else {
-            insert.push('{')
-            insert.push_bytes(escape(path[k]))
-            insert.push(':')
-        }
-    }
-    insert.push_bytes(value)
-    let k = path.len()
-    while k > nested {
-        k -= 1
-        insert.push(if edit_index(path[k]) { ']' } else { '}' })
-    }
-    (start, end, insert)
+    InsertPlan { start, end, nested }
 }
 
-priv fn set_plan(data: [u8], value: [u8], path: [str]) -> (u64, u64, Vec<u8>) fails { LookupError } {
+@derive(Copy)
+priv enum InsertKind { Raw, Text, Singleton }
+
+priv fn emit_insert(mut out: Vec<u8>, plan: InsertPlan, path: [str], value: [u8], kind: InsertKind) {
+    if plan.comma { out.push(',') }
+    if plan.member {
+        append_escaped(mut out, path[plan.nested - 1])
+        out.push(':')
+    }
+    // Create one container per selector, without padding sparse arrays.
+    for k in plan.nested..path.len() {
+        if edit_index(path[k]) { out.push('[') }
+        else {
+            out.push('{')
+            append_escaped(mut out, path[k])
+            out.push(':')
+        }
+    }
+    match kind {
+        .Raw => out.push_bytes(value),
+        .Text => append_escaped(mut out, value),
+        .Singleton => { out.push('['); out.push_bytes(value); out.push(']') },
+    }
+    let k = path.len()
+    while k > plan.nested {
+        k -= 1
+        out.push(if edit_index(path[k]) { ']' } else { '}' })
+    }
+}
+
+priv fn apply_insert(data: [u8], plan: InsertPlan, path: [str], value: [u8], kind: InsertKind) -> Vec<u8> {
+    // Reserve the plain JSON length. Escaped text can still grow the vector.
+    let size = data.len() - (plan.end - plan.start) + value.len()
+    if !(kind is .Raw) { size += 2 }
+    if plan.comma { size += 1 }
+    if plan.member { size += path[plan.nested - 1].len() + 3 }
+    for k in plan.nested..path.len() {
+        size += if edit_index(path[k]) { 2 } else { path[k].len() + 5 }
+    }
+    let out = Vec.with_capacity<u8>(size)
+    out.push_bytes(data[..plan.start])
+    emit_insert(mut out, plan, path, value, kind)
+    out.push_bytes(data[plan.end..])
+    out
+}
+
+priv fn set_site(data: [u8], path: [str]) -> EditSite fails { LookupError } {
     if path.len() == 0 || space(data, 0) == data.len() { fail .Missing }
-    let site = edit_scan(data, path, .Locate)?
-    if site.depth != path.len() { return create_plan(data, value, path, site)? }
-    let insert = Vec.new<u8>()
-    insert.push_bytes(value)
-    (site.start, site.end, insert)
+    edit_scan(data, path, .Locate)?
 }
 
 /// Replace a raw JSON value or create the missing path. The input is borrowed.
 pub fn set(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
-    if path.len() == 0 || space(data, 0) == data.len() { fail .Missing }
-    let site = edit_scan(data, path, .Locate)?
+    let site = set_site(data, path)?
     if site.depth == path.len() { return splice_bytes(data, site.start, site.end, value) }
-    let (start, end, insert) = create_plan(data, value, path, site)?
-    splice_bytes(data, start, end, insert)
+    apply_insert(data, insert_plan(data, path, site)?, path, value, .Raw)
 }
 
 /// Encode text as a quoted JSON string before setting it.
 pub fn set_string(data: [u8], value: str, path: [str]) -> Vec<u8> fails { LookupError } {
-    set(data, escape(value), path)?
+    let site = set_site(data, path)?
+    apply_insert(data, insert_plan(data, path, site)?, path, value, .Text)
 }
 
 /// Append to the root or a nested array. A missing path creates a singleton.
@@ -192,12 +222,7 @@ pub fn append(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupErr
     let mode = if path.len() == 0 { EditMode.Validate } else { EditMode.Locate }
     let site = edit_scan(data, path, mode)?
     if site.depth != path.len() {
-        let insert = Vec.with_capacity<u8>(value.len() + 2)
-        insert.push('[')
-        insert.push_bytes(value)
-        insert.push(']')
-        let (start, end, bytes) = create_plan(data, insert, path, site)?
-        return splice_bytes(data, start, end, bytes)
+        return apply_insert(data, insert_plan(data, path, site)?, path, value, .Singleton)
     }
     if data[site.start] != '[' { fail .WrongType }
     if mode is .Locate {

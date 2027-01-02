@@ -110,8 +110,11 @@ pub fn Config.get_string(c: Config, data: [u8], path: [str]) -> str fails { Look
 pub fn Config.set(c: Config, data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
     if !needs_normalization(c, data) { return set(data, value, path)? }
     let norm = normalize_json(c, data)
-    let (a, b, replacement) = set_plan(norm.bytes, value, path)?
-    splice_bytes(data, source_offset(norm.changes, a), source_offset(norm.changes, b), replacement)
+    let site = set_site(norm.bytes, path)?
+    let plan = insert_plan(norm.bytes, path, site)?
+    plan.start = source_offset(norm.changes, plan.start)
+    plan.end = source_offset(norm.changes, plan.end)
+    apply_insert(data, plan, path, value, .Raw)
 }
 
 pub fn Config.delete(c: Config, data: [u8], path: [str]) -> Vec<u8> {

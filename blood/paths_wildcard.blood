@@ -133,9 +133,8 @@ pub fn set_wildcard(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { Loo
             out.push_bytes(data[cursor..start])
             out.push_bytes(value)
         } else {
-            // Every rewritten element can be the prefix of a later edit.
-            // Reject damaged siblings even when a lookup stops early.
-            let _ = edit_scan(item.raw, [], .Validate)?
+            // each_key_wildcard already validated the complete outer
+            // array with get(), including the suffix of every child.
             let site = edit_scan(item.raw, path[after..], .Locate)?
             if site.depth == path.len() - after {
                 out.push_bytes(data[cursor..start + site.start])
@@ -145,10 +144,10 @@ pub fn set_wildcard(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { Loo
                 // Preserve the selected element's depth. A missing suffix
                 // may replace even a scalar element with a new container.
                 let nested = EditSite { depth: site.depth + after, ..site }
-                let (a, b, insert) = create_plan(item.raw, value, path, nested)?
-                out.push_bytes(data[cursor..start + a])
-                out.push_bytes(insert)
-                out.push_bytes(item.raw[b..])
+                let plan = insert_plan(item.raw, path, nested)?
+                out.push_bytes(data[cursor..start + plan.start])
+                emit_insert(mut out, plan, path, value, .Raw)
+                out.push_bytes(item.raw[plan.end..])
             }
         }
         cursor = item.end

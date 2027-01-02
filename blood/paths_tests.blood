@@ -146,3 +146,28 @@ test "wildcard suffix edits reject damage beyond a selected child" {
         LookupError.Malformed => true, _ => ?,
     }
 }
+
+test "wildcard insertions preserve distinct missing suffixes" {
+    let doc = r#"[{},{"a":{"keep":0}},{"a":{"x\"y":0}},1,{"a":true}]"#
+    let want = r#"[{"a":{"x\"y":2}},{"a":{"keep":0,"x\"y":2}},{"a":{"x\"y":2}},{"a":{"x\"y":2}},{"a":{"x\"y":2}}]"#
+    assert std.bytes.eq(set_wildcard(doc, "2", ["[*]", "a", "x\"y"])?, want)
+    let malformed = r#"[{"x":0{}},{}]"#
+    assert try { set_wildcard(malformed, "1", ["[*]", "x"])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+}
+
+// Allow the output and iterator stack to grow, but no allocation per
+// element for a fresh insertion or escaped key.
+@budget(max_heap_allocs: 24)
+priv fn wildcard_creations(d: [u8]) -> u64 fails { LookupError } {
+    let out = set_wildcard(d, "1", ["[*]", "id"])?
+    out.len()
+}
+
+test "wildcard creation writes directly to the output" {
+    let data = "[{}"
+    for _ in 1..256 { data.push(",{}") }
+    data.push("]")
+    assert wildcard_creations(data)? == 256 * 9 + 1
+}
