@@ -230,21 +230,17 @@ const lowerHex = "0123456789abcdef"
 // quotation marks.
 // SYS-REQ-014
 func Escape(in string) []byte {
-	out := make([]byte, jsonKeyLen(in))
-	writeJSONLiteral(out, in)
-	return out
+	size, first := measureJSONLiteral(in)
+	return appendJSONLiteral(make([]byte, 0, size), in, first)
 }
 
-// The caller has already measured the complete literal. If the two quotes
-// account for all extra bytes we can copy the string without scanning it again.
+// Remember the first escape while sizing so the writer can skip the plain prefix.
 // SYS-REQ-009, SYS-REQ-014
-func writeJSONLiteral(out []byte, in string) {
-	if len(out) == len(in)+2 {
-		out[0], out[len(out)-1] = '"', '"'
-		copy(out[1:], in)
-		return
+func measureJSONLiteral(in string) (size, first int) {
+	for first < len(in) && escapeExtra[in[first]] == 0 {
+		first++
 	}
-	appendJSONLiteral(out[:0], in)
+	return first + jsonKeyLen(in[first:]), first
 }
 
 // Extra bytes for a JSON string body. Control bytes use a six-byte Unicode
@@ -261,11 +257,12 @@ var shortEscape = [256]byte{
 	'"': '"', '\\': '\\', '\b': 'b', '\f': 'f', '\n': 'n', '\r': 'r', '\t': 't',
 }
 
+// The caller can skip checking a known plain prefix by passing its length.
 // SYS-REQ-009, SYS-REQ-014
-func appendJSONLiteral(out []byte, in string) []byte {
+func appendJSONLiteral(out []byte, in string, first int) []byte {
 	out = append(out, '"')
 	start := 0
-	for i := 0; i < len(in); i++ {
+	for i := first; i < len(in); i++ {
 		c := in[i]
 		extra := escapeExtra[c]
 		if extra == 0 {
@@ -302,17 +299,18 @@ func jsonKeyLen(key string) int {
 
 // SYS-REQ-009
 func writeJSONKey(buffer []byte, key string) int {
-	return len(appendJSONLiteral(buffer[:0], key))
+	return len(appendJSONLiteral(buffer[:0], key, 0))
 }
 
 // SetString replaces the value at keys with val encoded as a JSON string.
 // SYS-REQ-009
 func SetString(data []byte, val string, keys ...string) ([]byte, error) {
-	out, slot, err := setSlot(nil, DefaultConfig, data, keys, jsonKeyLen(val), false)
+	size, first := measureJSONLiteral(val)
+	out, slot, err := setSlot(nil, DefaultConfig, data, keys, size, false)
 	if err != nil {
 		return nil, err
 	}
-	writeJSONLiteral(slot, val)
+	appendJSONLiteral(slot[:0], val, first)
 	return out, nil
 }
 

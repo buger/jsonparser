@@ -881,7 +881,7 @@ func TestPropertyUnicodeEscapes(t *testing.T) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-014 [property]
-// reqproof:proptest escape.Escape, escape.writeJSONLiteral, escape.appendJSONLiteral, escape.jsonKeyLen, escape.writeJSONKey, escape.SetString
+// reqproof:proptest escape.Escape, escape.measureJSONLiteral, escape.appendJSONLiteral, escape.jsonKeyLen, escape.writeJSONKey, escape.SetString
 // MCDC SYS-REQ-009: set_creates_missing_path=T, set_path_is_provided=T, set_path_is_usable=T, set_preserves_unrelated_values=T, set_required_span_is_malformed=F, set_returns_bytes=T, set_returns_not_found_error=F, set_returns_parse_error=F, set_returns_updated_document=T, set_target_exists=F => TRUE
 // MCDC SYS-REQ-014: quoted_bytes_round_trip=T, raw_string_literal_is_well_formed=T, returns_parsestring_value=T => TRUE
 func TestPropertyQuotedKeysAndValues(t *testing.T) {
