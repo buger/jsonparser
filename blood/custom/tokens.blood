@@ -1,8 +1,28 @@
 namespace jsonparser
 
-@inline
+// Most separators have zero or one whitespace byte. Keep indentation
+// out of the hot path used by lookups, iteration and edits.
+@inline(always)
 priv fn space(d: [u8], start: u64) -> u64 {
+    if start >= d.len() || !std.json.is_ws(d[start]) { return start }
+    let i = start + 1
+    if i >= d.len() || !std.json.is_ws(d[i]) { return i }
+    skip_space(d, i + 1)
+}
+
+@inline(never)
+priv fn skip_space(d: [u8], start: u64) -> u64 {
     let i = start
+    while i + 8 <= d.len() {
+        // Each low zero byte is one more literal space. The scalar
+        // loop handles tabs, newlines and short tails.
+        let diff = std.bytes.load_u64_le(d, i) ^ 0x2020202020202020
+        if diff != 0 {
+            i += diff.trailing_zeros() / 8
+            break
+        }
+        i += 8
+    }
     while i < d.len() && std.json.is_ws(d[i]) { i += 1 }
     i
 }

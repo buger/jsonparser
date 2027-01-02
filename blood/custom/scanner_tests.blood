@@ -141,3 +141,20 @@ test "first complete path can follow incomplete duplicate members" {
     }
     assert absent
 }
+
+test "indentation scan stops at every byte position including controls" {
+    let d = Vec.new<u8>()
+    d.push_bytes(b":\n\t")
+    for _ in 0..32 { d.push(' ') }
+    d.push_bytes(b"\r\n,")
+    for lane in 3..35 {
+        for byte in 0..256 {
+            let b = byte.to_u8()
+            d[lane] = b
+            let expected = if std.json.is_ws(b) { d.len() - 1 } else { lane }
+            assert space(d, 1) == expected
+        }
+        d[lane] = ' '
+        assert space(d[..lane], 1) == lane
+    }
+}

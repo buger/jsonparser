@@ -24,6 +24,18 @@ priv struct OffsetChange { normalized: u64, source: u64 }
 
 priv struct Normalized { bytes: Vec<u8>, changes: Vec<OffsetChange> }
 
+// Single-quoted strings and escaped apostrophes both contain byte 39.
+// Unknown escapes require a backslash. With neither marker we can borrow
+// the original input and skip the normalization buffer and offset map.
+@inline
+priv fn needs_normalization(c: Config, data: [u8]) -> bool {
+    if c.allow_single_quotes {
+        if c.allow_unknown_escapes { return data.find_byte2(0, data.len(), 39, '\\') != data.len() }
+        return data.find_byte(0, data.len(), 39) != data.len()
+    }
+    c.allow_unknown_escapes && data.find_byte(0, data.len(), '\\') != data.len()
+}
+
 priv fn normalize_json(c: Config, data: [u8]) -> Normalized {
     let bytes = Vec.with_capacity<u8>(data.len())
     let changes = Vec.new<OffsetChange>()
@@ -81,7 +93,7 @@ priv fn source_offset(changes: [OffsetChange], pos: u64) -> u64 {
 }
 
 pub fn Config.get(c: Config, data: [u8], path: [str]) -> Value fails { LookupError } {
-    if !c.allow_single_quotes && !c.allow_unknown_escapes { return get(data, path)? }
+    if !needs_normalization(c, data) { return get(data, path)? }
     let norm = normalize_json(c, data)
     let v = get(norm.bytes, path)?
     let start = source_offset(norm.changes, v.end - v.raw.len())
@@ -90,20 +102,20 @@ pub fn Config.get(c: Config, data: [u8], path: [str]) -> Value fails { LookupErr
 }
 
 pub fn Config.get_string(c: Config, data: [u8], path: [str]) -> str fails { LookupError } {
-    if !c.allow_single_quotes && !c.allow_unknown_escapes { return get_string(data, path)? }
+    if !needs_normalization(c, data) { return get_string(data, path)? }
     let norm = normalize_json(c, data)
     get_string(norm.bytes, path)?
 }
 
 pub fn Config.set(c: Config, data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
-    if !c.allow_single_quotes && !c.allow_unknown_escapes { return set(data, value, path)? }
+    if !needs_normalization(c, data) { return set(data, value, path)? }
     let norm = normalize_json(c, data)
     let (a, b, replacement) = set_plan(norm.bytes, value, path)?
     splice_bytes(data, source_offset(norm.changes, a), source_offset(norm.changes, b), replacement)
 }
 
 pub fn Config.delete(c: Config, data: [u8], path: [str]) -> Vec<u8> {
-    if !c.allow_single_quotes && !c.allow_unknown_escapes { return delete(data, path) }
+    if !needs_normalization(c, data) { return delete(data, path) }
     let norm = normalize_json(c, data)
     let (a, b) = try { delete_plan(norm.bytes, path)? } catch {
         _ => return splice_bytes(data, 0, 0, b""),
@@ -123,7 +135,7 @@ pub struct ConfigElements { priv cursor: ConfigCursor }
 pub struct ConfigFields { priv cursor: ConfigCursor }
 
 priv fn config_cursor(c: Config, data: [u8], path: [str], open: u8) -> ConfigCursor fails { LookupError } {
-    let norm = if c.allow_single_quotes || c.allow_unknown_escapes { normalize_json(c, data) }
+    let norm = if needs_normalization(c, data) { normalize_json(c, data) }
         else { Normalized { bytes: Vec.new<u8>(), changes: Vec.new<OffsetChange>() } }
     let d = if norm.bytes.len() == 0 { data } else { norm.bytes.view_of() }
     if path.len() >= std.json.MAX_DEPTH { fail .Malformed }

@@ -28,3 +28,16 @@ test "a selected container fits the packed stack through depth 128" {
     for _ in 0..128 { data.push("]") }
     assert packed_end(data)? == 256
 }
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn lenient_read(data: [u8]) -> (u64, u64) fails { LookupError } {
+    let v = LENIENT.get(data, ["items"])?
+    let it = LENIENT.elements(data, ["items"])?
+    let .Some(first) = it.next()? else { fail .Missing }
+    (v.end, first.end)
+}
+
+test "lenient reads of plain JSON skip the normalization buffer" {
+    let (end, first) = lenient_read(r#"{"items":[10,20]}"#)?
+    assert end == 16 && first == 12
+}

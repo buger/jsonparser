@@ -211,8 +211,35 @@ pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { Lookup
     r.empty_reads = 0
     let limit = r.config.max_buffer_size
     if limit == 0 || limit > 65536 { limit = 65536 }
+    if limit > chunk.len() { limit = chunk.len() }
     let n = 0u64
-    while n < chunk.len() && n < limit && !r.ready() && !r.done() {
+    while n < limit && !r.ready() && !r.done() {
+        if r.quote == '"' && n + 8 <= limit && !r.escaped && r.hex_left == 0 && r.utf8_left == 0 {
+            // Quotes, escapes and controls still go to read_step. Captured
+            // bytes and keys are validated when their complete token is read.
+            let d = chunk[n..limit]
+            let keep = r.capture || r.state is .Key
+            let run = stop(d, 0)
+            if keep {
+                if run != 0 { r.buf.push_bytes(d[..run]) }
+            } else if !std.bytes.is_valid_utf8_range(d, 0, run) {
+                // An unfinished UTF-8 scalar may straddle the end of the window.
+                for c in d[..run] { skip_string_byte(mut r, c)? }
+            }
+            n += run
+        } else if (r.state is .First | .Entry) && n + 16 <= limit && digit(chunk[n]) {
+            let frame = r.frames[r.frames.len() - 1]
+            // An inactive array can never match an index in the requested
+            // path. Stop after a proven comma and require another element.
+            if frame.close == ']' && !frame.active {
+                let end = integer_run(chunk[..limit], n)
+                if end != n {
+                    r.state = .Entry
+                    n = end
+                }
+            }
+        }
+        if n == limit { break }
         if read_step(mut r, chunk[n])? { n += 1 }
     }
     r.offset += n

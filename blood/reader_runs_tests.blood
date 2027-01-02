@@ -1,0 +1,51 @@
+namespace jsonparser
+
+test "streaming bulk reads respect window limits and split escapes and scalars" {
+    let doc: [u8] = r#"{"ignored":"abcdefghijk🐈0123456789\u0061\"tail","nums":[1,2,3,4,5,6,7,8,9,0,123,45.6,-7,8e9],"long member name":{"v":"abcdefghijk🐈\u0062\"tail"}} extra"#
+    let path = ["long member name"]
+    let direct = get(doc, path)?
+    for size in 1..doc.len() + 1 {
+        let cfg = Config { allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: size }
+        let r = ReaderParser.new(path, cfg)
+        let i = 0u64
+        while i < doc.len() && !r.ready() && !r.done() {
+            let used = r.feed(doc[i..])?
+            assert used > 0 && used <= size
+            i += used
+        }
+        assert i == direct.end && r.get()?.end == direct.end
+        assert std.bytes.eq(r.get()?.raw, direct.raw)
+    }
+
+    // An active array still needs individual indexes and exact positions.
+    let path2 = ["nums", "[1]"]
+    let r = ReaderParser.new(path2, DEFAULT_CONFIG)
+    assert r.feed(doc)? == get(doc, path2)?.end
+    assert std.bytes.eq(r.get()?.raw, "2")
+}
+
+test "streaming bulk reads reject malformed skipped input at window boundaries" {
+    let cases: [str] = [
+        "[1,2,3,4,5,6,7,8,]", "[1,2,3,4,5,6,7,8,,9]", "[1,2,3,4,5,6,7,8,01,2,3,4,5,6,7,8,9]",
+        r#""abcdefghijklmnop\u1x22abcdefghijkl""#, r#""abcdefghijklmno\qabcdefghijklmno""#,
+        "\"abcdefghijklmno\nabcdefghijklmno\"",
+    ]
+    for bad in cases {
+        let doc: [u8] = "{\"ignore\":$bad,\"ok\":7}"
+        for size in 1..doc.len() + 1 {
+            let r = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+            let rejected = try {
+                let _ = r.feed(doc[..size])?
+                let _ = r.feed(doc[size..])?
+                false
+            } catch { LookupError.Malformed => true, _ => ? }
+            assert rejected
+        }
+    }
+    let invalid = Vec.new<u8>()
+    invalid.push_bytes(b"{\"ignore\":\"abcdefghijklmno")
+    invalid.push(0xe2)
+    invalid.push_bytes(b"abcdefghijklmno\",\"ok\":7}")
+    let r = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+    assert try { r.feed(invalid)?; false } catch { LookupError.Malformed => true, _ => ? }
+}
