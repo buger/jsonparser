@@ -12,6 +12,7 @@ branch against jsonparser v1.8.0 and the earlier Blood implementation.
 - [Differential fuzzing](differential/README.md) covers 15 operations and includes replayable differences.
 - [Upstream JSON benchmarks](UPSTREAM.md) compares the website workloads with a local GSoC run.
 - [Migration story and blog draft](JOURNEY.md) follows the experiments in order.
+- [Streaming and edit benchmarks](../benchmark/REUSE.md) cover key comparisons, split input and wildcard writes.
 - [Property tests and allocation budgets](PROPERTIES.md) exercise the real parser.
 - [Model checking](verification/README.md) explains the finite proof, a counterexample and an incomplete search.
 - [Extended benchmarks](#extended-benchmarks) cover the earlier scanner, document shapes and PGO.

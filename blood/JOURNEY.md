@@ -908,3 +908,47 @@ Rewriting an array once made a wildcard edit dramatically faster, but
 also removed a check that had happened incidentally when the next edit
 reread the output. The [two small counterexamples](../benchmark/README.md#other-performance-prs)
 are what I'd want to settle before merging that change.
+
+## What happened between two edits?
+
+I ran the wildcard patch against the old code with an intentionally bad
+replacement. Start with `[0,0,0]` and replace each element with `1,2`.
+The first edit makes `[1,2,0,0]`. Which element does the second edit see?
+The old code asks for index one. That is the `2` we just wrote.
+After three edits the old code returns `[1,1,1,2,0,0]`. Walking the
+original array produces `[1,2,1,2,1,2]`.
+
+We expect callers to supply valid JSON values. Still, the example
+explained why a broken sibling could suddenly disappear from the error
+path. I tried 121,920 cases with valid documents and replacements.
+They all agreed. Damaging the document or the replacement produced
+thousands of differences. I kept the contributor's idea of writing
+directly to the output, checked the prefix that the next edit would
+see, and used the old indexed loop if that check failed. The next
+315,544 comparisons agreed, including both examples from the review.
+
+On 256 objects, the original Go loop took 3.65 ms. The submitted patch
+got it down to 67.57 µs. We still created a little array for each object
+so that we could reuse `Set`. Giving `Set` a place to write in the final
+document brought it down to 38.12 µs and two allocations. That same
+change let `SetString` write directly between the surrounding fields.
+
+Blood was already writing one document. Its remaining cost was easier
+to see with 256 copies of `{}`. Creating a missing `id` meant building
+a little vector of bytes for each insertion. I split the code that
+decides where a field goes from the code that writes the field. The
+second part takes `mut out: Vec<u8>`. That got us from 30.37 to 20.21 µs,
+including a hash of the entire output.
+
+The reader patch gave me a better control for the benchmark. Go can
+reuse a buffer when every byte in it is dead. What if we keep the last
+two digits of a number? With 8,192 integers we went from 42 allocations
+to 34 with the patch and then to three by keeping space for that tail.
+
+Blood already takes borrowed chunks. I tried comparing keys in those
+chunks. The first result looked good until I cut the feed size to seven.
+The loop waited for eight bytes to run a scanner that could already
+handle shorter inputs. Starting at two bytes fixed that regression.
+Skipping a megabyte of text was still slower in the final run. It only
+had two keys to compare. The [comparison and samples](../benchmark/REUSE.md)
+keep both workloads together.

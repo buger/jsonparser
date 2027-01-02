@@ -62,9 +62,13 @@ becomes true. A missing path also stops a lookup and `get()` reports
 `LookupError.Missing`.
 
 Each call consumes at most 64 KiB or a smaller nonzero
-`Config.max_buffer_size`. The parser keeps its path, the current member name or
-selected value and a nesting stack. Large names and values may exceed
-the read window. The reader checks skipped containers with the same frame stack used for
+`Config.max_buffer_size`. The reader compares plain member names directly in
+the supplied chunk when possible. Split or escaped names use a reusable
+buffer. The reader keeps its path, nesting stack and the current key or
+selected value between calls. Large names and values may exceed the read
+window. The [benchmarks](../benchmark/REUSE.md) include seven-byte feeds.
+
+The reader checks skipped containers with the same frame stack used for
 path descent. It validates skipped numbers and literals incrementally and
 retains at most four bytes of a skipped string for a UTF-8 scalar. The
 depth limit of 128 includes enclosing frames. A string or container can

@@ -166,6 +166,11 @@ for the current Go checkout and both Blood implementations.
 
 ## Other performance PRs
 
+[The follow-up comparison](REUSE.md) includes both original commits,
+the fixes for the two examples below, and the results of extending the
+same ideas to Go and Blood. The following measurements are from the
+initial review, before that integration.
+
 I applied each contributor's patch separately to an archive of `a6394e2`.
 They address independent Go costs. Neither patch is included in the
 integer batch changes. These are exploratory medians on an M4 Max with
@@ -181,7 +186,7 @@ passed `go test ./...` on a fresh copy of this branch.
 | [#319](https://github.com/buger/jsonparser/pull/319) by danish293, `2ddb184` | Update 32 IDs | 42.45 → 7.77 | 67 → 37 |
 | #319 | Update 256 IDs | 2,704 → 54.0 | 671 → 261 |
 
-**Take #323 first.** The contributor's `BenchmarkReaderParserSkippedValue`
+**Initial reader experiment.** The contributor's `BenchmarkReaderParserSkippedValue`
 skips a large string and checks that `GetString("target")` returns
 `"found"`. Retaining the initial read window costs one slice header
 and keeps that window alive. With 1 KiB windows it reduced allocation
@@ -190,16 +195,16 @@ still requires separate handling. In a streaming sum of 8,192 one-digit
 integers, both versions allocated 18 times. Blood's feed API already
 borrows the caller's chunk.
 
-**Keep the single-pass idea from #319.** The local benchmark used
+**Initial wildcard experiment.** The local benchmark used
 `{"items":[{"id":0},…]}`, called `SetWildcard` with `1` at
 `items.[*].id` and compared every output byte. At 256 elements, the
-patch cut allocation volume from 692,556 to 6,905 B/op. The existing
-Go loop repeatedly locates an index and copies the enclosing array.
+patch cut allocation volume from 692,556 to 6,905 B/op. The previous
+Go loop repeatedly located an index and copied the enclosing array.
 Blood already writes disjoint spans into a single output.
 
-Before merging, decide how to handle these two compatibility changes.
-Both calls previously returned `MalformedArrayError`. The patch returns
-invalid bytes with a nil error. The current API already accepts some
+Two cases needed extra handling. The original patch returned invalid
+bytes with a nil error. Both calls again return `MalformedArrayError`
+in the integrated version. The Go API already accepts some
 malformed inputs, so these witnesses describe specific changed outcomes.
 
 | Document | Path | Replacement | Patched output |

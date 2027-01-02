@@ -274,3 +274,19 @@ count across the temporary benchmark variants and parallel work is
 unavailable, so these observations stay separate from the original retry
 rate. A clean build also said nothing about the slower root-span trial.
 Timing each operation separately caught that one.
+
+## The threshold I had to unlearn
+
+I initially carried over an eight-byte threshold because the scanner
+loads a machine word. Looking at `stop_swar` again, I found that it
+already had a scalar tail. I had treated the size of one load as the
+minimum useful unit of work. In a seven-byte feed, that sent every
+character back through the reader state machine.
+
+The useful Blood feature here was the allocation budget on the warmed
+reader. A test could insist that comparing more keys after reserving
+space took zero heap allocations. That still left me with a slower
+program on small chunks. I needed the threshold experiment to see it.
+All four versions compiled, and none of the diagnostics could tell me
+which one to keep. I recorded those timings separately from the earlier
+compiler retry counts.

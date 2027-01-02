@@ -116,11 +116,11 @@ err := parser.ArrayEach(func(value []byte, valueType jsonparser.ValueType, err e
 })
 ```
 
-By default, the parser reads in 64 KiB chunks and discards completed prefixes. Its default
-sliding-window target is 64 MiB. Customize it with
-`jsonparser.Config{MaxBufferSize: size}`. The parser retains a complete member
-name while comparing it, even if the name does not match. A name, returned
-value, or array element can therefore exceed the read window. Create a new
+The parser reuses a 64 KiB read buffer by default. To limit each read
+further, use `jsonparser.Config{MaxBufferSize: size}`. A token split
+across reads can grow the reusable buffer to two chunks. A complete
+member name, selected value or array element can require more space.
+The parser handles those larger captures separately. Create a new
 `ReaderParser` for each lookup or array traversal.
 `Get()` reads the root. `Get("")` selects the member with an empty name.
 For example, `GetString("packages", "", "name")` reads the root package name
@@ -463,6 +463,12 @@ cover iteration, summing, counting, indexed reads, streaming and edits.
 Use `-tags purego` to disable the assembly paths. The public API and input
 format are the same across targets.
 
+The [streaming and edit benchmarks](benchmark/REUSE.md) compare the
+original patches in [#319](https://github.com/buger/jsonparser/pull/319)
+and [#323](https://github.com/buger/jsonparser/pull/323) with their
+extensions in Go and Blood. In Go, updating 256 IDs with `SetWildcard`
+now takes two allocations for the whole document on that fixture.
+
 ## Blood
 
 The experimental [Blood](https://blood-lang.org/) package supports lookups, edits,
@@ -474,7 +480,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@e5ec6cb74b45ac26800b4c0fc2fecea141c1ece6 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@d4c144a139bb7c4137e9a3a34bb8d7043c337d9c --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
