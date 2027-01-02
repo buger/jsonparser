@@ -912,3 +912,81 @@ func BenchmarkReaderParserSplitTokens(b *testing.B) {
 		})
 	}
 }
+
+// Verifies: SYS-REQ-116, SYS-REQ-115
+// reqproof:proptest:skip deterministic escaped-key and read-window boundaries
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
+func TestReaderEscapedKeyBoundaries(t *testing.T) {
+	prefix := strings.Repeat("x", 96)
+	// The same decoded name occurs twice. The first lacks the requested
+	// child, so the second must still be discoverable in the unread suffix.
+	name := prefix + "b🐈\n"
+	raw := `{"\u006b":"\u0062"}`
+	doc := `{"` + prefix + `\u0062\ud83d\udc08\n":{},"` + prefix + `b🐈\n":{"\u0061":` + raw + `}}`
+	for _, width := range []int{1, 7, 101, 1024} {
+		input := []byte(doc)
+		cfg := Config{MaxBufferSize: width}
+		rp := NewReaderParser(bytes.NewReader(input), cfg)
+		got, kind, err := rp.Get(name, "a")
+		if err != nil || kind != Object || string(got) != raw || string(input) != doc {
+			t.Fatalf("window %d: got %q, %v, %v or source changed", width, got, kind, err)
+		}
+		wantEnd := int64(len(doc) - 2)
+		if end := rp.bufStart + int64(rp.pos); end != wantEnd {
+			t.Fatalf("window %d: end = %d, want %d", width, end, wantEnd)
+		}
+
+		unknown := `{"` + prefix + `\u0062\q":"\u0063"}`
+		if _, _, err := NewReaderParser(strings.NewReader(unknown), cfg).Get(prefix + "bq"); err != MalformedStringEscapeError {
+			t.Fatalf("window %d: unknown escape error = %v", width, err)
+		}
+		cfg.AllowUnknownEscapes = true
+		s, err := NewReaderParser(strings.NewReader(unknown), cfg).GetString(prefix + "bq")
+		if err != nil || s != "c" {
+			t.Fatalf("window %d: lenient lookup = %q, %v", width, s, err)
+		}
+		broken := `{"` + prefix + `\u0062\u00ZZ":1,"target":2}`
+		if _, _, err := NewReaderParser(strings.NewReader(broken), cfg).Get("target"); err != MalformedStringEscapeError {
+			t.Fatalf("window %d: invalid Unicode escape in skipped key = %v", width, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-116
+// reqproof:proptest:skip deterministic long-key allocation witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderLongEscapedKeyAllocations(t *testing.T) {
+	data := "{" + strings.Repeat(`"`+strings.Repeat("x", 96)+`\u0062":0,`, 256) + `"target":1}`
+	allocs := testing.AllocsPerRun(3, func() {
+		got, kind, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: 1024}).Get("target")
+		if err != nil || kind != Number || string(got) != "1" {
+			t.Fatalf("Get = %q, %v, %v", got, kind, err)
+		}
+	})
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("%.0f allocations while skipping 256 escaped keys", allocs)
+	}
+}
+
+func BenchmarkReaderParserEscapedKeys(b *testing.B) {
+	prefix := strings.Repeat("x", 96)
+	for _, tc := range []struct{ label, key string }{
+		{"short", `x\u0062`},
+		{"plain", prefix + "b"},
+		{"escaped", prefix + `\u0062`},
+	} {
+		data := "{" + strings.Repeat(`"`+tc.key+`":0,`, 256) + `"target":1}`
+		b.Run(tc.label, func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(data)))
+			for i := 0; i < b.N; i++ {
+				got, kind, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: 1024}).Get("target")
+				if err != nil || kind != Number || string(got) != "1" {
+					b.Fatalf("Get = %q, %v, %v", got, kind, err)
+				}
+			}
+		})
+	}
+}
