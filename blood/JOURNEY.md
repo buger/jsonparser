@@ -952,3 +952,35 @@ handle shorter inputs. Starting at two bytes fixed that regression.
 Skipping a megabyte of text was still slower in the final run. It only
 had two keys to compare. The [comparison and samples](../benchmark/REUSE.md)
 keep both workloads together.
+
+## An apostrophe cost us a whole document
+
+I borrowed one more question from the two Go pull requests. Which
+bytes can we safely keep using?
+
+In the Go reader, by the time we compare an escaped key, we own its
+bytes and have already read the closing quote. Decoding an escape only
+shortens it. We can write the decoded name right over the old one. With
+256 long escaped names before the field we wanted, that took a lookup
+from 259 allocations to three. A short name already fit on the stack.
+
+The Blood version of that question gave me my favorite benchmark input
+of this round. Put `"don't"` in a string. Add 24,000 ordinary letters.
+Then ask for a different field at the end. Turn on single quotes and
+unknown escapes. We used to copy the entire document because we saw
+that apostrophe. It was perfectly ordinary JSON.
+
+We now ask where the first actual extension starts. If there isn't one,
+we can hand the original bytes to the strict parser. That lookup took
+about 92% less time across 24 paired measurements. Delete the apostrophe
+and the gain disappears. Fill the document with 256 tiny fields that
+really do use unknown escapes and it got about 6% slower. I'd keep all
+three examples together in the [benchmark table](../benchmark/REUSE.md#further-reuse-in-go-and-blood).
+They tell you when the new check earns its keep.
+
+The Go string writer taught me to move the odd character around. One
+tab at the end of a kilobyte rewards remembering where the first escape
+is. Put a newline at the beginning instead and the same code took 79%
+longer than the original. We were checking every remaining letter
+twice. Finding the last escape while sizing let us copy the ordinary
+text on both sides. I added both cases to the benchmark.

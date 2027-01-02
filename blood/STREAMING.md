@@ -92,7 +92,13 @@ assert std.bytes.eq(edited, r#"{'name':'A\qda','visits':2}"#)
 
 The configuration also exposes `get`, `elements`, `fields` and `delete`.
 Use `next_decoded()` to decode field names and `next()` to borrow raw keys.
-Lenient slice reads and edits use a normalized scratch buffer, mapping
-offsets back to original bytes so escapes and original quote styles survive.
-For standard JSON use the package-level functions to avoid that scratch
-space. The streaming parser limits normalization to current keys and values.
+With optional syntax enabled, ordinary JSON still uses the original input.
+An apostrophe in `"don't"` or a standard escape such as `\n` needs no
+rewrite. When a field uses an enabled extension, the parser copies the
+unchanged prefix, rewrites the rest in scratch space and maps offsets back
+to the original bytes. Edits preserve untouched escapes and quote styles.
+
+The reader only normalizes individual keys and values. Split keys can use
+its retained buffer, even with ordinary JSON escapes. The package-level
+functions skip the optional syntax scan entirely. See the [measurements](../benchmark/REUSE.md#further-reuse-in-go-and-blood)
+for long strings and documents with many short fields.

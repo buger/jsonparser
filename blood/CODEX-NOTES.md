@@ -290,3 +290,24 @@ program on small chunks. I needed the threshold experiment to see it.
 All four versions compiled, and none of the diagnostics could tell me
 which one to keep. I recorded those timings separately from the earlier
 compiler retry counts.
+
+## The compiler couldn't tell me which bytes to keep
+
+I initially treated the presence of a backslash as evidence that a
+lenient read needed a second buffer. Looking at `"t\u0061rget"` made the
+distinction concrete. The key needs decoding for comparison, but a
+standard JSON escape doesn't require rewriting the document. The
+existing strict reader already knew how to compare it.
+
+I used Blood's allocation budget to check a warmed reader with a key
+split across three-byte feeds. Then I tried an actual unknown escape
+to make sure the rewrite still happened when needed. The other useful
+check was comparing the old and new offset maps. Decoding the same text
+can hide an off-by-one error that only becomes visible on the next edit.
+
+I also saw why to separate compiler retries from experiments. Six
+versions of the normalization loop made it as far as timing runs. An
+early one more than doubled the time for many short single-quoted
+fields. The version we kept searches for long ordinary spans less
+often. I count those as performance trials, outside the compiler
+diagnostic counts above.

@@ -111,6 +111,129 @@ has a scalar tail for short input, so the final version starts at two.
 The 1 MiB skip was about even in the threshold trial and slower in the
 final run. There is little key work to remove in that fixture.
 
+## Further reuse in Go and Blood
+
+The next comparison starts at `905ac62`, with the earlier changes on
+both contributor branches already included. The [samples](reuse-followup-samples.txt)
+include every round, the controls and the earlier Go experiments. The
+machine had other work running. Timings moved substantially between
+runs, including on unchanged code. We report the median of the paired
+time changes, calculated as `new / old - 1` within each round. Negative
+means less time. A ratio of two separate medians can give a different
+answer.
+
+### Go arrays, keys and strings
+
+We compared `905ac62` and `956f174` over nine alternating rounds with the
+same machine, Go version and benchmark duration as below. The reader
+change is also on [#323](https://github.com/buger/jsonparser/pull/323)
+at `9abc3bf`.
+
+| Work per operation | Paired time | Faster pairs | B/op | Allocations/op |
+|---|---:|---:|---:|---:|
+| One array | +0.3% | 4/9 | 200 → 200 | 3 → 3 |
+| 16 sibling arrays | −31.3% | 9/9 | 5,120 → 320 | 48 → 3 |
+| 64 sibling arrays | −34.9% | 9/9 | 45,056 → 704 | 192 → 3 |
+| 256 sibling arrays | −30.8% | 9/9 | 573,696 → 2,496 | 769 → 4 |
+| Escape `abc` | −13.3% | 9/9 | 64 → 5 | 1 → 1 |
+| Escape 1 KiB of letters | −24.2% | 9/9 | 1,216 → 1,152 | 2 → 1 |
+| Escape 1 KiB, one trailing tab | −37.3% | 9/9 | 2,624 → 1,152 | 3 → 1 |
+| Escape 205 repeats of `test` and a tab | −18.9% | 9/9 | 3,264 → 1,280 | 6 → 1 |
+| Escape 1 KiB, one leading newline | −20.0% | 9/9 | 1,216 → 1,152 | 2 → 1 |
+| Escape 43 phrases with a tab each | +11.0% | 1/9 | 3,264 → 1,152 | 6 → 1 |
+| Escape 512 letters alternating with tabs | −53.7% | 9/9 | 5,312 → 1,792 | 7 → 1 |
+| Escape 1,024 copies of byte 0x01 | −63.5% | 9/9 | 24,768 → 6,528 | 11 → 1 |
+| Read past 256 short escaped keys | −1.5% | 8/9 | 3,104 → 3,104 | 3 → 3 |
+| Read past 256 long plain keys | −1.1% | 5/9 | 3,104 → 3,104 | 3 → 3 |
+| Read past 256 long escaped keys | −29.8% | 9/9 | 31,776 → 3,104 | 259 → 3 |
+| SetString, 1 KiB including tabs | −59.8% | 9/9 | 1,792 → 1,792 | 1 → 1 |
+
+`EachKey` and `EachKeyErr` now keep one index map and one set of links
+per call. They reset the map on the first request for a sibling array.
+An array without a requested index needs no setup. A callback making
+another query gets its own storage. The benchmark asks for one element
+from each four-element array. The code still checks the paths at each
+array, so this does not remove the cost of searching many paths.
+
+`ReaderParser` can decode a key over its own consumed bytes. The unread
+suffix stays in place. In the long-key benchmark the parser passes 256
+names consisting of 96 letters and `\u0062` before finding `target`, with
+1 KiB reads. The plain and short escaped controls already used three
+allocations each.
+
+`Escape` and `SetString` share a size calculation. The writer copies the
+plain prefix and suffix in bulk, emitting only the interior byte by byte.
+Missing object keys use the same escape tables and writer. The first
+exact-size version saved space but took 10.1% longer with alternating
+letters and tabs in 18 paired rounds. Writing isolated bytes directly
+cut that version's time by 33.1% in a separate nine-pair trial. A tab
+at the very end exposed the second scan over the plain prefix. Keeping
+the first escape position avoids that scan. Finally, emitting every
+remaining byte directly simplified the loop and cut time for four letters
+per tab by 29.8% in a separate nine-pair trial.
+
+Moving the only escape from the last byte to the first made that version
+78.7% slower than `905ac62`. The final version locates both ends when
+sizing and adds the interior expansion four bytes at a time. In the
+focused comparison with `bc16adf`, the leading-newline case fell from
+1.28 µs to 0.67 µs. Short `abc` went from 17.2 to 20.7 ns in that trial.
+The table uses `905ac62` throughout. One case still loses time against
+that baseline. With 43 short phrases separated by tabs the size pass
+helps us allocate once, but little of the text lies outside the first
+and last escapes. Time increased 11.0% even as allocations fell from
+six to one.
+
+### Blood optional syntax
+
+These 24 pairs combine two twelve-round runs against `905ac62`. The
+first used `1265e89` and the repeat used `5f073fc`. The only parser change
+between them concerns streaming keys. These measurements use slices.
+For `LENIENT.get` the target is the last field. Long inputs add 24,000
+letters to a preceding string. Dense inputs repeat a short field 256
+times. The default parser remains strict.
+
+| Input and operation | Paired time | Faster pairs |
+|---|---:|---:|
+| Long plain string, get | 0.0% | 10/24 |
+| Long string with `don't`, get | −91.8% | 24/24 |
+| Long string with `\n`, get | −88.5% | 24/24 |
+| Long string with `\q`, get | −89.9% | 24/24 |
+| Long single-quoted string, get | −89.9% | 24/24 |
+| Unknown escape after a long string, get | −88.6% | 24/24 |
+| Dense apostrophes, fields | −12.0% | 22/24 |
+| Dense unknown escapes, get | +5.7% | 3/24 |
+| Dense single quotes, set | +2.8% | 5/24 |
+| Dense single quotes, delete | +3.9% | 5/24 |
+
+The syntax check skips ordinary JSON escapes and apostrophes inside
+double quotes. Without an actual extension we can borrow the input.
+For a real extension we copy the unchanged prefix and process the rest,
+copying long plain runs in bulk. Lots of small fields leave few such
+runs. The reader applies the same check to split keys. An allocation
+budget covers a warmed key buffer with three-byte feeds.
+
+### Compatibility checks
+
+- Across 58,902 generated documents, the Go multi-key methods agreed
+  with `905ac62` on callbacks, stopping, errors and return values. The
+  comparison included 29,074 malformed cases and 9,990 nested scans.
+- Another 30,000 streams with escaped keys matched on returned data,
+  callbacks, errors and read sizes. For 100,000 generated strings,
+  `Escape`, `SetString` and `Set` with a missing key matched byte for byte,
+  including inputs with invalid UTF-8.
+- Comparing Blood normalization on 68,688 inputs under each of the four
+  syntax configurations found no differences in bytes or offset maps.
+  The Go/Blood differential runner also matched on 100,000 valid cases
+  across 15 operations (seed 905323).
+
+Run these commands from the repository root to repeat the measurements and shared differential test.
+
+```sh
+python3 -B benchmark/reuse_go.py --followup
+python3 -B blood/reuse.py --lenient
+python3 -B blood/differential/run.py --seed 905323 --cases 100000 --output "$(mktemp -d)"
+```
+
 ## What was checked
 
 - The deterministic [Go wildcard test](../internal/apitest/wildcard_test.go)

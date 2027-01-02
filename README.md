@@ -468,6 +468,9 @@ original patches in [#319](https://github.com/buger/jsonparser/pull/319)
 and [#323](https://github.com/buger/jsonparser/pull/323) with their
 extensions in Go and Blood. In Go, updating 256 IDs with `SetWildcard`
 now takes two allocations for the whole document on that fixture.
+The [follow-up measurements](benchmark/REUSE.md#further-reuse-in-go-and-blood)
+cover sibling arrays, escaped strings, streaming keys and optional Blood
+syntax, including cases that got slower.
 
 ## Blood
 
@@ -480,7 +483,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@d4c144a139bb7c4137e9a3a34bb8d7043c337d9c --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@956f1741a4cd9098f32a6428ffb70dce342cf007 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
