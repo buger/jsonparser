@@ -10,7 +10,7 @@ Read and update individual JSON fields in Go without defining a struct.
 Pass a path to `Get` to read a slice of the original input, use `EachKey`
 for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
-[Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
+[Read plans](#reusing-a-read-plan) · [Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
 
 ## Example
 
@@ -85,6 +85,73 @@ The config-aware `Get`, `GetString`, `Set`, `Delete`, `ArrayEach`, and
 package-level counterparts apart from the enabled parsing extensions.
 `jsonparser.DefaultConfig` disables both extensions. `jsonparser.Lenient` enables
 `AllowSingleQuotes` and `AllowUnknownEscapes`.
+
+## Reusing a read plan
+
+When you want **every field**, give `Learn` a sample. It learns the key
+order in nested objects and arrays. The sample can be discarded immediately.
+New keys, reordered fields and changed value types are picked up as they arrive.
+
+```go
+plan, err := jsonparser.Learn([]byte(`{"rows":[{"id":1}]}`))
+if err != nil {
+    return err
+}
+next := []byte(`{"rows":[{"id":219,"new":true},{}]}`)
+err = plan.Each(next, func(m jsonparser.Match) error {
+    fmt.Println(m.Path, string(m.Value))
+    return nil
+})
+if err != nil {
+    return err
+}
+// [rows [0] id] 219
+// [rows [0] new] true
+// [rows [1]] {}
+```
+
+Automatic traversal visits every scalar and empty container, including
+duplicate keys, in document order. `m.Index` is −1. With no sample, start
+with `jsonparser.Compile()` and the first call to `Each` learns as it reads.
+
+When you only need **selected fields**, compile the paths once. The plan
+shares their common prefixes, checks the observed key order on each row
+and can skip the rest of an object once all requested names have been seen.
+
+```go
+plan := jsonparser.Compile(
+    []string{"users", "[*]", "username"},
+    []string{"topics", "topics", "[*]", "id"},
+    []string{"topics", "topics", "[*]", "slug"},
+)
+for _, doc := range documents {
+    if err := plan.Each(doc, func(m jsonparser.Match) error {
+        fmt.Println(m.Index, m.Path, m.Type, string(m.Value))
+        return nil
+    }); err != nil {
+        return err
+    }
+}
+```
+
+- `Index` identifies the requested path, starting at zero. A missing path
+  has no callback. The first occurrence of each object name wins. In arrays,
+  `[*]` or `*` matches every element and `[2]` selects the third. In objects
+  these components are literal keys. An empty path selects the root.
+- `Path` has decoded keys and concrete indexes such as `[3]`. `Value` follows
+  `Get` and preserves escapes inside strings without the surrounding quotes.
+  `Offset` is the byte position after the full token. Both slices are
+  read-only and borrowed for the callback. Copy them to retain the result.
+- Matches arrive by ending offset. Children precede a selected parent.
+  Overlapping requests for the same value run in argument order. Returning
+  an error stops the walk immediately. Earlier callbacks are never replayed.
+- Plans support concurrent calls. Reuse one per worker to get the most
+  benefit from learning. For valid in-memory JSON only. Traversal stops
+  beyond 10,000 nested containers. Skipped data may go unchecked. The plan
+  has no effect on ordinary lookups, streaming readers or edits.
+
+See the [plan measurements](benchmark/PLANS.md) for cold starts, repeated
+reads and inputs with changing layouts.
 
 ## Streaming
 
