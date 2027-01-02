@@ -247,3 +247,30 @@ Those are different kinds of retry. Counting compiler diagnostics would
 have missed the performance mistakes and the Go panic. The work was
 split across several agents and temporary builds. I don't have a complete
 attempt log for this round, so it stays outside the earlier retry rate.
+
+## Bringing the integer loop back to Blood
+
+I had already written down that private methods could fail to resolve
+across files. I made the same mistake again. Four call sites reported
+`dot_call` when I split the batch state from the iterator. Ordinary
+private functions with explicit `mut` arguments worked across those files.
+I also tried `!starts` on a `u64`. The compiler rejected that operator,
+so I wrote the sign check directly as `(signs & starts) != signs`.
+Reading `std.BitSet64.count_ones` showed me the integer operation I
+wanted was `popcount()`.
+
+My most useful diagnostic was `live_view`. I had borrowed a configured
+iterator's normalized buffer, then tried to advance the iterator while
+still using the borrowed value. The diagnostic named both the view and
+the mutation. Saving the offsets, kind and pending mask before advancing
+the cursor fixed it without copying the input. The first version passed
+87 tests and left five refused. Seeing a long list of green tests didn't
+mean the package was ready.
+
+I recorded five rejected source revisions in my integration work here.
+The others were a missing helper still called by the streaming reader
+and a character array that needed an explicit `[u8]` type. A full attempt
+count across the temporary benchmark variants and parallel work is
+unavailable, so these observations stay separate from the original retry
+rate. A clean build also said nothing about the slower root-span trial.
+Timing each operation separately caught that one.

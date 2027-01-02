@@ -474,7 +474,7 @@ To try it with Blood 0.0.27, create a project and install this revision:
 ```sh
 blood new demo
 cd demo
-blood pkg add github:buger/jsonparser@134406b06f270b8a22015ff6e3beef056f2655f3 --path blood --name jsonparser
+blood pkg add github:buger/jsonparser@e5ec6cb74b45ac26800b4c0fc2fecea141c1ece6 --path blood --name jsonparser
 ```
 
 Replace `main.blood` with the following code and run `blood run`. Pass
@@ -508,9 +508,9 @@ The [Pull adapter](blood/pull_tests.blood) uses the standard library directly.
 Go can skip malformed subtrees, so its timings cover less validation.
 All runners agreed on checksums. Times are **median nanoseconds per
 operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
-and Blood 0.0.27. These measurements predate the Go integer batches.
+and Blood 0.0.27. These measurements predate integer batching in both iterators.
 See the [updated array comparison](benchmark/README.md#comparing-with-blood-on-the-same-array)
-for results with the new Go iterator. Lower is better.
+for results with both new iterators. Lower is better.
 
 | Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
 | --- | ---: | ---: | ---: | ---: |
@@ -522,8 +522,9 @@ for results with the new Go iterator. Lower is better.
 
 The last column divides Pull time by the Blood port time. Reading a
 whole array as a slice and summing its numbers exercise different paths.
-On 5,600 integers Pull won the sum, 40.32 µs versus 56.91 µs for the
-Blood port. See the [array experiment](blood/UPSTREAM.md#one-array-three-answers),
+On the compact array of 5,600 integers, the [latest run](benchmark/README.md#comparing-with-blood-on-the-same-array)
+measured **13.92 µs** for the sum in Blood jsonparser, 39.14 µs in Pull
+and 40.23 µs in Go. Go returned the root span fastest. See the [original experiment](blood/UPSTREAM.md#one-array-three-answers),
 [validation differences](blood/README.md#validation-differences) and
 [full comparison with v1.8.0](benchmark/README.md).
 Reproduce the [raw samples](blood/release-samples.txt) with

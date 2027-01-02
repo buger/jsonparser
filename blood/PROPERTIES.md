@@ -20,6 +20,13 @@ needed. The VM can shrink failing assertions and issue a replay token.
 | Array iteration | Mix 0–19 numbers, booleans, nulls, strings and containers. Compare every type, byte slice, end offset and final exhaustion with Pull. |
 | Arbitrary bytes | Wrap up to 128 bytes in varying token prefixes and a closing suffix. Allow a malformed result. Every successful lookup must return a nonempty slice within the input matching the reported end. |
 
+The [integer batch property](array_runs_tests.blood) generates 32–111
+numbers, with and without spaces after commas. It compares the count,
+an indexed lookup and every borrowed span with Pull. It then replaces
+one byte and compares the resulting count or rejection with Pull.
+Separate tests move malformed values across vector boundaries and check
+that callers still see every valid sibling before the error.
+
 Seven additional properties exercise [mutation](mutation_tests.blood)
 (round trips and arbitrary input), [paths](paths_properties_tests.blood)
 (quoted keys and wildcard updates), [UTF-8 string round trips](bytes_tests.blood)
@@ -38,9 +45,9 @@ blood test --release --guard -k property --seeds 10000:1000
 blood test --engine vm -k property --fuzz 128
 ```
 
-The release sweep passed 110,000 cases. A second sweep with guard pages
-passed 11,000 cases on separate seeds. The VM ran 128 fuzz candidates per
-property, 1,408 total. The counts describe executions. Different draws
+The release sweep passed 120,000 cases. A second sweep with guard pages
+passed 12,000 cases on separate seeds. The VM ran 128 fuzz candidates per
+property, 1,536 total. The counts describe executions. Different draws
 can produce identical inputs.
 
 For one interesting seed, use `blood test --engine vm -k property --seed 65`.

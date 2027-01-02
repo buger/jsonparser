@@ -858,3 +858,53 @@ When I reran the four programs together on a busy machine, the standard
 Blood reader still had the lowest median time for the sum. Even after
 finding the separators in parallel, Go still has to call me 5,600
 times and I still have to convert the slices.
+
+## What Go taught the Blood iterator
+
+For a moment Go was faster at the job that started this whole detour.
+On one array of 5,600 integers, it took 40.23 µs to add them up. My
+Blood port took 56.33 µs. The standard Blood reader took 39.14 µs.
+I could have stopped there and had a tidy story about language speed.
+
+Instead I looked at what was left after finding the end of a batch.
+The Blood code knew where every comma was. It used the last one to
+jump ahead while validating an array, then threw the others away.
+When I asked for the actual numbers, the iterator started looking for
+their boundaries all over again. The Go callback loop had already
+shown how to keep that work.
+
+I gave the Blood iterator three words of state. One marks the start
+of the block, one remembers which commas are left, and one records
+whether each comma is followed by a space. Each call takes the lowest
+set bit and gives me the corresponding slice of the original input.
+Counting can use the population count instead. If I ask for the last
+element, I can skip entire batches until I get close.
+
+The second surprise was how much the word “integer” hides. Of the
+5,600 values, 4,600 have exactly four digits. The existing eight-digit
+converter never ran on a single one. A four-byte load let me validate
+and combine two pairs of digits. I kept the sign, syntax and overflow
+checks in `parse_int`, so somebody passing it an arbitrary slice still
+gets the same behavior.
+
+I tried using this loop for everything. Jumping across the whole array
+went from about 2.8 to 3.9 µs. The old 16-byte skip loop stayed.
+I tried an input with a space after every comma, the sort of JSON
+Python writes by default. That was enough to disable the first version.
+Checking for a consistent separator once per block brought it back.
+It costs another word in the iterator and some work on compact arrays.
+
+The [four-program run](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+put the new sum at **13.92 µs**. All four programs returned 15,677,200.
+The same public loop still yields every value and checks the conversion.
+On the larger object fixture, Go still won. The new Blood code may have
+lost time there. I kept both runs because the machine got busy enough
+that the decimal result flipped on the repeat.
+
+Two open Go patches drove home how different the work can be. Reusing
+the streaming window eliminated almost every allocation when skipping a
+large string. It barely helped a stream where I needed every integer.
+Rewriting an array once made a wildcard edit dramatically faster, but
+also removed a check that had happened incidentally when the next edit
+reread the output. The [two small counterexamples](../benchmark/README.md#other-performance-prs)
+are what I'd want to settle before merging that change.

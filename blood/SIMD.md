@@ -390,3 +390,41 @@ earlier native EPYC results predate this change.
 
 The [new measurements](../benchmark/README.md#integer-arrays) include
 iteration, integer sums, counts, reads through a stream and edits.
+
+## Returning integer boundaries to Blood
+
+The original Blood scanner already used 16-byte vectors to skip a run of
+unsigned integers. That loop only needs a safe position to resume parsing.
+Returning each element requires every boundary along the way. Replacing
+the skip loop with the iterator classifier slowed the root-span trial
+from about 2.8 to 3.9 µs, so the two loops have different jobs.
+
+[The batch classifier](custom/integer_runs.blood) uses `std.simd.u8x64`
+to locate digits, minus signs, zeros and commas. A second check handles
+a space after every comma. With 16–63 bytes left, it tries compact input
+in 16-byte blocks. Other layouts go through the usual strict reader.
+After a miss the iterator waits 64 bytes before probing again.
+
+* Bit zero and the positions after each separator are the only places
+  where a sign is legal. The first digit can be a zero only when the
+  next byte is not another digit. Empty fields and bare signs fail the
+  batch check.
+* A comma in the mask ends a complete number. The last partial token
+  stays unread. Even a zero or a minus at the edge of a block has to be
+  inspected again. The reader still requires another value after a comma.
+* `Elements.next` uses the lowest set bit to return a borrowed slice and
+  clears that bit. The iterator retains three machine words for the
+  offset, remaining mask and separator width. Configured reads translate
+  offsets back to the original bytes. Wildcards keep one batch per frame.
+* `get_array_len` counts remaining bits in a batch. For a distant index,
+  path lookup skips complete batches while the target is beyond them.
+  A failed batch never rejects a valid prefix or validates an unread sibling.
+* `parse_int` still accepts standalone decimal strings with leading zeros.
+  For four through seven digits it checks four bytes at once, forms two
+  decimal pairs, and finishes the tail one digit at a time. Longer numbers
+  keep the existing overflow checks. No new CPU-specific assembly is needed.
+
+The [array tests](array_runs_tests.blood) cover separator boundaries,
+negative zero, malformed inputs, overflow, original offsets and a
+zero-allocation sum. The [comparison](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+includes signed inputs and comma-space separators.

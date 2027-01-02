@@ -129,6 +129,7 @@ their failure sets if they only used it for these reads.
 | [custom/scanner.blood](custom/scanner.blood) | Object member offsets for reads and edits |
 | [custom/strict.blood](custom/strict.blood) | Strict lookup, UTF-8, grammar and depth checks |
 | [custom/duplicates.blood](custom/duplicates.blood) | Retry incomplete multi-component paths with duplicate keys |
+| [custom/integer_runs.blood](custom/integer_runs.blood) | Validated signed integer batches for iteration, counts and indexed reads |
 | [custom/iterators.blood](custom/iterators.blood) | Borrowed array and object traversal |
 | [custom/tokens.blood](custom/tokens.blood) | Scalar tokens and structural spans for edits and wildcard arrays |
 | [custom/numbers.blood](custom/numbers.blood) | Number grammar and checked signed conversion |
@@ -201,14 +202,24 @@ Reproduce the [raw samples](readme-samples.txt) with
 
 ### What happens when the caller needs the integers?
 
-On one compact array of 5,600 integers, the Blood port returned a
-validated span in 3.10 µs versus 40.33 µs for `std.json.Pull`.
-Adding the widths of every number took 43.46 versus 49.28 µs. Summing
-the integers reversed the result. Pull read them directly in 39.91 µs
-while the port iterated over raw values and converted them in 55.45 µs.
-These are separate measurements on the M4 Max. Run
-`python3 -B blood/compare.py --arrays` for the
-[three workloads and their checksums](UPSTREAM.md#one-array-three-answers).
+For the compact array `[0,1,…,5599]` the port originally lost to
+`std.json.Pull` on the integer sum. After reusing validated commas,
+the same public loop took **13.92 µs** on the M4 Max. The previous port
+took 56.33 µs, Pull took 39.14 µs and Go took 40.23 µs in the same run.
+
+```blood
+let it = jsonparser.elements(data, [])?
+let sum = 0i64
+loop {
+    let .Some(v) = it.next()? else { break }
+    sum += jsonparser.parse_int(v.raw)?
+}
+```
+
+This example assumes the sum fits in an `i64`. Each conversion still
+checks its input. See the [current comparison](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+for counts, indexed reads and controls, or the [original experiment](UPSTREAM.md#one-array-three-answers)
+for the checksums and why a root-span benchmark answers a different question.
 
 ### Extended benchmarks
 

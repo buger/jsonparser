@@ -92,6 +92,10 @@ a particular schema.
 
 ## One array, three answers
 
+The table below records the original comparison before either iterator
+used integer batches. The [follow-up](../benchmark/README.md#comparing-with-blood-on-the-same-array)
+holds the answers fixed and measures the updated Go and Blood code.
+
 Run `python3 -B blood/compare.py --arrays` from the repository root. The
 [Go driver](baseline.go.in), [Blood driver](main.blood.in) and
 [Python reference](compare.py) all operate on the same compact JSON

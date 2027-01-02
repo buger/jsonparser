@@ -89,6 +89,59 @@ go test -c -o scans.test .
 
 ### Comparing with Blood on the same array
 
+**Blood now wins the integer sum.** The [updated port](https://github.com/buger/jsonparser/tree/e5ec6cb74b45ac26800b4c0fc2fecea141c1ece6/blood)
+keeps the validated comma positions between calls to `next()`.
+It still yields a borrowed slice for every element, and the caller
+still uses `parse_int`. The [scanner notes](../blood/SIMD.md#returning-integer-boundaries-to-blood)
+explain the signed, comma-space and short-input paths.
+
+The [driver](../blood/simd_compare.py) built Go, the previous Blood
+implementation at `a6394e2`, the new one and `std.json.Pull`.
+All programs checked the same answers against Python. These are
+**median µs per document** over 12 rotating rounds after a warm-up.
+The host was an M4 Max on macOS arm64, Go 1.26.3 with `GOMAXPROCS=1`
+and Blood 0.0.27 release, opt 3 and full LTO. The first five rows
+use identical input bytes. Go checks less grammar for the root span.
+Pull uses `read_i64` for sums and skips values to count or locate them.
+
+| Work per document | Go | Previous Blood | New Blood | std.json.Pull |
+|---|---:|---:|---:|---:|
+| Root span, 26,891 bytes | 2.63 | 2.82 | 2.82 | 34.57 |
+| Add token widths, 21,290 bytes | 18.40 | 44.63 | 8.71 | 49.36 |
+| Add integers, 15,677,200 | 40.23 | 56.33 | 13.92 | 39.14 |
+| Count 5,600 elements | 7.30 | 42.94 | 4.34 | 44.19 |
+| Read integer at index 5,599 | 18.39 | 28.71 | 3.92 | 45.08 |
+| Sum ten integers, 0–9 | 0.128 | 0.092 | 0.040 | 0.043 |
+| Sum 5,600 single digits | 30.15 | 47.41 | 12.67 | 19.02 |
+| Sum 5,600 mixed widths | 48.74 | 65.48 | 16.71 | 39.98 |
+| Sum −2,800 through 2,799 | 81.93 | 58.07 | 14.51 | 36.85 |
+| Sum 0–5,599 with a space after each comma | 120.26 | 81.43 | 20.60 | 51.48 |
+| Add widths of 3,000 `1.25` tokens | 47.34 | 32.78 | 36.57 | 49.35 |
+| Four fields, 189 bytes | 1.05 | 0.65 | 0.62 | 1.25 |
+| Nested fields and avatars, 2,329 bytes | 3.24 | 4.26 | 4.32 | 7.87 |
+| Users and topics, 28,123 bytes | 21.48 | 27.89 | 32.40 | 52.79 |
+
+The new Blood loop beat all three other programs in 12/12 rounds
+for the compact array's widths, sum, count and indexed read. Dividing
+medians, the sum was 4.05× as fast as the previous Blood code, 2.89×
+as fast as Go and 2.81× as fast as Pull. Go still won the root span
+and the larger two object workloads. These are single-machine results.
+
+Machine load rose during the later rows. Compare programs within each
+row. A second 12-round run on a subset confirmed the gains for integer
+sums and widths. Decimal token widths changed direction, from 32.78 to
+36.57 µs in the first run and 40.63 to 36.60 µs in the repeat. The
+large object median rose in both runs, by 16% and 6% respectively.
+Treat that as a possible regression. The [raw samples](../blood/iteration-samples.txt)
+include both runs and their spread.
+
+Run `GOMAXPROCS=1 python3 -B blood/simd_compare.py --iteration` from the
+repository root with `a6394e2` in local Git history. For just the
+[three original questions](../blood/UPSTREAM.md#one-array-three-answers)
+at the current checkout, run `GOMAXPROCS=1 python3 -B blood/compare.py --arrays`.
+
+#### Before Blood adopted integer batches
+
 A separate run of the [cross-language driver](../blood/compare.py)
 kept all 26,891 bytes identical and checked every result against Python.
 The table gives **µs per document** as medians over 12 rounds on the same M4 Max
@@ -110,6 +163,49 @@ Pull's `read_i64` converts directly. Its median was the lowest for the sum,
 with some overlap across samples. See the [raw timings](integer-samples.txt)
 for both Go revisions. Run `GOMAXPROCS=1 python3 -B blood/compare.py --arrays`
 for the current Go checkout and both Blood implementations.
+
+## Other performance PRs
+
+I applied each contributor's patch separately to an archive of `a6394e2`.
+They address independent Go costs. Neither patch is included in the
+integer batch changes. These are exploratory medians on an M4 Max with
+Go 1.26.3 and `GOMAXPROCS=1`, five alternating runs of five operations
+per version. Each contributor's added regression test failed on the
+unpatched branch and passed with their patch. Each patch independently
+passed `go test ./...` on a fresh copy of this branch.
+
+| Change | Operation | Before → patched, µs | Allocations/op |
+|---|---|---:|---:|
+| [#323](https://github.com/buger/jsonparser/pull/323) by xiex16070-jpg, `4873f65` | Skip 1 MiB, 1 KiB window | 277.9 → 163.1 | 1,027 → 3 |
+| #323 | Same skip, 64 KiB window | 219.3 → 147.8 | 19 → 3 |
+| [#319](https://github.com/buger/jsonparser/pull/319) by danish293, `2ddb184` | Update 32 IDs | 42.45 → 7.77 | 67 → 37 |
+| #319 | Update 256 IDs | 2,704 → 54.0 | 671 → 261 |
+
+**Take #323 first.** The contributor's `BenchmarkReaderParserSkippedValue`
+skips a large string and checks that `GetString("target")` returns
+`"found"`. Retaining the initial read window costs one slice header
+and keeps that window alive. With 1 KiB windows it reduced allocation
+volume from about 1 MiB to 1 KiB. Retaining part of a token across reads
+still requires separate handling. In a streaming sum of 8,192 one-digit
+integers, both versions allocated 18 times. Blood's feed API already
+borrows the caller's chunk.
+
+**Keep the single-pass idea from #319.** The local benchmark used
+`{"items":[{"id":0},…]}`, called `SetWildcard` with `1` at
+`items.[*].id` and compared every output byte. At 256 elements, the
+patch cut allocation volume from 692,556 to 6,905 B/op. The existing
+Go loop repeatedly locates an index and copies the enclosing array.
+Blood already writes disjoint spans into a single output.
+
+Before merging, decide how to handle these two compatibility changes.
+Both calls previously returned `MalformedArrayError`. The patch returns
+invalid bytes with a nil error. The current API already accepts some
+malformed inputs, so these witnesses describe specific changed outcomes.
+
+| Document | Path | Replacement | Patched output |
+|---|---|---|---|
+| `[{"x":0{}},{}]` | `[*].x` | `1` | `[{"x":1}},{"x":1}]` |
+| `[0,0,0]` | `[*]` | `}` | `[},},}]` |
 
 ## Comparing the scanner changes with v1.8.0
 
