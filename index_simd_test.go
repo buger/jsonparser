@@ -1,5 +1,12 @@
-//go:build arm64 && !purego && !appengine && !appenginevm && !tinygo && !race && !msan && !asan
-// +build arm64,!purego,!appengine,!appenginevm,!tinygo,!race,!msan,!asan
+//go:build (amd64 || arm64) && !purego && !appengine && !appenginevm && !tinygo && !race && !msan && !asan
+// +build amd64 arm64
+// +build !purego
+// +build !appengine
+// +build !appenginevm
+// +build !tinygo
+// +build !race
+// +build !msan
+// +build !asan
 
 package jsonparser
 
@@ -11,6 +18,10 @@ import (
 
 // SYS-REQ-045, SYS-REQ-046, SYS-REQ-115
 func TestClassifierLanes(t *testing.T) {
+	checkClassifier(t, classify64)
+}
+
+func checkClassifier(t *testing.T, classify func(*byte, *blockMasks, int)) {
 	var buf [257]byte
 	var got, want [4]blockMasks
 	for shift := 0; shift < 256; shift++ {
@@ -33,7 +44,7 @@ func TestClassifierLanes(t *testing.T) {
 				}
 			}
 		}
-		classify64(&buf[1], &got[0], 4)
+		classify(&buf[1], &got[0], 4)
 		if got != want {
 			t.Fatalf("shift %d: got %+v want %+v", shift, got, want)
 		}

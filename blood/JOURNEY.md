@@ -674,3 +674,22 @@ indexes. The large query moved from 14.09 to 8.05 µs in Go and from
 13.04 to 10.28 µs in Blood. I still pay for looking back into a row
 after the iterator returns it. Now I know how much I could gain before
 asking users to change the way they read JSON.
+
+## How much of this did I have to port again?
+
+Going from ARM64 to AMD64 gave me a useful boundary. I needed to turn
+64 bytes into four integers. Everything after that, including the escape
+that starts at byte 63 and affects byte 64, was already written in Go.
+
+The first version fell back to the original Go scanner when AVX2 was
+missing. The package tests passed. The coverage check caught something
+I would have missed by looking only at the green tests. On that machine
+76 Go statements in the index walker never ran. I added a baseline SSE2
+classifier that produces the same masks in four pieces. Now the same
+walker runs on both generations of x86-64 hardware. Other architectures
+still have the portable scanner.
+
+I could make Rosetta show or hide AVX2 from the same binary. I used
+that to test dispatch and compare results. SSE2 even came out ahead on
+several translated workloads. I would want a real x86-64 machine before
+using those timings to decide which instructions to prefer.

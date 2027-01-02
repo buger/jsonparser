@@ -122,18 +122,17 @@ grammar, escapes and UTF-8, so the two root timings cover different work.
 
 ### Portability and checks
 
-- The [Go classifier](../index_arm64.s) uses ARM64 NEON on up to four
-  complete 64-byte blocks. [Go code](../index_arm64.go) resolves quote
-  parity, carries escapes across blocks and consumes the bracket masks.
-  The portable path handles input slices under 512 bytes, single quotes,
-  non-ARM64 builds, `purego`, App Engine, TinyGo, race and sanitizer builds.
-  An x86 accelerator would need a classifier and dispatch for supported CPU
-  features. The bit operations and delimiter logic can be shared.
+- [ARM64 NEON](../index_arm64.s) and [AMD64 AVX2 or SSE2](../index_amd64.s)
+  classify up to four complete 64-byte blocks. [Shared Go code](../index_simd.go)
+  resolves quote parity, carries escapes across blocks and consumes the
+  bracket masks. The portable path handles input slices under 512 bytes,
+  single quotes, other architectures, `purego`, App Engine, TinyGo, race
+  and sanitizer builds.
 - [Blood](custom/strict.blood) uses native `std.simd.u8x64` and a rolling
   string-stop index in the strict container walker. The index lives for
   one traversal. UTF-8, escapes and short tails use existing routines.
   There is no new target-specific source or public API.
-- [ARM64 differential tests](../index_arm64_test.go) check every classifier
+- [SIMD differential tests](../index_simd_test.go) check every classifier
   lane, long escape runs and randomized inputs in both delimiter modes.
   Race tests exercise the portable fallback. The [Blood tests](strict_tests.blood)
   compare indexed reads against Pull across vector boundaries, including
@@ -141,3 +140,26 @@ grammar, escapes and UTF-8, so the two root timings cover different work.
   do not cover register-level masks or the assembly implementation.
 - All timings here are native macOS ARM64. Linux AMD64, 386 and ARM64
   builds of the Go package were cross-compiled only.
+
+### AMD64 dispatch and portable builds
+
+The Go AMD64 binary checks CPUID and the operating system's enabled
+register state once. It uses AVX2 only when YMM state is available and
+the CPU advertises AVX2. Otherwise it uses baseline SSE2. Both return
+the same four masks as the ARM64 classifier. No CPU package or higher
+minimum GOAMD64 setting is required.
+
+On this ARM64 Mac I ran Darwin AMD64 v1 tests under Rosetta with
+`ROSETTA_ADVERTISE_AVX` set to 0 and 1. The same test binary reported
+AVX2 disabled and enabled respectively. Both configurations passed the
+full tests and the repository's statement coverage check. The tests
+also call SSE2 directly so it runs even on AVX2 hosts. Go coverage does
+not instrument assembly. The twelve paired benchmark workloads returned
+the expected checksums in both modes and in a pure Go build.
+
+Run `make check-portability` to test the host's portable scanner and
+cross-compile the library. All eleven listed targets built with Go 1.26.3.
+Separately, six tests ran under Node's WebAssembly runtime, covering
+integer lanes, structural stops, Get, ArrayEach, Set and Delete. The
+other cross-builds provide compilation evidence only. Native x86-64
+throughput remains unmeasured.

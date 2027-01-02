@@ -1,5 +1,12 @@
-//go:build arm64 && !purego && !appengine && !appenginevm && !tinygo && !race && !msan && !asan
-// +build arm64,!purego,!appengine,!appenginevm,!tinygo,!race,!msan,!asan
+//go:build (amd64 || arm64) && !purego && !appengine && !appenginevm && !tinygo && !race && !msan && !asan
+// +build amd64 arm64
+// +build !purego
+// +build !appengine
+// +build !appenginevm
+// +build !tinygo
+// +build !race
+// +build !msan
+// +build !asan
 
 package jsonparser
 

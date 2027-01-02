@@ -459,6 +459,11 @@ preceding members and the enclosing delimiters.
 See the [benchmark report](benchmark/README.md) for all twelve workloads,
 allocation counts and reproduction commands.
 
+For larger container scans, Go uses NEON on ARM64 and selects AVX2 or
+SSE2 at runtime on AMD64. Other architectures use the portable Go scanner.
+Use `-tags purego` to disable the assembly paths. The public API and input
+format are the same across targets.
+
 ## Blood
 
 The experimental [Blood](https://blood-lang.org/) package supports lookups, edits,
@@ -570,5 +575,8 @@ Use `go test ./...` for the package tests and `make test-full` for the full
 suite with the race detector. Run `go generate .` after editing the shared
 `EachKey` scanner in `internal/eachkey`. The [benchmark module](benchmark/README.md)
 has its own dependencies and commands.
+
+Run `make check-portability` to test the portable Go scanner locally and
+cross-compile the library for a selection of other targets.
 
 For the Docker development environment, run `make build` and then `make bash`.
