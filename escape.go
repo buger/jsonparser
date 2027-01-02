@@ -272,7 +272,12 @@ func appendJSONLiteral(out []byte, in string) []byte {
 			continue
 		}
 		if i != start {
-			out = append(out, in[start:i]...)
+			// Write isolated bytes directly, keeping longer runs as one copy.
+			if i == start+1 {
+				out = append(out, in[start])
+			} else {
+				out = append(out, in[start:i]...)
+			}
 		}
 		if extra == 1 {
 			out = append(out, '\\', shortEscape[c])

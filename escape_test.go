@@ -961,6 +961,8 @@ func BenchmarkEscapeSizes(b *testing.B) {
 	for _, tc := range []struct{ name, input, want string }{
 		{"short", "abc", `"abc"`},
 		{"plain", strings.Repeat("a", 1024), `"` + strings.Repeat("a", 1024) + `"`},
+		{"sparse", strings.Repeat("x", 1023) + "\t", `"` + strings.Repeat("x", 1023) + `\t"`},
+		{"mixed", strings.Repeat("test\t", 205), `"` + strings.Repeat(`test\t`, 205) + `"`},
 		{"tabs", strings.Repeat("a\t", 512), `"` + strings.Repeat(`a\t`, 512) + `"`},
 		{"control", strings.Repeat("\x01", 1024), `"` + strings.Repeat(`\u0001`, 1024) + `"`},
 	} {
