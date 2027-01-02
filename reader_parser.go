@@ -140,8 +140,8 @@ func (rp *ReaderParser) ArrayEach(cb func(value []byte, vt ValueType, err error)
 			return captureErr
 		}
 
-		value, vt, _, valueErr := rp.config.Get(raw)
-		if vt == Number && !validJSONNumber(value) {
+		value, vt, _, valueErr := arrayElement(rp.config, raw)
+		if vt == Number && valueErr != nil {
 			cb(nil, Unknown, MalformedArrayError)
 			return MalformedArrayError
 		}
@@ -450,6 +450,16 @@ func (rp *ReaderParser) scanString(retain bool) error {
 	escaped := false
 
 	for {
+		// Consume ordinary bytes directly from this window. A trailing
+		// backslash must still reach the state machine before a refill.
+		if !escaped && len(rp.buf)-rp.pos >= 8 {
+			end, ok := unescapedQuote(rp.buf, rp.pos, uint64(quote)*swarLsb)
+			rp.pos = end
+			if ok {
+				rp.pos++
+				return nil
+			}
+		}
 		b, err := rp.peekByte(retain)
 		if err != nil {
 			if err == io.EOF {
@@ -478,6 +488,15 @@ func (rp *ReaderParser) scanString(retain bool) error {
 
 // SYS-REQ-116
 func (rp *ReaderParser) scanComposite(retain bool, opening byte) error {
+	// A complete buffered value needs no per-byte reader calls. On
+	// truncation or bad input use the streaming scanner for refills,
+	// exact error reporting and the original position on failure.
+	if data := rp.buf[rp.pos:]; len(data) >= 64 {
+		if n := scanBlock(rp.config, data, opening, closingDelimiter(opening), true); n > 0 {
+			rp.pos += n
+			return nil
+		}
+	}
 	stack := []byte{closingDelimiter(opening)}
 	rp.pos++
 
@@ -528,7 +547,7 @@ func closingDelimiter(opening byte) byte {
 func (rp *ReaderParser) scanScalar(retain bool) error {
 	consumed := false
 	for {
-		b, err := rp.peekByte(retain)
+		_, err := rp.peekByte(retain)
 		if err != nil {
 			if err == io.EOF && consumed {
 				return nil
@@ -538,14 +557,16 @@ func (rp *ReaderParser) scanScalar(retain bool) error {
 			}
 			return err
 		}
-		if isReaderValueDelimiter(b) {
-			if !consumed {
-				return MalformedJsonError
-			}
+		// Leave the delimiter in the buffer for the enclosing container.
+		n := tokenEnd(rp.buf[rp.pos:])
+		if n == 0 && !consumed {
+			return MalformedJsonError
+		}
+		rp.pos += n
+		if rp.pos < len(rp.buf) {
 			return nil
 		}
 		consumed = true
-		rp.pos++
 	}
 }
 
@@ -570,7 +591,7 @@ func (rp *ReaderParser) skipWhitespace() (byte, error) {
 		if !isJSONWhitespace(b) {
 			return b, nil
 		}
-		rp.pos++
+		rp.pos = skipJSONSpace(rp.buf, rp.pos+1)
 	}
 }
 
