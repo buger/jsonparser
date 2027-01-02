@@ -1,0 +1,50 @@
+go version go1.26.3 darwin/arm64
+PR322 4e0026d6818b0cdbe6f0706aeba6257fd1f3eb0e GJSON v1.19.0, Sonic v1.16.0 ast.NewSearcher defaults
+String conversion excluded. Fresh search per document. GOMAXPROCS=1, 12 rotated rounds.
+
+small, 189 bytes, 140000 per round, checked digest 8482456953156783222
+runner median_ns/op then all samples in round order
+PR322             698.49 713.90 635.66 646.36 633.97 697.69 595.90 699.29 727.15 703.15 776.37 688.11 854.40
+GJSON-bytes      1011.95 957.49 1165.73 980.42 950.64 1059.08 961.63 1027.01 999.56 987.32 1170.84 1108.59 1024.34
+GJSON-string      844.57 844.76 838.67 844.37 897.62 846.30 827.80 765.61 832.30 885.04 891.46 977.15 841.49
+Sonic-search     1714.79 2311.77 1715.83 1688.44 1680.76 1713.75 1658.98 1670.76 1683.47 1796.92 1973.09 1744.47 1817.08
+GJSON-string vs GJSON-bytes median paired change -15.3%, faster 12/12
+PR322 vs GJSON-bytes median paired change -33.5%, faster 12/12
+PR322 vs GJSON-string median paired change -19.1%, faster 11/12
+PR322 vs Sonic-search median paired change -60.8%, faster 12/12
+
+medium, 2329 bytes, 18000 per round, checked digest -3257525012084620120
+runner median_ns/op then all samples in round order
+PR322            3165.68 2940.50 3520.32 3631.71 3294.77 3538.86 3036.59 3014.66 7798.79 5914.71 2963.55 2906.58 3006.79
+GJSON-bytes      5686.68 4846.47 5144.85 5607.13 5766.23 6042.85 9238.01 6813.49 8050.05 6389.41 5385.94 4519.43 5058.85
+GJSON-string     5052.62 4992.99 4735.31 6357.33 6679.29 4859.00 5587.40 5827.54 7461.26 4828.57 4596.09 4562.06 5112.24
+Sonic-search     5348.25 4753.29 5308.22 5388.28 5580.62 7234.37 6082.53 4382.40 7003.78 4642.97 4311.27 4607.47 5398.93
+GJSON-string vs GJSON-bytes median paired change -7.6%, faster 7/12
+PR322 vs GJSON-bytes median paired change -39.9%, faster 12/12
+PR322 vs GJSON-string median paired change -38.7%, faster 10/12
+PR322 vs Sonic-search median paired change -35.3%, faster 10/12
+
+large, 28123 bytes, 2400 per round, checked digest 3104594136428344231
+runner median_ns/op then all samples in round order
+PR322           18425.09 18954.55 22685.28 17353.56 22639.24 31462.59 18535.83 18314.34 14747.76 16606.61 17593.06 19418.73 15846.65
+GJSON-bytes     61236.27 62295.21 81031.98 63735.28 87999.55 80731.15 62531.25 52372.38 52761.75 60177.33 48273.92 55505.42 51034.91
+GJSON-string    51152.99 69249.13 52949.01 61204.08 67804.15 100661.86 70767.92 48326.53 42022.83 47048.54 46952.52 49269.95 49356.98
+Sonic-search   150416.17 190660.87 178101.09 150059.27 205139.48 184765.62 150773.07 110414.91 130407.83 107641.02 228489.76 140801.79 138414.03
+GJSON-string vs GJSON-bytes median paired change -5.8%, faster 9/12
+PR322 vs GJSON-bytes median paired change -70.0%, faster 12/12
+PR322 vs GJSON-string median paired change -65.8%, faster 12/12
+PR322 vs Sonic-search median paired change -88.1%, faster 12/12
+
+Separate allocation probe, 200 repetitions per query
+PR322 small 0 B/op 0 allocs/op
+PR322 medium 0 B/op 0 allocs/op
+PR322 large 0 B/op 0 allocs/op
+GJSON-bytes small 64 B/op 3 allocs/op
+GJSON-bytes medium 168 B/op 4 allocs/op
+GJSON-bytes large 28672 B/op 2 allocs/op
+GJSON-string small 0 B/op 0 allocs/op
+GJSON-string medium 0 B/op 0 allocs/op
+GJSON-string large 0 B/op 0 allocs/op
+Sonic-search small 128 B/op 4 allocs/op
+Sonic-search medium 1824 B/op 7 allocs/op
+Sonic-search large 65938 B/op 72 allocs/op

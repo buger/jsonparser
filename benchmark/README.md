@@ -1,5 +1,11 @@
 # jsonparser benchmarks
 
+[Ten years of jsonparser](history/README.md) compares the March 2016
+release, the anniversary version and PR #322 on the same inputs. It also
+includes GJSON, easyjson, Sonic, Go's standard library, Blood and C++
+simdjson. The historical Go benchmarks and the result-checked queries
+are reported separately.
+
 ## Integer arrays
 
 This follow-up compares [v1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0),

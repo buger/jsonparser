@@ -9,6 +9,10 @@ complete value?
 
 That question came late in this experiment. I started with a stopwatch.
 
+I eventually went back to [the three documents from the first
+release](#i-ran-my-ten-year-old-benchmark-and-got-the-wrong-company).
+Ten years later, one of them still had a surprise for me.
+
 ## Why I tried Blood
 
 When I visited [Blood's website](https://blood-lang.org/), two numbers
@@ -984,3 +988,132 @@ is. Put a newline at the beginning instead and the same code took 79%
 longer than the original. We were checking every remaining letter
 twice. Finding the last escape while sizing let us copy the ordinary
 text on both sides. I added both cases to the benchmark.
+
+## I ran my ten-year-old benchmark and got the wrong company
+
+In [July 2026 I wrote about getting the “fastest” title back](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser).
+After porting jsonparser to Blood and bringing some of those ideas back
+to Go, I wanted to race three versions of my own code. The one I
+published in March 2016, the one in the anniversary post, and the one
+I had just finished.
+
+I opened the original benchmark. All three documents were still in the
+repository, every byte the same. In the profile we use for the medium
+test, I still had 95 followers on GitHub.
+
+Then I asked the first version of jsonparser for `company`.
+
+```json
+{
+  "person": {
+    "github": { "company": "Granify" }
+  },
+  "company": null
+}
+```
+
+That's the relevant part of the profile. The answer I got was
+`"Granify"`. It was a perfectly good answer to a different question.
+
+The [first release](https://github.com/buger/jsonparser/blob/faf14254f6280583071671db199ed1c696488021/parser.go#L128-L162)
+looked for the key in the bytes ahead of it. It found a match inside
+`person.github` before it got to the top level. My benchmark asked
+for the right field and threw away the answer.
+
+I found [the fix](https://github.com/buger/jsonparser/commit/fa30cd8cc294289f9117eedcd747f025cddd6b92)
+in a commit from two days later. That version got the company right.
+It also failed to find the topics array in the large document.
+
+### What did ten years buy me?
+
+The [first README](https://github.com/buger/jsonparser/blob/cb845b93bb86e4ff07130603ee70763e9f65845c/README.md#benchmarks)
+reported about **194 µs** for the large query. The
+[anniversary release](https://github.com/buger/jsonparser/blob/v1.6.1/README.md#benchmarks)
+reported **20 µs**. I was tempted to put today's number next to those
+two and draw a line through them.
+
+Instead I compiled the original source with today's Go compiler and
+ran it on the same M4 Max as everything else. I also made every parser
+do something with the answers. Read all 32 usernames. Convert 30 topic
+IDs to integers. Read their 30 slugs. Feed those 92 values into the
+same checksum and compare the result with Python.
+
+![The same 92 values across ten years of Go and four other implementations](../benchmark/history/ten-years.svg)
+
+The original code took **60.41 µs** on this test. July's v1.6.1 took
+**31.05 µs**. The [Go code in this PR](https://github.com/buger/jsonparser/pull/322)
+took **10.93 µs**. That's **5.5× the throughput of the original and
+2.8× the anniversary version**, using ratios of medians. The new version
+won every one of the twelve rounds against both.
+
+On the tiny log record, 2016 me won. Four independent lookups took
+208 ns in the first release, 309 ns in Blood and 398 ns in today's Go.
+The flat record plays right to the strengths of that old byte search.
+There's no nested `company` to get in the way.
+
+### What happened to the runner-up?
+
+GJSON was the closest competing library on the anniversary's large
+query. On the small record it was easyjson. I reran both, along with
+Sonic, the Go standard library, Blood's own JSON reader and native
+C++ simdjson. These are the checked queries. All times are medians.
+
+| Parser | Log, ns | Profile, µs | Users and topics, µs |
+|---|---:|---:|---:|
+| Go jsonparser, March 2016 | 208 | wrong company | 60.41 |
+| Go jsonparser, anniversary | 589 | 4.79 | 31.05 |
+| Go jsonparser, v1.8.0 | 456 | 3.26 | 20.04 |
+| **Go jsonparser, this PR** | **398** | **1.90** | **10.93** |
+| GJSON, `GetBytes` | 590 | 3.30 | 34.26 |
+| easyjson, corrected adapter | 484 | 4.06 | 50.22 |
+| Sonic, `Unmarshal` | 737 | 4.09 | 61.37 |
+| Go `encoding/json` | 2,098 | 15.56 | 195.66 |
+| **Blood jsonparser** | **309** | **2.63** | **15.04** |
+| Blood `std.json.Pull` | 540 | 5.26 | 28.03 |
+| C++ simdjson On-Demand | 80 | 0.49 | 7.53 |
+
+Why does July's version lose to GJSON on the profile here? In July I
+used `EachKey` to look for several fields in one pass. Here I made each
+Go version start from the root for each path because the original
+release had no `EachKey`. I [replayed both methods](../benchmark/history/README.md#replaying-the-anniversary-benchmarks).
+On July's code `EachKey` won, 2.31 µs to 4.36 µs. On the new code the
+individual lookups won, 1.79 µs to 2.09 µs. The advice I gave myself
+in July had already gone stale for this document.
+
+I owe GJSON a qualification. The anniversary benchmark passed it a
+byte slice. GJSON copied the two selected arrays into strings, allocating
+28,672 bytes. Give it a string to start with and those allocations
+disappear. In a [separate run](../benchmark/history/strings.txt) our Go
+code still took about 66% less time on the large query. I'd retire my
+old claim about being the only parser doing this without allocations.
+
+And our easyjson benchmark had spent years looking for `full_name` in
+a document containing `fullName`. It missed my name. The checksum caught
+that one too. I fixed the spelling in our adapter and kept a test for it.
+
+The output is the same, but the APIs make different promises. Go can
+skip data that the strict Blood reader checks. Sonic and `encoding/json`
+fill fresh structs. C++ On-Demand gets padded input and a reusable parser
+and visits fields in document order. That's the version I'd want to
+beat next on this query.
+
+### And then I changed the question
+
+The Discourse response is 28,123 bytes. An array containing every integer
+from 0 through 5,599 comes to 26,891 bytes. I asked each parser to add
+them up. The answer has to be 15,677,200.
+
+![C++ leads field extraction and Blood jsonparser leads the integer sum](../benchmark/history/two-workloads.svg)
+
+Blood jsonparser took **18.76 µs**. C++ On-Demand took **30.82 µs**.
+Blood's standard reader took **55.90 µs** and our Go version took
+**58.69 µs**. Timings varied more during this test. Blood beat Go
+and C++ in all twelve paired rounds.
+
+If I'd stopped after reading the usernames and topics, I'd have said
+the best thing about the Blood port was what it taught me to do in Go.
+Then I gave it a column of integers and it beat every parser I tried.
+
+[The full results](../benchmark/history/README.md) include the first
+tagged release, the original Go benchmark replay, allocation counts,
+compiler settings, every timing sample and the programs to run it again.

@@ -1,0 +1,82 @@
+// Optional simdjson On-Demand runner for the anniversary comparison.
+// Pass a fixture path, mode, and iteration count, as for blood/main.blood.in.
+#include "simdjson.h"
+
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Unsigned arithmetic gives the same wrapping 64-bit digest as the other runners.
+using Digest = std::uint64_t;
+
+Digest add(Digest h, std::string_view text) {
+    for (unsigned char c : text) h = h * 31 + c;
+    return h * 31 + 256;
+}
+
+struct Query {
+    simdjson::ondemand::parser parser;
+    std::vector<std::string_view> urls;
+
+    Digest once(const simdjson::padded_string &data, std::string_view mode) {
+        auto doc = parser.iterate(data).value();
+        // Visit fields in source order. Hash in the shared reference order.
+        if (mode == "small") {
+            auto st = doc["st"].get_int64().value();
+            auto uuid = doc["uuid"].get_string().value();
+            auto ua = doc["ua"].get_string().value();
+            auto tz = doc["tz"].get_int64().value();
+            return add(add(0, uuid) * 31 + tz, ua) * 31 + st;
+        }
+        if (mode == "medium") {
+            auto person = doc["person"].get_object().value();
+            Digest h = add(0, person["name"]["fullName"].get_string().value());
+            h = h * 31 + person["github"]["followers"].get_int64().value();
+            // company comes after the avatars. Retain views until the digest
+            // is complete, before iterating the next document.
+            urls.clear();
+            auto avatars = person["gravatar"]["avatars"].get_array().value();
+            for (auto avatar : avatars) urls.push_back(avatar["url"].get_string().value());
+            if (!doc["company"].is_null().value()) throw std::runtime_error("expected null company");
+            h = add(h, "null");
+            for (auto url : urls) h = add(h, url);
+            return h;
+        }
+        Digest h = 0;
+        if (mode == "array-int") {
+            auto numbers = doc.get_array().value();
+            for (auto n : numbers) h += n.get_int64().value();
+            return h;
+        }
+        if (mode != "large") throw std::runtime_error("unknown workload");
+        auto users = doc["users"].get_array().value();
+        for (auto user : users) h = add(h, user["username"].get_string().value());
+        auto topics = doc["topics"]["topics"].get_array().value();
+        for (auto topic : topics) {
+            h = h * 31 + topic["id"].get_int64().value();
+            h = add(h, topic["slug"].get_string().value());
+        }
+        return h;
+    }
+};
+
+int main(int argc, char **argv) {
+    if (argc != 4) return 2;
+    auto a = simdjson::padded_string::load(argv[1]).value();
+    simdjson::padded_string b(a.data(), a.size());
+    std::string_view mode(argv[2]);
+    int n = std::stoi(argv[3]);
+    if (n < 1) return 2;
+
+    Query query;
+    Digest expected = query.once(a, mode), sum = 0;
+    using Clock = std::chrono::steady_clock;
+    auto start = Clock::now();
+    for (int i = 0; i < n; ++i) sum += query.once(i % 2 ? b : a, mode);
+    auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start);
+    std::cout << elapsed.count() << ' ' << std::int64_t(expected) << ' ' << std::int64_t(sum) << '\n';
+}

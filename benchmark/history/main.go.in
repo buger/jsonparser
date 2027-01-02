@@ -1,0 +1,44 @@
+// Timed loop and digest match blood/main.blood.in. Fixture strings have no escapes.
+package main
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"time"
+)
+
+func add(h int64, text []byte) int64 {
+	for _, b := range text {
+		h = h*31 + int64(b)
+	}
+	return h*31 + 256
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func main() {
+	data, err := os.ReadFile(os.Args[1])
+	check(err)
+	mode := os.Args[2]
+	n, err := strconv.Atoi(os.Args[3])
+	check(err)
+	if n <= 0 {
+		panic("expected a positive iteration count")
+	}
+	size := len(data)
+	both := append(data, data...)
+	query := selectQuery(mode)
+	first := query(data)
+	var sum int64
+	start := time.Now()
+	for i := 0; i < n; i++ {
+		pos := i % 2 * size
+		sum += query(both[pos : pos+size])
+	}
+	fmt.Println(time.Since(start).Nanoseconds(), first, sum)
+}

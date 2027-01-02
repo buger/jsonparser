@@ -1,0 +1,58 @@
+// String inputs are prepared once before timing. Each query starts from scratch.
+package main
+
+import (
+	"strings"
+
+	"github.com/bytedance/sonic/ast"
+	"github.com/tidwall/gjson"
+)
+
+func must[T any](v T, err error) T {
+	check(err)
+	return v
+}
+
+func searchRows(h int64, array *ast.Node, key string) int64 {
+	it := must(array.Values())
+	var row ast.Node
+	for it.Next(&row) {
+		if key == "slug" {
+			h = h*31 + must(row.Get("id").Int64())
+		}
+		h = add(h, []byte(must(row.Get(key).String())))
+	}
+	return h
+}
+
+func selectQuery(name string) func(string) int64 {
+	method, mode, _ := strings.Cut(name, "/")
+	if method == "gjson" {
+		return search(mode)
+	}
+	if method != "sonic" || !ast.NewSearcher("").ValidateJSON {
+		panic("expected Sonic Search with validation enabled")
+	}
+	return func(d string) int64 {
+		q := ast.NewSearcher(d)
+		get := func(path ...any) *ast.Node {
+			v := must(q.GetByPath(path...))
+			return &v
+		}
+		switch mode {
+		case "small":
+			h := add(0, []byte(must(get("uuid").String())))*31 + must(get("tz").Int64())
+			return add(h, []byte(must(get("ua").String())))*31 + must(get("st").Int64())
+		case "medium":
+			h := add(0, []byte(must(get("person", "name", "fullName").String())))*31 + must(get("person", "github", "followers").Int64())
+			h = add(h, []byte(must(get("company").Raw())))
+			return searchRows(h, get("person", "gravatar", "avatars"), "url")
+		case "large":
+			h := searchRows(0, get("users"), "username")
+			return searchRows(h, get("topics", "topics"), "slug")
+		}
+		panic(mode)
+	}
+}
+
+// strings.py appends the GJSON search function from peers.go.in with string inputs.

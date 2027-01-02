@@ -78,12 +78,12 @@ def substitute(path, old, new):
     path.write_text(source.replace(old, new))
 
 
-def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=HERE):
+def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=HERE, stdout=None):
     go = tmp / "go-base"
     shutil.copyfile(source / "baseline.go.in", tmp / "baseline.go")
     for cmd in (["go", "version"], ["blood", "--version"],
                 ["go", "build", "-o", go, tmp / "baseline.go"]):
-        subprocess.run(cmd, cwd=source, check=True)
+        subprocess.run(cmd, cwd=source, check=True, stdout=stdout)
     runners = [go]
     for name in variants:
         # Compile independent programs. No backend dispatch in the timed loop.
@@ -112,9 +112,9 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=
                 substitute(scanner, "@cold\npriv fn escape_end", "priv fn escape_end")
         (src / "main.blood").write_text(main)
         exe = tmp / name
-        subprocess.run(["blood", "test", "--release"], cwd=src, check=True)
+        subprocess.run(["blood", "test", "--release"], cwd=src, check=True, stdout=stdout)
         subprocess.run(["blood", "build", "--release", "--opt", "3",
-                        "--lto", "full", "-o", exe], cwd=src, check=True)
+                        "--lto", "full", "-o", exe], cwd=src, check=True, stdout=stdout)
         runners.append(exe)
     return runners
 

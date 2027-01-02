@@ -1,0 +1,262 @@
+Unmodified historical Go benchmarks. Results are discarded by many methods.
+INVALID EasyJsonMedium skips fullName because the generated decoder expects full_name.
+v1.6.1 and others 5663ba4b4f9836695ac8a47d213dd3052583abf9
+PR322 4e0026d6818b0cdbe6f0706aeba6257fd1f3eb0e
+go version go1.26.3 darwin/arm64
+GOMAXPROCS=1, go test -count=1 -cpu=1 -run=^$ -benchmem -benchtime=80ms
+One discarded 20 ms warmup per suite, then nine paired rounds alternating revisions.
+Other parsers run on the anniversary suite after each pair. Each go test starts a new process.
+cpu: Apple M4 Max
+
+Suite Benchmark Median_ns/op Median_B/op Median_allocs/op   ns/op in round order
+v1.6.1 JsonParserSmall 471.7 0 0   462.1 471.7 471.6 470.1 470.2 484.9 480.4 498.1 486.2
+v1.6.1 JsonParserMedium 4357.0 0 0   4552.0 4310.0 4313.0 5838.0 4298.0 4570.0 4367.0 4357.0 4319.0
+v1.6.1 JsonParserLarge 28591.0 0 0   28412.0 28185.0 28052.0 29424.0 31631.0 29072.0 29339.0 28591.0 28416.0
+v1.6.1 JsonParserEachKeyManualSmall 314.9 0 0   310.1 311.7 314.0 311.9 314.9 329.8 315.4 333.3 343.2
+v1.6.1 JsonParserEachKeyManualMedium 2314.0 0 0   2307.0 2378.0 2320.0 2252.0 2284.0 2402.0 2343.0 2314.0 2299.0
+v1.6.1 JsonParserObjectEachStructSmall 289.0 64 2   284.6 287.7 287.5 287.7 289.0 308.2 291.9 289.2 301.3
+PR322 JsonParserSmall 375.2 0 0   370.8 368.0 372.0 375.2 384.1 381.4 373.7 379.4 376.3
+PR322 JsonParserMedium 1791.0 0 0   1794.0 1782.0 1787.0 1771.0 1798.0 1825.0 1779.0 1819.0 1791.0
+PR322 JsonParserLarge 9841.0 0 0   10018.0 9826.0 9792.0 9766.0 9841.0 10002.0 9770.0 10604.0 10082.0
+PR322 JsonParserEachKeyManualSmall 300.0 0 0   300.0 296.6 299.4 299.0 301.3 321.2 303.7 311.6 298.1
+PR322 JsonParserEachKeyManualMedium 2088.0 0 0   2052.0 2053.0 2102.0 2053.0 2092.0 2185.0 2088.0 2098.0 2062.0
+PR322 JsonParserObjectEachStructSmall 225.2 64 2   223.3 224.0 216.1 226.3 225.2 229.5 228.4 231.0 224.7
+others GjsonSmall 574.9 64 3   569.3 574.9 573.0 570.2 583.5 754.2 556.7 592.5 601.3
+others GjsonMedium 3281.0 168 4   3300.0 3143.0 3109.0 3192.0 3281.0 3311.0 3172.0 3391.0 3292.0
+others GjsonLarge 34643.0 28672 2   33575.0 32690.0 33161.0 36278.0 34643.0 35328.0 35537.0 39914.0 33973.0
+others SonicSmall 673.1 400 4   830.1 660.7 657.3 654.3 673.1 678.4 662.2 685.9 673.4
+others SonicMedium 3970.0 2960 14   3814.0 3790.0 5528.0 3825.0 3970.0 4033.0 3860.0 4270.0 4009.0
+others SonicLarge 57944.0 30625 71   55308.0 57079.0 56407.0 57944.0 59193.0 59461.0 58508.0 56694.0 59533.0
+others EasyJsonSmall 482.7 80 4   468.0 481.9 488.4 482.7 473.5 484.4 495.5 467.9 496.6
+others EasyJsonMedium 3975.0 216 7   3975.0 3998.0 4221.0 4051.0 3623.0 3842.0 3528.0 3638.0 4383.0
+others EasyJsonLarge 51288.0 4016 134   50832.0 51288.0 49903.0 51635.0 53710.0 51573.0 50236.0 49971.0 52499.0
+others EncodingJsonStructSmall 2120.0 416 9   1994.0 2120.0 2171.0 2083.0 2124.0 2202.0 2024.0 2062.0 2185.0
+others EncodingJsonStructMedium 14462.0 616 18   14460.0 14462.0 15289.0 14313.0 14424.0 15055.0 14814.0 14128.0 14994.0
+others EncodingJsonStructLarge 183594.0 4432 147   180796.0 183569.0 194811.0 183476.0 190281.0 195316.0 183594.0 182126.0 190651.0
+
+PR322 relative to v1.6.1, median paired time change and faster pairs
+JsonParserSmall -21.3% 9/9
+JsonParserMedium -58.7% 9/9
+JsonParserLarge -65.1% 9/9
+JsonParserEachKeyManualSmall -4.3% 9/9
+JsonParserEachKeyManualMedium -9.4% 9/9
+JsonParserObjectEachStructSmall -22.1% 9/9
+
+All measured samples
+Round Suite Benchmark ns/op B/op allocs/op
+1 v1.6.1 JsonParserSmall 462.1 0 0
+1 v1.6.1 JsonParserMedium 4552.0 0 0
+1 v1.6.1 JsonParserLarge 28412.0 0 0
+1 v1.6.1 JsonParserEachKeyManualSmall 310.1 0 0
+1 v1.6.1 JsonParserEachKeyManualMedium 2307.0 0 0
+1 v1.6.1 JsonParserObjectEachStructSmall 284.6 64 2
+1 PR322 JsonParserSmall 370.8 0 0
+1 PR322 JsonParserMedium 1794.0 0 0
+1 PR322 JsonParserLarge 10018.0 0 0
+1 PR322 JsonParserEachKeyManualSmall 300.0 0 0
+1 PR322 JsonParserEachKeyManualMedium 2052.0 0 0
+1 PR322 JsonParserObjectEachStructSmall 223.3 64 2
+1 others GjsonSmall 569.3 64 3
+1 others GjsonMedium 3300.0 168 4
+1 others GjsonLarge 33575.0 28672 2
+1 others SonicSmall 830.1 400 4
+1 others SonicMedium 3814.0 2960 14
+1 others SonicLarge 55308.0 30625 71
+1 others EasyJsonSmall 468.0 80 4
+1 others EasyJsonMedium 3975.0 216 7
+1 others EasyJsonLarge 50832.0 4016 134
+1 others EncodingJsonStructSmall 1994.0 416 9
+1 others EncodingJsonStructMedium 14460.0 616 18
+1 others EncodingJsonStructLarge 180796.0 4432 147
+2 v1.6.1 JsonParserSmall 471.7 0 0
+2 v1.6.1 JsonParserMedium 4310.0 0 0
+2 v1.6.1 JsonParserLarge 28185.0 0 0
+2 v1.6.1 JsonParserEachKeyManualSmall 311.7 0 0
+2 v1.6.1 JsonParserEachKeyManualMedium 2378.0 0 0
+2 v1.6.1 JsonParserObjectEachStructSmall 287.7 64 2
+2 PR322 JsonParserSmall 368.0 0 0
+2 PR322 JsonParserMedium 1782.0 0 0
+2 PR322 JsonParserLarge 9826.0 0 0
+2 PR322 JsonParserEachKeyManualSmall 296.6 0 0
+2 PR322 JsonParserEachKeyManualMedium 2053.0 0 0
+2 PR322 JsonParserObjectEachStructSmall 224.0 64 2
+2 others GjsonSmall 574.9 64 3
+2 others GjsonMedium 3143.0 168 4
+2 others GjsonLarge 32690.0 28672 2
+2 others SonicSmall 660.7 400 4
+2 others SonicMedium 3790.0 2960 14
+2 others SonicLarge 57079.0 30625 71
+2 others EasyJsonSmall 481.9 80 4
+2 others EasyJsonMedium 3998.0 216 7
+2 others EasyJsonLarge 51288.0 4016 134
+2 others EncodingJsonStructSmall 2120.0 416 9
+2 others EncodingJsonStructMedium 14462.0 616 18
+2 others EncodingJsonStructLarge 183569.0 4432 147
+3 v1.6.1 JsonParserSmall 471.6 0 0
+3 v1.6.1 JsonParserMedium 4313.0 0 0
+3 v1.6.1 JsonParserLarge 28052.0 0 0
+3 v1.6.1 JsonParserEachKeyManualSmall 314.0 0 0
+3 v1.6.1 JsonParserEachKeyManualMedium 2320.0 0 0
+3 v1.6.1 JsonParserObjectEachStructSmall 287.5 64 2
+3 PR322 JsonParserSmall 372.0 0 0
+3 PR322 JsonParserMedium 1787.0 0 0
+3 PR322 JsonParserLarge 9792.0 0 0
+3 PR322 JsonParserEachKeyManualSmall 299.4 0 0
+3 PR322 JsonParserEachKeyManualMedium 2102.0 0 0
+3 PR322 JsonParserObjectEachStructSmall 216.1 64 2
+3 others GjsonSmall 573.0 64 3
+3 others GjsonMedium 3109.0 168 4
+3 others GjsonLarge 33161.0 28672 2
+3 others SonicSmall 657.3 400 4
+3 others SonicMedium 5528.0 2960 14
+3 others SonicLarge 56407.0 30625 71
+3 others EasyJsonSmall 488.4 80 4
+3 others EasyJsonMedium 4221.0 216 7
+3 others EasyJsonLarge 49903.0 4016 134
+3 others EncodingJsonStructSmall 2171.0 416 9
+3 others EncodingJsonStructMedium 15289.0 616 18
+3 others EncodingJsonStructLarge 194811.0 4432 147
+4 v1.6.1 JsonParserSmall 470.1 0 0
+4 v1.6.1 JsonParserMedium 5838.0 0 0
+4 v1.6.1 JsonParserLarge 29424.0 0 0
+4 v1.6.1 JsonParserEachKeyManualSmall 311.9 0 0
+4 v1.6.1 JsonParserEachKeyManualMedium 2252.0 0 0
+4 v1.6.1 JsonParserObjectEachStructSmall 287.7 64 2
+4 PR322 JsonParserSmall 375.2 0 0
+4 PR322 JsonParserMedium 1771.0 0 0
+4 PR322 JsonParserLarge 9766.0 0 0
+4 PR322 JsonParserEachKeyManualSmall 299.0 0 0
+4 PR322 JsonParserEachKeyManualMedium 2053.0 0 0
+4 PR322 JsonParserObjectEachStructSmall 226.3 64 2
+4 others GjsonSmall 570.2 64 3
+4 others GjsonMedium 3192.0 168 4
+4 others GjsonLarge 36278.0 28672 2
+4 others SonicSmall 654.3 400 4
+4 others SonicMedium 3825.0 2960 14
+4 others SonicLarge 57944.0 30625 71
+4 others EasyJsonSmall 482.7 80 4
+4 others EasyJsonMedium 4051.0 216 7
+4 others EasyJsonLarge 51635.0 4016 134
+4 others EncodingJsonStructSmall 2083.0 416 9
+4 others EncodingJsonStructMedium 14313.0 616 18
+4 others EncodingJsonStructLarge 183476.0 4432 147
+5 v1.6.1 JsonParserSmall 470.2 0 0
+5 v1.6.1 JsonParserMedium 4298.0 0 0
+5 v1.6.1 JsonParserLarge 31631.0 0 0
+5 v1.6.1 JsonParserEachKeyManualSmall 314.9 0 0
+5 v1.6.1 JsonParserEachKeyManualMedium 2284.0 0 0
+5 v1.6.1 JsonParserObjectEachStructSmall 289.0 64 2
+5 PR322 JsonParserSmall 384.1 0 0
+5 PR322 JsonParserMedium 1798.0 0 0
+5 PR322 JsonParserLarge 9841.0 0 0
+5 PR322 JsonParserEachKeyManualSmall 301.3 0 0
+5 PR322 JsonParserEachKeyManualMedium 2092.0 0 0
+5 PR322 JsonParserObjectEachStructSmall 225.2 64 2
+5 others GjsonSmall 583.5 64 3
+5 others GjsonMedium 3281.0 168 4
+5 others GjsonLarge 34643.0 28672 2
+5 others SonicSmall 673.1 400 4
+5 others SonicMedium 3970.0 2960 14
+5 others SonicLarge 59193.0 30625 71
+5 others EasyJsonSmall 473.5 80 4
+5 others EasyJsonMedium 3623.0 216 7
+5 others EasyJsonLarge 53710.0 4016 134
+5 others EncodingJsonStructSmall 2124.0 416 9
+5 others EncodingJsonStructMedium 14424.0 616 18
+5 others EncodingJsonStructLarge 190281.0 4432 147
+6 v1.6.1 JsonParserSmall 484.9 0 0
+6 v1.6.1 JsonParserMedium 4570.0 0 0
+6 v1.6.1 JsonParserLarge 29072.0 0 0
+6 v1.6.1 JsonParserEachKeyManualSmall 329.8 0 0
+6 v1.6.1 JsonParserEachKeyManualMedium 2402.0 0 0
+6 v1.6.1 JsonParserObjectEachStructSmall 308.2 64 2
+6 PR322 JsonParserSmall 381.4 0 0
+6 PR322 JsonParserMedium 1825.0 0 0
+6 PR322 JsonParserLarge 10002.0 0 0
+6 PR322 JsonParserEachKeyManualSmall 321.2 0 0
+6 PR322 JsonParserEachKeyManualMedium 2185.0 0 0
+6 PR322 JsonParserObjectEachStructSmall 229.5 64 2
+6 others GjsonSmall 754.2 64 3
+6 others GjsonMedium 3311.0 168 4
+6 others GjsonLarge 35328.0 28672 2
+6 others SonicSmall 678.4 400 4
+6 others SonicMedium 4033.0 2960 14
+6 others SonicLarge 59461.0 30625 71
+6 others EasyJsonSmall 484.4 80 4
+6 others EasyJsonMedium 3842.0 216 7
+6 others EasyJsonLarge 51573.0 4016 134
+6 others EncodingJsonStructSmall 2202.0 416 9
+6 others EncodingJsonStructMedium 15055.0 616 18
+6 others EncodingJsonStructLarge 195316.0 4432 147
+7 v1.6.1 JsonParserSmall 480.4 0 0
+7 v1.6.1 JsonParserMedium 4367.0 0 0
+7 v1.6.1 JsonParserLarge 29339.0 0 0
+7 v1.6.1 JsonParserEachKeyManualSmall 315.4 0 0
+7 v1.6.1 JsonParserEachKeyManualMedium 2343.0 0 0
+7 v1.6.1 JsonParserObjectEachStructSmall 291.9 64 2
+7 PR322 JsonParserSmall 373.7 0 0
+7 PR322 JsonParserMedium 1779.0 0 0
+7 PR322 JsonParserLarge 9770.0 0 0
+7 PR322 JsonParserEachKeyManualSmall 303.7 0 0
+7 PR322 JsonParserEachKeyManualMedium 2088.0 0 0
+7 PR322 JsonParserObjectEachStructSmall 228.4 64 2
+7 others GjsonSmall 556.7 64 3
+7 others GjsonMedium 3172.0 168 4
+7 others GjsonLarge 35537.0 28672 2
+7 others SonicSmall 662.2 400 4
+7 others SonicMedium 3860.0 2960 14
+7 others SonicLarge 58508.0 30625 71
+7 others EasyJsonSmall 495.5 80 4
+7 others EasyJsonMedium 3528.0 216 7
+7 others EasyJsonLarge 50236.0 4016 134
+7 others EncodingJsonStructSmall 2024.0 416 9
+7 others EncodingJsonStructMedium 14814.0 616 18
+7 others EncodingJsonStructLarge 183594.0 4432 147
+8 v1.6.1 JsonParserSmall 498.1 0 0
+8 v1.6.1 JsonParserMedium 4357.0 0 0
+8 v1.6.1 JsonParserLarge 28591.0 0 0
+8 v1.6.1 JsonParserEachKeyManualSmall 333.3 0 0
+8 v1.6.1 JsonParserEachKeyManualMedium 2314.0 0 0
+8 v1.6.1 JsonParserObjectEachStructSmall 289.2 64 2
+8 PR322 JsonParserSmall 379.4 0 0
+8 PR322 JsonParserMedium 1819.0 0 0
+8 PR322 JsonParserLarge 10604.0 0 0
+8 PR322 JsonParserEachKeyManualSmall 311.6 0 0
+8 PR322 JsonParserEachKeyManualMedium 2098.0 0 0
+8 PR322 JsonParserObjectEachStructSmall 231.0 64 2
+8 others GjsonSmall 592.5 64 3
+8 others GjsonMedium 3391.0 168 4
+8 others GjsonLarge 39914.0 28672 2
+8 others SonicSmall 685.9 400 4
+8 others SonicMedium 4270.0 2960 14
+8 others SonicLarge 56694.0 30625 71
+8 others EasyJsonSmall 467.9 80 4
+8 others EasyJsonMedium 3638.0 216 7
+8 others EasyJsonLarge 49971.0 4016 134
+8 others EncodingJsonStructSmall 2062.0 416 9
+8 others EncodingJsonStructMedium 14128.0 616 18
+8 others EncodingJsonStructLarge 182126.0 4432 147
+9 v1.6.1 JsonParserSmall 486.2 0 0
+9 v1.6.1 JsonParserMedium 4319.0 0 0
+9 v1.6.1 JsonParserLarge 28416.0 0 0
+9 v1.6.1 JsonParserEachKeyManualSmall 343.2 0 0
+9 v1.6.1 JsonParserEachKeyManualMedium 2299.0 0 0
+9 v1.6.1 JsonParserObjectEachStructSmall 301.3 64 2
+9 PR322 JsonParserSmall 376.3 0 0
+9 PR322 JsonParserMedium 1791.0 0 0
+9 PR322 JsonParserLarge 10082.0 0 0
+9 PR322 JsonParserEachKeyManualSmall 298.1 0 0
+9 PR322 JsonParserEachKeyManualMedium 2062.0 0 0
+9 PR322 JsonParserObjectEachStructSmall 224.7 64 2
+9 others GjsonSmall 601.3 64 3
+9 others GjsonMedium 3292.0 168 4
+9 others GjsonLarge 33973.0 28672 2
+9 others SonicSmall 673.4 400 4
+9 others SonicMedium 4009.0 2960 14
+9 others SonicLarge 59533.0 30625 71
+9 others EasyJsonSmall 496.6 80 4
+9 others EasyJsonMedium 4383.0 216 7
+9 others EasyJsonLarge 52499.0 4016 134
+9 others EncodingJsonStructSmall 2185.0 416 9
+9 others EncodingJsonStructMedium 14994.0 616 18
+9 others EncodingJsonStructLarge 190651.0 4432 147

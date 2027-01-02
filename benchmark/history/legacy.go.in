@@ -1,0 +1,47 @@
+package main
+
+import (
+	"strconv"
+
+	jp "github.com/buger/jsonparser"
+)
+
+func get(d []byte, keys ...string) []byte {
+	v, kind, _, err := jp.Get(d, keys...)
+	check(err)
+	// Both March 2016 versions return an empty slice for JSON null.
+	if kind == jp.NULL {
+		return []byte("null")
+	}
+	return v
+}
+
+func number(d []byte, keys ...string) int64 {
+	v, _, err := jp.GetNumber(d, keys...)
+	check(err)
+	return integer(v)
+}
+
+func integer(v float64) int64 {
+	if float64(int64(v)) != v {
+		panic("inexact integer")
+	}
+	return int64(v)
+}
+
+func parse(v []byte) int64 {
+	// The first release only offered GetNumber, which used ParseFloat.
+	n, err := strconv.ParseFloat(string(v), 64)
+	check(err)
+	return integer(n)
+}
+
+func walk(d []byte, visit func([]byte), keys ...string) {
+	if len(keys) > 0 {
+		d = get(d, keys...)
+	}
+	jp.ArrayEach(d, func(v []byte, _ int, _ int, err error) {
+		check(err)
+		visit(v)
+	})
+}

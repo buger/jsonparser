@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="808" viewBox="0 0 1040 808" role="img" aria-labelledby="title desc">
+<title id="title">The same 92 values, ten years later</title>
+<desc id="desc">Time to select usernames, topic IDs and slugs from 28,123 bytes. Go jsonparser took 60.41 microseconds at launch, 31.05 at the anniversary and 10.93 now.</desc>
+<rect width="1040" height="808" fill="#FAF9F5"/>
+<text x="44" y="48" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1554BA" font-weight="700" text-anchor="start" letter-spacing="2">JSONPARSER     /     BENCHMARK REPLAY</text>
+<text x="44" y="104" font-family="Arial, Helvetica, sans-serif" font-size="45" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">The same 92 values, ten years later</text>
+<text x="44" y="145" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">32 usernames, 30 topic IDs and 30 slugs from one 28,123-byte response</text>
+<text x="44" y="204" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4D6073" font-weight="700" text-anchor="start" letter-spacing="1.5">GO JSONPARSER</text>
+<text x="996" y="204" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#4D6073" font-weight="400" text-anchor="end" letter-spacing="0">Median µs per query  ·  lower is better</text>
+<path d="M44 217 L996 217" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="254" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">March 2016</text>
+<rect x="292" y="233" width="604.09" height="24" fill="#7392B7" rx="3"/>
+<text x="996" y="254" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">60.41</text>
+<text x="44" y="304" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">v1.0.0</text>
+<rect x="292" y="283" width="394.51" height="24" fill="#7392B7" rx="3"/>
+<text x="996" y="304" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">39.45</text>
+<text x="44" y="354" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">v1.6.1  ·  Anniversary</text>
+<rect x="292" y="333" width="310.48" height="24" fill="#7392B7" rx="3"/>
+<text x="996" y="354" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">31.05</text>
+<text x="44" y="404" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">v1.8.0</text>
+<rect x="292" y="383" width="200.38" height="24" fill="#7392B7" rx="3"/>
+<text x="996" y="404" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">20.04</text>
+<text x="44" y="454" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#1554BA" font-weight="700" text-anchor="start" letter-spacing="0">PR #322</text>
+<rect x="292" y="433" width="109.32" height="24" fill="#1554BA" rx="3"/>
+<text x="996" y="454" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">10.93</text>
+<text x="44" y="567" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">GJSON  ·  GetBytes</text>
+<rect x="292" y="546" width="342.61" height="24" fill="#007768" rx="3"/>
+<text x="996" y="567" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">34.26</text>
+<text x="44" y="617" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Blood  ·  std.json.Pull</text>
+<rect x="292" y="596" width="280.27" height="24" fill="#007768" rx="3"/>
+<text x="996" y="617" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">28.03</text>
+<text x="44" y="667" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#AD3347" font-weight="700" text-anchor="start" letter-spacing="0">Blood  ·  jsonparser</text>
+<rect x="292" y="646" width="150.38" height="24" fill="#AD3347" rx="3"/>
+<text x="996" y="667" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">15.04</text>
+<text x="44" y="717" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">simdjson On-Demand</text>
+<rect x="292" y="696" width="75.27" height="24" fill="#007768" rx="3"/>
+<text x="996" y="717" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">7.53</text>
+<text x="44" y="515" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4D6073" font-weight="700" text-anchor="start" letter-spacing="1.5">SELECTED COMPARISONS</text>
+<path d="M44 528 L996 528" stroke="#CDD2D4" stroke-width="1.4"/>
+<path d="M44 749 L996 749" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="783" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">Apple M4 Max   /   12 rotated rounds   /   Same checked results, different validation and storage costs</text>
+</svg>
