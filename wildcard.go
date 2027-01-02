@@ -149,7 +149,7 @@ func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error) {
 				result = append(result, setValue...)
 			} else {
 				var err error
-				result, err = appendSet(result, DefaultConfig, array[start:end], setValue, target.suffix, true)
+				result, err = setConfig(result, DefaultConfig, array[start:end], setValue, target.suffix, true)
 				if err != nil {
 					return err
 				}

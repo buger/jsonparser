@@ -524,7 +524,7 @@ func BenchmarkWildcardEdits(b *testing.B) {
 }
 
 // Verifies: SYS-REQ-009, SYS-REQ-113 [property]
-// reqproof:proptest wildcard.SetWildcard, wildcard.resume, parser.appendSet, parser.writeInsertComponent
+// reqproof:proptest wildcard.SetWildcard, wildcard.resume, parser.setConfig, parser.setSlot, parser.insertSlot, parser.missingSlot, parser.spliceSlot
 // Compare the bulk write with concrete Set calls, including intermediate
 // results that change later indexes or damage the mutation prefix.
 func TestPropertyWildcardConcretePaths(t *testing.T) {

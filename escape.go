@@ -294,7 +294,12 @@ func writeJSONKey(buffer []byte, key string) int {
 // SetString replaces the value at keys with val encoded as a JSON string.
 // SYS-REQ-009
 func SetString(data []byte, val string, keys ...string) ([]byte, error) {
-	return Set(data, Escape(val), keys...)
+	out, slot, err := setSlot(nil, DefaultConfig, data, keys, jsonKeyLen(val), false)
+	if err != nil {
+		return nil, err
+	}
+	appendJSONLiteral(slot[:0], val)
+	return out, nil
 }
 
 // Unescape decodes a JSON string body. The input and output may overlap.

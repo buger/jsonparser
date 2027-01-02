@@ -1063,13 +1063,13 @@ func isIndexComponent(key string) bool {
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
 func createInsertComponent(keys []string, setValue []byte, comma, object bool) []byte {
 	buffer := make([]byte, calcAllocateSpace(keys, setValue, comma, object))
-	writeInsertComponent(buffer, keys, setValue, comma, object)
+	copy(insertSlot(buffer, keys, len(setValue), comma, object), setValue)
 	return buffer
 }
 
 // Write directly into the final document, including missing ancestors.
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113
-func writeInsertComponent(buffer []byte, keys []string, setValue []byte, comma, object bool) {
+func insertSlot(buffer []byte, keys []string, size int, comma, object bool) []byte {
 	isIndex := isIndexComponent(keys[0])
 	offset := 0
 	if comma {
@@ -1096,7 +1096,8 @@ func writeInsertComponent(buffer []byte, keys []string, setValue []byte, comma, 
 			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
-	offset += copy(buffer[offset:], setValue)
+	slot := buffer[offset : offset+size]
+	offset += size
 	for i := len(keys) - 1; i > 0; i-- {
 		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "]")
@@ -1110,6 +1111,7 @@ func writeInsertComponent(buffer []byte, keys []string, setValue []byte, comma, 
 	if object && !isIndex {
 		offset += WriteToBuffer(buffer[offset:], "}")
 	}
+	return slot
 }
 
 // SYS-REQ-009, SYS-REQ-111
@@ -1310,113 +1312,130 @@ Returns:
 */
 // SYS-REQ-009, SYS-REQ-051, SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110
 func Set(data []byte, setValue []byte, keys ...string) (value []byte, err error) {
-	return setConfig(DefaultConfig, data, setValue, keys...)
+	return setConfig(nil, DefaultConfig, data, setValue, keys, false)
 }
 
 // SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110, SYS-REQ-111, SYS-REQ-115
-func setConfig(config Config, data []byte, setValue []byte, keys ...string) (value []byte, err error) {
-	if len(keys) == 0 {
-		return nil, KeyPathNotFoundError
-	}
-	return appendSet(nil, config, data, setValue, keys, false)
+func setConfig(dst []byte, config Config, data, value []byte, keys []string, indexed bool) (out []byte, err error) {
+	var slot []byte
+	out, slot, err = setSlot(dst, config, data, keys, len(value), indexed)
+	copy(slot, value) // An error leaves both slices nil.
+	return
 }
 
-// appendSet is the common Set operation. A wildcard has already resolved
-// the leading array index. Its element is a nested parent, even when
-// the remaining path is missing and the element is a scalar.
+// Reserve the replacement inside the completed document. Set and SetString
+// fill this span directly. A wildcard already resolved the leading index.
 // SYS-REQ-009, SYS-REQ-068, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113, SYS-REQ-115
-func appendSet(dst []byte, config Config, data, setValue []byte, keys []string, indexed bool) ([]byte, error) {
-	_, _, startOffset, endOffset, err := lookupValue(config, data, keys, true)
+func setSlot(dst []byte, config Config, data []byte, keys []string, size int, indexed bool) ([]byte, []byte, error) {
+	if len(keys) == 0 {
+		return nil, nil, KeyPathNotFoundError
+	}
+	_, _, start, end, err := lookupValue(config, data, keys, true)
+	if err == KeyPathNotFoundError {
+		return missingSlot(dst, config, data, keys, size, indexed, end)
+	}
 	if err != nil {
-		if err != KeyPathNotFoundError {
-			// problem parsing the data
-			return nil, err
-		}
-		// Find the longest existing parent. An absent prefix can be
-		// created, but a broken one must never become an insertion point.
-		depth := len(keys) - 1
-		checkedRoot := endOffset > 0
-		if checkedRoot {
-			// The first key is absent and the entire root has been checked.
-			depth = 0
-		} else {
-			for {
-				if depth == 0 {
-					if indexed {
-						startOffset, endOffset, err = 0, len(data), nil
-						break
-					}
-					first := nextTokenConfig(config, data)
-					if first < 0 || (data[first] != '{' && data[first] != '[') {
-						return nil, KeyPathNotFoundError
-					}
-					if data[first] == '[' && keys[0] == "" {
-						return nil, KeyPathNotFoundError
-					}
-				}
-				_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
-				if err != KeyPathNotFoundError {
+		return nil, nil, err
+	}
+	out, slot := spliceSlot(dst, data, start, end, size)
+	return out, slot, nil
+}
+
+// Append can reuse its failed lookup, including a fully checked root.
+// An indexed element is a nested parent even if it is a scalar.
+// SYS-REQ-009, SYS-REQ-068, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113, SYS-REQ-115, SYS-REQ-118
+func missingSlot(dst []byte, config Config, data []byte, keys []string, size int, indexed bool, endOffset int) ([]byte, []byte, error) {
+	var startOffset int
+	var err error
+	// Find the longest existing parent. An absent prefix can be
+	// created, but a broken one must never become an insertion point.
+	depth := len(keys) - 1
+	checkedRoot := endOffset > 0
+	if checkedRoot {
+		// The first key is absent and the entire root has been checked.
+		depth = 0
+	} else {
+		for {
+			if depth == 0 {
+				if indexed {
+					startOffset, endOffset, err = 0, len(data), nil
 					break
 				}
-				// An empty path reads the root and cannot report a missing key.
-				depth--
-			}
-			if err != nil {
-				return nil, err
-			}
-		}
-		pathIsIndex := isIndexComponent(keys[depth])
-
-		// Replace a scalar or incompatible container in full. Otherwise
-		// insert just before the close, preserving the surrounding siblings.
-		depthOffset := endOffset
-		comma := false
-		object := !pathIsIndex
-		open := byte('{')
-		if pathIsIndex {
-			open = '['
-		}
-		if data[startOffset] == open {
-			interior := data[startOffset+1 : endOffset-1]
-			last := lastToken(interior)
-			insert := endOffset - 1
-			if last >= 0 && interior[last] == ',' {
-				// An existing final comma supplies the separator. Replace
-				// it with the normal insertion prefix, including for Set
-				// calls that create a missing path on behalf of Append.
-				insert = startOffset + 1 + last
-				last = lastToken(interior[:last])
-			}
-			if last >= 0 {
-				if !checkedRoot && !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
-					return nil, MalformedJsonError
+				first := nextTokenConfig(config, data)
+				if first < 0 || (data[first] != '{' && data[first] != '[') {
+					return nil, nil, KeyPathNotFoundError
 				}
-				comma, object = true, false
-				startOffset, depthOffset = insert, endOffset-1
-			} else if depth == 0 && object && !indexed {
-				// Preserve the original padding inside an empty root object.
-				object = false
-				startOffset, depthOffset = insert, endOffset-1
+				if data[first] == '[' && keys[0] == "" {
+					return nil, nil, KeyPathNotFoundError
+				}
 			}
+			_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
+			if err != KeyPathNotFoundError {
+				break
+			}
+			// An empty path reads the root and cannot report a missing key.
+			depth--
 		}
-		rest := keys[depth:]
-		size := calcAllocateSpace(rest, setValue, comma, object)
-		if dst == nil {
-			dst = make([]byte, 0, startOffset+size+len(data)-depthOffset)
+		if err != nil {
+			return nil, nil, err
 		}
-		dst = append(dst, data[:startOffset]...)
-		n := len(dst)
-		dst = append(dst, make([]byte, size)...)
-		writeInsertComponent(dst[n:], rest, setValue, comma, object)
-		return append(dst, data[depthOffset:]...), nil
 	}
+	pathIsIndex := isIndexComponent(keys[depth])
 
-	if dst == nil {
-		dst = make([]byte, 0, startOffset+len(setValue)+len(data)-endOffset)
+	// Replace a scalar or incompatible container in full. Otherwise
+	// insert just before the close, preserving the surrounding siblings.
+	depthOffset := endOffset
+	comma := false
+	object := !pathIsIndex
+	open := byte('{')
+	if pathIsIndex {
+		open = '['
 	}
-	dst = append(dst, data[:startOffset]...)
-	dst = append(dst, setValue...)
-	return append(dst, data[endOffset:]...), nil
+	if data[startOffset] == open {
+		interior := data[startOffset+1 : endOffset-1]
+		last := lastToken(interior)
+		insert := endOffset - 1
+		if last >= 0 && interior[last] == ',' {
+			// An existing final comma supplies the separator. Replace
+			// it with the normal insertion prefix, including for Set
+			// calls that create a missing path on behalf of Append.
+			insert = startOffset + 1 + last
+			last = lastToken(interior[:last])
+		}
+		if last >= 0 {
+			if !checkedRoot && !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
+				return nil, nil, MalformedJsonError
+			}
+			comma, object = true, false
+			startOffset, depthOffset = insert, endOffset-1
+		} else if depth == 0 && object && !indexed {
+			// Preserve the original padding inside an empty root object.
+			object = false
+			startOffset, depthOffset = insert, endOffset-1
+		}
+	}
+	rest := keys[depth:]
+	total := calcAllocateSpace(rest, nil, comma, object) + size
+	out, component := spliceSlot(dst, data, startOffset, depthOffset, total)
+	return out, insertSlot(component, rest, size, comma, object), nil
+}
+
+// Build a new document in one allocation or append a wildcard element
+// to its caller's output. Never write into the input's spare capacity.
+// SYS-REQ-009, SYS-REQ-113, SYS-REQ-115, SYS-REQ-118
+func spliceSlot(dst, data []byte, start, end, size int) ([]byte, []byte) {
+	n := len(dst)
+	extra := start + size + len(data) - end
+	if dst == nil {
+		dst = make([]byte, extra)
+	} else if cap(dst)-n >= extra {
+		dst = dst[:n+extra]
+	} else {
+		dst = append(dst, make([]byte, extra)...)
+	}
+	copy(dst[n:], data[:start])
+	copy(dst[n+start+size:], data[end:])
+	return dst, dst[n+start : n+start+size : n+start+size]
 }
 
 // SYS-REQ-001, SYS-REQ-027, SYS-REQ-115

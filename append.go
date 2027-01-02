@@ -17,12 +17,13 @@ func Append(data []byte, value []byte, keys ...string) ([]byte, error) {
 			return nil, err
 		}
 
-		arrayValue := make([]byte, len(value)+2)
-		offset := WriteToBuffer(arrayValue, "[")
-		offset += copy(arrayValue[offset:], value)
-		WriteToBuffer(arrayValue[offset:], "]")
-
-		return Set(data, arrayValue, keys...)
+		out, slot, err := missingSlot(nil, DefaultConfig, data, keys, len(value)+2, false, endOffset)
+		if err != nil {
+			return nil, err
+		}
+		slot[0], slot[len(slot)-1] = '[', ']'
+		copy(slot[1:], value)
+		return out, nil
 	}
 
 	if dataType != Array || !mutationPrefix(DefaultConfig, data[startOffset:endOffset], afterValue) {
