@@ -1,8 +1,9 @@
 # jsonparser for Blood
 
-The Go baseline is the local library at `cd57c9a`, verified against the
+The original port used the Go library at `cd57c9a`, verified against the
 [upstream master branch](https://github.com/buger/jsonparser/tree/cd57c9a).
-No changes to the Go library are required.
+The later [simdjson experiment](SIMD.md) changes both implementations
+and measures each against its own earlier revision.
 
 ## Start here
 
@@ -431,7 +432,7 @@ two rows check field extraction and consume the selected values.
   normal scanner handles the tail and still checks selected delimiters.
 
 Twelve samples per executable, rotating order, median ns per iteration on
-the same M4 Max. The Go runner uses the unchanged library. Both Blood
+the same M4 Max. That run used the original Go library. Both Blood
 controls use the same package layout and duplicate-key handling as the
 default. Earlier tables are historical runs with different code.
 

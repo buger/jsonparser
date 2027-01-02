@@ -440,6 +440,22 @@ func unescapedQuote(data []byte, i int) (int, bool) {
 	return i, false
 }
 
+// Outside strings, fold square brackets onto braces. Single quotes
+// are always a stop so the caller can apply its configured quote rules.
+// SYS-REQ-046, SYS-REQ-115
+func skipArrayRun(data []byte, i int) int {
+	for ; i <= len(data)-8; i += 8 {
+		w := binary.LittleEndian.Uint64(data[i:])
+		folded := w | broadcast20
+		a, b := folded^('{'*swarLsb), folded^('}'*swarLsb)
+		q, r := w^('"'*swarLsb), w^('\''*swarLsb)
+		if ((a-swarLsb)|(b-swarLsb)|(q-swarLsb)|(r-swarLsb))&^w&swarMsb != 0 {
+			break
+		}
+	}
+	return i
+}
+
 // A non-nil stack checks both kinds of delimiter and can resume a
 // checked prefix. With a nil stack only count the requested delimiter.
 // SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-056, SYS-REQ-115
@@ -484,6 +500,10 @@ func scanBlockFrom(config Config, data []byte, openSym, closeSym byte, stack []b
 				stack = append(stack, closingDelimiter(data[i]))
 			} else if data[i] == openSym {
 				level++
+			}
+			// Enter the word scan only for likely numeric arrays.
+			if data[i] == '[' && i+1 < ln && data[i+1]-'0' <= 9 {
+				i = skipArrayRun(data, i+1) - 1
 			}
 		case ']', '}':
 			if selected {
@@ -770,12 +790,22 @@ func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, 
 			i++
 			keyBegin := i
 
-			strEnd, keyEscaped := stringEndConfig(config, data[i:], quote)
-			if strEnd == -1 {
-				return -1, -1, MalformedStringError
+			// Resume at the first unchecked word for escapes, controls
+			// and short tails. keyBegin still anchors the complete key.
+			keyEnd, plain := i, false
+			if quote == '"' {
+				keyEnd, plain = unescapedQuote(data, i)
 			}
-			i += strEnd
-			keyEnd := i - 1
+			keyEscaped := false
+			if !plain {
+				end, escaped := stringEndConfig(config, data[keyEnd:], quote)
+				if end == -1 {
+					return -1, -1, MalformedStringError
+				}
+				keyEscaped = escaped
+				keyEnd += end - 1
+			}
+			i = keyEnd + 1
 
 			// Scan the gap after the closing quote without reslicing.
 			i = skipJSONSpace(data, i)

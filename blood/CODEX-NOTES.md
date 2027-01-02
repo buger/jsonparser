@@ -209,3 +209,20 @@ the experiment and used the repository driver with Go first for the
 published run. During the final packaging check I installed the Git
 revision into a fresh project, read two fields through a validated
 iterator and verified that a bad skipped sibling failed.
+
+## A SIMD diagnostic and a bad oracle
+
+I used `blood map std.simd.u8x16` to find `in_range`, then
+`blood show std.simd.u8x16.in_range` to check how it handles bytes below
+the lower bound. I still guessed the return width of `bitmask()` wrong.
+The compiler highlighted my `.to_u32()` and told me the expression was
+already a u32. Removing the conversion fixed the first build in one retry.
+
+The next mistake survived both compilers. I tried all 256 bytes in each
+of 16 positions and expected every non-digit to fail. Both parsers accepted
+a minus sign in the first position. The Go failure printed the complete
+input, while my Blood assertion printed `true != false`. That difference
+came partly from the tests I wrote. I supplied the input to Go's
+`t.Fatalf` and gave Blood only a boolean comparison. The test expectation
+needed fixing in both languages. These are additional observations from
+the simdjson experiment, outside the earlier retry ledger.

@@ -19,7 +19,7 @@ priv fn digit_tail(d: [u8], start: u64) -> u64 {
     let i = start
     while i + 16 <= d.len() {
         let v = std.simd.u8x16.load_slice(d, i)
-        let stop = ((v < std.simd.u8x16.splat('0')) | (v > std.simd.u8x16.splat('9'))).bitmask()
+        let stop = (!std.simd.u8x16.in_range(v, '0', '9')).bitmask()
         if stop != 0 { return i + stop.trailing_zeros().to_u64() }
         i += 16
     }
@@ -31,7 +31,11 @@ priv fn number_end(d: [u8], start: u64) -> u64 fails { LookupError } {
     let i = start
     if d[i] == '-' { i += 1 }
     if i < d.len() && d[i] == '0' { i += 1 } else { i = digits(d, i)? }
-    if i < d.len() && d[i] == '.' { i = digits(d, i + 1)? }
+    if i < d.len() && d[i] == '.' {
+        i += 1
+        if i >= d.len() || !digit(d[i]) { fail .Malformed }
+        i = digit_tail(d, i + 1)
+    }
     if i < d.len() && (d[i] == 'e' || d[i] == 'E') {
         i += 1
         if i < d.len() && (d[i] == '+' || d[i] == '-') { i += 1 }
@@ -75,11 +79,32 @@ priv fn integer_boundary(d: [u8], i: u64, root: bool) -> bool {
 
 // ParseInt accepts leading zeroes in a standalone decimal. GetInt additionally
 // checks JSON syntax and the delimiter in the document.
+@overflow(wrap)
 priv fn magnitude(d: [u8], limit: u64) -> u64 fails { LookupError } {
     if d.len() == 0 { fail .Malformed }
     let n: u64 = 0
+    if d.len() < 8 {
+        for c in d {
+            if !digit(c) { fail .Malformed }
+            n = 10 * n + (c - '0').to_u64()
+        }
+        return n
+    }
     let overflow = false
-    for c in d {
+    let i = 0u64
+    // Two eight-digit groups fit below every supported limit. A byte
+    // outside '0'..'9' sets a high bit in at least one range check.
+    // Combine adjacent digit pairs, then four-digit groups.
+    while i + 8 <= d.len() && i < 16 {
+        let word = std.bytes.load_u64_le(d, i)
+        let digits = word - 0x3030303030303030
+        if ((digits | (word + 0x4646464646464646)) & 0x8080808080808080) != 0 { fail .Malformed }
+        let pairs = (digits * 10 + (digits >> 8)) & 0x00ff00ff00ff00ff
+        let groups = (pairs * 100 + (pairs >> 16)) & 0x0000ffff0000ffff
+        n = n * 100000000 + (groups & 0xffff) * 10000 + (groups >> 32)
+        i += 8
+    }
+    for c in d[i..] {
         if !digit(c) { fail .Malformed }
         let x = (c - '0').to_u64()
         if n > (limit - x) / 10 { overflow = true; continue }

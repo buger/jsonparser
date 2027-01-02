@@ -70,6 +70,12 @@ func once(data []byte, mode string) int64 {
 			panic(err)
 		}
 		return hashBytes(0, out)
+	case "integer":
+		n, err := jp.ParseInt(data)
+		if err != nil {
+			panic(err)
+		}
+		return n
 	case "document":
 		v, _, end, err := jp.Get(data)
 		if err != nil {

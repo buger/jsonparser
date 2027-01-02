@@ -53,6 +53,7 @@ priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.Look
     if mode == "set" { return hash_bytes(0, set(data, "1234", ["user", "id"])?) }
     if mode == "append" { return hash_bytes(0, append(data, "1234", ["items"])?) }
     if mode == "delete" { return hash_bytes(0, delete(data, ["user", "id"])) }
+    if mode == "integer" { return parse_int(data)? }
     if mode == "document" {
         let v = get(data, [])?
         return (v.raw.len() * 31 + v.end).to_i64()

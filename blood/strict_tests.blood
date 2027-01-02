@@ -178,3 +178,30 @@ test "strict streaming rejects invalid UTF-8 across windows and counts ancestors
     assert try { it.feed(d)?; false } catch { LookupError.Malformed => true, _ => ? }
     assert port_rejects(d, ["ok"])?
 }
+
+test "integer array masks preserve syntax across lane and block boundaries" {
+    let prefix = "1,"
+    for _ in 0..48 {
+        for suffix in ["0", "00", "01", "1,", ",1", "1 2", "1.2", "1e+6", "-1", "2e", "1]", "[]", "true"] {
+            let a = "[$prefix$suffix,2,30,4,5678,90,1,2,3,4,5,6,7,8,9]"
+            compare_strict(a, [])
+            compare_strict("{\"a\":$a,\"b\":1}", ["b"])
+        }
+        prefix.push("11,")
+    }
+}
+
+test "all eight digit lanes reject non-digits" {
+    let data = Vec.new<u8>()
+    for _ in 0..16 { data.push('1') }
+    for i in 0..16 {
+        for byte in 0..256 {
+            data[i] = byte.to_u8()
+            let ok = try { parse_int(data)?; true } catch { LookupError.Malformed => false, _ => ? }
+            assert ok == ((byte >= 48 && byte <= 57) || (i == 0 && byte == 45))
+        }
+        data[i] = '1'
+    }
+    assert parse_int("12345678")? == 12345678
+    assert parse_int("-1234567890123456")? == -1234567890123456
+}

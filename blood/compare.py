@@ -24,6 +24,8 @@ def signed(n):
 
 def reference(mode, data):
     doc = json.loads(data)
+    if mode == "integer":
+        return doc
     if mode in ("set", "append", "delete"):
         if mode == "set":
             doc["user"]["id"] = 1234
@@ -68,25 +70,25 @@ def substitute(path, old, new):
     path.write_text(source.replace(old, new))
 
 
-def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid")):
+def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=HERE):
     go = tmp / "go-base"
-    shutil.copyfile(HERE / "baseline.go.in", tmp / "baseline.go")
+    shutil.copyfile(source / "baseline.go.in", tmp / "baseline.go")
     for cmd in (["go", "version"], ["blood", "--version"],
                 ["go", "build", "-o", go, tmp / "baseline.go"]):
-        subprocess.run(cmd, cwd=HERE, check=True)
+        subprocess.run(cmd, cwd=source, check=True)
     runners = [go]
     for name in variants:
         # Compile independent programs. No backend dispatch in the timed loop.
         src = tmp / (name + "-src")
         src.mkdir()
-        for file in HERE.glob("*.blood"):
+        for file in source.glob("*.blood"):
             shutil.copy(file, src)
-        shutil.copytree(HERE / "custom", src / "custom")
+        shutil.copytree(source / "custom", src / "custom")
         # Only the disposable runner gets host capabilities.
         (src / "package.blood").write_text(
             'Package { name: "jsonparser", src: ".", caps: [.Fs, .Env, .Stdio], '
             'entry: "jsonparser.main" }\n')
-        main = (HERE / "main.blood.in").read_text()
+        main = (source / "main.blood.in").read_text()
         if name == "pull":
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
@@ -136,7 +138,9 @@ def extended_cases():
     yield "deep", "document", 100000, b"[" * 120 + b"0" + b"]" * 120
 
 
-def compare(tmp, runners, cases=None):
+def compare(tmp, runners, cases=None, *, go_runners=None):
+    if go_runners is None:
+        go_runners = {runners[0]}
     for label, mode, count, data in workloads() if cases is None else cases:
         file = tmp / (mode + ".json")
         file.write_bytes(data)
@@ -147,7 +151,7 @@ def compare(tmp, runners, cases=None):
             offset = i % len(runners)
             for exe in runners[offset:] + runners[:offset]:
                 # Both Go APIs target the same single-pass Blood workload.
-                task = "each" if mode == "object" and exe != runners[0] else mode
+                task = "each" if mode == "object" and exe not in go_runners else mode
                 out = subprocess.check_output([exe, file, task, str(n)])
                 ns, single, total = map(int, out.split())
                 if (single, total) != (expected, signed(expected * n)):

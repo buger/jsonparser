@@ -594,3 +594,47 @@ syntax error. The finite check passed again, including the negative
 control. The Go replay matched 149 read examples and checks two explicit
 differences for an extra colon. [Generated comparisons](differential/README.md)
 keep the valid and damaged input counts separate.
+
+## What I could borrow from simdjson
+
+The C++ On-Demand results made me wonder how much speed came from
+handwritten assembly. On my M4 Max I replaced the ARM bit-reversal
+instruction in simdjson 5.6.1 with a Clang builtin and removed an empty
+assembly barrier. Clang still emitted `rbit`. The four-field query took
+60.9 ns before and 60.2 ns after. The users and topics query took 5.41
+and 5.51 µs. That experiment left SIMD enabled. It told me very little
+about the cost of switching SIMD off.
+
+I took two ideas from the [simdjson paper](https://arxiv.org/abs/1902.08318)
+and its [number parser](https://github.com/simdjson/simdjson/blob/v5.6.1/include/simdjson/generic/numberparsing.h).
+One was to classify a group of bytes together and keep the answer as bits.
+The other was to combine decimal digits in pairs, then fours, then eights.
+For the first time in the port I changed the Go library too.
+
+The first Go prototype tested a whole word whenever it found an ordinary
+byte outside a string. It roughly halved the time for an array of numbers
+and took about 40% longer on our mixed document. In an object like
+`{"a":"b"}`, that expensive test buys me a colon. I moved it to the start
+of an array whose first byte is a digit. Go can then skip eight bytes at
+a time until the next word containing a quote or bracket. I also reused
+our plain-string scanner during key lookup.
+
+Blood has a different job. It has to reject `[1 2]` when it skips an
+array. I used three 16-bit masks for digits, commas and zeros. A comma
+tells me where the next number starts, including across two vectors.
+A zero there followed by another digit needs a closer look. I keep a
+position immediately after the last safe comma. On any doubt, normal
+parsing resumes there. That also leaves the closing bracket and any
+unfinished number to the existing parser.
+
+The first version moved forward to the last comma after each vector.
+Each load had to wait for the previous mask calculation. Reading the next
+16 bytes at a fixed offset and keeping the resume position separately
+brought the integer-array scan from about 10 µs to about 2 µs. A separate
+attempt to inspect 64 bytes of string data at once lost to our existing
+16-byte loop. I dropped it.
+
+The [paired measurements](SIMD.md) distinguish scanning a document,
+extracting values and converting a standalone ID. The array result is
+the one I would be most tempted to put in a headline. It also tells me
+the least about retrieving a few fields from the users and topics response.

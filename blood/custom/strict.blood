@@ -55,14 +55,21 @@ priv fn strict_member(d: [u8], i: u64) -> (u64, u64) fails { LookupError } {
     (end - 1, space(d, colon + 1))
 }
 
-// Only a container's kind is needed after its child finishes. Store one
-// bit per ancestor in two words. The enclosing path consumes depth too.
-@overflow(wrap)
+// Scalar reads can finish without setting up the container stack.
+@inline(always)
 priv fn strict_token(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fails { LookupError } {
     if start >= d.len() { fail .Malformed }
     let root = d[start]
     if root == '"' { return (strict_string(d, start + 1)?, .Str) }
     if root != '[' && root != '{' { return scalar_token(d, start)? }
+    strict_container(d, start, base)?
+}
+
+// Only a container's kind is needed after its child finishes. Store one
+// bit per ancestor in two words. The enclosing path consumes depth too.
+@overflow(wrap)
+priv fn strict_container(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fails { LookupError } {
+    let root = d[start]
     let kind = if root == '[' { std.json.Kind.Array } else { std.json.Kind.Object }
     let depth = 0u64
     let bits = 0u64
@@ -79,7 +86,9 @@ priv fn strict_token(d: [u8], start: u64, base: u64) -> (u64, std.json.Kind) fai
             i = space(d, i + 1)
             if i >= d.len() { fail .Malformed }
             if d[i] != c + 2 {
+                if d[i] == '[' && c == '[' { continue }
                 if c == '{' { i = strict_member(d, i)?.1 }
+                else if digit(d[i]) { i = integer_run(d, i) }
                 continue
             }
             i += 1
@@ -181,4 +190,29 @@ pub fn get_int(data: [u8], path: [str]) -> i64 fails { LookupError } {
     if data[i] == '-' || digit(data[i]) { return integer_at(data, i, path.len() == 0)? }
     if strict_value(data, i, path.len())?.kind is .Null { fail .NullValue }
     fail .WrongType
+}
+
+// Scan complete runs of comma-separated unsigned integers. Resume the
+// ordinary parser immediately after the last proven comma, so a partial
+// number, a decimal suffix or a trailing comma gets its usual checks.
+priv fn integer_run(d: [u8], start: u64) -> u64 {
+    let i = start
+    let resume = start
+    let first = 1u32 // lane zero starts a number here or after a comma
+    while i + 16 <= d.len() {
+        let v = std.simd.u8x16.load_slice(d, i)
+        let commas = (v == std.simd.u8x16.splat(',')).bitmask()
+        let digits = std.simd.u8x16.in_range(v, '0', '9').bitmask()
+        if (digits | commas) != 0xffff || commas == 0 { break }
+        let starts = (commas << 1) | first
+        let zeroes = (v == std.simd.u8x16.splat('0')).bitmask()
+        // Reject empty fields and leading zeros. At lane 15 the next
+        // digit is unknown, so let the scalar parser decide that case.
+        let leading_zero = zeroes & ((digits >> 1) | 0x8000)
+        if (starts & (commas | leading_zero)) != 0 { break }
+        resume = i + (32 - commas.leading_zeros()).to_u64()
+        first = commas >> 15
+        i += 16
+    }
+    resume
 }
