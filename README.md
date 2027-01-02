@@ -12,6 +12,11 @@ for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
 [Read plans](#reusing-a-read-plan) · [Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
 
+The library keeps Go 1.13 as its minimum. [CI](.github/workflows/go.yml)
+builds the package at that minimum and runs native, portable and race tests
+on ARM64 and AMD64 with both [supported Go release lines](https://go.dev/doc/devel/release#policy).
+The benchmark module and verification tools have separate requirements.
+
 ## Example
 
 ```sh
