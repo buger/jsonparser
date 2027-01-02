@@ -35,26 +35,28 @@ done:
 TEXT ·classify64(SB), NOSPLIT, $0-24
 	CMPB ·hasAVX2(SB), $0
 	JE baseline
+	// Keep the setup VEX-encoded. Legacy MOVD between YMM broadcasts
+	// caused repeated AVX/SSE transitions on AMD EPYC.
 	MOVQ src+0(FP), SI
 	MOVQ dst+8(FP), DI
 	MOVQ count+16(FP), CX
 	MOVL $34, AX
-	MOVD AX, X0
+	VMOVD AX, X0
 	VPBROADCASTB X0, Y0
 	MOVL $92, AX
-	MOVD AX, X1
+	VMOVD AX, X1
 	VPBROADCASTB X1, Y1
 	MOVL $32, AX
-	MOVD AX, X2
+	VMOVD AX, X2
 	VPBROADCASTB X2, Y2
 	MOVL $123, AX
-	MOVD AX, X3
+	VMOVD AX, X3
 	VPBROADCASTB X3, Y3
 	MOVL $125, AX
-	MOVD AX, X4
+	VMOVD AX, X4
 	VPBROADCASTB X4, Y4
 	MOVL $224, AX
-	MOVD AX, X5
+	VMOVD AX, X5
 	VPBROADCASTB X5, Y5
 	VPXOR Y6, Y6, Y6
 loop:

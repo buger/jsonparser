@@ -693,3 +693,28 @@ I could make Rosetta show or hide AVX2 from the same binary. I used
 that to test dispatch and compare results. SSE2 even came out ahead on
 several translated workloads. I would want a real x86-64 machine before
 using those timings to decide which instructions to prefer.
+
+## The six letters I missed on the Mac
+
+On the M4 Max, Rosetta let me run the same AMD64 binary with AVX2
+advertised and hidden. Both configurations passed. I still had no
+native x86 timing. Then I remembered the Miso workstation.
+
+The VM reported an AMD EPYC 7R13. I pinned each runner to one vCPU
+and tried extracting usernames, topic IDs and slugs. Portable Go took
+about 28 µs. SSE2 took 21. AVX2 took **91**. I reran it and got the
+same ordering.
+
+I looked at the instructions that prepared the constants. I was
+loading a byte value into an XMM register with MOVD, broadcasting it
+to a YMM register, then doing another legacy MOVD. I added a V in
+front of each of six MOVD instructions on the AVX2 path. The paired
+run dropped to 18 µs. The outputs were identical. I hadn't needed
+a different algorithm. I had needed a machine where I could see the
+cost of the instruction sequence I had written.
+
+The VM also settled a question I had been asking about simdjson-go.
+The [longer run](SIMD.md#native-amd64-on-miso) put our Go parser at
+17.58 µs, MinIO at 57.04 µs and C++ On-Demand at 9.17 µs. I had been
+using one name for two competitors. On this particular query, they
+landed on opposite sides of our parser.

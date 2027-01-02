@@ -161,5 +161,45 @@ Run `make check-portability` to test the host's portable scanner and
 cross-compile the library. All eleven listed targets built with Go 1.26.3.
 Separately, six tests ran under Node's WebAssembly runtime, covering
 integer lanes, structural stops, Get, ArrayEach, Set and Delete. The
-other cross-builds provide compilation evidence only. Native x86-64
-throughput remains unmeasured.
+other cross-builds provide compilation evidence only. The native x86-64 follow-up is below.
+
+### Native AMD64 on Miso
+
+A Linux KVM guest exposed eight AMD EPYC 7R13 vCPUs and AVX2. Go 1.26.3
+built Linux AMD64 v1 binaries with cgo disabled. GCC 11.5.0 built
+simdjson 5.6.1 with C++20, `-O3 -DNDEBUG -march=native`. The MinIO adapter
+used simdjson-go v0.4.5, reused its parsed document storage, and extracted
+fields from the tape with FindKey. Parsing was timed on every iteration.
+
+The original AVX2 routine mixed legacy MOVD instructions with YMM
+broadcasts. Changing six MOVD instructions to VMOVD in the AVX2 setup
+reduced the large extraction from 91.26 µs to 18.12 µs in a short paired
+comparison. This is consistent with AVX/SSE transition costs. We did not
+measure hardware counters. The SSE2 code kept its original instructions.
+
+The table shows the subsequent 12-round medians in µs on CPU 2 with
+GOMAXPROCS=1. All drivers alternated between two copies of the same bytes,
+rotated execution order and checked both single and aggregate results
+against Python. [Raw samples](epyc-samples.txt) include a second run with
+two distinct cores available. The multiplexed VM is a single test host.
+
+| Operation | Portable | SSE2 | AVX2 | MinIO | C++ On-Demand | C++ DOM |
+|---|---:|---:|---:|---:|---:|---:|
+| Four fields, 189 B | 0.311 | 0.313 | 0.330 | 1.099 | 0.123 | 0.182 |
+| Medium, 2,329 B | 4.147 | 2.852 | 2.505 | — | — | — |
+| Users and topics, 28,123 B | 27.704 | 21.357 | 17.582 | 57.035 | 9.169 | 14.652 |
+| Root span, 28,123 B | 16.552 | 6.081 | 4.420 | — | — | — |
+| Pretty root span | 24.693 | 8.845 | 6.621 | — | — | — |
+| Escape-heavy root span | 42.800 | 7.632 | 5.905 | — | — | — |
+
+The portable build used `-tags purego`. The SSE2 binary forced the feature
+flag off in a temporary copy. AVX2 was selected automatically. The small
+query never enters the indexed path. Its timing difference cannot be
+attributed to AVX2 instructions. Go returns the root span without fully
+validating grammar. No rival root-scan timings are implied.
+
+On CPUs 2 and 3 with GOMAXPROCS=2 the large query took 17.37 µs in Go
+and 59.97 µs in MinIO. MinIO builds a full tape even when the caller
+needs only three columns. C++ On-Demand uses direct field access in input
+order. These comparisons measure the cost of retrieving the same data
+with different APIs and validation guarantees.
