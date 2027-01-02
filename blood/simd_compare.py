@@ -7,6 +7,7 @@ import tempfile
 
 import compare
 
+RELEASE = "a415de62fd19aca9154a4d46dd14f44b06ebfb41"  # v1.8.0
 BASE = "2b7de063b276c6ff9abfcf00344b1ae28369f197"
 PRE_INDEX = "614748f912e033b70e7c45518606475bd7de59c9"
 
@@ -19,14 +20,40 @@ def cases():
         yield f"int{n}", "integer", 2000000, b"1234567890123456789"[:n]
 
 
-def main(tmp, index=False):
+def checkout(tmp, label, revision):
+    archive = tmp / (label + ".tar")
+    subprocess.run(["git", "archive", "-o", archive, revision], cwd=compare.HERE.parent, check=True)
+    target = tmp / label
+    shutil.unpack_archive(archive, target)
+    return target
+
+
+def main(tmp, index=False, release=False):
     here = compare.HERE
-    archive = tmp / "base.tar"
-    subprocess.run(["git", "archive", "-o", archive, PRE_INDEX if index else BASE], cwd=here.parent, check=True)
-    old = tmp / "before"
-    shutil.unpack_archive(archive, old)
+    old = checkout(tmp, "before", PRE_INDEX if index else BASE)
     for driver in ("baseline.go.in", "main.blood.in"):
         shutil.copy(here / driver, old / "blood")
+    if release:
+        from writes import DATA
+        # The released Go module contains no Blood package. Use the PR
+        # snapshot before SIMD for the independent Blood comparison.
+        prior = checkout(tmp, "release", RELEASE)
+        go_old = tmp / "go-1.8"
+        shutil.copy(here / "baseline.go.in", tmp / "release.go")
+        subprocess.run(["go", "build", "-o", go_old, tmp / "release.go"], cwd=prior, check=True)
+        old_build = tmp / "build-old"
+        old_build.mkdir()
+        _, old_blood = compare.build(old_build, ("swar",), source=old / "blood")
+        go, blood, pull = compare.build(tmp, ("swar", "pull"))
+        go = go.rename(tmp / "go-pr")
+        runners = [go_old, go, old_blood.rename(tmp / "blood-old"), blood.rename(tmp / "blood-pr")]
+        reads = list(compare.extended_cases()) + list(compare.array_cases())[1:]
+        compare.compare(tmp, runners + [pull], reads, go_runners={go_old, go})
+        edits = [(name, name, 200000, DATA) for name in ("set", "append", "delete")]
+        edits.append(("multi", "multi", 400000, compare.fixtures()[b"small"]))
+        compare.compare(tmp, runners, edits, go_runners={go_old, go})
+        return
+
     runners = []
     for label, source in [("old", old / "blood"), ("new", here)]:
         target = tmp / label
@@ -39,7 +66,9 @@ def main(tmp, index=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index", action="store_true", help="compare with the numeric optimizations already enabled")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--release", action="store_true", help="compare Go with v1.8.0 and Blood with the pre-SIMD PR snapshot")
+    group.add_argument("--index", action="store_true", help="compare with the numeric optimizations already enabled")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        main(Path(directory), options.index)
+        main(Path(directory), options.index, options.release)

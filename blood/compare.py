@@ -26,6 +26,10 @@ def reference(mode, data):
     doc = json.loads(data)
     if mode == "integer":
         return doc
+    if mode == "array-raw":
+        return sum(len(str(value)) for value in doc)
+    if mode == "array-int":
+        return sum(doc)
     if mode in ("set", "append", "delete"):
         if mode == "set":
             doc["user"]["id"] = 1234
@@ -93,6 +97,7 @@ def build(tmp, variants=("pull", "scalar", "swar", "simd", "hybrid"), *, source=
             # Include the differential oracle only in the baseline executable.
             (src / "pull_tests.blood").rename(src / "pull.blood")
             main = re.sub(r"\b(get|get_int|elements|fields)\(", r"pull_\1(", main)
+            main = main.replace("return array_total(", "return pull_array_total(")
         else:
             scanner = src / "custom/strings.blood"
             variant = "swar" if name == "unhinted" else name
@@ -138,6 +143,14 @@ def extended_cases():
     yield "deep", "document", 100000, b"[" * 120 + b"0" + b"]" * 120
 
 
+def array_cases():
+    # Hold the input fixed and change only the amount of work requested.
+    _, _, count, data = next(case for case in extended_cases() if case[0] == "numbers")
+    yield "array-span", "document", count, data
+    yield "array-raw", "array-raw", 1000, data
+    yield "array-int", "array-int", 1000, data
+
+
 def compare(tmp, runners, cases=None, *, go_runners=None):
     if go_runners is None:
         go_runners = {runners[0]}
@@ -172,10 +185,14 @@ if __name__ == "__main__":
                         help="compare Go, std.json.Pull and Blood jsonparser")
     parser.add_argument("--extended", action="store_true",
                         help="time strict reads on additional document shapes with and without PGO")
+    parser.add_argument("--arrays", action="store_true",
+                        help="compare root span, raw element lengths and integer sum for the same array")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
-        if options.extended:
+        if options.arrays:
+            compare(tmp, build(tmp, ("pull", "swar")), array_cases())
+        elif options.extended:
             from native import optimize
             runners = build(tmp, ("pull", "swar"))
             runners.append(optimize(tmp / "swar-src", tmp))

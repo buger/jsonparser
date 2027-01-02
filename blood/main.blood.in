@@ -48,6 +48,30 @@ priv fn each(data: [u8]) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
     h
 }
 
+// Each call passes a literal so the compiler specializes the element loop.
+@inline(always) @overflow(wrap)
+priv fn array_total(data: [u8], convert: bool) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    let it = elements(data, [])?
+    let sum = 0i64
+    loop {
+        let .Some(v) = it.next()? else { break }
+        sum += if convert { parse_int(v.raw)? } else { v.raw.len().to_i64() }
+    }
+    sum
+}
+
+@inline(always) @overflow(wrap)
+priv fn pull_array_total(data: [u8], convert: bool) -> i64 fails { std.json.Bad } {
+    let p = std.json.Pull.new(data)
+    p.enter_array()?
+    let sum = 0i64
+    loop {
+        if p.next_elem_kind()? is .None { break }
+        sum += if convert { p.read_i64()? } else { p.read_raw()?.len().to_i64() }
+    }
+    sum
+}
+
 @overflow(wrap)
 priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
     if mode == "set" { return hash_bytes(0, set(data, "1234", ["user", "id"])?) }
@@ -79,6 +103,8 @@ priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.Look
         let h = add(0, data, ["person", "name", "fullName"])? * 31 + get_int(data, ["person", "github", "followers"])?
         return rows(add(h, data, ["company"])?, data, "url", ["person", "gravatar", "avatars"])?
     }
+    if mode == "array-raw" { return array_total(data, false)? }
+    if mode == "array-int" { return array_total(data, true)? }
     if mode != "large" { fail .WrongType }
     rows(rows(0, data, "username", ["users"])?, data, "slug", ["topics", "topics"])?
 }

@@ -143,6 +143,34 @@ func once(data []byte, mode string) int64 {
 		return rows(add(sum, data, "company"), data, "url", "person", "gravatar", "avatars")
 	case "large":
 		return rows(rows(0, data, "username", "users"), data, "slug", "topics", "topics")
+	case "array-raw":
+		var sum int64
+		_, err := jp.ArrayEach(data, func(v []byte, _ jp.ValueType, _ int, err error) {
+			if err != nil {
+				panic(err)
+			}
+			sum += int64(len(v))
+		})
+		if err != nil {
+			panic(err)
+		}
+		return sum
+	case "array-int":
+		var sum int64
+		_, err := jp.ArrayEach(data, func(v []byte, _ jp.ValueType, _ int, err error) {
+			if err != nil {
+				panic(err)
+			}
+			n, err := jp.ParseInt(v)
+			if err != nil {
+				panic(err)
+			}
+			sum += n
+		})
+		if err != nil {
+			panic(err)
+		}
+		return sum
 	default:
 		panic(mode)
 	}
