@@ -1801,6 +1801,10 @@ func walkArray(config Config, data []byte, locating bool, cb func(value []byte, 
 		}
 
 		offset += o
+		if offset < len(data) && data[offset] == ',' {
+			offset++
+			continue
+		}
 
 		skipToToken := nextTokenConfig(config, data[offset:])
 		if skipToToken == -1 {
@@ -1919,6 +1923,10 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 		}
 
 		offset += o
+		if offset < len(data) && data[offset] == ',' {
+			offset++
+			continue
+		}
 
 		skipToToken := nextToken(data[offset:])
 		if skipToToken == -1 {
