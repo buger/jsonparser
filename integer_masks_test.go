@@ -3,7 +3,7 @@ package jsonparser
 import "testing"
 
 // Verifies: SYS-REQ-112 [property]
-// reqproof:proptest index_simd.integerBlock, index_generic.integerBlock
+// reqproof:proptest index_simd.integerBlock, index_simd.integerMasks
 // MCDC SYS-REQ-112: addressed_container_is_array_or_object=T, container_count_reports_error=F, returns_container_element_count=T => TRUE
 func TestIntegerMaskLanes(t *testing.T) {
 	// Every possible byte at every lane and every alignment mod 64.
