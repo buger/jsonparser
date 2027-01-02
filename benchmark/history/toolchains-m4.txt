@@ -1,0 +1,40 @@
+{'revs': {'launch': 'faf14254f6280583071671db199ed1c696488021', 'v1.6.1': '5663ba4b4f9836695ac8a47d213dd3052583abf9', 'PR322': '4e0026d6818b0cdbe6f0706aeba6257fd1f3eb0e'}, 'expected': {'small': 8482456953156783222, 'large': 3104594136428344231}} goterm 45c1d39fe6b92d222144a46a24b526a452082f0f GOMAXPROCS=1
+new go version go1.26.3 darwin/arm64
+
+checked small times in ns/op, median then paired samples
+launch-new 203.07 199.76 204.07 204.76 203.23 202.91 199.42 202.06 200.91 201.92 223.69 204.51 206.99
+encoding-new 1944.85 1915.76 1928.86 1950.23 1960.45 1945.25 1944.30 1978.94 1944.45 1909.68 1893.16 1949.97 1964.90
+v1.6.1-new 498.89 499.27 502.84 497.74 500.16 494.00 495.39 495.84 489.05 500.23 498.53 499.25 511.62
+PR322-new 395.18 401.68 396.78 391.37 391.81 393.57 400.38 395.98 394.38 394.37 393.14 401.22 396.49
+
+checked large times in ns/op, median then paired samples
+launch-new 58940.18 58668.78 59363.45 59348.93 59428.07 59385.06 58749.35 58713.21 58982.44 58583.87 58897.92 58726.58 59291.67
+encoding-new 193533.78 193131.99 192454.17 195537.95 193718.90 193107.14 192831.25 194835.42 192328.87 195026.04 194995.39 193348.66 194884.67
+v1.6.1-new 30095.89 30307.95 29076.52 30815.89 30069.46 29720.48 30008.21 30122.32 30830.74 29025.57 30792.17 29817.17 30219.73
+PR322-new 10901.64 10858.04 10954.08 11318.21 10894.23 10860.45 11011.28 11029.08 10909.05 10766.28 10886.04 10936.10 10836.67
+
+2016 go test, unchecked (medium returns the wrong company)
+1 new BenchmarkJsonParserSmall 711092 171.7 ns/op 0 B/op 0 allocs/op
+1 new BenchmarkJsonParserMedium 31449 4297 ns/op 16 B/op 1 allocs/op
+1 new BenchmarkJsonParserLarge 2162 56855 ns/op 32 B/op 2 allocs/op
+2 new BenchmarkJsonParserSmall 703674 173.2 ns/op 0 B/op 0 allocs/op
+2 new BenchmarkJsonParserMedium 31824 3780 ns/op 16 B/op 1 allocs/op
+2 new BenchmarkJsonParserLarge 2138 56216 ns/op 32 B/op 2 allocs/op
+3 new BenchmarkJsonParserSmall 710426 172.2 ns/op 0 B/op 0 allocs/op
+3 new BenchmarkJsonParserMedium 31304 3875 ns/op 16 B/op 1 allocs/op
+3 new BenchmarkJsonParserLarge 2139 56099 ns/op 32 B/op 2 allocs/op
+4 new BenchmarkJsonParserSmall 706089 172.2 ns/op 0 B/op 0 allocs/op
+4 new BenchmarkJsonParserMedium 26942 3796 ns/op 16 B/op 1 allocs/op
+4 new BenchmarkJsonParserLarge 2140 56426 ns/op 32 B/op 2 allocs/op
+5 new BenchmarkJsonParserSmall 657654 171.2 ns/op 0 B/op 0 allocs/op
+5 new BenchmarkJsonParserMedium 31200 3803 ns/op 16 B/op 1 allocs/op
+5 new BenchmarkJsonParserLarge 2125 56191 ns/op 32 B/op 2 allocs/op
+6 new BenchmarkJsonParserSmall 700065 172.9 ns/op 0 B/op 0 allocs/op
+6 new BenchmarkJsonParserMedium 31210 3775 ns/op 16 B/op 1 allocs/op
+6 new BenchmarkJsonParserLarge 2144 55948 ns/op 32 B/op 2 allocs/op
+7 new BenchmarkJsonParserSmall 691126 171.0 ns/op 0 B/op 0 allocs/op
+7 new BenchmarkJsonParserMedium 31533 3725 ns/op 16 B/op 1 allocs/op
+7 new BenchmarkJsonParserLarge 2163 55640 ns/op 32 B/op 2 allocs/op
+8 new BenchmarkJsonParserSmall 706834 170.2 ns/op 0 B/op 0 allocs/op
+8 new BenchmarkJsonParserMedium 31508 3769 ns/op 16 B/op 1 allocs/op
+8 new BenchmarkJsonParserLarge 2156 55872 ns/op 32 B/op 2 allocs/op

@@ -1032,11 +1032,12 @@ reported about **194 µs** for the large query. The
 reported **20 µs**. I was tempted to put today's number next to those
 two and draw a line through them.
 
-Instead I compiled the original source with today's Go compiler and
-ran it on the same M4 Max as everything else. I also made every parser
-do something with the answers. Read all 32 usernames. Convert 30 topic
-IDs to integers. Read their 30 slugs. Feed those 92 values into the
-same checksum and compare the result with Python.
+For the comparison I compiled every Go version of jsonparser with
+Go 1.26.3, the same toolchain I used in July. I ran everything on one
+M4 Max and made every parser do something with the answers. Read all
+32 usernames. Convert 30 topic IDs to integers. Read their 30 slugs.
+Feed those 92 values into the same checksum and compare the result
+with Python.
 
 ![The same 92 values across ten years of Go and four other implementations](../benchmark/history/ten-years.svg)
 
@@ -1051,12 +1052,67 @@ On the tiny log record, 2016 me won. Four independent lookups took
 The flat record plays right to the strengths of that old byte search.
 There's no nested `company` to get in the way.
 
+### The 30 allocations I didn't optimize away
+
+I found [a comment I'd left in March 2016](https://github.com/buger/jsonparser/pull/24#issuecomment-201993148).
+I was running every benchmark on Go 1.6. I'd even put the version in
+the Dockerfile. I hadn't written down which machine produced that
+first table. Four days later I [named a Linode 1024](https://github.com/buger/jsonparser/commit/f2c2b8b2735d22420811aa89a96701839920b79a)
+and changed every number in it.
+
+I could still get the old Go compiler. I ran the original benchmark,
+the one that throws the answers away, on an AMD EPYC VM with Go 1.6.
+The 194 µs I published became **54.72 µs**.
+The memory numbers matched exactly, down to **120 bytes in 32 allocations**. Same parser, same Go release, same benchmark function.
+Whatever happened to the other 139 µs, I couldn't take credit for it.
+
+Then I built that same code with Go 1.26.3. The allocation count fell
+from **32 to 2**.
+
+Thirty is a familiar number in this benchmark. There are thirty topics,
+and [the first version of `GetNumber`](https://github.com/buger/jsonparser/blob/faf14254f6280583071671db199ed1c696488021/parser.go#L264)
+did this for every topic ID.
+
+```go
+val, err = strconv.ParseFloat(string(v), 64)
+```
+
+I asked each compiler what it thought about that line.
+
+```text
+Go 1.6      string(v) escapes to heap
+Go 1.26.3   string(v) does not escape
+```
+
+I [pulled the thirty topics out of the document](../benchmark/history/allocations.go.in)
+and measured just the ID lookups. Reading the bytes cost zero allocations
+on both versions. Asking for numbers cost thirty on Go 1.6 and zero on
+Go 1.26.3. There's the whole difference, down to the last allocation.
+
+What did that mean for speed? I went back to the query that checks
+all 92 answers. I changed Go first, then changed the parser, keeping
+the same virtual CPU throughout.
+
+![On one AMD VM, changing Go cut query time by 24% and updating the parser cut the remaining time by 69%](../benchmark/history/go-toolchain.svg)
+
+Upgrading Go alone took the 2016 code from **64.14 to 48.68 µs**.
+That includes ten years of changes to the compiler, runtime and
+standard library. I can't tell how many microseconds those allocations
+were worth. Switching to the new parser took it to **15.03 µs**.
+
+With Go 1.26.3 on both ends, that's **3.24×** the original throughput
+on the AMD VM. I [repeated this run on the M4 Max](../benchmark/history/README.md#what-did-go-and-the-machine-change)
+and got **5.41×**. The 2016 parser actually ran faster on the AMD VM.
+The new parser ran faster on the Mac. Even if I knew what computer I
+used in 2016, I couldn't correct for it with a single multiplier.
+
 ### What happened to the runner-up?
 
 GJSON was the closest competing library on the anniversary's large
 query. On the small record it was easyjson. I reran both, along with
 Sonic, the Go standard library, Blood's own JSON reader and native
-C++ simdjson. These are the checked queries. All times are medians.
+C++ simdjson. Back on the M4 Max, these are the medians from the
+first comparison, with a checksum for every query.
 
 | Parser | Log, ns | Profile, µs | Users and topics, µs |
 |---|---:|---:|---:|

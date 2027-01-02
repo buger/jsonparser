@@ -1,0 +1,6 @@
+go version go1.6 linux/amd64
+launch/src/github.com/buger/jsonparser/parser.go:264: string(v) escapes to heap
+allocations per 30 IDs: Get 0 GetNumber 30
+go version go1.26.3 linux/amd64
+launch/src/github.com/buger/jsonparser/parser.go:264:39: string(v) does not escape
+allocations per 30 IDs: Get 0 GetNumber 0

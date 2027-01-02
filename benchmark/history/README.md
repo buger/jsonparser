@@ -2,11 +2,12 @@
 
 The [July 2026 anniversary post](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser)
 compared several APIs and reported the quickest jsonparser method for
-each workload. We ran two separate experiments on an Apple M4 Max
-(macOS arm64, Go 1.26.3, `GOMAXPROCS=1`).
+each workload. We ran the first two experiments on an Apple M4 Max
+(macOS arm64, Go 1.26.3, `GOMAXPROCS=1`). The third also uses Linux x86-64.
 
 1. [Check the selected values](#the-same-results-on-the-same-machine) across old and new implementations. This includes Blood and native C++.
 2. [Replay the Go benchmarks](#replaying-the-anniversary-benchmarks) exactly as written to see what changed since the article. Many of those functions discard results.
+3. [Change Go versions and machines](#what-did-go-and-the-machine-change) with the parser held fixed, then measure what the parser contributed.
 
 ## The same results on the same machine
 
@@ -139,15 +140,94 @@ the GJSON string API won only seven of 12 pairs against its byte API
 on the profile. A separate 200-iteration allocation check reused the
 same queries.
 
+## What did Go and the machine change?
+
+The [first README](https://github.com/buger/jsonparser/blob/cb845b93bb86e4ff07130603ee70763e9f65845c/README.md#benchmarks)
+gives times and allocations. It leaves out the CPU and OS. The
+[Dockerfile](https://github.com/buger/jsonparser/blob/faf14254f6280583071671db199ed1c696488021/Dockerfile#L1)
+and [a comment from that week](https://github.com/buger/jsonparser/pull/24#issuecomment-201993148)
+both say Go 1.6. [Go 1.6.1 came out in April](https://go.dev/doc/devel/release#go1.6).
+The [March 24 change](https://github.com/buger/jsonparser/commit/f2c2b8b2735d22420811aa89a96701839920b79a)
+mentions a Linode 1024 and replaces all three numbers. We can't assign that
+machine to the March 20 results.
+
+### The same source under two Go toolchains
+
+Go 1.6 predates [native Go on Apple silicon](https://go.dev/doc/go1.16).
+We ran it alongside Go 1.26.3 on one virtual CPU of an AMD EPYC 7R13
+Linux VM. We also repeated the modern builds on the M4 Max. Here are the
+medians from the [x86-64](toolchains-x86.txt) and [arm64](toolchains-m4.txt)
+runs of this separate control. Both check every result. The launch
+parser fails the profile query, so we omitted that query from the checked runs.
+
+| Parser | Go | AMD log, ns | AMD users and topics, µs | M4 log, ns | M4 users and topics, µs |
+|---|---|---:|---:|---:|---:|
+| March 20, 2016 | 1.6 | 425 | 64.14 | — | — |
+| March 20, 2016 | 1.26.3 | 262 | 48.68 | 203 | 58.94 |
+| v1.6.1, anniversary | 1.26.3 | 688 | 37.43 | 499 | 30.10 |
+| PR #322 | 1.26.3 | 574 | 15.03 | 395 | 10.90 |
+| `encoding/json` into structs | 1.6 | 4,245 | 641.78 | — | — |
+| `encoding/json` into structs | 1.26.3 | 2,654 | 235.16 | 1,945 | 193.53 |
+
+![Changing Go and then changing jsonparser on one AMD VM](go-toolchain.svg)
+
+On the **same AMD VM**, the checked large query shows two effects, using
+ratios of medians.
+
+1. **Change Go alone.** The unmodified launch source took 24.1% less time
+   (1.32× throughput). For the small log it took 38.4% less time. This
+   includes the compiler, runtime and standard library. Typed
+   `encoding/json` itself gained 2.73× on the large input.
+2. **Keep Go 1.26.3 and change jsonparser.** The PR took 69.1% less time
+   than the launch version (3.24× throughput) and 59.8% less than v1.6.1.
+   This includes the API differences described above. The launch code
+   still won the flat log.
+
+Together the large-query changes gave 4.27× throughput on this VM. The
+two factors multiply. Both improvements held in 12 of 12 rounds. This
+measures one upgrade sequence. We did not compile the modern PR on Go 1.6.
+
+**Change environments.** Under Go 1.26.3 the PR's advantage over launch
+was 3.24× on the AMD VM and 5.41× in this M4 retest. Even the direction
+of the machine difference flipped between releases. The launch parser
+took less time on AMD and the PR took less time on the M4. CPU, code
+generation for each architecture, OS, load and virtualization can all
+matter. These measurements cannot tell us how much the 2016 hardware
+contributed. The larger comparison above is a different run on the M4,
+with more competitors and a different build setup.
+
+### Thirty allocations that went away
+
+We also ran just the [original Go benchmark functions](https://github.com/buger/jsonparser/blob/faf14254f6280583071671db199ed1c696488021/benchmark/benchmark_large_payload_test.go#L17-L32)
+with the original fixtures. These functions discard the answers. The
+old profile benchmark fetches `person` once up front. The checked driver
+starts each path at the root. Times are **ns/op**. Each rerun column
+shows the median of eight samples.
+
+| Original benchmark | Published March 20 | AMD, Go 1.6 | AMD, Go 1.26.3 | M4, Go 1.26.3 | AMD allocs/op, old → new Go |
+|---|---:|---:|---:|---:|---:|
+| Log | 714 | 331 | 213.2 | 171.95 | 2 → 0 |
+| Profile, wrong company | 11,442 | 4,089.5 | 3,562.5 | 3,788 | 2 → 1 |
+| Users and topics | 193,601 | 54,719 | 46,852.5 | 56,145 | 32 → 2 |
+
+On the large input the same source and Go release took **54.72 µs** on
+the VM versus the published **193.60 µs**. All three Go 1.6 allocation
+counts and byte counts matched the README. We lack the original host,
+build flags and run conditions, so this gap stays unassigned.
+
+The [2016 `GetNumber`](https://github.com/buger/jsonparser/blob/faf14254f6280583071671db199ed1c696488021/parser.go#L253-L266)
+called `strconv.ParseFloat(string(v), 64)`. Go 1.6 reported that
+`string(v)` escaped to the heap. Go 1.26.3 reported that it did not.
+The [allocation probe](allocations.go.in) collects the 30 topics once,
+then reads all 30 IDs 1,000 times with each method. [Raw results](allocations.txt)
+show zero allocations per pass for `Get` on either toolchain. `GetNumber`
+went from 30 to zero, accounting for the entire 32 → 2 difference.
+This identifies the allocation change. We have no breakdown of how
+much of the time change came from it.
+
 ## Replaying the anniversary benchmarks
 
-The [first README table](https://github.com/buger/jsonparser/blob/cb845b93bb86e4ff07130603ee70763e9f65845c/README.md#benchmarks)
-reported 714, 11,442 and 193,601 for the three jsonparser queries in
-March 2016. The launch medium result has the scope problem described above.
-The original medium benchmark fetched `person` up front. The checked
-comparison starts all paths at the root. The old numbers provide historical
-context only.
-
+Both the anniversary post and this rerun used Go 1.26.3 on an M4 Max.
 The first numeric column below reproduces the [v1.6.1 README](https://github.com/buger/jsonparser/blob/v1.6.1/README.md#benchmarks).
 The two middle columns rerun the unchanged Go benchmark functions from
 each revision. The final column compares only those two reruns, using
@@ -192,3 +272,48 @@ python3 -B benchmark/history/run.py --simdjson /path/to/simdjson/singleheader
 The third command verifies the [v5.6.1 single-header sources](https://github.com/simdjson/simdjson/tree/v5.6.1/singleheader)
 by SHA-256. Omit `--simdjson` to run without the C++ column. Use `--quick`
 to check outputs without collecting publishable timings.
+
+### Reproduce the toolchain comparison
+
+Use the [official Go archives](https://go.dev/dl/) for Linux amd64,
+extracted into separate GOROOTs. We verified SHA-256 against the
+[Go release manifest](https://go.dev/dl/?mode=json&include=all).
+
+| Go archive | SHA-256 |
+|---|---|
+| `go1.6.linux-amd64.tar.gz` | `5470eac05d273c74ff8bac7bef5bad0b5abbd1c4052efbdbc8db45332e836b0b` |
+| `go1.26.3.linux-amd64.tar.gz` | `2b2cfc7148493da5e73981bffbf3353af381d5f93e789c82c79aff64962eb556` |
+
+[The script](toolchains.py) builds isolated GOPATH trees because Go 1.6
+predates modules. It pins the [March 21 goterm source](https://github.com/buger/goterm/commit/45c1d39fe6b92d222144a46a24b526a452082f0f)
+that provides the launch parser's debug helper. It uses `ioutil.ReadFile`
+and `interface{}` in the drivers for compatibility. The parser files are
+unchanged. The 2016 Go test binary includes only the three jsonparser
+benchmarks, their empty helper and their original fixture file.
+
+```sh
+work=$(mktemp -d)
+curl -fsSL https://codeload.github.com/buger/goterm/tar.gz/45c1d39fe6b92d222144a46a24b526a452082f0f -o "$work/goterm.tgz"
+python3 -B benchmark/history/toolchains.py prepare "$work/case" "$work/goterm.tgz"
+cd "$work/case"
+# Replace these with your Go roots and select an available virtual CPU.
+old=/opt/go1.6
+new=/opt/go1.26.3
+taskset -c 2 python3 -B toolchains.py run "$new" --legacy "$old"
+
+export GOPATH="$PWD/launch" GO111MODULE=off CGO_ENABLED=0 GOMAXPROCS=1
+for GOROOT in "$old" "$new"; do
+    export GOROOT
+    "$GOROOT/bin/go" version
+    "$GOROOT/bin/go" build -gcflags=-m github.com/buger/jsonparser 2>&1 | grep 'parser.go:264'
+    "$GOROOT/bin/go" run probe.go large.json
+done
+```
+
+The prepared directory is portable. On the M4 we ran
+`python3 -B toolchains.py run "$(go env GOROOT)"` with Go 1.26.3.
+Use Python 3.9 or newer. Each checked run rotates the starting program
+over 12 rounds after warmup. Each round runs 140,000 small queries and
+1,400 large ones per parser, one fifth as many for the slower
+`encoding/json` control. The unchecked benchmark alternates the two Go
+versions over eight rounds after warmup with a 100 ms target.
