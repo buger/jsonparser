@@ -1,0 +1,113 @@
+namespace scanner_model
+
+// An independent stack of expected closing bytes serves as a specification
+// for the scanner's packed delimiter bits. This is a structural model only.
+@derive(Eq, Hash)
+struct State {
+    input: str,
+    expected: Vec<u8>,
+    mismatch: bool,
+    length: u8,
+    first: bool = true,
+}
+
+@derive(Eq, Copy, Show)
+enum Action { Array, Object, EndArray, EndObject, Quoted }
+
+@derive(Copy)
+struct Model { ignore_kind: bool = false }
+
+impl verify.Named<Action> for Model {
+    fn action_name(_m: Self, a: Action) -> str { "$a" }
+}
+
+impl verify.Model<State, Action> for Model {
+    fn init(_m: Self, mut out: Vec<State>) {
+        out.push(State { input: "[", expected: [']'], mismatch: false, length: 0 })
+        out.push(State { input: "{", expected: ['}'], mismatch: false, length: 0 })
+    }
+
+    fn actions(_m: Self, s: State, mut out: Vec<Action>) {
+        if s.mismatch || s.expected.len() == 0 || s.length == 7 { return }
+        out.push(.Array)
+        out.push(.Object)
+        out.push(.EndArray)
+        out.push(.EndObject)
+        out.push(.Quoted)
+    }
+
+    fn step(m: Self, s: State, a: Action) -> Option<State> {
+        let t = s.clone()
+        t.length += 1
+        // The actions choose the structure. Supply the grammar around each
+        // value so a missing key or comma cannot mask a delimiter error.
+        if a is .Array | .Object | .Quoted {
+            if !s.first { t.input.push(",") }
+            if s.expected[s.expected.len() - 1] == '}' { t.input.push(r#""k":"#) }
+        }
+        t.first = a is .Array | .Object
+        match a {
+            .Array => { t.input.push("["); t.expected.push(']') },
+            .Object => { t.input.push("{"); t.expected.push('}') },
+            .Quoted => { t.input.push(r#""0123456\"]}[[{""#) },
+            .EndArray | .EndObject => {
+                let close = if a is .EndArray { ']' } else { '}' }
+                t.input.push(if a is .EndArray { "]" } else { "}" })
+                let want = t.expected.pop() ?? 0
+                t.mismatch = !m.ignore_kind && want != close
+            },
+        }
+        .Some(t)
+    }
+
+    fn check(_m: Self, s: State, mut broken: Vec<verify.FailureId>) {
+        let complete = !s.mismatch && s.expected.len() == 0
+        // Repeat with 63 outer arrays so the very next nested container
+        // crosses from the 64-bit register into the second packed word.
+        let wrapped = ""
+        for _ in 0..63 { wrapped.push("[") }
+        wrapped.push(s.input)
+        for _ in 0..63 { wrapped.push("]") }
+        let ok = agrees(s.input, complete) && agrees(wrapped, complete)
+        if !ok {
+            broken.push(verify.FailureId.invariant("root", .Custom("delimiter-span")))
+        }
+    }
+}
+
+priv fn agrees(input: str, complete: bool) -> bool {
+    let data = input.clone()
+    if complete { data.push(",trailing") }
+    try {
+        let found = jsonparser.get(data, [])?
+        complete && found.end == input.len() && std.bytes.cmp(found.raw, input) is .Equal
+    } catch {
+        jsonparser.LookupError.Malformed => !complete,
+        _ => false,
+    }
+}
+
+test "selected root span agrees with the stack model" {
+    let spec = verify.spec<Model, State, Action>(Model {})
+    let result = spec.try_explore(.{ name: "root-span" })
+    let assert .Proved { stats: .Graph { states, edges, depth, .. } } = result.verdict
+    assert states == 31872
+    assert edges == 31870
+    assert depth == 7
+}
+
+test "negative control catches a model that accepts mismatched closers" {
+    let spec = verify.spec<Model, State, Action>(Model { ignore_kind: true })
+    let result = spec.try_explore(.{ name: "wrong-kind" })
+    let assert .Violated { id, witness: .Trace { steps, root }, .. } = result.verdict
+    assert id.kind == .Custom("delimiter-span")
+    assert root == .Some(0)
+    assert steps.len() == 1
+    assert steps[0] is .EndObject
+}
+
+test "a prior stop at the state budget is not a proof" {
+    let spec = verify.spec<Model, State, Action>(Model {})
+    let result = spec.try_explore(.{ name: "small-budget", max_states: .Some(32) })
+    assert result.verdict is .Bounded { reason: .MaxStates, .. }
+}

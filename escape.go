@@ -230,71 +230,88 @@ const lowerHex = "0123456789abcdef"
 // quotation marks.
 // SYS-REQ-014
 func Escape(in string) []byte {
-	var stackbuf [unescapeStackBufSize]byte
-	return appendJSONLiteral(stackbuf[:0], in)
+	size, first, end := measureJSONLiteral(in)
+	return appendJSONLiteral(make([]byte, 0, size), in, first, end)
 }
 
+// Locate the part that needs escaping so that the writer can copy both
+// plain ends directly. For an all-plain string, first and end equal len(in).
 // SYS-REQ-009, SYS-REQ-014
-func appendJSONLiteral(out []byte, in string) []byte {
-	out = append(out, '"')
-
-	start := 0
-	for i := 0; i < len(in); i++ {
-		c := in[i]
-		if c >= 0x20 && c != '"' && c != '\\' {
-			continue
-		}
-
-		out = append(out, in[start:i]...)
-		switch c {
-		case '"', '\\':
-			out = append(out, '\\', c)
-		case '\b':
-			out = append(out, '\\', 'b')
-		case '\f':
-			out = append(out, '\\', 'f')
-		case '\n':
-			out = append(out, '\\', 'n')
-		case '\r':
-			out = append(out, '\\', 'r')
-		case '\t':
-			out = append(out, '\\', 't')
-		default:
-			out = append(out, '\\', 'u', '0', '0', lowerHex[c>>4], lowerHex[c&0x0f])
-		}
-		start = i + 1
+func measureJSONLiteral(in string) (size, first, end int) {
+	for first < len(in) && escapeExtra[in[first]] == 0 {
+		first++
 	}
+	end = len(in)
+	for end > first && escapeExtra[in[end-1]] == 0 {
+		end--
+	}
+	return first + jsonKeyLen(in[first:end]) + (len(in) - end), first, end
+}
 
-	out = append(out, in[start:]...)
+// Extra bytes for a JSON string body. Control bytes use a six-byte Unicode
+// escape except for the five short escapes. Quote and backslash also double.
+var escapeExtra = [256]byte{
+	5, 5, 5, 5, 5, 5, 5, 5,
+	1, 1, 1, 5, 1, 1, 5, 5,
+	5, 5, 5, 5, 5, 5, 5, 5,
+	5, 5, 5, 5, 5, 5, 5, 5,
+	'"': 1, '\\': 1,
+}
+
+var shortEscape = [256]byte{
+	'"': '"', '\\': '\\', '\b': 'b', '\f': 'f', '\n': 'n', '\r': 'r', '\t': 't',
+}
+
+// Only in[first:end] needs checking. Keys can pass the entire range.
+// SYS-REQ-009, SYS-REQ-014
+func appendJSONLiteral(out []byte, in string, first, end int) []byte {
+	out = append(out, '"')
+	out = append(out, in[:first]...)
+	for i := first; i < end; i++ {
+		c := in[i]
+		switch escapeExtra[c] {
+		case 0:
+			out = append(out, c)
+		case 1:
+			out = append(out, '\\', shortEscape[c])
+		default:
+			out = append(out, '\\', 'u', '0', '0', lowerHex[c>>4], lowerHex[c&15])
+		}
+	}
+	out = append(out, in[end:]...)
 	return append(out, '"')
 }
 
 // jsonKeyLen includes quotes and the extra bytes written by appendJSONLiteral.
-// SYS-REQ-009
+// SYS-REQ-009, SYS-REQ-014
 func jsonKeyLen(key string) int {
 	n := len(key) + 2
-	for i := 0; i < len(key); i++ {
-		switch key[i] {
-		case '"', '\\', '\b', '\f', '\n', '\r', '\t':
-			n++
-		default:
-			if key[i] < 0x20 {
-				n += 5 // Six bytes for a Unicode escape in place of one byte.
-			}
-		}
+	// Each byte adds at most five. Four additions fit in a byte.
+	i := 0
+	for ; i <= len(key)-4; i += 4 {
+		n += int(escapeExtra[key[i]] + escapeExtra[key[i+1]] + escapeExtra[key[i+2]] + escapeExtra[key[i+3]])
+	}
+	for ; i < len(key); i++ {
+		n += int(escapeExtra[key[i]])
 	}
 	return n
 }
 
 // SYS-REQ-009
 func writeJSONKey(buffer []byte, key string) int {
-	return len(appendJSONLiteral(buffer[:0], key))
+	return len(appendJSONLiteral(buffer[:0], key, 0, len(key)))
 }
 
 // SetString replaces the value at keys with val encoded as a JSON string.
 // SYS-REQ-009
 func SetString(data []byte, val string, keys ...string) ([]byte, error) {
-	return Set(data, Escape(val), keys...)
+	size, first, end := measureJSONLiteral(val)
+	out, slot, err := setSlot(nil, DefaultConfig, data, keys, size, false)
+	if err != nil {
+		return nil, err
+	}
+	appendJSONLiteral(slot[:0], val, first, end)
+	return out, nil
 }
 
 // Unescape decodes a JSON string body. The input and output may overlap.

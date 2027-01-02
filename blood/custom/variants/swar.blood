@@ -1,0 +1,52 @@
+// Kernel: stop_swar checks eight bytes using a subtraction mask.
+// Reference: custom/variants/scalar.blood#stop_scalar
+// Test: custom/scanner_tests.blood#all string scanners stop on the same byte in every lane and tail
+namespace jsonparser
+
+// Go unescapedQuote's little-endian first-hit trick. A borrow can
+// introduce spurious hits only after the first matching byte.
+@inline(always) @overflow(wrap)
+priv fn word_masks(w: u64) -> (u64, u64) {
+    let mask = (w ^ 0xffffffffffffffff) & 0x8080808080808080
+    let quotes = ((w ^ 0x2222222222222222) - 0x0101010101010101) & mask
+    let special = (((w ^ 0x5c5c5c5c5c5c5c5c) - 0x0101010101010101)
+        | (w - 0x2020202020202020)) & mask
+    (quotes, special)
+}
+
+@inline(always)
+priv fn word_hits(w: u64) -> u64 {
+    let (quotes, special) = word_masks(w)
+    quotes | special
+}
+
+// Container scans only need the offset after a string. Keep the masks
+// separate to identify a closing quote without loading d[hit] again.
+// A zero mask has 64 trailing zeros, after every real lane in the word.
+@inline(always) @overflow(wrap)
+priv fn after_string_swar(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    while i + 8 <= d.len() {
+        let (quotes, special) = word_masks(std.bytes.load_u64_le(d, i))
+        if (quotes | special) != 0 {
+            let q = quotes.trailing_zeros()
+            let other = special.trailing_zeros()
+            if q < other { return i + q / 8 + 1 }
+            return escape_end(d, i + other / 8)? + 1
+        }
+        i += 8
+    }
+    quoted(d, i)?.0 + 1
+}
+
+@inline(always) @overflow(wrap)
+priv fn stop_swar(d: [u8], start: u64) -> u64 {
+    let i = start
+    while i + 8 <= d.len() {
+        let w = std.bytes.load_u64_le(d, i)
+        let hits = word_hits(w)
+        if hits != 0 { return i + hits.trailing_zeros() / 8 }
+        i += 8
+    }
+    tail(d, i)
+}

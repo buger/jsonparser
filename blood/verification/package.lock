@@ -1,0 +1,14 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "verify"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.27"
+      commit: "635fdfc3b31d20361847ba01d5da6d3fd8193937"
+      hash: "blake3:d1f071c3f44a5455db67fe85210b6ce3425b7e9b32ed8f49f118ddfca0f45721"
+      path: "pkg/verify"
+      test_only: true
+    }
+  ]
+}

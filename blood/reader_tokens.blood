@@ -1,0 +1,76 @@
+namespace jsonparser
+
+// A skipped number can cross any number of input windows. Track its
+// grammar without storing its digits or converting it to a machine number.
+@derive(Copy)
+priv enum ScalarState {
+    Start, Minus, Zero, Integer, Dot, Fraction, Exponent, Sign, Power,
+    Word(u8, u64), Complete,
+}
+
+priv fn scalar_complete(s: ScalarState) -> bool {
+    s is .Zero | .Integer | .Fraction | .Power | .Complete
+}
+
+priv fn scalar_step(s: ScalarState, c: u8) -> ScalarState fails { LookupError } {
+    match s {
+        .Start | .Minus => {
+            if c == '0' { return .Zero }
+            if digit(c) { return .Integer }
+            if s is .Start {
+                if c == '-' { return .Minus }
+                if c == 'n' || c == 't' || c == 'f' { return .Word(c, 1) }
+            }
+        },
+        .Word(first, at) => {
+            let word: [u8] = if first == 'n' { b"null" } else if first == 't' { b"true" } else { b"false" }
+            if word[at] != c { fail .Malformed }
+            if at + 1 == word.len() { return .Complete }
+            return .Word(first, at + 1)
+        },
+        .Zero | .Integer | .Fraction => {
+            if digit(c) && !(s is .Zero) { return s }
+            if c == '.' && !(s is .Fraction) { return .Dot }
+            if c == 'e' || c == 'E' { return .Exponent }
+        },
+        .Dot => { if digit(c) { return .Fraction } },
+        .Exponent | .Sign | .Power => {
+            if digit(c) { return .Power }
+            if s is .Exponent && (c == '-' || c == '+') { return .Sign }
+        },
+        .Complete => (),
+    }
+    fail .Malformed
+}
+
+// For a skipped string, buf holds at most one UTF-8 scalar. Escapes
+// and continuation bytes can straddle a chunk boundary.
+priv fn skip_string_byte(mut r: ReaderParser, b: u8) fails { LookupError } {
+    if b < 32 { fail .Malformed }
+    if r.hex_left != 0 {
+        if !digit(b) && ((b | 32) < 'a' || (b | 32) > 'f') { fail .Malformed }
+        r.hex_left -= 1
+        return
+    }
+    if r.utf8_left == 0 && r.escaped {
+        r.escaped = false
+        if b == 'u' { r.hex_left = 4; return }
+        if std.json.is_simple_escape(b) || (b == 39 && r.config.allow_single_quotes) { return }
+        if !r.config.allow_unknown_escapes { fail .Malformed }
+    }
+    if r.utf8_left > 0 || b >= 128 {
+        if r.utf8_left == 0 {
+            r.utf8_left = if b < 224 { 2 } else if b < 240 { 3 } else { 4 }
+        }
+        r.buf.push(b)
+        r.utf8_left -= 1
+        if r.utf8_left == 0 {
+            if !std.bytes.is_valid_utf8(r.buf) { fail .Malformed }
+            r.buf.clear()
+        }
+    } else if b == '\\' { r.escaped = true }
+    else if b == r.quote {
+        r.quote = 0
+        read_complete(mut r)?
+    }
+}

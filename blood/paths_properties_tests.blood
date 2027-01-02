@@ -1,0 +1,40 @@
+namespace jsonparser
+test "property compiled paths decode arbitrary quoted keys" (seed: u64, mut t: std.Tape) {
+    let key = t.draw<str>()
+    let encoded = std.json.encode(key)
+    let path = compile_path(encoded)?
+    let d = "{"
+    d.push(encoded)
+    d.push(":42}")
+    assert path.parts().len() == 1
+    assert path.parts()[0] == key
+    assert path.get_int(d)? == 42
+}
+test "property sparse wildcard edits preserve unrelated fields" (seed: u64, mut t: std.Tape) {
+    let d = "["
+    let expected = "["
+    let count = t.pick(21)
+    let present: u64 = 0
+    for i in 0..count {
+        if i > 0 { d.push(","); expected.push(",") }
+        if t.pick(2) == 0 {
+            d.push("{}")
+            expected.push("{}")
+        } else {
+            d.push("{\"k\":[$present]}")
+            expected.push("{\"k\":[null]}")
+            present += 1
+        }
+    }
+    d.push("]")
+    expected.push("]")
+    let path = ["[*]", "k", "[*]"]
+    let it = each_key_wildcard(d, path)?
+    for i in 0..present {
+        let .Some((index, v)) = it.next()? else { assert false; return }
+        assert i == index
+        assert get_int(v.raw, [])? == i.to_i64()
+    }
+    assert it.next()? is .None
+    assert std.bytes.eq(set_wildcard(d, "null", path)?, expected)
+}

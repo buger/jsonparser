@@ -64,7 +64,7 @@ func (c Config) GetString(data []byte, keys ...string) (string, error) {
 // Set replaces the value addressed by keys using c's parsing options.
 // SYS-REQ-115
 func (c Config) Set(data []byte, value []byte, keys ...string) ([]byte, error) {
-	return setConfig(c, data, value, keys...)
+	return setConfig(nil, c, data, value, keys, false)
 }
 
 // Delete removes the value addressed by keys using c's parsing options.

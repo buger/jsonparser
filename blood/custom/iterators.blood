@@ -1,0 +1,88 @@
+namespace jsonparser
+
+@derive(Copy)
+priv struct StrictCursor {
+    data: [u8],
+    pos: u64,
+    depth: u64,
+    first: bool,
+}
+
+priv fn strict_open(data: [u8], path: [str], open: u8) -> StrictCursor fails { LookupError } {
+    let i = seek(data, path)?
+    if i >= data.len() || path.len() >= std.json.MAX_DEPTH { fail .Malformed }
+    if data[i] != open { fail .WrongType }
+    StrictCursor { data, pos: i + 1, depth: path.len() + 1, first: true }
+}
+
+priv fn cursor_start(it: StrictCursor, close: u8) -> Option<u64> fails { LookupError } {
+    if !it.first && it.pos < it.data.len() && it.data[it.pos] == ',' {
+        return .Some(space(it.data, it.pos + 1))
+    }
+    let i = space(it.data, it.pos)
+    if i >= it.data.len() { fail .Malformed }
+    if it.data[i] == close { return .None }
+    if it.first { return .Some(i) }
+    if it.data[i] != ',' { fail .Malformed }
+    .Some(space(it.data, i + 1))
+}
+
+@derive(Copy)
+pub struct Elements {
+    priv cursor: StrictCursor,
+    priv batch: IntegerBatch,
+}
+
+pub fn elements(data: [u8], path: [str]) -> Elements fails { LookupError } {
+    Elements { cursor: strict_open(data, path, '[')?, batch: EMPTY_BATCH }
+}
+
+@inline(always)
+pub fn Elements.next(mut it: Elements) -> Option<Value> fails { LookupError } {
+    let d = it.cursor.data
+    // Inside a batch the separator and its width are already known.
+    let i = it.cursor.pos + it.batch.width
+    if it.batch.commas == 0 {
+        let .Some(start) = cursor_start(it.cursor, ']')? else { return .None }
+        i = start
+    }
+    let end = take_integer(mut it.batch, d, i)
+    let v = if end == i { strict_value(d, i, it.cursor.depth)? }
+        else { Value { raw: d[i..end], kind: .Number, end } }
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some(v)
+}
+
+// The first value has already been delivered. Count all remaining
+// complete values in this batch without constructing their slices.
+priv fn count_batch(mut it: Elements) -> u64 {
+    let mask = it.batch.commas
+    if mask == 0 { return 0 }
+    it.cursor.pos = it.batch.base + 63 - mask.leading_zeros()
+    it.batch.commas = 0
+    mask.popcount()
+}
+
+@derive(Copy)
+pub struct Fields { priv cursor: StrictCursor }
+
+pub fn fields(data: [u8], path: [str]) -> Fields fails { LookupError } {
+    Fields { cursor: strict_open(data, path, '{')? }
+}
+
+pub fn Fields.next(mut it: Fields) -> Option<([u8], Value)> fails { LookupError } {
+    let .Some(i) = cursor_start(it.cursor, '}')? else { return .None }
+    let (end, start) = strict_member(it.cursor.data, i)?
+    let v = strict_value(it.cursor.data, start, it.cursor.depth)?
+    it.cursor.pos = v.end
+    it.cursor.first = false
+    .Some((it.cursor.data[i + 1..end], v))
+}
+
+/// The position of the closing bracket after the last element.
+pub fn Elements.offset(it: Elements) -> Option<u64> {
+    let i = space(it.cursor.data, it.cursor.pos)
+    if i < it.cursor.data.len() && it.cursor.data[i] == ']' { return .Some(i) }
+    .None
+}

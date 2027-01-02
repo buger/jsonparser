@@ -1,0 +1,273 @@
+namespace jsonparser
+
+// SYS-REQ-009, SYS-REQ-010, SYS-REQ-033, SYS-REQ-035, SYS-REQ-118.
+// A replacement needs a sound prefix, even in skipped siblings. A miss
+// also needs the longest matching parent and proof it closes. Keep both
+// in one iterative walk, including when a duplicate key resumes a path.
+@derive(Copy)
+priv struct EditSite {
+    depth: u64,
+    key: u64,
+    start: u64,
+    end: u64,
+}
+
+@derive(Copy)
+priv struct EditFrame {
+    open: u64,
+    active: bool,
+    count: u64,
+    wanted: u64,
+}
+
+@derive(Copy)
+priv enum EditMode { Locate, Validate }
+
+priv fn edit_scan(d: [u8], path: [str], mode: EditMode) -> EditSite fails { LookupError } {
+    let root = space(d, 0)
+    if root == d.len() { fail .Malformed }
+    let best = EditSite { depth: 0, key: root, start: root, end: 0 }
+    // Keep ordinary edits allocation-free until the output is constructed.
+    let frames = [EditFrame { open: 0, active: false, count: 0, wanted: 0 }; 4]
+    let spill = Vec.new<EditFrame>()
+    let depth: u64 = 0
+    let i = root
+    let key = root
+    let active = mode is .Locate
+    let checked_until: u64 = 0
+    let repaired = false
+    loop {
+        if i >= d.len() { fail .Malformed }
+        if active && depth == path.len() {
+            if repaired { fail .Malformed }
+            let end = token(d, i)?.0
+            return EditSite { depth, key, start: i, end }
+        }
+        if active && depth > best.depth {
+            if repaired { fail .Malformed }
+            best = EditSite { depth, key, start: i, end: 0 }
+        }
+        if d[i] == '{' || d[i] == '[' {
+            let wanted = d.len()
+            if active && d[i] == '[' {
+                // An indexed edit needs a complete array. One outer
+                // delimiter check covers all arrays nested inside it.
+                if i >= checked_until { checked_until = block(d, i)? }
+                wanted = index_of(path[depth]) ?? d.len()
+            }
+            let frame = EditFrame { open: i, active, count: 0, wanted }
+            if depth < 4 { frames[depth] = frame } else { spill.push(frame) }
+            depth += 1
+            i = space(d, i + 1)
+        } else {
+            let end = token(d, i)?.0
+            if i == best.start { best.end = end }
+            i = space(d, end)
+        }
+        loop {
+            if depth == 0 {
+                if mode is .Locate && i != d.len() { fail .Malformed }
+                return best
+            }
+            if i >= d.len() { fail .Malformed }
+            let level = depth - 1
+            let frame = if level < 4 { frames[level] } else { spill[level - 4] }
+            let object = d[frame.open] == '{'
+            let close = if object { '}' } else { ']' }
+            if d[i] == ',' {
+                i = space(d, i + 1)
+                if i >= d.len() { fail .Malformed }
+                // Only creation can consume an existing final comma.
+                if d[i] == close {
+                    if mode is .Validate || frame.open != best.start { fail .Malformed }
+                    repaired = true
+                } else if frame.count == 0 { fail .Malformed }
+            } else if frame.count > 0 && d[i] != close { fail .Malformed }
+            if d[i] == close {
+                if frame.open == best.start { best.end = i + 1 }
+                if level >= 4 { let _ = spill.pop() ?? frame }
+                depth = level
+                i = space(d, i + 1)
+                continue
+            }
+            key = i
+            if object {
+                let m = member(d, i)?
+                active = frame.active && matches(d[m.start..m.end], m.escaped, path[level])
+                i = m.value
+            } else {
+                active = frame.active && frame.count == frame.wanted
+            }
+            if level < 4 { frames[level].count += 1 } else { spill[level - 4].count += 1 }
+            break
+        }
+    }
+}
+
+priv fn trim_edit_space(d: [u8], end: u64) -> u64 {
+    let i = end
+    while i > 0 && std.json.is_ws(d[i - 1]) { i -= 1 }
+    i
+}
+
+// Shape depends on the spelling, even for an index too large to fit u64.
+priv fn edit_index(s: [u8]) -> bool {
+    if s.len() < 3 || s[0] != '[' || s[s.len() - 1] != ']' { return false }
+    for c in s[1..s.len() - 1] { if !digit(c) { return false } }
+    true
+}
+
+// Locate first. The same plan can be applied to the original bytes of a
+// normalized document or emitted inside an existing wildcard output.
+@derive(Copy)
+priv struct InsertPlan {
+    start: u64,
+    end: u64,
+    nested: u64,
+    comma: bool = false,
+    member: bool = false,
+}
+
+priv fn insert_plan(data: [u8], path: [str], site: EditSite) -> InsertPlan fails { LookupError } {
+    let start = site.start
+    let end = site.end
+    let nested = site.depth
+    if nested == path.len() { return InsertPlan { start, end, nested } }
+    if nested == 0 {
+        if data[start] != '{' && data[start] != '[' { fail .Missing }
+        if data[start] == '[' && path[0].len() == 0 { fail .Missing }
+    }
+    let array = edit_index(path[nested])
+    if (array && data[start] == '[') || (!array && data[start] == '{') {
+        let at = end - 1
+        let last = trim_edit_space(data, at)
+        if data[last - 1] == ',' {
+            at = last - 1
+            last = trim_edit_space(data, at)
+        }
+        if last > start + 1 || (!array && nested == 0) {
+            return InsertPlan { start: at, end: end - 1, nested: nested + 1,
+                comma: last > start + 1, member: !array }
+        }
+    }
+    InsertPlan { start, end, nested }
+}
+
+@derive(Copy)
+priv enum InsertKind { Raw, Text, Singleton }
+
+priv fn emit_insert(mut out: Vec<u8>, plan: InsertPlan, path: [str], value: [u8], kind: InsertKind) {
+    if plan.comma { out.push(',') }
+    if plan.member {
+        append_escaped(mut out, path[plan.nested - 1])
+        out.push(':')
+    }
+    // Create one container per selector, without padding sparse arrays.
+    for k in plan.nested..path.len() {
+        if edit_index(path[k]) { out.push('[') }
+        else {
+            out.push('{')
+            append_escaped(mut out, path[k])
+            out.push(':')
+        }
+    }
+    match kind {
+        .Raw => out.push_bytes(value),
+        .Text => append_escaped(mut out, value),
+        .Singleton => { out.push('['); out.push_bytes(value); out.push(']') },
+    }
+    let k = path.len()
+    while k > plan.nested {
+        k -= 1
+        out.push(if edit_index(path[k]) { ']' } else { '}' })
+    }
+}
+
+priv fn apply_insert(data: [u8], plan: InsertPlan, path: [str], value: [u8], kind: InsertKind) -> Vec<u8> {
+    // Reserve the plain JSON length. Escaped text can still grow the vector.
+    let size = data.len() - (plan.end - plan.start) + value.len()
+    if !(kind is .Raw) { size += 2 }
+    if plan.comma { size += 1 }
+    if plan.member { size += path[plan.nested - 1].len() + 3 }
+    for k in plan.nested..path.len() {
+        size += if edit_index(path[k]) { 2 } else { path[k].len() + 5 }
+    }
+    let out = Vec.with_capacity<u8>(size)
+    out.push_bytes(data[..plan.start])
+    emit_insert(mut out, plan, path, value, kind)
+    out.push_bytes(data[plan.end..])
+    out
+}
+
+priv fn set_site(data: [u8], path: [str]) -> EditSite fails { LookupError } {
+    if path.len() == 0 || space(data, 0) == data.len() { fail .Missing }
+    edit_scan(data, path, .Locate)?
+}
+
+/// Replace a raw JSON value or create the missing path. The input is borrowed.
+pub fn set(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
+    let site = set_site(data, path)?
+    if site.depth == path.len() { return splice_bytes(data, site.start, site.end, value) }
+    apply_insert(data, insert_plan(data, path, site)?, path, value, .Raw)
+}
+
+/// Encode text as a quoted JSON string before setting it.
+pub fn set_string(data: [u8], value: str, path: [str]) -> Vec<u8> fails { LookupError } {
+    let site = set_site(data, path)?
+    apply_insert(data, insert_plan(data, path, site)?, path, value, .Text)
+}
+
+/// Append to the root or a nested array. A missing path creates a singleton.
+pub fn append(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
+    let mode = if path.len() == 0 { EditMode.Validate } else { EditMode.Locate }
+    let site = edit_scan(data, path, mode)?
+    if site.depth != path.len() {
+        return apply_insert(data, insert_plan(data, path, site)?, path, value, .Singleton)
+    }
+    if data[site.start] != '[' { fail .WrongType }
+    if mode is .Locate {
+        let _ = edit_scan(data[site.start..site.end], [], .Validate)?
+    }
+    let at = site.end - 1
+    let out = Vec.with_capacity<u8>(data.len() + value.len() + 1)
+    out.push_bytes(data[..at])
+    if space(data, site.start + 1) != at { out.push(',') }
+    out.push_bytes(value)
+    out.push_bytes(data[at..])
+    out
+}
+
+priv fn delete_plan(data: [u8], path: [str]) -> (u64, u64) fails { LookupError } {
+    if path.len() == 0 { return (0, data.len()) }
+    let site = edit_scan(data, path, .Locate)?
+    if site.depth != path.len() { fail .Missing }
+    // Unlike replacement, removal joins two siblings and needs a closed root.
+    let _ = block(data, space(data, 0))?
+    let start = trim_edit_space(data, site.key)
+    let end = site.end
+    let next = space(data, end)
+    if next >= data.len() { fail .Malformed }
+    if data[next] == ',' {
+        end = next + 1
+        next = space(data, end)
+        if next >= data.len() { fail .Malformed }
+    } else if data[next] != '}' && data[next] != ']' { fail .Malformed }
+    if (data[next] == '}' || data[next] == ']') && start > 0 && data[start - 1] == ',' {
+        start -= 1
+        if next == site.end { start = trim_edit_space(data, start) }
+    }
+    (start, end)
+}
+
+/// Return the edited document and whether a complete member was removed.
+pub fn delete_found(data: [u8], path: [str]) -> (Vec<u8>, bool) {
+    let bounds = try { delete_plan(data, path)? } catch {
+        _ => return (splice_bytes(data, 0, 0, b""), false)
+    }
+    (splice_bytes(data, bounds.0, bounds.1, b""), true)
+}
+
+/// An absent or unusable path leaves the document unchanged.
+pub fn delete(data: [u8], path: [str]) -> Vec<u8> {
+    delete_found(data, path).0
+}

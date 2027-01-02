@@ -1,0 +1,158 @@
+namespace jsonparser
+
+priv fn add(sum: i64, data: [u8], path: [str]) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    let v = get(data, path)?
+    hash_bytes(sum, v.bytes())
+}
+
+@overflow(wrap)
+priv fn hash_bytes(sum: i64, bytes: [u8]) -> i64 {
+    let h = sum
+    for c in bytes { h = h * 31 + c.to_i64() }
+    h * 31 + 256
+}
+
+@overflow(wrap)
+priv fn rows(sum: i64, data: [u8], name: str, path: [str]) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    let it = elements(data, path)?
+    let column = [name.clone()]
+    let h = sum
+    loop {
+        let .Some(v) = it.next()? else { break }
+        if name == "slug" { h = h * 31 + get_int(v.raw, ["id"])? }
+        h = add(h, v.raw, column)?
+    }
+    h
+}
+
+// Flat EachKey workload. Consume matches in source order and stop
+// immediately once all four requested keys have been seen.
+@overflow(wrap)
+priv fn each(data: [u8]) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    let keys = ["uuid", "tz", "ua", "st"]
+    let remaining = 15u64
+    let h = 0i64
+    let it = fields(data, [])?
+    while remaining != 0 {
+        let .Some((key, v)) = it.next()? else { fail .Missing }
+        for j in 0..4u64 {
+            let flag = 1u64 << j
+            if (remaining & flag) != 0 && std.json.key_eq(key, keys[j]) {
+                remaining ^= flag
+                if j == 1 || j == 3 { h = h * 31 + get_int(v.raw, [])? }
+                else { h = hash_bytes(h, v.bytes()) }
+                break
+            }
+        }
+    }
+    h
+}
+
+// Each call passes a literal so the compiler specializes the element loop.
+@inline(always) @overflow(wrap)
+priv fn array_total(data: [u8], convert: bool) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    let it = elements(data, [])?
+    let sum = 0i64
+    loop {
+        let .Some(v) = it.next()? else { break }
+        sum += if convert { parse_int(v.raw)? } else { v.raw.len().to_i64() }
+    }
+    sum
+}
+
+priv fn pull_count(data: [u8]) -> u64 fails { std.json.Bad } {
+    let p = std.json.Pull.new(data)
+    p.enter_array()?
+    let count = 0u64
+    while p.next_elem_kind()? is .Some {
+        p.skip_value()?
+        count += 1
+    }
+    count
+}
+
+@inline(always) @overflow(wrap)
+priv fn pull_array_total(data: [u8], convert: bool) -> i64 fails { std.json.Bad } {
+    let p = std.json.Pull.new(data)
+    p.enter_array()?
+    let sum = 0i64
+    loop {
+        if p.next_elem_kind()? is .None { break }
+        sum += if convert { p.read_i64()? } else { p.read_raw()?.len().to_i64() }
+    }
+    sum
+}
+
+@overflow(wrap)
+priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    if mode == "set" { return hash_bytes(0, set(data, "1234", ["user", "id"])?) }
+    if mode == "append" { return hash_bytes(0, append(data, "1234", ["items"])?) }
+    if mode == "delete" { return hash_bytes(0, delete(data, ["user", "id"])) }
+    if mode == "integer" { return parse_int(data)? }
+    if mode == "document" {
+        let v = get(data, [])?
+        return (v.raw.len() * 31 + v.end).to_i64()
+    }
+    if mode == "multi" {
+        let paths: [[str]; 4] = [["uuid"], ["tz"], ["ua"], ["st"]]
+        let hits = each_key(data, paths)
+        let h = 0i64
+        loop {
+            let .Some((j, v)) = hits.next()? else { break }
+            if j == 1 || j == 3 { h = h * 31 + parse_int(v.raw)? }
+            else { h = hash_bytes(h, v.bytes()) }
+        }
+        if hits.offset() is .None { fail .Missing }
+        return h
+    }
+    if mode == "each" { return each(data)? }
+    if mode == "small" {
+        let h = add(0, data, ["uuid"])? * 31 + get_int(data, ["tz"])?
+        return add(h, data, ["ua"])? * 31 + get_int(data, ["st"])?
+    }
+    if mode == "medium" {
+        let h = add(0, data, ["person", "name", "fullName"])? * 31 + get_int(data, ["person", "github", "followers"])?
+        return rows(add(h, data, ["company"])?, data, "url", ["person", "gravatar", "avatars"])?
+    }
+    if mode == "array-count" { return get_array_len(data, [])?.to_i64() }
+    if mode == "array-index" { return get_int(data, ["[5599]"])? }
+    if mode == "array-raw" { return array_total(data, false)? }
+    if mode == "array-int" { return array_total(data, true)? }
+    if mode != "large" { fail .WrongType }
+    rows(rows(0, data, "username", ["users"])?, data, "slug", ["topics", "topics"])?
+}
+
+@overflow(wrap)
+priv fn run(file: str, mode: str, n: u64) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, jsonparser.LookupError } {
+    let data = std.sys.Fs.read(file)?
+    let expected = once(data, mode)?
+    let size = data.len()
+    let both = data.clone()
+    both.push_bytes(data)
+    let sum: i64 = 0
+    let start = std.perf.now_ns()
+    for i in 0..n {
+        let off = i % 2 * size
+        sum += once(both[off..off + size], mode)?
+    }
+    let elapsed = std.perf.now_ns() - start
+    std.sys.Stdio.write_out("$elapsed $expected $sum\n")?
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {
+        let args = std.os.args()
+        if args.len() != 3 { return 2 }
+        let n = std.num.parse_u64(args[2]) ?? 0
+        if n == 0 { return 2 }
+        try {
+            run(args[0], args[1], n)?
+            0
+        } catch {
+            _ => {
+                std.sys.Stdio.write_err_bytes("Cannot read fixture or extract benchmark fields.\n") ?? ()
+                1
+            }
+        }
+    }
+}

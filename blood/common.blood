@@ -1,0 +1,44 @@
+namespace jsonparser
+
+@derive(Copy, Eq, Show)
+pub enum LookupError { Missing, WrongType, BadIndex, Malformed, Overflow, NullValue, FloatOverflow(bool), NoProgress }
+
+/// A borrowed token and its exclusive end offset in the input.
+@derive(Copy)
+pub struct Value {
+    pub raw: [u8],
+    pub kind: std.json.Kind,
+    pub end: u64,
+}
+
+/// Like Go Get, remove string quotes but preserve escapes.
+pub fn Value.bytes(v: Value) -> [u8] {
+    if v.kind is .Str { return v.raw[1..v.raw.len() - 1] }
+    v.raw
+}
+
+priv fn index_of(s: [u8]) -> u64 fails { LookupError } {
+    if s.len() < 3 || s[0] != '[' || s[s.len() - 1] != ']' { fail .BadIndex }
+    let n: u64 = 0
+    for c in s[1..s.len() - 1] {
+        if c < '0' || c > '9' { fail .BadIndex }
+        let digit = (c - '0').to_u64()
+        if n > (18446744073709551615u64 - digit) / 10 { fail .BadIndex }
+        n = n * 10 + digit
+    }
+    n
+}
+
+/// Go ArrayEach reports end minus the unquoted payload length.
+pub fn Value.array_offset(v: Value) -> u64 { v.end - v.bytes().len() }
+
+pub fn Value.type_name(v: Value) -> str {
+    match v.kind {
+        .Str => "string",
+        .Number => "number",
+        .Bool => "boolean",
+        .Null => "null",
+        .Object => "object",
+        .Array => "array",
+    }
+}

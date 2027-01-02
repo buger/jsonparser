@@ -1,0 +1,113 @@
+namespace jsonparser
+
+test "syntax extensions are independent and preserve original ranges" {
+    let single = Config { allow_single_quotes: true, allow_unknown_escapes: false, max_buffer_size: 0 }
+    let unknown = Config { allow_single_quotes: false, allow_unknown_escapes: true, max_buffer_size: 0 }
+    let d = r#"{'a"b':'a\'b', 'x\q':'y\z"'}"#
+    assert (DEFAULT_CONFIG.get_string(d, ["a\"b"]) ?? "") == ""
+    assert single.get_string(d, ["a\"b"])? == "a'b"
+    assert (single.get_string(d, ["xq"]) ?? "") == ""
+    assert unknown.get_string(r#"{"a":"x\q"}"#, ["a"])? == "xq"
+    assert (unknown.get_string(d, ["xq"]) ?? "") == ""
+    assert LENIENT.get_string(d, ["xq"])? == "yz\""
+    let v = LENIENT.get(d, ["xq"])?
+    assert v.end == d.len() - 1
+    assert std.bytes.eq(v.raw, r#"'y\z"'"#)
+    assert (LENIENT.get_string(r#"'\uoops'"#, []) ?? "") == ""
+    assert (LENIENT.get_string("'x\ny'", []) ?? "") == ""
+}
+
+test "extended iterators keep source bytes after normalization" {
+    let d = r#"{'x\q': ['a"b','c\d'], 'y': 2}"#
+    let obj = LENIENT.fields(d, [])?
+    let .Some((k, v)) = obj.next()? else { assert false; return }
+    assert std.bytes.eq(k, r#"x\q"#)
+    assert std.bytes.eq(v.raw, r#"['a"b','c\d']"#)
+    let .Some((name, num)) = obj.next()? else { assert false; return }
+    assert std.bytes.eq(name, "y")
+    assert std.bytes.eq(num.raw, "2")
+    assert obj.next()? is .None
+    let it = LENIENT.elements(d, ["xq"])?
+    let .Some(a) = it.next()? else { assert false; return }
+    assert std.bytes.eq(a.bytes(), r#"a"b"#)
+    let .Some(b) = it.next()? else { assert false; return }
+    assert std.bytes.eq(b.bytes(), r#"c\d"#)
+    assert it.next()? is .None
+}
+
+test "extended mutations preserve untouched quotes and escapes" {
+    let d = r#"{'a"b':'x\q','n':1,'k':'end'}"#
+    assert std.bytes.eq(LENIENT.set(d, "true", ["n"])?, r#"{'a"b':'x\q','n':true,'k':'end'}"#)
+    assert std.bytes.eq(LENIENT.delete(d, ["n"]), r#"{'a"b':'x\q','k':'end'}"#)
+    assert std.bytes.eq(LENIENT.delete(d, ["a\"b"]), r#"{'n':1,'k':'end'}"#)
+}
+
+test "strict configured iterators return original slices" {
+    let input = r#"{"a":[true, false]}"#
+    let obj = DEFAULT_CONFIG.fields(input, [])?
+    let .Some((k, v)) = obj.next()? else { assert false; return }
+    assert std.bytes.eq(k, "a")
+    assert std.bytes.eq(v.raw, "[true, false]")
+    let it = DEFAULT_CONFIG.elements(input, ["a"])?
+    let .Some(first) = it.next()? else { assert false; return }
+    assert std.bytes.eq(first.raw, "true")
+    let .Some(second) = it.next()? else { assert false; return }
+    assert std.bytes.eq(second.raw, "false")
+    assert it.next()? is .None
+}
+
+test "lenient decoded keys and original offsets" {
+    let it = LENIENT.fields(r#"{'x\q':7}"#, [])?
+    let .Some((key, v)) = it.next_decoded()? else { assert false; return }
+    assert key == "xq" && v.end == 8
+    let array = LENIENT.elements(r#"['a\q']"#, [])?
+    assert array.next()? is .Some(_)
+    assert (array.offset() ?? 0) == 6
+}
+
+test "unknown escape removal cannot repair a broken Unicode escape" {
+    assert try { LENIENT.get_string(r#""\u\0061""#, [])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+    assert LENIENT.get_string(r#""\u0061\q""#, [])? == "aq"
+}
+
+// Escapes that already follow JSON syntax and bare apostrophes in a
+// double-quoted string must not allocate a normalized document.
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+priv fn borrowed_config_reads(c: Config, data: [u8]) fails { LookupError } {
+    let value = c.get(data, ["items", "[0]"])?
+    assert std.bytes.eq(value.raw, "7")
+    let array = c.elements(data, ["items"])?
+    let .Some(first) = array.next()? else { assert false; return }
+    assert first.end == value.end
+    let fields = c.fields(data, [])?
+    assert fields.next()? is .Some(_)
+}
+
+test "configured reads borrow ordinary JSON escapes and apostrophes" {
+    let doc = r#"{"skip":"don't \"quote\" \\q \n \u0041","items":[7]}"#
+    borrowed_config_reads(LENIENT, doc)?
+    borrowed_config_reads(Config { allow_single_quotes: false, allow_unknown_escapes: true, max_buffer_size: 0 }, doc)?
+    borrowed_config_reads(Config { allow_single_quotes: true, allow_unknown_escapes: false, max_buffer_size: 0 }, doc)?
+}
+
+test "configured offsets track changes across bulk copies and escaped quotes" {
+    let padding = ""
+    for _ in 0..270 {
+        let doc = "{\"skip\":\"$padding\\n don't\",'a':{'b':'$padding\"\\q'},'x':[7]}"
+        let bytes: [u8] = doc
+        let v = LENIENT.get(bytes, ["x", "[0]"])?
+        assert v.end == bytes.len() - 2 && std.bytes.eq(v.raw, "7")
+        let a = LENIENT.elements(bytes, ["x"])?
+        let .Some(first) = a.next()? else { assert false; return }
+        assert v.end == first.end && (a.offset() ?? 0) == first.end
+        assert LENIENT.get_string(bytes, ["a", "b"])? == "$padding\"q"
+        let edited = LENIENT.set(bytes, "8", ["x", "[0]"])?
+        assert std.bytes.eq(edited[..v.end - 1], bytes[..v.end - 1])
+        assert std.bytes.eq(edited[v.end - 1..], "8]}")
+        let bad = "{\"skip\":\"$padding\\u00\\q\",'ok':7}"
+        assert try { LENIENT.get(bad, ["ok"])?; false } catch { LookupError.Malformed => true, _ => ? }
+        padding.push("x")
+    }
+}

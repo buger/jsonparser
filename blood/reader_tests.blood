@@ -1,0 +1,143 @@
+namespace jsonparser
+
+test "streaming one byte reads retry duplicate keys and stop at the matched value" {
+    let cfg = Config { allow_single_quotes: true, allow_unknown_escapes: true, max_buffer_size: 1 }
+    let data: [u8] = r#"{'a':{},'a':[{"ignore":"[\"]"},{"\u0062":'x\q\n'}]} trailing"#
+    let path = ["a", "[1]", "b"]
+    let r = ReaderParser.new(path, cfg)
+    let i = 0u64
+    while i < data.len() && !r.ready() {
+        assert r.feed(data[i..])? == 1
+        i += 1
+    }
+    assert r.ready()
+    assert i < data.len()
+    let v = r.get()?
+    assert v.end == i
+    assert std.bytes.eq(v.raw, r#"'x\q\n'"#)
+    assert r.get_string()? == "xq\n"
+}
+
+test "streaming root array releases each element before reading more" {
+    let data: [u8] = r#" [true , 42,"a\nb",{"x":[1,2]}, null] rest"#
+    let r = ReaderParser.array(DEFAULT_CONFIG)
+    let i = 0u64
+    for expected in ["true", "42", r#""a\nb""#, r#"{"x":[1,2]}"#, "null"] {
+        while i < data.len() && !r.ready() && !r.done() {
+            i += r.feed(data[i..i + 1])?
+        }
+        let v = r.get()?
+        assert std.bytes.eq(v.raw, expected)
+        assert v.end == i
+        r.advance()?
+    }
+    i += r.feed(data[i..])?
+    assert r.done()
+    r.finish()?
+    assert i == data.len() - 5
+}
+
+test "streaming EOF terminates numbers and rejects truncated input" {
+    let r = ReaderParser.new([], DEFAULT_CONFIG)
+    assert r.feed("42")? == 2
+    assert !r.ready()
+    r.finish()?
+    assert std.bytes.eq(r.get()?.raw, "42")
+    for source in ["[", "[42", "[0,", "[0,]", "[0 1]", "[{\"x\":1]", "[\"a"] {
+        let data: [u8] = source
+        let it = ReaderParser.array(DEFAULT_CONFIG)
+        let bad = try {
+            let i = 0u64
+            while i < data.len() && !it.done() {
+                i += it.feed(data[i..])?
+                if it.ready() { it.advance()? }
+            }
+            it.finish()?
+            false
+        } catch { LookupError.Malformed => true, _ => ? }
+        assert bad
+    }
+}
+
+test "streaming empty member name and missing member" {
+    let path = [""]
+    let r = ReaderParser.new(path, DEFAULT_CONFIG)
+    let _ = r.feed(r#"{"":"ok"}"#)?
+    assert r.get_string()? == "ok"
+    let missing = ReaderParser.new(path, DEFAULT_CONFIG)
+    let _ = missing.feed(r#"{"other":"value"}"#)?
+    assert missing.done()
+    assert try { missing.finish()?; false } catch { LookupError.Missing => true, _ => ? }
+}
+
+test "property streaming fuzz randomized chunk boundaries agree with direct lookup" (seed: u64, mut t: std.Tape) {
+    let key = t.draw<str>()
+    let text = t.draw<str>()
+    let doc = "{\"skip\":[{},[42]],\"items\":[null,{"
+    doc.push(std.json.encode(key))
+    doc.push(": ")
+    doc.push(std.json.encode(text))
+    doc.push("}]}")
+    let data: [u8] = doc
+    let path = ["items", "[1]", key.clone()]
+    let direct = get(data, path)?
+    let r = ReaderParser.new(path, DEFAULT_CONFIG)
+    let i = 0u64
+    while i < data.len() && !r.ready() && !r.done() {
+        let end = i + 1 + t.pick(13)
+        if end > data.len() { end = data.len() }
+        i += r.feed(data[i..end])?
+    }
+    r.finish()?
+    let found = r.get()?
+    assert std.bytes.eq(found.raw, direct.raw)
+    assert found.end == direct.end
+    assert r.get_string()? == text
+}
+
+test "streaming skips long siblings and retains values spanning the window" {
+    let data = Vec.new<u8>()
+    data.push_bytes(b"{\"ignore\":\"")
+    for _ in 0..70000 { data.push('x') }
+    data.push_bytes(b"\",\"name\":\"")
+    for _ in 0..90000 { data.push('y') }
+    data.push_bytes(b"\"}")
+    let r = ReaderParser.new(["name"], DEFAULT_CONFIG)
+    assert r.feed(data)? == 65536
+    assert !r.ready()
+    let used = 65536u64
+    while used < data.len() && !r.ready() && !r.done() {
+        used += r.feed(data[used..])?
+    }
+    let value = r.get()?
+    assert value.end == data.len() - 1
+    assert value.bytes().len() == 90000
+    for b in value.bytes() { assert b == 'y' }
+}
+
+test "streaming empty chunk limit resets when data arrives" {
+    let r = ReaderParser.new([], DEFAULT_CONFIG)
+    for _ in 0..99 { assert r.feed("")? == 0 }
+    assert r.feed("[")? == 1
+    for _ in 0..99 { assert r.feed("")? == 0 }
+    assert try { r.feed("")?; false } catch { LookupError.NoProgress => true, _ => ? }
+    assert try { r.finish()?; false } catch { LookupError.NoProgress => true, _ => ? }
+}
+
+test "streaming validates skipped subtrees across one-byte windows" {
+    let cases: [str] = ["[1 2]", "[1,]", "[tru]", "01", "1e+", "nullz",
+        r#"{"x":}"#, r#""\q""#, r#""\u12Z4""#]
+    for bad in cases {
+        let r = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+        let doc: [u8] = "{\"ignored\":$bad,\"ok\":7}"
+        let rejected = try {
+            for i in 0..doc.len() { let _ = r.feed(doc[i..i + 1])? }
+            false
+        } catch { LookupError.Malformed => true, _ => ? }
+        assert rejected
+    }
+    let good: [u8] = r#"{"a":[{"ok":4},true,false,null,-1.25E-09,"🐈\u0061"],"ok":7}"#
+    let it = ReaderParser.new(["ok"], DEFAULT_CONFIG)
+    for i in 0..good.len() { let _ = it.feed(good[i..i + 1])? }
+    assert std.bytes.eq(it.get()?.raw, "7")
+}

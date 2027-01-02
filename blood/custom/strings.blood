@@ -1,0 +1,87 @@
+namespace jsonparser
+
+@derive(Copy)
+priv enum Variant { Scalar, Swar, Split, Merged, Simd, Hybrid }
+
+@inline(always)
+priv fn stop(d: [u8], i: u64) -> u64 {
+    match SELECTED {
+        .Scalar => stop_scalar(d, i),
+        .Swar | .Split | .Merged => stop_swar(d, i),
+        .Simd => stop_simd(d, i),
+        .Hybrid => stop_hybrid(d, i),
+    }
+}
+
+@inline
+priv fn tail(d: [u8], start: u64) -> u64 {
+    let i = start
+    while i < d.len() {
+        let c = d[i]
+        if c == '"' || c == '\\' || c < 32 { break }
+        i += 1
+    }
+    i
+}
+
+// Return the closing quote and whether decoding may be needed.
+@inline(always)
+priv fn quoted(d: [u8], start: u64) -> (u64, bool) fails { LookupError } {
+    let i = stop(d, start)
+    if i < d.len() && d[i] == '"' { return (i, false) }
+    (escape_end(d, i)?, true)
+}
+
+@inline(always)
+priv fn after_escape(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    if i + 1 >= d.len() || d[i] != '\\' { fail .Malformed }
+    let c = d[i + 1]
+    i += 2
+    if c == 'u' {
+        if i + 4 > d.len() { fail .Malformed }
+        for x in d[i..i + 4] {
+            let lower = x | 32
+            if !digit(x) && (lower < 'a' || lower > 'f') { fail .Malformed }
+        }
+        i += 4
+    } else if !std.json.is_simple_escape(c) { fail .Malformed }
+    i
+}
+
+@cold
+priv fn escape_end(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    loop {
+        i = after_escape(d, i)?
+        // Escapes often cluster. Avoid starting another wide scan if
+        // the next special byte is only a few characters away.
+        if SELECTED is .Swar {
+            let until = i + 4
+            while i < d.len() && i < until {
+                let b = d[i]
+                if b == '"' { return i }
+                if b == '\\' || b < 32 { break }
+                i += 1
+            }
+            if i < until { continue }
+        }
+        i = stop(d, i)
+        if i < d.len() && d[i] == '"' { return i }
+    }
+}
+
+@inline
+priv fn matches(raw: [u8], escaped: bool, key: str) -> bool {
+    if !escaped { return std.bytes.eq(raw, key) }
+    let want: [u8] = key
+    if raw.len() == want.len() { return std.json.key_eq(raw, key) }
+    if raw.len() < want.len() || want.len() == 0 { return false }
+    if raw[0] != want[0] && raw[0] != '\\' { return false }
+    if std.json.key_eq(raw, key) { return true }
+    // Go substitutes U+FFFD for an unpaired surrogate in a member name.
+    let text: [u8] = key
+    if text.len() < 3 || raw.len() < 6 || raw.find_byte(0, raw.len(), '\\') == raw.len() { return false }
+    if text.find(0, text.len(), "�") == text.len() { return false }
+    try { parse_string(raw)? == key } catch { _ => false }
+}

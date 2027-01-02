@@ -1,0 +1,29 @@
+package main
+
+import jp "github.com/buger/jsonparser"
+
+func get(d []byte, keys ...string) []byte {
+	v, _, _, err := jp.Get(d, keys...)
+	check(err)
+	return v
+}
+
+func number(d []byte, keys ...string) int64 {
+	n, err := jp.GetInt(d, keys...)
+	check(err)
+	return n
+}
+
+func parse(v []byte) int64 {
+	n, err := jp.ParseInt(v)
+	check(err)
+	return n
+}
+
+func walk(d []byte, visit func([]byte), keys ...string) {
+	_, err := jp.ArrayEach(d, func(v []byte, _ jp.ValueType, _ int, err error) {
+		check(err)
+		visit(v)
+	}, keys...)
+	check(err)
+}

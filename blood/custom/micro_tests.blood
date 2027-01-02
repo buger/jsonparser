@@ -1,0 +1,27 @@
+namespace jsonparser
+
+@inline(always)
+priv fn run_scan(mut b: std.perf.Bencher, data: [u8], scan: ([u8], u64) -> u64) -> u64 {
+    let n = 0u64
+    while b.step() {
+        let start = (n & 7).black_box()
+        n = n.wrapping_add(scan(data, start))
+    }
+    n
+}
+
+priv const SHORT: str = r#".......uuid","remaining payload here""#
+priv const LONG: str = r#".......0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789","remaining payload here""#
+
+pub fn bench_short_swar(mut b: std.perf.Bencher) -> u64 {
+    run_scan(mut b, SHORT, stop_swar)
+}
+pub fn bench_short_simd(mut b: std.perf.Bencher) -> u64 {
+    run_scan(mut b, SHORT, stop_simd)
+}
+pub fn bench_long_swar(mut b: std.perf.Bencher) -> u64 {
+    run_scan(mut b, LONG, stop_swar)
+}
+pub fn bench_long_simd(mut b: std.perf.Bencher) -> u64 {
+    run_scan(mut b, LONG, stop_simd)
+}

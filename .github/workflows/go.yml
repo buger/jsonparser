@@ -1,0 +1,53 @@
+name: Supported Go versions
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  supported:
+    name: Go ${{ matrix.go }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        go: [stable, oldstable]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      # Fail if the module requires a newer toolchain than the one under test.
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+          cache: false
+      - run: go version
+      - run: go vet ./...
+      # Race builds select the portable scanner. Exercise native assembly too.
+      - run: go test -count=1 -timeout=5m ./...
+      - run: go test -count=1 -timeout=5m -tags=purego ./...
+      - run: go test -count=1 -timeout=5m -race ./...
+
+  minimum:
+    name: Library build at the Go 1.13 minimum
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.13.15'
+          cache: false
+      # The library supports older Go releases than the native fuzz tests.
+      - run: |
+          go version
+          GOARCH=amd64 go build .
+          GOARCH=arm64 go build .
+          GOARCH=386 go build .
+        env:
+          CGO_ENABLED: '0'

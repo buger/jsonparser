@@ -1,0 +1,81 @@
+namespace jsonparser
+
+test "raw token, unescaped text and exclusive offset" {
+    let data = r#" {"a\u0062":[null, "x\ny"]}"#
+    let v = get(data, ["ab", "[1]"])?
+    assert v.kind is .Str
+    assert std.bytes.cmp(v.bytes(), r#"x\ny"#) is .Equal
+    assert v.end == 25
+    assert get_string(data, ["ab", "[1]"])? == "x\ny"
+    assert get(data, ["ab", "[0]"])?.kind is .Null
+}
+
+test "typed reads and first duplicate" {
+    assert get_int(r#"{"n":-2,"n":3}"#, ["n"])? == -2
+    assert get_boolean("[false,true]", ["[1]"])?
+    assert get_float("1.5e2", [])? == 150.0
+    assert get_int("9223372036854775807", [])? == 9223372036854775807i64
+    assert (get_int("9223372036854775808", []) ?? 42) == 42
+}
+
+test "traversal rejects bad syntax and missing paths" {
+    assert (get_int("[0,]", ["[1]"]) ?? 42) == 42
+    assert (get_int("[0]", ["[2]"]) ?? 42) == 42
+    assert (get_int("[0]", ["[18446744073709551616]"]) ?? 42) == 42
+    assert (get_int("{}", ["missing"]) ?? 42) == 42
+    assert (get_int(r#"{"bad":01,"n":5}"#, ["n"]) ?? 42) == 42
+}
+
+test "iterate nested containers in source order" {
+    let data = r#"{"a":[1, {"nested":2}], "b":true}"#
+    let obj = fields(data, [])?
+    let .Some((k, v)) = obj.next()? else { assert false; return }
+    assert std.json.key_eq(k, "a")
+    assert v.kind is .Array
+    let .Some((key, val)) = obj.next()? else { assert false; return }
+    assert std.json.key_eq(key, "b")
+    assert val.kind is .Bool
+    assert obj.next()? is .None
+    let it = elements(data, ["a"])?
+    let .Some(first) = it.next()? else { assert false; return }
+    assert first.kind is .Number
+    let .Some(second) = it.next()? else { assert false; return }
+    assert get_int(second.raw, ["nested"])? == 2
+    assert it.next()? is .None
+}
+
+test "typed reads follow the first complete path" {
+    let d = r#"{"a":{},"a":{"s":"a\nb","b":false,"n":1.25,"i":7}}"#
+    assert get_string(d, ["a", "s"])? == "a\nb"
+    assert !get_boolean(d, ["a", "b"])?
+    assert get_float(d, ["a", "n"])? == 1.25
+    assert get_int(d, ["a", "i"])? == 7
+}
+
+test "typed lookup failures" {
+    assert try { get_int("true", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_boolean("1", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_string("null", [])?; false } catch { LookupError.NullValue => true, _ => ? }
+    assert try { get_float("[]", [])?; false } catch { LookupError.WrongType => true, _ => ? }
+    assert try { get_float_with_range_error("1e999", [])?; false } catch { LookupError.FloatOverflow(negative) => !negative, _ => ? }
+}
+
+test "Go iteration offsets and decoded keys" {
+    let it = elements(r#" ["a",0 ]"#, [])?
+    let .Some(v) = it.next()? else { assert false; return }
+    assert v.array_offset() == 4 && v.type_name() == "string"
+    assert it.next()? is .Some(_)
+    assert (it.offset() ?? 0) == 8
+    let obj = fields(r#"{"\u0061":1}"#, [])?
+    let .Some((key, value)) = obj.next_decoded()? else { assert false; return }
+    assert key == "a" && value.type_name() == "number"
+}
+
+test "an indexed lookup stops after the selected value like Pull" {
+    assert get_int("[[9", ["[0]", "[0]"])? == 9
+    compare_strict("[[9", ["[0]", "[0]"])
+    assert get_int(r#"[{"b":0"#, ["[0]", "b"])? == 0
+    assert get_int(r#"{"a":{},"a":[[0"#, ["a", "[0]", "[0]"])? == 0
+    assert get_int("[[9]", ["[0]", "[0]"])? == 9
+    assert get_int("[9", ["[0]"])? == 9
+}

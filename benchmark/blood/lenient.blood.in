@@ -1,0 +1,17 @@
+@overflow(wrap)
+priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    if mode == "get" {
+        let v = LENIENT.get(data, ["target"])?
+        return hash_bytes(v.end.to_i64(), v.raw)
+    }
+    if mode == "text" { return hash_bytes(0, LENIENT.get_string(data, ["target"])?) }
+    if mode == "set" { return hash_bytes(0, LENIENT.set(data, "2", ["target"])?) }
+    if mode == "del" { return hash_bytes(0, LENIENT.delete(data, ["target"])) }
+    let it = LENIENT.fields(data, [])?
+    let sum = 0i64
+    loop {
+        let .Some((key, value)) = it.next()? else { break }
+        sum += value.end.to_i64()
+    }
+    sum
+}

@@ -1,0 +1,25 @@
+// Replacement for once() in main.blood.in. Hash every byte of an edit.
+@overflow(wrap)
+priv fn once(data: [u8], mode: str) -> i64 fails { std.json.Bad, jsonparser.LookupError } {
+    if mode == "existing" { return hash_bytes(0, set(data, "1", ["id"])?) }
+    if mode == "create" { return hash_bytes(0, set(data, "1", ["missing", "child"])?) }
+    if mode == "text" { return hash_bytes(0, set_string(data, "a plain text", ["id"])?) }
+    if mode == "quoted" { return hash_bytes(0, set_string(data, "a\nb", ["id"])?) }
+    if mode == "singleton" { return hash_bytes(0, append(data, "1", ["missing", "child"])?) }
+    if mode == "config" { return hash_bytes(0, LENIENT.set(data, "1", ["id"])?) }
+    if mode == "edit" {
+        let out = set_wildcard(data, "1", ["items", "[*]", "id"])?
+        return hash_bytes(0, out)
+    }
+    let width = if mode == "split" { 7u64 } else { 1024u64 }
+    let r = ReaderParser.new(["target"], Config {
+        allow_single_quotes: false, allow_unknown_escapes: false, max_buffer_size: width
+    })
+    let i = 0u64
+    while i < data.len() && !r.ready() && !r.done() {
+        i += r.feed(data[i..])?
+    }
+    r.finish()?
+    let got = r.get()?
+    hash_bytes(got.end.to_i64(), got.raw)
+}

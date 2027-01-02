@@ -1,0 +1,27 @@
+namespace jsonparser
+
+// Offsets let lookup and iteration share a parser without copying keys
+// or holding a borrow across an iterator update.
+@derive(Copy)
+priv struct Member {
+    start: u64,
+    end: u64,
+    escaped: bool,
+    value: u64,
+}
+
+@inline
+priv fn member(d: [u8], i: u64) -> Member fails { LookupError } {
+    if i >= d.len() || d[i] != '"' { fail .Malformed }
+    let start = i + 1
+    let (end, escaped) = quoted(d, start)?
+    let colon = space(d, end + 1)
+    if colon >= d.len() || d[colon] != ':' { fail .Malformed }
+    let value = space(d, colon + 1)
+    Member { start, end, escaped, value }
+}
+
+priv fn checked_member(d: [u8], i: u64) -> Member fails { LookupError } {
+    let (end, value) = strict_member(d, i)?
+    return Member { start: i + 1, end, escaped: true, value }
+}

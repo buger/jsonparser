@@ -1,8 +1,12 @@
 package apitest
 
 import (
+	"bytes"
 	"errors"
+	"os"
 	"reflect"
+	"strconv"
+	"strings"
 	"testing"
 
 	jp "github.com/buger/jsonparser"
@@ -426,6 +430,114 @@ func TestSetWildcardExpansionErrors(t *testing.T) {
 		got, err := jp.SetWildcard(data, []byte("2"), "a", "[*]", "x", "[*]")
 		if got != nil || err != tc.want || string(data) != tc.doc {
 			t.Fatalf("SetWildcard(%s) = %q, %v, want nil, %v, input now %q", tc.doc, got, err, tc.want, data)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-113
+// reqproof:proptest:skip targeted regression test; not a property-test subject
+// SYS-REQ-113:nominal:nominal
+// MCDC SYS-REQ-113: wildcard_expansion_is_resolvable=T, wildcard_path_resolves_to_every_matched_element=T, wildcard_reports_target_error=F => TRUE
+func TestSetWildcardAllocatesPerDocumentNotPerElement(t *testing.T) {
+	const elements = 512
+	data := []byte(`{"a":[` + strings.Repeat("0,", elements-1) + `0]}`)
+	want := `{"a":[` + strings.Repeat("1,", elements-1) + `1]}`
+
+	var got []byte
+	var err error
+	allocs := testing.AllocsPerRun(3, func() {
+		got, err = jp.SetWildcard(data, []byte("1"), "a", "[*]")
+	})
+	if err != nil || string(got) != want {
+		t.Fatalf("SetWildcard() = %s, %v, want %s", got, err, want)
+	}
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 8 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("SetWildcard() allocated %.0f times for %d elements", allocs, elements)
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-113
+// reqproof:proptest:skip targeted comparisons with concrete indexed Set calls
+// SYS-REQ-113:malformed_input:negative
+// SYS-REQ-113:boundary:nominal
+func TestWildcardIndexedSetParity(t *testing.T) {
+	for _, tc := range []struct {
+		doc, value string
+		count      int
+		suffix     []string
+	}{
+		{`[{"x":0{}},{}]`, "1", 2, []string{"x"}},
+		{`[[1,],{}]`, "1", 2, []string{"[0]"}},
+		{`[0,0,0]`, "}", 3, nil},
+		// Even a malformed replacement can change the next index.
+		{`[0,0,0]`, "1,2", 3, nil},
+		{`[{},{"x":0{}}]`, "1", 2, []string{"x"}},
+		{`[ {  }, null, "s", 1, [] ]`, "true", 5, []string{""}},
+		{`[ {"x":0}, {"x":1,"x":2}, {  }, "s", null ]`, `[0,1]`, 5, []string{"x"}},
+		{`[ "", "x\n", "🦋", [],{} ]`, `"y"`, 5, nil},
+		{`[{"[1]":0},[0,1],null]`, "7", 3, []string{"[1]"}},
+	} {
+		checkWildcardIndexes(t, tc.doc, tc.value, tc.count, tc.suffix)
+	}
+}
+
+func checkWildcardIndexes(t *testing.T, doc, value string, count int, suffix []string) {
+	t.Helper()
+	want := []byte(doc)
+	var wantErr error
+	for i := 0; i < count; i++ {
+		path := append([]string{"[" + strconv.Itoa(i) + "]"}, suffix...)
+		want, wantErr = jp.Set(want, []byte(value), path...)
+		if wantErr != nil {
+			break
+		}
+	}
+	raw := []byte(doc + "sentinel")
+	got, err := jp.SetWildcard(raw[:len(doc)], []byte(value), append([]string{"[*]"}, suffix...)...)
+	if err != wantErr || !bytes.Equal(got, want) || (got == nil) != (want == nil) || string(raw) != doc+"sentinel" {
+		t.Errorf("SetWildcard(%q, %q, %q) = %q, %v, want %q, %v; input now %q", doc, value, suffix, got, err, want, wantErr, raw)
+	}
+}
+
+func BenchmarkWildcardEdits(b *testing.B) {
+	for _, n := range []int{16, 256, 1024} {
+		for _, w := range []struct {
+			name, before, after string
+			path                []string
+		}{
+			{"replace", `{"id":0}`, `{"id":1}`, []string{"items", "[*]", "id"}},
+			{"insert", `{}`, `{"id":1}`, []string{"items", "[*]", "id"}},
+			{"scalar", "0", "1", []string{"items", "[*]"}},
+		} {
+			doc := func(v string) []byte { return []byte(`{"items":[` + strings.Repeat(v+",", n-1) + v + "]}") }
+			in, want := doc(w.before), doc(w.after)
+			b.Run(w.name+"/"+strconv.Itoa(n), func(b *testing.B) {
+				b.ReportAllocs()
+				for i := 0; i < b.N; i++ {
+					got, err := jp.SetWildcard(in, []byte("1"), w.path...)
+					if err != nil || !bytes.Equal(got, want) {
+						b.Fatalf("unexpected output %q, %v", got, err)
+					}
+				}
+			})
+		}
+	}
+}
+
+// Verifies: SYS-REQ-009, SYS-REQ-113 [property]
+// reqproof:proptest wildcard.SetWildcard, wildcard.resume, parser.setConfig, parser.setSlot, parser.insertSlot, parser.missingSlot, parser.spliceSlot
+// Compare the bulk write with concrete Set calls, including intermediate
+// results that change later indexes or damage the mutation prefix.
+func TestPropertyWildcardConcretePaths(t *testing.T) {
+	elements := []string{`{"x":0}`, `{ }`, `{"x":0,"x":1}`, `"text"`, `[0,1]`, `null`, `{"x":0{}}`}
+	for _, a := range elements {
+		for _, b := range elements {
+			for _, suffix := range [][]string{nil, {"x"}, {""}, {"[1]"}, {"a", "b"}} {
+				for _, v := range []string{"7", `"x\n"`, "[0,1]", "1,2", "}"} {
+					checkWildcardIndexes(t, "["+a+", "+b+", {}]", v, 3, suffix)
+				}
+			}
 		}
 	}
 }

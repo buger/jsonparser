@@ -1,0 +1,90 @@
+namespace jsonparser
+
+/// Descend directly into matched containers. Only skipped siblings and
+/// the requested value need scanning, even for a deeply nested path.
+priv fn pull_seek(mut p: std.json.Pull, path: [str]) fails { std.json.Bad, LookupError } {
+    for key in path {
+        match p.peek_kind()? {
+            .Object => {
+                p.enter_object()?
+                loop {
+                    let .Some(raw) = p.next_field_key()? else { fail .Missing }
+                    if std.json.key_eq(raw, key) { break }
+                    p.skip_value()?
+                }
+            },
+            .Array => {
+                let index = index_of(key)?
+                p.enter_array()?
+                for _ in 0..index {
+                    if p.next_elem_kind()? is .None { fail .Missing }
+                    p.skip_value()?
+                }
+                if p.next_elem_kind()? is .None { fail .Missing }
+            },
+            _ => fail .WrongType,
+        }
+    }
+}
+
+priv fn pull_take_value(mut p: std.json.Pull) -> Value fails { std.json.Bad } {
+    let kind = p.peek_kind()?
+    let raw = p.read_raw()?
+    Value { raw, kind, end: p.offset() }
+}
+
+priv fn pull_span(mut p: std.json.Pull) -> (u64, u64, std.json.Kind) fails { std.json.Bad } {
+    let kind = p.peek_kind()?
+    let size = p.read_raw()?.len()
+    let end = p.offset()
+    (end - size, end, kind)
+}
+
+priv fn pull_get(data: [u8], path: [str]) -> Value fails { std.json.Bad, LookupError } {
+    let p = std.json.Pull.new(data)
+    pull_seek(mut p, path)?
+    let (start, end, kind) = pull_span(mut p)?
+    Value { raw: data[start..end], kind, end }
+}
+
+priv fn pull_get_int(data: [u8], path: [str]) -> i64 fails { std.json.Bad, LookupError } {
+    let p = std.json.Pull.new(data)
+    pull_seek(mut p, path)?
+    p.read_i64()?
+}
+
+@derive(Copy)
+pub struct PullElements { priv parser: std.json.Pull }
+
+priv fn pull_elements(data: [u8], path: [str]) -> PullElements fails { std.json.Bad, LookupError } {
+    let p = std.json.Pull.new(data)
+    pull_seek(mut p, path)?
+    p.enter_array()?
+    PullElements { parser: p }
+}
+
+pub fn PullElements.next(mut it: PullElements) -> Option<Value> fails { std.json.Bad } {
+    if it.parser.next_elem_kind()? is .None { return .None }
+    .Some(pull_take_value(mut it.parser)?)
+}
+
+@derive(Copy)
+pub struct PullFields { priv parser: std.json.Pull, priv data: [u8] }
+
+priv fn pull_fields(data: [u8], path: [str]) -> PullFields fails { std.json.Bad, LookupError } {
+    let p = std.json.Pull.new(data)
+    pull_seek(mut p, path)?
+    p.enter_object()?
+    PullFields { parser: p, data }
+}
+
+pub fn PullFields.next(mut it: PullFields) -> Option<([u8], Value)> fails { std.json.Bad } {
+    let before = it.parser.offset()
+    let .Some(key) = it.parser.next_field_key()? else { return .None }
+    // The parser lends its key until the next mutation. Reborrow from
+    // the original input so both key and value can be returned together.
+    let start = it.data.find_byte(before, it.data.len(), '"') + 1
+    let end = start + key.len()
+    let (a, b, kind) = pull_span(mut it.parser)?
+    .Some((it.data[start..end], Value { raw: it.data[a..b], kind, end: b }))
+}

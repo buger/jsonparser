@@ -1,0 +1,161 @@
+package main
+
+import (
+	"encoding/json"
+	"strings"
+
+	"github.com/bytedance/sonic"
+	"github.com/mailru/easyjson/jlexer"
+	"github.com/tidwall/gjson"
+)
+
+func selectQuery(name string) func([]byte) int64 {
+	backend, mode, _ := strings.Cut(name, "/")
+	switch backend {
+	case "gjson":
+		return search(mode)
+	case "easyjson":
+		return generated(mode)
+	case "sonic":
+		return decode(mode, sonic.Unmarshal)
+	case "encoding":
+		return decode(mode, json.Unmarshal)
+	}
+	panic(name)
+}
+
+func search(mode string) func([]byte) int64 {
+	switch mode {
+	case "small":
+		return func(d []byte) int64 {
+			h := add(0, []byte(gjson.GetBytes(d, "uuid").Str))*31 + gjson.GetBytes(d, "tz").Int()
+			return add(h, []byte(gjson.GetBytes(d, "ua").Str))*31 + gjson.GetBytes(d, "st").Int()
+		}
+	case "medium":
+		return func(d []byte) int64 {
+			h := add(0, []byte(gjson.GetBytes(d, "person.name.fullName").Str))*31 + gjson.GetBytes(d, "person.github.followers").Int()
+			h = add(h, []byte(gjson.GetBytes(d, "company").Raw))
+			gjson.GetBytes(d, "person.gravatar.avatars").ForEach(func(_, a gjson.Result) bool {
+				h = add(h, []byte(a.Get("url").Str))
+				return true
+			})
+			return h
+		}
+	case "large":
+		return func(d []byte) int64 {
+			var h int64
+			gjson.GetBytes(d, "users").ForEach(func(_, u gjson.Result) bool {
+				h = add(h, []byte(u.Get("username").Str))
+				return true
+			})
+			gjson.GetBytes(d, "topics.topics").ForEach(func(_, t gjson.Result) bool {
+				h = add(h*31+t.Get("id").Int(), []byte(t.Get("slug").Str))
+				return true
+			})
+			return h
+		}
+	case "array-int":
+		return func(d []byte) int64 {
+			var h int64
+			gjson.ParseBytes(d).ForEach(func(_, n gjson.Result) bool {
+				h += n.Int()
+				return true
+			})
+			return h
+		}
+	}
+	panic(mode)
+}
+
+// Use the article's plain payload types, without generated UnmarshalJSON methods.
+func decode(mode string, unmarshal func([]byte, any) error) func([]byte) int64 {
+	switch mode {
+	case "small":
+		return func(d []byte) int64 {
+			var p encodingJSONSmallPayload
+			check(unmarshal(d, &p))
+			return add(add(0, []byte(p.Uuid))*31+int64(p.Tz), []byte(p.Ua))*31 + int64(p.St)
+		}
+	case "medium":
+		return func(d []byte) int64 {
+			var p encodingJSONMediumPayload
+			check(unmarshal(d, &p))
+			if p.Company != nil {
+				panic("expected null company")
+			}
+			h := add(add(0, []byte(p.Person.Name.FullName))*31+int64(p.Person.Github.Followers), []byte("null"))
+			for _, a := range p.Person.Gravatar.Avatars {
+				h = add(h, []byte(a.Url))
+			}
+			return h
+		}
+	case "large":
+		return func(d []byte) int64 {
+			var p encodingJSONLargePayload
+			check(unmarshal(d, &p))
+			var h int64
+			for _, u := range p.Users {
+				h = add(h, []byte(u.Username))
+			}
+			for _, t := range p.Topics.Topics {
+				h = add(h*31+int64(t.Id), []byte(t.Slug))
+			}
+			return h
+		}
+	case "array-int":
+		return func(d []byte) int64 {
+			var values []int64
+			check(unmarshal(d, &values))
+			var h int64
+			for _, v := range values {
+				h += v
+			}
+			return h
+		}
+	}
+	panic(mode)
+}
+
+func generated(mode string) func([]byte) int64 {
+	switch mode {
+	case "small":
+		return func(d []byte) int64 {
+			l := &jlexer.Lexer{Data: d}
+			var p SmallPayload
+			p.UnmarshalEasyJSON(l)
+			check(l.Error())
+			return add(add(0, []byte(p.Uuid))*31+int64(p.Tz), []byte(p.Ua))*31 + int64(p.St)
+		}
+	case "medium":
+		return func(d []byte) int64 {
+			l := &jlexer.Lexer{Data: d}
+			var p MediumPayload
+			p.UnmarshalEasyJSON(l)
+			check(l.Error())
+			if p.Company != nil {
+				panic("expected null company")
+			}
+			h := add(add(0, []byte(p.Person.Name.FullName))*31+int64(p.Person.Github.Followers), []byte("null"))
+			for _, a := range p.Person.Gravatar.Avatars {
+				h = add(h, []byte(a.Url))
+			}
+			return h
+		}
+	case "large":
+		return func(d []byte) int64 {
+			l := &jlexer.Lexer{Data: d}
+			var p LargePayload
+			p.UnmarshalEasyJSON(l)
+			check(l.Error())
+			var h int64
+			for _, u := range p.Users {
+				h = add(h, []byte(u.Username))
+			}
+			for _, t := range p.Topics.Topics {
+				h = add(h*31+int64(t.Id), []byte(t.Slug))
+			}
+			return h
+		}
+	}
+	panic(mode)
+}

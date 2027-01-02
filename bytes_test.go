@@ -404,3 +404,37 @@ func TestPropertyNumericRanges(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064 [property]
+// reqproof:proptest bytes.firstSixteen
+func TestDecimalWordLanes(t *testing.T) {
+	for _, prefix := range []string{"", "-"} {
+		for i := 0; i < 16; i++ {
+			data := []byte(prefix + "1234567890123456")
+			for b := 0; b < 256; b++ {
+				data[len(prefix)+i] = byte(b)
+				got, ok, overflow := parseInt(data)
+				want, err := strconv.ParseInt(string(data), 10, 64)
+				valid := b >= '0' && b <= '9' || prefix == "" && i == 0 && b == '-'
+				if overflow || ok != valid || (ok && (err != nil || got != want)) {
+					t.Fatalf("%q: got (%d,%t,%t), want digit=%t value=%d", data, got, ok, overflow, valid, want)
+				}
+			}
+		}
+	}
+}
+
+// Verifies: SYS-REQ-046, SYS-REQ-115 [property]
+// reqproof:proptest parser.skipArrayRun
+func TestArrayRunStopsBeforeStructuralBytes(t *testing.T) {
+	for i := 0; i < 24; i++ {
+		data := bytes.Repeat([]byte("2"), 24)
+		for b := 0; b < 256; b++ {
+			data[i] = byte(b)
+			end := skipArrayRun(data, 0)
+			if structural[b] && end > i {
+				t.Fatalf("skipped %q at %d, resumed at %d", b, i, end)
+			}
+		}
+	}
+}

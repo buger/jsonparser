@@ -1,0 +1,35 @@
+package main
+
+// Same paths and result order across the pre-module and modern Go APIs.
+func selectQuery(mode string) func([]byte) int64 {
+	switch mode {
+	case "small":
+		return func(d []byte) int64 {
+			h := add(0, get(d, "uuid"))*31 + number(d, "tz")
+			return add(h, get(d, "ua"))*31 + number(d, "st")
+		}
+	case "medium":
+		return func(d []byte) int64 {
+			h := add(0, get(d, "person", "name", "fullName"))*31 + number(d, "person", "github", "followers")
+			h = add(h, get(d, "company"))
+			walk(d, func(v []byte) { h = add(h, get(v, "url")) }, "person", "gravatar", "avatars")
+			return h
+		}
+	case "large":
+		return func(d []byte) int64 {
+			var h int64
+			walk(d, func(v []byte) { h = add(h, get(v, "username")) }, "users")
+			walk(d, func(v []byte) {
+				h = add(h*31+number(v, "id"), get(v, "slug"))
+			}, "topics", "topics")
+			return h
+		}
+	case "array-int":
+		return func(d []byte) int64 {
+			var h int64
+			walk(d, func(v []byte) { h += parse(v) })
+			return h
+		}
+	}
+	panic(mode)
+}

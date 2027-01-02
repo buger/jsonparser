@@ -42,6 +42,10 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 	}
 
 	anyArrayPath := hasArrayPath(paths)
+	// A scan visits one array at a time. Keep the index and links private
+	// to this call, including when the callback starts a nested scan.
+	var arrIdxHeads map[int]int
+	var next []int
 
 	pathsBuf := make([]string, stackArraySize)[:]
 	if maxPath > cap(pathsBuf) {
@@ -174,11 +178,8 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 				return {{.MissingResult}}
 			}
 
-			walked := false
+			requested := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int
-				var next []int
-
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
 					// guard: empty key component — skip this path (not an array index).
@@ -194,18 +195,26 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 					if err != nil {
 						continue
 					}
-					if next == nil {
-						arrIdxHeads = make(map[int]int)
-						next = make([]int, len(paths))
+					if !requested {
+						// Only reset on the first request for this array.
+						// Every link we follow is overwritten before use.
+						requested = true
+						if next == nil {
+							arrIdxHeads = make(map[int]int)
+							next = make([]int, len(paths))
+						} else {
+							for index := range arrIdxHeads {
+								delete(arrIdxHeads, index)
+							}
+						}
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
 					arrIdxHeads[aIdx] = pi + 1
 				}
 
-				if len(arrIdxHeads) > 0 {
+				if requested {
 					level++
-					walked = true
 
 					var curIdx int
 {{if .ErrorCallback -}}
@@ -284,7 +293,7 @@ func {{.Name}}(data []byte, cb func(int, []byte, ValueType, error){{if .ErrorCal
 				}
 			}
 
-			if !walked {
+			if !requested {
 				// Do not search for keys inside arrays
 				if arraySkip := blockEnd(data[i:], '[', ']'); arraySkip == -1 {
 					return {{.MissingResult}}

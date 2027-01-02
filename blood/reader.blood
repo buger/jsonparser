@@ -1,0 +1,298 @@
+namespace jsonparser
+
+// SYS-REQ-116. The caller owns I/O. This state survives arbitrary boundaries,
+// including a split escape, a split key, or a number ending at EOF.
+@derive(Copy)
+priv enum ReadState { RootArray, Value, First, Entry, Key, Colon, Separator, Scan, Ready, Done, Missing }
+
+@derive(Copy)
+priv struct ReadFrame { close: u8, index: u64, active: bool = true }
+
+/// Incremental lookup or root-array iteration. Only the current key or
+/// selected value and the nesting stacks are retained between calls.
+pub struct ReaderParser {
+    priv config: Config,
+    priv path: Vec<str>,
+    priv iterate: bool,
+    priv state: ReadState,
+    priv frames: Vec<ReadFrame>,
+    priv closes: Vec<u8>,
+    priv buf: Vec<u8>,
+    priv selected: bool,
+    priv capture: bool,
+    priv quote: u8,
+    priv escaped: bool,
+    priv scalar: bool,
+    priv scalar_state: ScalarState = .Start,
+    priv utf8_left: u8 = 0,
+    priv hex_left: u8 = 0,
+    priv offset: u64,
+    priv empty_reads: u64 = 0,
+    priv kind: std.json.Kind,
+}
+
+priv fn make_reader(parts: [str], config: Config, iterate: bool) -> ReaderParser {
+    let path = Vec.with_capacity<str>(parts.len())
+    for key in parts { path.push(key.clone()) }
+    ReaderParser {
+        config, path, iterate, state: if iterate { .RootArray } else { .Value },
+        frames: Vec.new<ReadFrame>(), closes: Vec.new<u8>(), buf: Vec.new<u8>(),
+        selected: true, capture: false, quote: 0, escaped: false, scalar: false,
+        offset: 0, kind: .Null,
+    }
+}
+
+pub fn ReaderParser.new(path: [str], config: Config) -> ReaderParser {
+    make_reader(path, config, false)
+}
+
+/// Stream the elements of a top-level array.
+pub fn ReaderParser.array(config: Config) -> ReaderParser {
+    make_reader([], config, true)
+}
+
+pub fn ReaderParser.ready(r: ReaderParser) -> bool { r.state is .Ready }
+
+pub fn ReaderParser.done(r: ReaderParser) -> bool { r.state is .Done | .Missing }
+
+/// The returned raw bytes borrow the reader until its next mutation.
+pub fn ReaderParser.get(r: ReaderParser) -> Value fails { LookupError } {
+    if !r.ready() { fail .Missing }
+    Value { raw: r.buf.view_of(), kind: r.kind, end: r.offset }
+}
+
+pub fn ReaderParser.get_string(r: ReaderParser) -> str fails { LookupError } {
+    if !r.ready() { fail .Missing }
+    r.config.get_string(r.buf, [])?
+}
+
+/// Release the selected value and continue with the next array element.
+pub fn ReaderParser.advance(mut r: ReaderParser) fails { LookupError } {
+    if !r.ready() { fail .Missing }
+    r.buf.clear()
+    r.state = if r.iterate { .Separator } else { .Done }
+}
+
+priv fn read_quote(c: Config, b: u8) -> bool {
+    b == '"' || (b == 39 && c.allow_single_quotes)
+}
+
+priv fn read_complete(mut r: ReaderParser) fails { LookupError } {
+    if !r.capture && r.scalar && !scalar_complete(r.scalar_state) { fail .Malformed }
+    if r.capture {
+        let kind = r.config.get(r.buf, [])?.kind
+        r.kind = kind
+        r.state = .Ready
+    } else if r.frames.len() == 0 {
+        r.state = .Missing
+    } else {
+        r.state = .Separator
+    }
+}
+
+priv fn read_close(mut r: ReaderParser) {
+    let _ = r.frames.pop() ?? ReadFrame { close: 0, index: 0 }
+    if r.frames.len() > 0 { r.state = .Separator }
+    else if r.iterate { r.state = .Done }
+    else { r.state = .Missing }
+}
+
+// Validate skipped keys too. Compare the buffered bytes directly so the
+// same storage can be reused even when a key crosses feed boundaries.
+priv fn reader_key_matches(r: ReaderParser) -> bool fails { LookupError } {
+    let depth = r.frames.len() - 1
+    let active = r.frames[depth].active
+    let first = first_extension(r.config, r.buf)
+    if first < r.buf.len() {
+        let norm = normalize_json(r.config, r.buf, first)
+        let key = get_string(norm.bytes, [])?
+        return active && key == r.path[depth]
+    }
+    let end = strict_string(r.buf, 1)?
+    active && matches(r.buf[1..end - 1], true, r.path[depth])
+}
+
+// Returns false if the byte belongs to the next state, e.g. a number's
+// trailing delimiter. The caller reuses it without advancing the input.
+priv fn read_step(mut r: ReaderParser, b: u8) -> bool fails { LookupError } {
+    if !(r.state is .Scan | .Key) && std.json.is_ws(b) { return true }
+    match r.state {
+        .RootArray => {
+            if b != '[' { fail .WrongType }
+            r.frames.push(ReadFrame { close: ']', index: 0 })
+            r.state = .First
+        },
+        .First | .Entry => {
+            let depth = r.frames.len() - 1
+            let frame = r.frames[depth]
+            if b == frame.close && r.state is .First {
+                read_close(mut r)
+            } else if frame.close == '}' {
+                if !read_quote(r.config, b) { fail .Malformed }
+                r.buf.clear()
+                r.buf.push(b)
+                r.quote = b
+                r.state = .Key
+            } else {
+                r.selected = frame.active && (r.iterate || (index_of(r.path[depth]) ?? 18446744073709551615u64) == frame.index)
+                r.frames[depth] = ReadFrame { close: ']', index: frame.index + 1, active: frame.active }
+                r.state = .Value
+                return false
+            }
+        },
+        .Key => {
+            if b < 32 { fail .Malformed }
+            r.buf.push(b)
+            if r.escaped { r.escaped = false }
+            else if b == '\\' { r.escaped = true }
+            else if b == r.quote {
+                r.selected = reader_key_matches(r)?
+                r.quote = 0
+                r.buf.clear()
+                r.state = .Colon
+            }
+        },
+        .Colon => {
+            if b != ':' { fail .Malformed }
+            r.state = .Value
+        },
+        .Separator => {
+            if b == r.frames[r.frames.len() - 1].close { read_close(mut r) }
+            else if b == ',' { r.state = .Entry }
+            else { fail .Malformed }
+        },
+        .Value => {
+            if b == ',' || b == ']' || b == '}' { fail .Malformed }
+            let composite = b == '[' || b == '{'
+            r.capture = r.selected && (r.iterate || r.frames.len() == r.path.len())
+            if composite && r.frames.len() >= std.json.MAX_DEPTH { fail .Malformed }
+            if !r.capture && composite {
+                r.frames.push(ReadFrame { close: b + 2, index: 0, active: r.selected })
+                r.state = .First
+            } else {
+                r.buf.clear()
+                if r.capture { r.buf.push(b) }
+                r.scalar = !composite && !read_quote(r.config, b)
+                if composite { r.closes.push(b + 2) }
+                else if !r.scalar { r.quote = b }
+                else if !r.capture { r.scalar_state = scalar_step(.Start, b)? }
+                r.state = .Scan
+            }
+        },
+        .Scan => {
+            if r.scalar && (std.json.is_ws(b) || b == ',' || b == '}' || b == ']') {
+                read_complete(mut r)?
+                return false
+            }
+            if !r.capture {
+                if r.scalar { r.scalar_state = scalar_step(r.scalar_state, b)? }
+                else { skip_string_byte(mut r, b)? }
+                return true
+            }
+            r.buf.push(b)
+            if r.scalar { return true }
+            if r.quote != 0 {
+                if b < 32 { fail .Malformed }
+                if r.escaped { r.escaped = false }
+                else if b == '\\' { r.escaped = true }
+                else if b == r.quote { r.quote = 0 }
+            } else if read_quote(r.config, b) { r.quote = b }
+            else if b == '[' || b == '{' {
+                if r.frames.len() + r.closes.len() >= std.json.MAX_DEPTH { fail .Malformed }
+                r.closes.push(b + 2)
+            }
+            else if b == ']' || b == '}' {
+                if (r.closes.pop() ?? 0) != b { fail .Malformed }
+            }
+            if r.quote == 0 && r.closes.len() == 0 { read_complete(mut r)? }
+        },
+        .Ready | .Done | .Missing => return false,
+    }
+    true
+}
+
+// Plain member names can be validated and compared entirely in the
+// current window. Leave split or escaped keys in the reusable buffer.
+@inline(never)
+priv fn read_key_window(mut r: ReaderParser, d: [u8], start: u64) -> u64 fails { LookupError } {
+    let depth = r.frames.len() - 1
+    let end = stop(d, start + 1)
+    if end < d.len() && d[end] == '"' {
+        if !std.bytes.is_valid_utf8_range(d, start + 1, end) { fail .Malformed }
+        r.selected = r.frames[depth].active && std.bytes.eq(d[start + 1..end], r.path[depth])
+        r.state = .Colon
+        return end + 1
+    }
+    r.buf.clear()
+    r.buf.push_bytes(d[start..end])
+    r.quote = '"'
+    r.state = .Key
+    end
+}
+
+/// Offer input and return the consumed prefix length. Keep the unused suffix
+/// for the next call. A ready value may end immediately before this chunk.
+pub fn ReaderParser.feed(mut r: ReaderParser, chunk: [u8]) -> u64 fails { LookupError } {
+    if r.ready() || r.done() { return 0 }
+    if r.empty_reads >= 100 { fail .NoProgress }
+    if chunk.len() == 0 {
+        r.empty_reads += 1
+        if r.empty_reads >= 100 { fail .NoProgress }
+        return 0
+    }
+    r.empty_reads = 0
+    let limit = r.config.max_buffer_size
+    if limit == 0 || limit > 65536 { limit = 65536 }
+    if limit > chunk.len() { limit = chunk.len() }
+    let n = 0u64
+    while n < limit && !r.ready() && !r.done() {
+        // Even two bytes can finish an empty key or let us copy a run.
+        // stop uses its scalar tail when a whole word is unavailable.
+        if r.quote == '"' && n + 2 <= limit && !r.escaped && r.hex_left == 0 && r.utf8_left == 0 {
+            // Quotes, escapes and controls still go to read_step. Captured
+            // bytes and keys are validated when their complete token is read.
+            let d = chunk[n..limit]
+            let keep = r.capture || r.state is .Key
+            let run = stop(d, 0)
+            if keep {
+                if run != 0 { r.buf.push_bytes(d[..run]) }
+            } else if !std.bytes.is_valid_utf8_range(d, 0, run) {
+                // An unfinished UTF-8 scalar may straddle the end of the window.
+                for c in d[..run] { skip_string_byte(mut r, c)? }
+            }
+            n += run
+        } else if (r.state is .First | .Entry) && n + 2 <= limit && chunk[n] == '"' {
+            if r.frames[r.frames.len() - 1].close == '}' {
+                n = read_key_window(mut r, chunk[..limit], n)?
+                continue
+            }
+        } else if (r.state is .First | .Entry) && n + 16 <= limit && digit(chunk[n]) {
+            let frame = r.frames[r.frames.len() - 1]
+            // An inactive array can never match an index in the requested
+            // path. Stop after a proven comma and require another element.
+            if frame.close == ']' && !frame.active {
+                let end = integer_run(chunk[..limit], n)
+                if end != n {
+                    r.state = .Entry
+                    n = end
+                }
+            }
+        }
+        if n == limit { break }
+        if read_step(mut r, chunk[n])? { n += 1 }
+    }
+    r.offset += n
+    n
+}
+
+/// Signal EOF. This also completes a final scalar with no trailing delimiter.
+pub fn ReaderParser.finish(mut r: ReaderParser) fails { LookupError } {
+    if r.empty_reads >= 100 { fail .NoProgress }
+    if r.state is .Scan && r.scalar {
+        if r.iterate { fail .Malformed }
+        read_complete(mut r)?
+    }
+    if r.state is .Ready | .Done { return }
+    if r.state is .Missing || (r.state is .Value && r.frames.len() == 0) { fail .Missing }
+    fail .Malformed
+}

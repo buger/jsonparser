@@ -1,0 +1,94 @@
+namespace jsonparser
+
+// Exercise the same two raw lookup paths as benchmark/blood/compare.py --readme.
+// A missing key or wrong type must never count as a syntax error.
+priv fn port_rejects(d: [u8], path: [str]) -> bool fails { LookupError } {
+    try { let _ = get(d, path)?; false } catch {
+        LookupError.Malformed => true,
+        e => fail e,
+    }
+}
+
+priv fn pull_rejects(d: [u8], path: [str]) -> bool fails { LookupError } {
+    try { let _ = pull_get(d, path)?; false } catch {
+        std.json.Bad { .. } => true,
+        e => fail e,
+    }
+}
+
+priv fn check_subtree(v: [u8]) fails { LookupError, std.json.Bad } {
+    let d = Vec.new<u8>()
+    d.push_bytes(b"{\"bad\":")
+    d.push_bytes(v)
+    d.push_bytes(b",\"ok\":7}")
+    assert port_rejects(d, ["bad"])?
+    assert port_rejects(d, ["ok"])?
+    assert port_rejects(d, [])?
+    assert pull_rejects(d, ["bad"])?
+    assert pull_rejects(d, ["ok"])?
+    assert pull_rejects(d, [])?
+
+    let suffix = Vec.new<u8>()
+    suffix.push_bytes(b"{\"ok\":7,\"bad\":")
+    suffix.push_bytes(v)
+    suffix.push('}')
+    assert std.bytes.eq(get(suffix, ["ok"])?.raw, "7")
+    assert std.bytes.eq(pull_get(suffix, ["ok"])?.raw, "7")
+}
+
+test "validation of nested grammar depends on which value is consumed" {
+    let cases: [str] = [
+        "[1,]", "[1 2]", "[01]", "[1e]", "[tru]",
+        r#"{"x" 1}"#, r#"{"x":}"#, r#"{"x":1,}"#,
+    ]
+    for v in cases { check_subtree(v)? }
+}
+
+test "validation rejects invalid UTF-8 in raw and decoded strings" {
+    let bad = Vec.new<u8>()
+    bad.push('"')
+    bad.push(255)
+    bad.push('"')
+    check_subtree(bad)?
+    compare_strict(bad, [])
+    assert (get_string(bad, []) ?? "rejected") == "rejected"
+}
+
+test "validation of directly consumed scalars, escapes and controls" {
+    let cases: [str] = ["01", "1e", "tru", r#"["\q"]"#, r#"["\u12xz"]"#, "[\"\n\"]"]
+    for v in cases {
+        assert port_rejects(v, [])?
+        assert pull_rejects(v, [])?
+    }
+    let lone = r#""\ud800""#
+    assert std.bytes.eq(get(lone, [])?.raw, lone)
+    assert std.bytes.eq(pull_get(lone, [])?.raw, lone)
+}
+
+test "validation of mixed delimiters when skipping a sibling" {
+    let d = r#"{"bad":[{],"ok":7}"#
+    assert port_rejects(d, ["bad"])?
+    assert pull_rejects(d, ["bad"])?
+    assert port_rejects(d, ["ok"])?
+    assert pull_rejects(d, ["ok"])?
+}
+
+test "validation stops at the first root value" {
+    let d = "{} trailing"
+    assert get(d, [])?.end == 2
+    assert pull_get(d, [])?.end == 2
+}
+
+test "validation counts enclosing containers toward Pull depth" {
+    for n in 127u64..130u64 {
+        let d = Vec.new<u8>()
+        for _ in 0..n { d.push('[') }
+        d.push('0')
+        for _ in 0..n { d.push(']') }
+        assert port_rejects(d, [])? == (n > 128)
+        compare_strict(d, [])
+        compare_strict(d, ["[0]"])
+        assert pull_rejects(d, [])? == (n > 128)
+        if n == 128 { check_subtree(d)? }
+    }
+}

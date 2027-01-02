@@ -1,0 +1,39 @@
+package main
+
+import (
+	"encoding/json"
+
+	jp "github.com/buger/jsonparser"
+)
+
+// main.go.in calls this once, then warms up the query before starting the clock.
+func selectQuery(mode string) func([]byte) int64 {
+	switch mode {
+	case "validate":
+		return func(d []byte) int64 {
+			if json.Valid(d) {
+				return 1
+			}
+			return 0
+		}
+	case "large":
+		plan := jp.Compile(
+			[]string{"users", "[*]", "username"},
+			[]string{"topics", "topics", "[*]", "id"},
+			[]string{"topics", "topics", "[*]", "slug"},
+		)
+		return func(d []byte) int64 {
+			var h int64
+			check(plan.Each(d, func(m jp.Match) error {
+				if m.Index == 1 {
+					h = h*31 + parse(m.Value)
+				} else {
+					h = add(h, m.Value)
+				}
+				return nil
+			}))
+			return h
+		}
+	}
+	panic(mode)
+}

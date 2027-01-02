@@ -1,0 +1,21 @@
+name: C11 parser
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    paths: ['c/**', 'benchmark/c/**', 'Makefile', '.github/workflows/c.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        cc: [gcc, clang]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: make test-c CC=${{ matrix.cc }}

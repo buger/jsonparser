@@ -1,6 +1,8 @@
 // SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064: integer parsing internals
 package jsonparser
 
+import "encoding/binary"
+
 const absMinInt64 = 1 << 63
 const maxInt64 = 1<<63 - 1
 const maxUint64 = 1<<64 - 1
@@ -23,7 +25,7 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 		return 0, false, false
 	}
 
-	if l-i < 19 {
+	if l-i < 16 {
 		for ; i < l; i++ {
 			d := bytes[i] - '0'
 			if d > 9 {
@@ -38,12 +40,13 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 		return v, true, false
 	}
 
-	if neg {
-		bytes = bytes[1:]
+	bytes = bytes[i:]
+	v, ok = firstSixteen(bytes[:16])
+	if !ok {
+		return 0, false, false
 	}
-
-	var n uint64 = 0
-	for _, c := range bytes {
+	n := uint64(v)
+	for _, c := range bytes[16:] {
 		if c < '0' || c > '9' {
 			return 0, false, false
 		}
@@ -72,4 +75,22 @@ func parseInt(bytes []byte) (v int64, ok bool, overflow bool) {
 	} else {
 		return int64(n), true, false
 	}
+}
+
+// SYS-REQ-015, SYS-REQ-058, SYS-REQ-059, SYS-REQ-064
+func firstSixteen(bytes []byte) (v int64, ok bool) {
+	// Two groups fit in 16 decimal digits, below both signed limits.
+	// The first non-digit sets a high bit in one of the range checks.
+	// Merge adjacent digits into pairs, then pairs into four-digit groups.
+	for i := 0; i < 16; i += 8 {
+		w := binary.LittleEndian.Uint64(bytes[i : i+8])
+		digits := w - '0'*swarLsb
+		if (digits|(w+(127-'9')*swarLsb))&swarMsb != 0 {
+			return 0, false
+		}
+		pairs := (digits*10 + (digits >> 8)) & 0x00ff00ff00ff00ff
+		groups := (pairs*100 + (pairs >> 16)) & 0x0000ffff0000ffff
+		v = v*100000000 + int64(uint32(groups))*10000 + int64(groups>>32)
+	}
+	return v, true
 }

@@ -1,0 +1,47 @@
+// Check how many allocations the launch parser adds for 30 topic IDs.
+package main
+
+import (
+	"fmt"
+	"io/ioutil"
+	"os"
+	"testing"
+
+	jp "github.com/buger/jsonparser"
+)
+
+func main() {
+	data, err := ioutil.ReadFile(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	topics, _, _, err := jp.Get(data, "topics", "topics")
+	if err != nil {
+		panic(err)
+	}
+	var records [][]byte
+	jp.ArrayEach(topics, func(v []byte, _ int, _ int, err error) {
+		if err != nil {
+			panic(err)
+		}
+		records = append(records, v)
+	})
+	if len(records) != 30 {
+		panic("expected 30 topics")
+	}
+	raw := testing.AllocsPerRun(1000, func() {
+		for _, record := range records {
+			if _, _, _, err := jp.Get(record, "id"); err != nil {
+				panic(err)
+			}
+		}
+	})
+	numbers := testing.AllocsPerRun(1000, func() {
+		for _, record := range records {
+			if _, _, err := jp.GetNumber(record, "id"); err != nil {
+				panic(err)
+			}
+		}
+	})
+	fmt.Println("allocations per 30 IDs: Get", raw, "GetNumber", numbers)
+}

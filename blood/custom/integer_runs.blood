@@ -1,0 +1,88 @@
+namespace jsonparser
+
+// A set bit ends a complete, validated integer. The caller
+// starts at a value boundary and leaves the suffix after the final
+// comma for the next scan, even if it looks like a complete number.
+@inline(always)
+priv fn checked_commas(commas: u64, digits: u64, zeroes: u64, signs: u64, width: u64) -> (u64, u64) {
+    // Only a field start can hold a minus sign. Reject empty fields,
+    // bare signs and leading zeroes, including after a minus.
+    let starts = (commas << width) | 1
+    if (signs & starts) != signs { return (0, 1) }
+    let first = starts | (signs << 1)
+    if (first & (commas | (zeroes & (digits >> 1)))) != 0 { return (0, 1) }
+    (commas, width)
+}
+
+// At least 16 bytes remain. A 64-byte block can also use comma-space
+// separators throughout. Mixed spacing falls back to the strict reader.
+@inline(always)
+priv fn integer_commas(d: [u8], i: u64) -> (u64, u64) {
+    if i + 64 <= d.len() {
+        let v = std.simd.u8x64.load_slice(d, i)
+        let commas = (v == std.simd.u8x64.splat(',')).bitmask()
+        let digits = std.simd.u8x64.in_range(v, '0', '9').bitmask()
+        let signs = (v == std.simd.u8x64.splat('-')).bitmask()
+        let width = 1u64
+        if (digits | commas | signs) != 0xffffffffffffffff {
+            let spaces = (v == std.simd.u8x64.splat(' ')).bitmask()
+            if (digits | commas | signs | spaces) != 0xffffffffffffffff || spaces != (commas << 1) {
+                return (0, 1)
+            }
+            width = 2
+        }
+        return checked_commas(commas, digits, (v == std.simd.u8x64.splat('0')).bitmask(), signs, width)
+    }
+    let v = std.simd.u8x16.load_slice(d, i)
+    let commas = (v == std.simd.u8x16.splat(',')).bitmask()
+    let digits = std.simd.u8x16.in_range(v, '0', '9').bitmask()
+    let signs = (v == std.simd.u8x16.splat('-')).bitmask()
+    if (digits | commas | signs) != 0xffff { return (0, 1) }
+    let zeroes = (v == std.simd.u8x16.splat('0')).bitmask()
+    checked_commas(commas.to_u64(), digits.to_u64(), zeroes.to_u64(), signs.to_u64(), 1)
+}
+
+// Count only whole batches that fit before the requested element.
+// We have consumed a comma, so the next value is still required.
+@inline(never)
+priv fn integer_prefix(d: [u8], start: u64, limit: u64) -> (u64, u64) {
+    let i = start
+    let n = 0u64
+    while i + 16 <= d.len() && (digit(d[i]) || d[i] == '-') {
+        let (commas, _) = integer_commas(d, i)
+        if commas == 0 { break }
+        let count = commas.popcount()
+        if count > limit - n { break }
+        n += count
+        i = space(d, i + 64 - commas.leading_zeros())
+    }
+    (i, n)
+}
+
+// When commas is empty, base is the earliest position worth probing.
+// Otherwise it is the byte offset of bit zero in the current batch
+// and width is the number of bytes in each separator.
+@derive(Copy)
+priv struct IntegerBatch { base: u64, commas: u64, width: u64 }
+priv const EMPTY_BATCH: IntegerBatch = IntegerBatch { base: 0, commas: 0, width: 1 }
+
+// Return start unchanged when the caller needs to parse a regular value.
+@inline(always)
+priv fn take_integer(mut b: IntegerBatch, d: [u8], start: u64) -> u64 {
+    if b.commas == 0 {
+        if start < b.base || start + 16 > d.len() || !(digit(d[start]) || d[start] == '-') {
+            return start
+        }
+        let (mask, width) = integer_commas(d, start)
+        b.commas = mask
+        b.width = width
+        if b.commas == 0 {
+            b.base = start + 64
+            return start
+        }
+        b.base = start
+    }
+    let end = b.base + b.commas.trailing_zeros()
+    b.commas &= b.commas - 1
+    end
+}

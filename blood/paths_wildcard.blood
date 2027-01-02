@@ -1,0 +1,157 @@
+namespace jsonparser
+
+// SYS-REQ-113. Keep absolute offsets rather than holding an element borrow
+// across a stack mutation. The explicit stack grows once per wildcard.
+@derive(Copy)
+priv struct WildFrame {
+    pos: u64,
+    first: bool,
+    batch: IntegerBatch,
+    suffix: u64,
+    next: u64,
+}
+
+pub struct Wildcard {
+    priv data: [u8],
+    priv path: [str],
+    priv stack: Vec<WildFrame>,
+    priv single: Option<Value>,
+    priv count: u64,
+}
+
+priv fn next_star(path: [str], start: u64) -> u64 {
+    let i = start
+    while i < path.len() && path[i] != "[*]" { i += 1 }
+    i
+}
+
+priv fn wild_frame(start: u64, path: [str], suffix: u64) -> WildFrame {
+    WildFrame { pos: start + 1, first: true, batch: EMPTY_BATCH, suffix, next: next_star(path, suffix) }
+}
+
+/// Each match is numbered in document order. A missing initial prefix
+/// fails, while a missing suffix within one selected element is skipped.
+pub fn each_key_wildcard(data: [u8], path: [str]) -> Wildcard fails { LookupError } {
+    let star = next_star(path, 0)
+    let root = get(data, path[..star])?
+    let stack = Vec.new<WildFrame>()
+    let single: Option<Value> = .None
+    if star == path.len() {
+        single = .Some(root)
+    } else {
+        if !(root.kind is .Array) { fail .WrongType }
+        stack.push(wild_frame(root.end - root.raw.len(), path, star + 1))
+    }
+    Wildcard { data, path, stack, single, count: 0 }
+}
+
+priv fn wild_value(d: [u8], path: [str], mut stack: Vec<WildFrame>) -> Option<Value> fails { LookupError } {
+    loop {
+        if stack.len() == 0 { return .None }
+        let depth = stack.len() - 1
+        let frame = stack[depth]
+        let i = space(d, frame.pos)
+        if i >= d.len() { fail .Malformed }
+        if d[i] == ']' {
+            let _ = stack.pop() ?? frame
+            continue
+        }
+        if !frame.first {
+            if d[i] != ',' { fail .Malformed }
+            i = space(d, i + 1)
+        }
+        let stop = take_integer(mut frame.batch, d, i)
+        let (end, kind) = if stop == i { token(d, i)? } else { (stop, std.json.Kind.Number) }
+        frame.pos = end
+        frame.first = false
+        stack[depth] = frame
+        if frame.suffix == path.len() {
+            return .Some(Value { raw: d[i..end], kind, end })
+        }
+        if frame.next == frame.suffix && !(kind is .Array) { fail .WrongType }
+        if !(kind is .Array | .Object) { continue }
+        let sub = try { get(d[i..end], path[frame.suffix..frame.next])? } catch {
+            LookupError.Missing | LookupError.WrongType | LookupError.BadIndex => continue,
+            _ => ?,
+        }
+        let finish = i + sub.end
+        let start = finish - sub.raw.len()
+        if frame.next == path.len() {
+            return .Some(Value { raw: d[start..finish], kind: sub.kind, end: finish })
+        }
+        if !(sub.kind is .Array) { fail .WrongType }
+        stack.push(wild_frame(start, path, frame.next + 1))
+    }
+}
+
+pub fn Wildcard.next(mut it: Wildcard) -> Option<(u64, Value)> fails { LookupError } {
+    if it.single is .Some(value) {
+        if it.count > 0 { return .None }
+        it.count = 1
+        return .Some((0, value))
+    }
+    let .Some(value) = wild_value(it.data, it.path, mut it.stack)? else { return .None }
+    let i = it.count
+    it.count += 1
+    .Some((i, value))
+}
+
+@derive(Copy)
+pub struct IndexedElements { priv items: Elements, priv count: u64 }
+
+/// An optional terminal [*] denotes the elements of the selected array.
+pub fn array_each_wildcard(data: [u8], path: [str]) -> IndexedElements fails { LookupError } {
+    let n = path.len()
+    if n > 0 && path[n - 1] == "[*]" { n -= 1 }
+    IndexedElements { items: elements(data, path[..n])?, count: 0 }
+}
+
+pub fn IndexedElements.next(mut it: IndexedElements) -> Option<(u64, Value)> fails { LookupError } {
+    let .Some(value) = it.items.next()? else { return .None }
+    let i = it.count
+    it.count += 1
+    .Some((i, value))
+}
+
+/// Rewrite disjoint element spans in order. Resolving the suffix inside
+/// each element prevents later duplicate keys from redirecting a write.
+pub fn set_wildcard(data: [u8], value: [u8], path: [str]) -> Vec<u8> fails { LookupError } {
+    let first = next_star(path, 0)
+    if first == path.len() { return set(data, value, path)? }
+    let after = path.len()
+    while path[after - 1] != "[*]" { after -= 1 }
+    let it = each_key_wildcard(data, path[..after])?
+    let cursor: u64 = 0
+    let out = Vec.with_capacity<u8>(data.len())
+    loop {
+        let .Some((_, item)) = it.next()? else { break }
+        if cursor == 0 && first > 0 {
+            let _ = edit_scan(data, path[..first], .Locate)?
+        }
+        let start = item.end - item.raw.len()
+        if after == path.len() {
+            out.push_bytes(data[cursor..start])
+            out.push_bytes(value)
+        } else {
+            // each_key_wildcard already validated the complete outer
+            // array with get(), including the suffix of every child.
+            let site = edit_scan(item.raw, path[after..], .Locate)?
+            if site.depth == path.len() - after {
+                out.push_bytes(data[cursor..start + site.start])
+                out.push_bytes(value)
+                out.push_bytes(item.raw[site.end..])
+            } else {
+                // Preserve the selected element's depth. A missing suffix
+                // may replace even a scalar element with a new container.
+                let nested = EditSite { depth: site.depth + after, ..site }
+                let plan = insert_plan(item.raw, path, nested)?
+                out.push_bytes(data[cursor..start + plan.start])
+                emit_insert(mut out, plan, path, value, .Raw)
+                out.push_bytes(item.raw[plan.end..])
+            }
+        }
+        cursor = item.end
+    }
+    out.push_bytes(data[cursor..])
+    out
+}

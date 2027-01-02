@@ -1,6 +1,6 @@
 # jsonparser
 
-The [**fastest JSON parser for Go**](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser) in our field extraction benchmarks. **Pure Go. Zero dependencies.**
+The [**fastest JSON parser for Go**](https://blog.reqproof.com/p/celebrating-ten-years-of-jsonparser) in our field extraction benchmarks. **Zero dependencies. No cgo required.**
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/buger/jsonparser)](https://goreportcard.com/report/github.com/buger/jsonparser)
 [![Go Reference](https://pkg.go.dev/badge/github.com/buger/jsonparser.svg)](https://pkg.go.dev/github.com/buger/jsonparser)
@@ -10,7 +10,12 @@ Read and update individual JSON fields in Go without defining a struct.
 Pass a path to `Get` to read a slice of the original input, use `EachKey`
 for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
-[Reference](#reference) · [Benchmarks](#benchmarks) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
+[Read plans](#reusing-a-read-plan) · [Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [C11](#c11) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
+
+The library keeps Go 1.13 as its minimum. [CI](.github/workflows/go.yml)
+builds the package at that minimum and runs native, portable and race tests
+on ARM64 and AMD64 with both [supported Go release lines](https://go.dev/doc/devel/release#policy).
+The benchmark module and verification tools have separate requirements.
 
 ## Example
 
@@ -86,6 +91,73 @@ package-level counterparts apart from the enabled parsing extensions.
 `jsonparser.DefaultConfig` disables both extensions. `jsonparser.Lenient` enables
 `AllowSingleQuotes` and `AllowUnknownEscapes`.
 
+## Reusing a read plan
+
+When you want **every field**, give `Learn` a sample. It learns the key
+order in nested objects and arrays. The sample can be discarded immediately.
+New keys, reordered fields and changed value types are picked up as they arrive.
+
+```go
+plan, err := jsonparser.Learn([]byte(`{"rows":[{"id":1}]}`))
+if err != nil {
+    return err
+}
+next := []byte(`{"rows":[{"id":219,"new":true},{}]}`)
+err = plan.Each(next, func(m jsonparser.Match) error {
+    fmt.Println(m.Path, string(m.Value))
+    return nil
+})
+if err != nil {
+    return err
+}
+// [rows [0] id] 219
+// [rows [0] new] true
+// [rows [1]] {}
+```
+
+Automatic traversal visits every scalar and empty container, including
+duplicate keys, in document order. `m.Index` is −1. With no sample, start
+with `jsonparser.Compile()` and the first call to `Each` learns as it reads.
+
+When you only need **selected fields**, compile the paths once. The plan
+shares their common prefixes, checks the observed key order on each row
+and can skip the rest of an object once all requested names have been seen.
+
+```go
+plan := jsonparser.Compile(
+    []string{"users", "[*]", "username"},
+    []string{"topics", "topics", "[*]", "id"},
+    []string{"topics", "topics", "[*]", "slug"},
+)
+for _, doc := range documents {
+    if err := plan.Each(doc, func(m jsonparser.Match) error {
+        fmt.Println(m.Index, m.Path, m.Type, string(m.Value))
+        return nil
+    }); err != nil {
+        return err
+    }
+}
+```
+
+- `Index` identifies the requested path, starting at zero. A missing path
+  has no callback. The first occurrence of each object name wins. In arrays,
+  `[*]` or `*` matches every element and `[2]` selects the third. In objects
+  these components are literal keys. An empty path selects the root.
+- `Path` has decoded keys and concrete indexes such as `[3]`. `Value` follows
+  `Get` and preserves escapes inside strings without the surrounding quotes.
+  `Offset` is the byte position after the full token. Both slices are
+  read-only and borrowed for the callback. Copy them to retain the result.
+- Matches arrive by ending offset. Children precede a selected parent.
+  Overlapping requests for the same value run in argument order. Returning
+  an error stops the walk immediately. Earlier callbacks are never replayed.
+- Plans support concurrent calls. Reuse one per worker to get the most
+  benefit from learning. For valid in-memory JSON only. Traversal stops
+  beyond 10,000 nested containers. Skipped data may go unchecked. The plan
+  has no effect on ordinary lookups, streaming readers or edits.
+
+See the [plan measurements](benchmark/PLANS.md) for cold starts, repeated
+reads and inputs with changing layouts.
+
 ## Streaming
 
 `ReaderParser` provides the same path-based lookup model for JSON read from an
@@ -116,11 +188,11 @@ err := parser.ArrayEach(func(value []byte, valueType jsonparser.ValueType, err e
 })
 ```
 
-By default, the parser reads in 64 KiB chunks and discards completed prefixes. Its default
-sliding-window target is 64 MiB. Customize it with
-`jsonparser.Config{MaxBufferSize: size}`. The parser retains a complete member
-name while comparing it, even if the name does not match. A name, returned
-value, or array element can therefore exceed the read window. Create a new
+The parser reuses a 64 KiB read buffer by default. To limit each read
+further, use `jsonparser.Config{MaxBufferSize: size}`. A token split
+across reads can grow the reusable buffer to two chunks. A complete
+member name, selected value or array element can require more space.
+The parser handles those larger captures separately. Create a new
 `ReaderParser` for each lookup or array traversal.
 `Get()` reads the root. `Get("")` selects the member with an empty name.
 For example, `GetString("packages", "", "name")` reads the root package name
@@ -450,14 +522,113 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-Three deletions from a 2,329-byte profile took **3.52 µs** in one run
-and **6.59 µs** under heavier load. Both measurements were about 22%
-faster than the previous release draft, with three allocations. Results
-were close to v1.7.0 and varied with machine load. Deletion still checks
-preceding members and the enclosing delimiters.
+In a side-by-side run on an Apple M4 Max, extracting usernames, topic
+IDs and slugs from the 28 KB fixture took 12.36 µs on this branch and
+26.69 µs with v1.8.0. Results depend on the operation, CPU and machine
+load. See the [release comparison](benchmark/README.md) for the full
+workloads, regressions, allocation counts and reproduction commands.
 
-See the [benchmark report](benchmark/README.md) for all twelve workloads,
-allocation counts and reproduction commands.
+For larger container scans and compact arrays of nonnegative integers,
+Go uses NEON on ARM64 and selects AVX2 or SSE2 at runtime on AMD64.
+Other architectures use the portable Go scanner. The [integer benchmarks](benchmark/README.md#integer-arrays)
+cover iteration, summing, counting, indexed reads, streaming and edits.
+Use `-tags purego` to disable the assembly paths. The public API and input
+format are the same across targets.
+
+The [streaming and edit benchmarks](benchmark/REUSE.md) compare the
+original patches in [#319](https://github.com/buger/jsonparser/pull/319)
+and [#323](https://github.com/buger/jsonparser/pull/323) with their
+extensions in Go and Blood. In Go, updating 256 IDs with `SetWildcard`
+now takes two allocations for the whole document on that fixture.
+The [follow-up measurements](benchmark/REUSE.md#further-reuse-in-go-and-blood)
+cover sibling arrays, escaped strings, streaming keys and optional Blood
+syntax, including cases that got slower.
+
+## Blood
+
+The experimental [Blood](https://blood-lang.org/) package supports lookups, edits,
+multi-key and wildcard queries, compiled paths, and incremental parsing.
+Go users need no extra tools or dependencies.
+
+To try it with Blood 0.0.27, create a project and install this revision:
+
+```sh
+blood new demo
+cd demo
+blood pkg add github:buger/jsonparser@956f1741a4cd9098f32a6428ffb70dce342cf007 --path blood --name jsonparser
+```
+
+Replace `main.blood` with the following code and run `blood run`. Pass
+the path as a list, using `"[0]"` for the first array element.
+
+```blood
+namespace demo
+
+pub fn main() needs { std.sys.Stdio }
+    fails { jsonparser.LookupError, std.sys.IoError } {
+    let data = r#"{"users":[{"name":"Ada","id":7}]}"#
+    let updated = jsonparser.set_string(data, "Grace", ["users", "[0]", "name"])?
+    let name = jsonparser.get_string(updated, ["users", "[0]", "name"])?
+    let id = jsonparser.get_int(updated, ["users", "[0]", "id"])?
+    std.sys.Stdio.write_out("$name has ID $id\n")?
+    // Grace has ID 7
+}
+```
+
+Edits return a new byte vector and preserve the input. Use `jsonparser.get`
+for a borrowed token or `jsonparser.get_string` for decoded text.
+[Strict reads](blood/README.md#strict-reads) are the default. They check
+the syntax, UTF-8 and nesting of values read or skipped. Lookups can stop
+before the end of the input. For [nested reads](blood/README.md#reading-fields-from-array-elements),
+pass the iterator value’s `raw` slice to the same getters.
+
+### Blood jsonparser vs the official Blood parser
+
+Both Blood readers borrow raw bytes and validate the values they consume.
+The [Pull adapter](blood/pull_tests.blood) uses the standard library directly.
+Go can skip malformed subtrees, so its timings cover less validation.
+All runners agreed on checksums. Times are **median nanoseconds per
+operation** over 12 rotating rounds on an Apple M4 Max with Go 1.26.3
+and Blood 0.0.27. These measurements predate integer batching in both iterators.
+See the [updated array comparison](benchmark/README.md#comparing-with-blood-on-the-same-array)
+for results with both new iterators. Lower is better.
+
+| Workload | Go | Blood jsonparser | Blood std.json.Pull | Pull / jsonparser |
+| --- | ---: | ---: | ---: | ---: |
+| Four lookups, 189 B | 516.3 | 338.6 | 618.9 | 1.83× |
+| ObjectEach / fields, 189 B | 214.1 | 157.0 | 212.8 | 1.36× |
+| Nested fields and avatars, 2,329 B | 1,831.7 | 2,453.3 | 4,925.3 | 2.01× |
+| Users and topics, 28,123 B | 12,363.5 | 18,232.9 | 38,166.0 | 2.09× |
+| Root span, 28,123 B | 3,215.4 | 8,910.9 | 18,721.8 | 2.10× |
+
+The last column divides Pull time by the Blood port time. Reading a
+whole array as a slice and summing its numbers exercise different paths.
+On the compact array of 5,600 integers, the [latest run](benchmark/README.md#comparing-with-blood-on-the-same-array)
+measured **13.92 µs** for the sum in Blood jsonparser, 39.14 µs in Pull
+and 40.23 µs in Go. Go returned the root span fastest. See the [original experiment](benchmark/blood/UPSTREAM.md#one-array-three-answers),
+[validation differences](blood/README.md#validation-differences) and
+[full comparison with v1.8.0](benchmark/README.md).
+Reproduce the [raw samples](benchmark/blood/results/release-samples.txt) with
+`GOMAXPROCS=1 python3 -B benchmark/blood/simd_compare.py --release` in a checkout
+with the branch history and release tag.
+
+## C11
+
+The experimental [C reader](c/README.md) has a standalone source file
+and header. Use `jp_get` for a path or a forward cursor for ordered
+reads and integer batches. Both borrow the input. Call `jp_validate`
+first when the whole document must be valid. This is a read-only API.
+The Go package still builds without a C compiler or cgo.
+
+For records with stable layouts, `jp_apply` checks the full input and
+reuses learned field positions. On an Apple M4 Max the 92-field query
+took 41.48 µs to learn and read with workspace allocated, then 2.39 µs
+per matching document.
+The ordinary cursor took 5.80 µs and C++ simdjson On-Demand took 7.59 µs.
+Simdjson still led the cursor on both smaller queries. On mixed signed
+integers, C batches took 12.64 µs versus 29.35 µs for Blood. The
+[C comparison](benchmark/c/README.md) includes Go, yyjson, changing
+layouts, portable builds and all timing samples.
 
 ## Formal Verification
 
@@ -506,6 +677,11 @@ Please report bugs and suggestions in [GitHub Issues](https://github.com/buger/j
 Use `go test ./...` for the package tests and `make test-full` for the full
 suite with the race detector. Run `go generate .` after editing the shared
 `EachKey` scanner in `internal/eachkey`. The [benchmark module](benchmark/README.md)
-has its own dependencies and commands.
+has its own dependencies and commands. Its [experiment index](benchmark/README.md#find-an-experiment)
+links to the raw results, historical comparisons and migration notes.
+The [Blood guide](blood/README.md) covers its API and compatibility tests.
+
+Run `make check-portability` to test the portable Go scanner locally and
+cross-compile the library for a selection of other targets.
 
 For the Docker development environment, run `make build` and then `make bash`.

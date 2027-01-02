@@ -1,0 +1,105 @@
+namespace jsonparser
+
+// Blood records the Tape draws, so the VM can shrink and replay failures.
+test "property nested lookup agrees with Pull and generated values" (seed: u64, mut t: std.Tape) {
+    let key = t.draw<str>()
+    let text = t.draw<str>()
+    let n = t.draw<i64>()
+    let index = t.pick(9)
+    let path = ["items", "[$index]", key.clone()]
+    let encoded = std.json.encode(text)
+    let data = r#" {"skip":{"noise":["}",true,null]},"it\u0065ms":["#
+    for _ in 0..index { data.push(r#"{"name":"skipped"}, "#) }
+    data.push("{")
+    data.push(std.json.encode(key))
+    data.push(": ")
+    data.push(encoded)
+    let end = data.len()
+    data.push("}], \"n\": $n}")
+    let actual = get(data, path)?
+    let expected = pull_get(data, path)?
+    assert actual.kind == expected.kind
+    assert actual.end == expected.end
+    assert actual.end == end
+    assert std.bytes.cmp(actual.raw, expected.raw) is .Equal
+    assert std.bytes.cmp(actual.raw, encoded) is .Equal
+    assert get_int(data, ["n"])? == n
+    assert pull_get_int(data, ["n"])? == n
+}
+
+// Exercise both words of the packed delimiter stack.
+test "property mixed nesting rejects a single wrong closing delimiter" (seed: u64, mut t: std.Tape) {
+    let depth = 1 + t.pick(96)
+    let close = Vec.new<u8>()
+    let data = Vec.new<u8>()
+    for _ in 0..depth {
+        if t.pick(2) == 0 {
+            data.push('[')
+            close.push(']')
+        } else {
+            data.push_bytes(b"{\"x\":")
+            close.push('}')
+        }
+    }
+    data.push_bytes(b"\"}\\\"[{]\"")
+    let first_close = data.len()
+    for i in 0..depth { data.push(close[depth - 1 - i]) }
+    assert get(data, [])?.end == data.len()
+    let pos = first_close + t.pick(depth)
+    data[pos] = if data[pos] == ']' { '}' } else { ']' }
+    let accepted = try { get(data, [])?; true } catch { LookupError.Malformed => false, _ => ? }
+    assert !accepted
+}
+
+test "property array iteration agrees with Pull in source order" (seed: u64, mut t: std.Tape) {
+    let count = t.pick(20)
+    let data = " ["
+    for i in 0..count {
+        if i != 0 { data.push(",\n ") }
+        let value = match t.pick(7) {
+            0 => "null",
+            1 => "true",
+            2 => "-2.17e+15",
+            3 => std.json.encode(t.draw<str>()),
+            4 => std.json.encode(t.draw<i64>()),
+            5 => r#"{"nested":["[","]",false]}"#,
+            _ => r#"[{},null,"\\"]"#,
+        }
+        data.push(value)
+    }
+    data.push(" ] ")
+    let it = elements(data, [])?
+    let reference = pull_elements(data, [])?
+    for _ in 0..count {
+        let .Some(v) = it.next()? else { assert false; return }
+        let .Some(r) = reference.next()? else { assert false; return }
+        assert v.kind == r.kind
+        assert v.end == r.end
+        assert std.bytes.cmp(v.raw, r.raw) is .Equal
+    }
+    assert it.next()? is .None
+    assert reference.next()? is .None
+}
+
+// Malformed bytes need not be accepted or rejected like a full validator.
+// Any successful lookup must still expose an exact slice of the input.
+test "property arbitrary byte lookup returns a bounded source slice" (seed: u64, mut t: std.Tape) {
+    let bytes = t.bytes(128)
+    let data = Vec.new<u8>()
+    let prefix = match t.pick(5) {
+        0 => "  \"",
+        1 => "{",
+        2 => "[",
+        3 => "-",
+        _ => "",
+    }
+    data.push_bytes(prefix)
+    data.push_bytes(bytes)
+    data.push_bytes(b"\"}]")
+    let value = try { get(data, [])? } catch { LookupError.Malformed => return, _ => ? }
+    assert value.end <= data.len()
+    assert value.raw.len() > 0
+    assert value.raw.len() <= value.end
+    let start = value.end - value.raw.len()
+    assert std.bytes.cmp(data[start..value.end], value.raw) is .Equal
+}

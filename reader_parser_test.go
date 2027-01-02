@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -709,6 +710,41 @@ func TestReaderParserRetainedBufferGrowth(t *testing.T) {
 	}
 }
 
+// Verifies: SYS-REQ-116 (bounded window over a skipped value)
+// reqproof:proptest:skip deterministic read-window reuse witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderParserSkippedValueReusesWindow(t *testing.T) {
+	const chunkSize = 1024
+	data := `{"skip":"` + strings.Repeat("x", 128*chunkSize) + `","target":"found"}`
+	allocs := testing.AllocsPerRun(3, func() {
+		value, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: chunkSize}).GetString("target")
+		if err != nil || value != "found" {
+			t.Fatalf("GetString after skipped value = %q, %v", value, err)
+		}
+	})
+	// Allow for setup and the result, but not a new buffer for each read.
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("%.0f allocations while skipping 128 chunks", allocs)
+	}
+}
+
+func BenchmarkReaderParserSkippedValue(b *testing.B) {
+	data := `{"skip":"` + strings.Repeat("x", 1<<20) + `","target":"found"}`
+	for _, chunkSize := range []int{1024, defaultReaderBufferSize} {
+		b.Run(fmt.Sprintf("chunk=%d", chunkSize), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(data)))
+			for i := 0; i < b.N; i++ {
+				value, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: chunkSize}).GetString("target")
+				if err != nil || value != "found" {
+					b.Fatalf("GetString after skipped value = %q, %v", value, err)
+				}
+			}
+		})
+	}
+}
+
 func BenchmarkReaderParserRetainedValue(b *testing.B) {
 	for _, size := range []int{1 << 20, 8 << 20} {
 		for _, chunkSize := range []int{1024, defaultReaderBufferSize} {
@@ -807,5 +843,150 @@ func TestReaderParserComparesWholeNameBeforeSkipping(t *testing.T) {
 		if err != nil || kind != Number || string(got) != tc.want {
 			t.Fatalf("key length %d: got %q, %v, %v", len(tc.key), got, kind, err)
 		}
+	}
+}
+
+// Verifies: SYS-REQ-116 (retain only the current key or array element)
+// reqproof:proptest:skip deterministic sliding-window allocation witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderParserReusesWindowAcrossSplitTokens(t *testing.T) {
+	const count = 2048
+	// The unaligned window repeatedly splits member names and numbers.
+	config := Config{MaxBufferSize: 31}
+	object := "{" + strings.Repeat(`"skip":0,`, count) + `"target":"value"}`
+	array := "[" + strings.Repeat("1234,", count-1) + "1234]"
+	allocs := testing.AllocsPerRun(3, func() {
+		value, vt, err := NewReaderParser(strings.NewReader(object), config).Get("target")
+		if err != nil || vt != String || string(value) != "value" {
+			t.Fatalf("Get = %q, %v, %v", value, vt, err)
+		}
+		seen := 0
+		err = NewReaderParser(strings.NewReader(array), config).ArrayEach(func(value []byte, vt ValueType, err error) {
+			if err != nil || vt != Number || string(value) != "1234" {
+				t.Fatalf("element %d = %q, %v, %v", seen, value, vt, err)
+			}
+			seen++
+		})
+		if err != nil || seen != count {
+			t.Fatalf("ArrayEach = %d elements, %v", seen, err)
+		}
+	})
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("%.0f allocations across many split keys and array elements", allocs)
+	}
+}
+
+func BenchmarkReaderParserSplitTokens(b *testing.B) {
+	const count = 8192
+	config := Config{MaxBufferSize: 1024}
+	for _, size := range []int{1, count} {
+		object := "{" + strings.Repeat(`"skip":0,`, size) + `"target":1}`
+		array := "[" + strings.Repeat("1234,", size-1) + "1234]"
+		b.Run(fmt.Sprintf("keys=%d", size), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(object)))
+			for n := 0; n < b.N; n++ {
+				value, vt, err := NewReaderParser(strings.NewReader(object), config).Get("target")
+				if err != nil || vt != Number || string(value) != "1" {
+					b.Fatalf("Get = %q, %v, %v", value, vt, err)
+				}
+			}
+		})
+		b.Run(fmt.Sprintf("numbers=%d", size), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(array)))
+			for n := 0; n < b.N; n++ {
+				sum := int64(0)
+				err := NewReaderParser(strings.NewReader(array), config).ArrayEach(func(v []byte, _ ValueType, err error) {
+					value, e := ParseInt(v)
+					if err != nil || e != nil {
+						b.Fatalf("ParseInt(%q) = %v, %v", v, err, e)
+					}
+					sum += value
+				})
+				if err != nil || sum != int64(size*1234) {
+					b.Fatalf("sum = %d, %v", sum, err)
+				}
+			}
+		})
+	}
+}
+
+// Verifies: SYS-REQ-116, SYS-REQ-115
+// reqproof:proptest:skip deterministic escaped-key and read-window boundaries
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+// MCDC SYS-REQ-115: config_lenient_modes_are_opt_in_and_default_remains_strict=T, string_extension_is_rejected=F, string_extension_permitted=T => TRUE
+func TestReaderEscapedKeyBoundaries(t *testing.T) {
+	prefix := strings.Repeat("x", 96)
+	// The same decoded name occurs twice. The first lacks the requested
+	// child, so the second must still be discoverable in the unread suffix.
+	name := prefix + "b🐈\n"
+	raw := `{"\u006b":"\u0062"}`
+	doc := `{"` + prefix + `\u0062\ud83d\udc08\n":{},"` + prefix + `b🐈\n":{"\u0061":` + raw + `}}`
+	for _, width := range []int{1, 7, 101, 1024} {
+		input := []byte(doc)
+		cfg := Config{MaxBufferSize: width}
+		rp := NewReaderParser(bytes.NewReader(input), cfg)
+		got, kind, err := rp.Get(name, "a")
+		if err != nil || kind != Object || string(got) != raw || string(input) != doc {
+			t.Fatalf("window %d: got %q, %v, %v or source changed", width, got, kind, err)
+		}
+		wantEnd := int64(len(doc) - 2)
+		if end := rp.bufStart + int64(rp.pos); end != wantEnd {
+			t.Fatalf("window %d: end = %d, want %d", width, end, wantEnd)
+		}
+
+		unknown := `{"` + prefix + `\u0062\q":"\u0063"}`
+		if _, _, err := NewReaderParser(strings.NewReader(unknown), cfg).Get(prefix + "bq"); err != MalformedStringEscapeError {
+			t.Fatalf("window %d: unknown escape error = %v", width, err)
+		}
+		cfg.AllowUnknownEscapes = true
+		s, err := NewReaderParser(strings.NewReader(unknown), cfg).GetString(prefix + "bq")
+		if err != nil || s != "c" {
+			t.Fatalf("window %d: lenient lookup = %q, %v", width, s, err)
+		}
+		broken := `{"` + prefix + `\u0062\u00ZZ":1,"target":2}`
+		if _, _, err := NewReaderParser(strings.NewReader(broken), cfg).Get("target"); err != MalformedStringEscapeError {
+			t.Fatalf("window %d: invalid Unicode escape in skipped key = %v", width, err)
+		}
+	}
+}
+
+// Verifies: SYS-REQ-116
+// reqproof:proptest:skip deterministic long-key allocation witness
+// MCDC SYS-REQ-116: reader_can_supply_requested_value=T, reader_parser_provides_incremental_stream_access=T, reader_reports_input_error=F => TRUE
+func TestReaderLongEscapedKeyAllocations(t *testing.T) {
+	data := "{" + strings.Repeat(`"`+strings.Repeat("x", 96)+`\u0062":0,`, 256) + `"target":1}`
+	allocs := testing.AllocsPerRun(3, func() {
+		got, kind, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: 1024}).Get("target")
+		if err != nil || kind != Number || string(got) != "1" {
+			t.Fatalf("Get = %q, %v, %v", got, kind, err)
+		}
+	})
+	// MC/DC probes allocate while recording branches. Keep output checks active.
+	if allocs > 32 && os.Getenv("REQPROOF_MCDC_MODE") == "" {
+		t.Fatalf("%.0f allocations while skipping 256 escaped keys", allocs)
+	}
+}
+
+func BenchmarkReaderParserEscapedKeys(b *testing.B) {
+	prefix := strings.Repeat("x", 96)
+	for _, tc := range []struct{ label, key string }{
+		{"short", `x\u0062`},
+		{"plain", prefix + "b"},
+		{"escaped", prefix + `\u0062`},
+	} {
+		data := "{" + strings.Repeat(`"`+tc.key+`":0,`, 256) + `"target":1}`
+		b.Run(tc.label, func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(data)))
+			for i := 0; i < b.N; i++ {
+				got, kind, err := NewReaderParser(strings.NewReader(data), Config{MaxBufferSize: 1024}).Get("target")
+				if err != nil || kind != Number || string(got) != "1" {
+					b.Fatalf("Get = %q, %v, %v", got, kind, err)
+				}
+			}
+		})
 	}
 }

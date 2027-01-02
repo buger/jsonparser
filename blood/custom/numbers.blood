@@ -1,0 +1,145 @@
+namespace jsonparser
+
+@inline
+priv fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+// Most JSON numbers are short. Enter SIMD only after five digits.
+@inline
+priv fn digits(d: [u8], start: u64) -> u64 fails { LookupError } {
+    if start >= d.len() || !digit(d[start]) { fail .Malformed }
+    let i = start + 1
+    while i < d.len() && digit(d[i]) {
+        i += 1
+        if i == start + 5 { return digit_tail(d, i) }
+    }
+    i
+}
+
+priv fn digit_tail(d: [u8], start: u64) -> u64 {
+    let i = start
+    while i + 16 <= d.len() {
+        let v = std.simd.u8x16.load_slice(d, i)
+        let stop = (!std.simd.u8x16.in_range(v, '0', '9')).bitmask()
+        if stop != 0 { return i + stop.trailing_zeros().to_u64() }
+        i += 16
+    }
+    while i < d.len() && digit(d[i]) { i += 1 }
+    i
+}
+
+priv fn number_end(d: [u8], start: u64) -> u64 fails { LookupError } {
+    let i = start
+    if d[i] == '-' { i += 1 }
+    if i < d.len() && d[i] == '0' { i += 1 } else { i = digits(d, i)? }
+    if i < d.len() && d[i] == '.' {
+        i += 1
+        if i >= d.len() || !digit(d[i]) { fail .Malformed }
+        i = digit_tail(d, i + 1)
+    }
+    if i < d.len() && (d[i] == 'e' || d[i] == 'E') {
+        i += 1
+        if i < d.len() && (d[i] == '+' || d[i] == '-') { i += 1 }
+        i = digits(d, i)?
+    }
+    i
+}
+
+@inline(always) @overflow(wrap)
+priv fn integer_at(data: [u8], pos: u64, root: bool) -> i64 fails { LookupError } {
+    let i = pos
+    let neg = data[i] == '-'
+    if neg { i += 1 }
+    let start = i
+    let n: u64 = 0
+    // Up to 18 digits fit either sign without overflow checks.
+    while i < data.len() && digit(data[i]) {
+        let x = (data[i] - '0').to_u64()
+        if i - start >= 18 {
+            let limit = if neg { 9223372036854775808u64 } else { 9223372036854775807u64 }
+            if n > (limit - x) / 10 {
+                // A long digit prefix followed by a fraction is not an integer.
+                let end = digits(data, i)?
+                if !integer_boundary(data, end, root) || data[start] == '0' { fail .Malformed }
+                fail .Overflow
+            }
+        }
+        n = n * 10 + x
+        i += 1
+    }
+    if i == start || (i > start + 1 && data[start] == '0') || !integer_boundary(data, i, root) { fail .Malformed }
+    if neg { return -n.to_i64() }
+    n.to_i64()
+}
+
+@inline(always)
+priv fn integer_boundary(d: [u8], i: u64, root: bool) -> bool {
+    if root { return document_boundary(d, i) }
+    boundary(d, i)
+}
+
+// ParseInt accepts leading zeroes in a standalone decimal. GetInt additionally
+// checks JSON syntax and the delimiter in the document.
+@inline(always) @overflow(wrap)
+priv fn magnitude(d: [u8], limit: u64) -> u64 fails { LookupError } {
+    if d.len() == 0 { fail .Malformed }
+    let n: u64 = 0
+    if d.len() < 8 {
+        // Apply the same byte range check as the eight-digit loop.
+        // The two decimal pairs fit in separate 16-bit lanes.
+        if d.len() >= 4 {
+            let word = std.bytes.load_u32_le(d, 0)
+            let digits = word - 0x30303030
+            if ((digits | (word + 0x46464646)) & 0x80808080) != 0 { fail .Malformed }
+            let pairs = (digits * 10 + (digits >> 8)) & 0x00ff00ff
+            n = ((pairs & 0xffff) * 100 + (pairs >> 16)).to_u64()
+            for c in d[4..] {
+                if !digit(c) { fail .Malformed }
+                n = n * 10 + (c - '0').to_u64()
+            }
+            return n
+        }
+        for c in d {
+            if !digit(c) { fail .Malformed }
+            n = 10 * n + (c - '0').to_u64()
+        }
+        return n
+    }
+    let overflow = false
+    let i = 0u64
+    // Two eight-digit groups fit below every supported limit. A byte
+    // outside '0'..'9' sets a high bit in at least one range check.
+    // Combine adjacent digit pairs, then four-digit groups.
+    while i + 8 <= d.len() && i < 16 {
+        let word = std.bytes.load_u64_le(d, i)
+        let digits = word - 0x3030303030303030
+        if ((digits | (word + 0x4646464646464646)) & 0x8080808080808080) != 0 { fail .Malformed }
+        let pairs = (digits * 10 + (digits >> 8)) & 0x00ff00ff00ff00ff
+        let groups = (pairs * 100 + (pairs >> 16)) & 0x0000ffff0000ffff
+        n = n * 100000000 + (groups & 0xffff) * 10000 + (groups >> 32)
+        i += 8
+    }
+    for c in d[i..] {
+        if !digit(c) { fail .Malformed }
+        let x = (c - '0').to_u64()
+        if n > (limit - x) / 10 { overflow = true; continue }
+        n = n * 10 + x
+    }
+    if overflow { fail .Overflow }
+    n
+}
+
+@inline(always) @overflow(wrap)
+pub fn parse_int(d: [u8]) -> i64 fails { LookupError } {
+    if d.len() > 0 && d[0] == '-' {
+        return -magnitude(d[1..], 9223372036854775808u64)?.to_i64()
+    }
+    magnitude(d, 9223372036854775807u64)?.to_i64()
+}
+
+pub fn get_uint64(data: [u8], path: [str]) -> u64 fails { LookupError } {
+    let v = get(data, path)?
+    if v.kind is .Null { fail .NullValue }
+    if !(v.kind is .Number) { fail .WrongType }
+    if std.bytes.eq(v.raw, "-0") { return 0 }
+    magnitude(v.raw, 18446744073709551615u64)?
+}

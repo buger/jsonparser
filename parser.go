@@ -300,8 +300,6 @@ func stringEnd(data []byte) (int, bool) {
 	return stringEndConfig(DefaultConfig, data, '"')
 }
 
-var quoteRelated = [256]bool{'"': true, '\'': true, '\\': true}
-
 // SYS-REQ-115
 func stringEndConfig(config Config, data []byte, quote byte) (int, bool) {
 	// Delimiter-only callers use the malformed-string sentinel for any
@@ -326,65 +324,50 @@ const (
 // escaped. The check rides along in the existing word-at-a-time scan.
 // SYS-REQ-045, SYS-REQ-115
 func stringEndControl(_ Config, data []byte, quote byte) (int, bool, bool) {
-	// Scan little-endian words so the lowest matching bit identifies the
-	// earliest byte. A borrow may set extra bits only after a true hit.
-	broadcastQuote := uint64(quote) * swarLsb
-	i := 0
-	n := len(data)
-	escaped := uint64(0)
-	var controlBits uint64
-	for ; i+8 <= n; i += 8 {
-		w := binary.LittleEndian.Uint64(data[i : i+8])
-		xq := w ^ broadcastQuote
-		quoteHit := (xq - swarLsb) & ^xq & swarMsb
-		xb := w ^ broadcastBackslash
-		bsHit := (xb - swarLsb) & ^xb & swarMsb
-		controlHit := (w - broadcast20) & ^w & swarMsb
-		if quoteHit != 0 {
-			// Only lanes before the first quote belong to this token.
-			// If a backslash precedes it, the scalar scan checks parity
-			// even when the backslashes straddle a word boundary.
-			prefix := (quoteHit & -quoteHit) - 1
-			escaped |= bsHit & prefix
-			controlBits |= controlHit & prefix
-			i += bits.TrailingZeros64(quoteHit) / 8
-			if escaped == 0 {
-				return i + 1, false, controlBits != 0
-			}
-			break
-		}
-		escaped |= bsHit
-		controlBits |= controlHit
+	i, plain := unescapedQuote(data, 0, uint64(quote)*swarLsb)
+	if plain {
+		return i + 1, false, false
 	}
-	control := controlBits != 0
+	return stringTail(data, i, quote)
+}
+
+// Resume at the first unchecked word. Skip one byte after each escape,
+// including a quote, but still flag raw controls in that position.
+// SYS-REQ-045, SYS-REQ-115
+func stringTail(data []byte, i int, quote byte) (int, bool, bool) {
+	n := len(data)
+	escaped, control := false, false
+	// Wait for a run of ordinary bytes before trying another word.
+	// Dense escapes stay in the scalar loop.
+	resume := i + 8
 	for ; i < n; i++ {
-		if data[i] < 0x20 {
-			control = true
-		}
-		if !quoteRelated[data[i]] {
-			continue
-		}
 		c := data[i]
 		if c == quote {
-			if escaped == 0 {
-				return i + 1, false, control
+			return i + 1, escaped, control
+		}
+		if c == '\\' {
+			escaped = true
+			i++
+			if i == n {
+				break
 			}
-			j := i - 1
-			for {
-				if j < 0 || data[j] != '\\' {
-					return i + 1, true, control // even run of backslashes
-				}
-				j--
-				if j < 0 || data[j] != '\\' {
-					break // odd run of backslashes -> quote is escaped
-				}
-				j--
+			c = data[i]
+			resume = i + 8
+		} else if i == resume {
+			j, ok := unescapedQuote(data, i, uint64(quote)*swarLsb)
+			if ok {
+				return j + 1, escaped, control
 			}
-		} else if c == '\\' {
-			escaped = 1
+			resume = j + 8
+			// Revisit the first unchecked byte, which may be a delimiter.
+			i = j - 1
+			continue
+		}
+		if c < 0x20 {
+			control = true
 		}
 	}
-	return -1, escaped != 0, control
+	return -1, escaped, control
 }
 
 // SYS-REQ-046
@@ -409,35 +392,61 @@ func blockEndConfig(config Config, data []byte, openSym byte, closeSym byte) int
 // delimiters. When returning a value every nested delimiter must match.
 // SYS-REQ-017, SYS-REQ-026, SYS-REQ-042, SYS-REQ-046, SYS-REQ-115
 func scanBlock(config Config, data []byte, openSym, closeSym byte, selected bool) int {
+	// Reject a large unfinished container before growing a stack for
+	// every opener. Complete documents usually end on their closer.
+	// A possible match (even inside a string) still needs the full scan.
+	if len(data) >= 64<<10 {
+		close := closingDelimiter(data[0])
+		if data[len(data)-1] != close && bytes.IndexByte(data, close) < 0 {
+			return -1
+		}
+	}
 	var local [32]byte
 	var stack []byte
 	if selected {
 		stack = local[:0]
 	}
-	return scanBlockFrom(config, data, openSym, closeSym, stack)
+	return scanBlockStart(config, data, openSym, closeSym, stack)
 }
 
-// unescapedQuote starts just after a double quote. It returns the absolute
-// closing index on success. Otherwise the caller resumes at the first
-// unchecked word or short tail. All skipped bytes are free of quotes,
-// backslashes and controls, so no escape can straddle the resume point.
-// SYS-REQ-045, SYS-REQ-115
-func unescapedQuote(data []byte, i int) (int, bool) {
-	const quote = uint64('"') * swarLsb
+// unescapedQuote starts just after the opening quote. The delimiter
+// is broadcast across all eight lanes. Return the closing index on success.
+// Otherwise resume at the first unchecked word or tail. No escape can
+// straddle the resume point.
+// SYS-REQ-045, SYS-REQ-115, SYS-REQ-116
+func unescapedQuote(data []byte, i int, q uint64) (int, bool) {
 	for ; i <= len(data)-8; i += 8 {
 		w := binary.LittleEndian.Uint64(data[i:])
-		// Both ASCII masks preserve w's high bits. As in stringEndControl,
-		// only the earliest hit of each mask is reliable after a borrow.
-		quotes := ((w ^ quote) - swarLsb) &^ w & swarMsb
+		// All three masks preserve the high bits. Only the earliest
+		// matching byte is reliable after a borrow.
+		quotes := ((w ^ q) - swarLsb) &^ w & swarMsb
 		special := (((w ^ broadcastBackslash) - swarLsb) | (w - broadcast20)) &^ w & swarMsb
 		if quotes|special != 0 {
-			if bits.TrailingZeros64(quotes) < bits.TrailingZeros64(special) {
-				return i + bits.TrailingZeros64(quotes)/8, true
+			qbit := bits.TrailingZeros64(quotes)
+			if qbit < bits.TrailingZeros64(special) {
+				return i + qbit/8, true
 			}
 			break
 		}
 	}
 	return i, false
+}
+
+// Outside strings only quotes and brackets can change the nesting.
+// OR each byte with the bits that differ within each group. This may
+// stop early (e.g. on '#'), but cannot miss a delimiter. The caller
+// rechecks the entire candidate word, including configured quote rules.
+// SYS-REQ-046, SYS-REQ-115
+func skipArrayRun(data []byte, i int) int {
+	for ; i <= len(data)-8; i += 8 {
+		w := binary.LittleEndian.Uint64(data[i:])
+		brackets := (w | (0x26 * swarLsb)) ^ (0x7f * swarLsb) // [ ] { }
+		quotes := (w | (0x05 * swarLsb)) ^ (0x27 * swarLsb)   // " '
+		if ((brackets-swarLsb)|(quotes-swarLsb))&^w&swarMsb != 0 {
+			break
+		}
+	}
+	return i
 }
 
 // A non-nil stack checks both kinds of delimiter and can resume a
@@ -465,25 +474,25 @@ func scanBlockFrom(config Config, data []byte, openSym, closeSym byte, stack []b
 			if quote == '\'' && !config.AllowSingleQuotes {
 				break
 			}
-			j := i + 1
-			if quote == '"' {
-				var ok bool
-				j, ok = unescapedQuote(data, j)
-				if ok {
-					i = j
-					break
-				}
+			j, ok := unescapedQuote(data, i+1, uint64(quote)*swarLsb)
+			if ok {
+				i = j
+				break
 			}
-			se, _ := stringEndConfig(config, data[j:], quote)
-			if se == -1 {
+			end, _, control := stringTail(data, j, quote)
+			if end == -1 || control {
 				return -1
 			}
-			i = j + se - 1
+			i = end - 1
 		case '[', '{':
 			if selected {
 				stack = append(stack, closingDelimiter(data[i]))
 			} else if data[i] == openSym {
 				level++
+			}
+			// Enter the word scan only for likely numeric arrays.
+			if data[i] == '[' && i+1 < ln && data[i+1]-'0' <= 9 {
+				i = skipArrayRun(data, i+1) - 1
 			}
 		case ']', '}':
 			if selected {
@@ -548,18 +557,15 @@ func mutationPrefix(config Config, data []byte, boundary mutationBoundary) bool 
 // Only the unchecked suffix can contain escapes that need validation.
 // SYS-REQ-009, SYS-REQ-035, SYS-REQ-115, SYS-REQ-118
 func mutationString(config Config, data []byte, start int, c byte) int {
-	if c == '"' {
-		var ok bool
-		start, ok = unescapedQuote(data, start)
-		if ok {
-			return start
-		}
+	start, ok := unescapedQuote(data, start, uint64(c)*swarLsb)
+	if ok {
+		return start
 	}
-	end, escaped := stringEndConfig(config, data[start:], c)
-	if end < 0 {
+	end, escaped, control := stringTail(data, start, c)
+	if end < 0 || control {
 		return -1
 	}
-	end += start - 1
+	end--
 	if escaped {
 		var scratch [unescapeStackBufSize]byte
 		if _, err := unescapeConfig(config, data[start:end], scratch[:]); err != nil {
@@ -655,6 +661,13 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 			stack = append(stack, ']')
 			state = firstValue
 			i++
+			if len(data)-i >= 64 && data[i]-'0' <= 9 {
+				var n int
+				i, n = integerPrefix(data, i)
+				if n != 0 {
+					state = value
+				}
+			}
 		case '"', '\'':
 			if c == '\'' && !config.AllowSingleQuotes {
 				return 0, false
@@ -665,8 +678,8 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 			}
 			i = end + 1
 		default:
-			n := tokenEnd(data[i:])
-			if !validContainerPrimitive(data[i : i+n]) {
+			n := primitiveEnd(data[i:])
+			if n < 0 {
 				return 0, false
 			}
 			i += n
@@ -684,7 +697,7 @@ func scanMutation(config Config, data []byte, boundary mutationBoundary, remaini
 	}
 	// Array roots have already been checked during indexing.
 	if remaining != nil && len(stack) != 0 && stack[0] == '}' {
-		return 0, scanBlockFrom(config, remaining, 0, 0, stack) >= 0
+		return 0, scanBlockStart(config, remaining, 0, 0, stack) >= 0
 	}
 	return 0, true
 }
@@ -770,12 +783,19 @@ func scanKeyScope(config Config, input []byte, keys []string, forMutation bool, 
 			i++
 			keyBegin := i
 
-			strEnd, keyEscaped := stringEndConfig(config, data[i:], quote)
-			if strEnd == -1 {
-				return -1, -1, MalformedStringError
+			// Resume at the first unchecked word for escapes, controls
+			// and short tails. keyBegin still anchors the complete key.
+			keyEnd, plain := unescapedQuote(data, i, uint64(quote)*swarLsb)
+			keyEscaped := false
+			if !plain {
+				end, escaped, control := stringTail(data, keyEnd, quote)
+				if end == -1 || control {
+					return -1, -1, MalformedStringError
+				}
+				keyEscaped = escaped
+				keyEnd = end - 1
 			}
-			i += strEnd
-			keyEnd := i - 1
+			i = keyEnd + 1
 
 			// Scan the gap after the closing quote without reslicing.
 			i = skipJSONSpace(data, i)
@@ -1042,10 +1062,16 @@ func isIndexComponent(key string) bool {
 
 // SYS-REQ-009, SYS-REQ-110, SYS-REQ-111
 func createInsertComponent(keys []string, setValue []byte, comma, object bool) []byte {
+	buffer := make([]byte, calcAllocateSpace(keys, setValue, comma, object))
+	copy(insertSlot(buffer, keys, len(setValue), comma, object), setValue)
+	return buffer
+}
+
+// Write directly into the final document, including missing ancestors.
+// SYS-REQ-009, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113
+func insertSlot(buffer []byte, keys []string, size int, comma, object bool) []byte {
 	isIndex := isIndexComponent(keys[0])
 	offset := 0
-	lk := calcAllocateSpace(keys, setValue, comma, object)
-	buffer := make([]byte, lk, lk)
 	if comma {
 		offset += WriteToBuffer(buffer[offset:], ",")
 	}
@@ -1070,7 +1096,8 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 			offset += WriteToBuffer(buffer[offset:], ":")
 		}
 	}
-	offset += copy(buffer[offset:], setValue)
+	slot := buffer[offset : offset+size]
+	offset += size
 	for i := len(keys) - 1; i > 0; i-- {
 		if isIndexComponent(keys[i]) {
 			offset += WriteToBuffer(buffer[offset:], "]")
@@ -1084,7 +1111,7 @@ func createInsertComponent(keys []string, setValue []byte, comma, object bool) [
 	if object && !isIndex {
 		offset += WriteToBuffer(buffer[offset:], "}")
 	}
-	return buffer
+	return slot
 }
 
 // SYS-REQ-009, SYS-REQ-111
@@ -1245,7 +1272,7 @@ func deleteFoundConfig(config Config, data []byte, keys ...string) (result []byt
 		for range keys {
 			open = append(open, '}')
 		}
-		if scanBlockFrom(config, data[offset:], 0, 0, open) < 0 {
+		if scanBlockStart(config, data[offset:], 0, 0, open) < 0 {
 			return data, false
 		}
 	} else if _, ok := scanMutation(config, data[:offset], beforeValue, data[offset:]); !ok {
@@ -1285,102 +1312,130 @@ Returns:
 */
 // SYS-REQ-009, SYS-REQ-051, SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110
 func Set(data []byte, setValue []byte, keys ...string) (value []byte, err error) {
-	return setConfig(DefaultConfig, data, setValue, keys...)
+	return setConfig(nil, DefaultConfig, data, setValue, keys, false)
 }
 
 // SYS-REQ-068, SYS-REQ-069, SYS-REQ-070, SYS-REQ-100, SYS-REQ-101, SYS-REQ-102, SYS-REQ-110, SYS-REQ-111, SYS-REQ-115
-func setConfig(config Config, data []byte, setValue []byte, keys ...string) (value []byte, err error) {
-	// ensure keys are set
-	if len(keys) == 0 {
-		return nil, KeyPathNotFoundError
-	}
+func setConfig(dst []byte, config Config, data, value []byte, keys []string, indexed bool) (out []byte, err error) {
+	var slot []byte
+	out, slot, err = setSlot(dst, config, data, keys, len(value), indexed)
+	copy(slot, value) // An error leaves both slices nil.
+	return
+}
 
-	_, _, startOffset, endOffset, err := lookupValue(config, data, keys, true)
+// Reserve the replacement inside the completed document. Set and SetString
+// fill this span directly. A wildcard already resolved the leading index.
+// SYS-REQ-009, SYS-REQ-068, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113, SYS-REQ-115
+func setSlot(dst []byte, config Config, data []byte, keys []string, size int, indexed bool) ([]byte, []byte, error) {
+	if len(keys) == 0 {
+		return nil, nil, KeyPathNotFoundError
+	}
+	_, _, start, end, err := lookupValue(config, data, keys, true)
+	if err == KeyPathNotFoundError {
+		return missingSlot(dst, config, data, keys, size, indexed, end)
+	}
 	if err != nil {
-		if err != KeyPathNotFoundError {
-			// problem parsing the data
-			return nil, err
-		}
-		// Find the longest existing parent. An absent prefix can be
-		// created, but a broken one must never become an insertion point.
-		depth := len(keys) - 1
-		checkedRoot := endOffset > 0
-		if checkedRoot {
-			// The first key is absent and the entire root has been checked.
-			depth = 0
-		} else {
-			for {
-				if depth == 0 {
-					first := nextTokenConfig(config, data)
-					if first < 0 || (data[first] != '{' && data[first] != '[') {
-						return nil, KeyPathNotFoundError
-					}
-					if data[first] == '[' && keys[0] == "" {
-						return nil, KeyPathNotFoundError
-					}
-				}
-				_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
-				if err != KeyPathNotFoundError {
+		return nil, nil, err
+	}
+	out, slot := spliceSlot(dst, data, start, end, size)
+	return out, slot, nil
+}
+
+// Append can reuse its failed lookup, including a fully checked root.
+// An indexed element is a nested parent even if it is a scalar.
+// SYS-REQ-009, SYS-REQ-068, SYS-REQ-110, SYS-REQ-111, SYS-REQ-113, SYS-REQ-115, SYS-REQ-118
+func missingSlot(dst []byte, config Config, data []byte, keys []string, size int, indexed bool, endOffset int) ([]byte, []byte, error) {
+	var startOffset int
+	var err error
+	// Find the longest existing parent. An absent prefix can be
+	// created, but a broken one must never become an insertion point.
+	depth := len(keys) - 1
+	checkedRoot := endOffset > 0
+	if checkedRoot {
+		// The first key is absent and the entire root has been checked.
+		depth = 0
+	} else {
+		for {
+			if depth == 0 {
+				if indexed {
+					startOffset, endOffset, err = 0, len(data), nil
 					break
 				}
-				// An empty path reads the root and cannot report a missing key.
-				depth--
-			}
-			if err != nil {
-				return nil, err
-			}
-		}
-		pathIsIndex := isIndexComponent(keys[depth])
-
-		// Replace a scalar or incompatible container in full. Otherwise
-		// insert just before the close, preserving the surrounding siblings.
-		depthOffset := endOffset
-		comma := false
-		object := !pathIsIndex
-		open := byte('{')
-		if pathIsIndex {
-			open = '['
-		}
-		if data[startOffset] == open {
-			interior := data[startOffset+1 : endOffset-1]
-			last := lastToken(interior)
-			insert := endOffset - 1
-			if last >= 0 && interior[last] == ',' {
-				// An existing final comma supplies the separator. Replace
-				// it with the normal insertion prefix, including for Set
-				// calls that create a missing path on behalf of Append.
-				insert = startOffset + 1 + last
-				last = lastToken(interior[:last])
-			}
-			if last >= 0 {
-				if !checkedRoot && !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
-					return nil, MalformedJsonError
+				first := nextTokenConfig(config, data)
+				if first < 0 || (data[first] != '{' && data[first] != '[') {
+					return nil, nil, KeyPathNotFoundError
 				}
-				comma, object = true, false
-				startOffset, depthOffset = insert, endOffset-1
-			} else if depth == 0 && object {
-				// Preserve the original padding inside an empty root object.
-				object = false
-				startOffset, depthOffset = insert, endOffset-1
+				if data[first] == '[' && keys[0] == "" {
+					return nil, nil, KeyPathNotFoundError
+				}
 			}
+			_, _, startOffset, endOffset, err = lookupValue(config, data, keys[:depth], true)
+			if err != KeyPathNotFoundError {
+				break
+			}
+			// An empty path reads the root and cannot report a missing key.
+			depth--
 		}
-		insertComponent := createInsertComponent(keys[depth:], setValue, comma, object)
-		value = make([]byte, startOffset+len(insertComponent)+len(data)-depthOffset)
-		offset := copy(value, data[:startOffset])
-		offset += copy(value[offset:], insertComponent)
-		copy(value[offset:], data[depthOffset:])
-	} else {
-		// path currently exists
-		startComponent := data[:startOffset]
-		endComponent := data[endOffset:]
-
-		value = make([]byte, len(startComponent)+len(endComponent)+len(setValue))
-		newEndOffset := startOffset + len(setValue)
-		copy(value[0:startOffset], startComponent)
-		copy(value[startOffset:newEndOffset], setValue)
-		copy(value[newEndOffset:], endComponent)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
-	return value, nil
+	pathIsIndex := isIndexComponent(keys[depth])
+
+	// Replace a scalar or incompatible container in full. Otherwise
+	// insert just before the close, preserving the surrounding siblings.
+	depthOffset := endOffset
+	comma := false
+	object := !pathIsIndex
+	open := byte('{')
+	if pathIsIndex {
+		open = '['
+	}
+	if data[startOffset] == open {
+		interior := data[startOffset+1 : endOffset-1]
+		last := lastToken(interior)
+		insert := endOffset - 1
+		if last >= 0 && interior[last] == ',' {
+			// An existing final comma supplies the separator. Replace
+			// it with the normal insertion prefix, including for Set
+			// calls that create a missing path on behalf of Append.
+			insert = startOffset + 1 + last
+			last = lastToken(interior[:last])
+		}
+		if last >= 0 {
+			if !checkedRoot && !mutationPrefix(config, data[startOffset:insert], beforeInsertion) {
+				return nil, nil, MalformedJsonError
+			}
+			comma, object = true, false
+			startOffset, depthOffset = insert, endOffset-1
+		} else if depth == 0 && object && !indexed {
+			// Preserve the original padding inside an empty root object.
+			object = false
+			startOffset, depthOffset = insert, endOffset-1
+		}
+	}
+	rest := keys[depth:]
+	total := calcAllocateSpace(rest, nil, comma, object) + size
+	out, component := spliceSlot(dst, data, startOffset, depthOffset, total)
+	return out, insertSlot(component, rest, size, comma, object), nil
+}
+
+// Build a new document in one allocation or append a wildcard element
+// to its caller's output. Never write into the input's spare capacity.
+// SYS-REQ-009, SYS-REQ-113, SYS-REQ-115, SYS-REQ-118
+func spliceSlot(dst, data []byte, start, end, size int) ([]byte, []byte) {
+	n := len(dst)
+	extra := start + size + len(data) - end
+	if dst == nil {
+		dst = make([]byte, extra)
+	} else if cap(dst)-n >= extra {
+		dst = dst[:n+extra]
+	} else {
+		dst = append(dst, make([]byte, extra)...)
+	}
+	copy(dst[n:], data[:start])
+	copy(dst[n+start+size:], data[end:])
+	return dst, dst[n+start : n+start+size : n+start+size]
 }
 
 // SYS-REQ-001, SYS-REQ-027, SYS-REQ-115
@@ -1531,14 +1586,8 @@ func plainMember(config Config, data []byte, keys []string) (int, int) {
 				return -1, -1
 			}
 			i += size
-		case 't', 'f', 'n':
-			n = tokenEnd(data[i:])
-			if !validContainerPrimitive(data[i : i+n]) {
-				return -1, -1
-			}
-			i += n
 		default:
-			n = jsonNumberEnd(data[i:])
+			n = primitiveEnd(data[i:])
 			if n < 0 {
 				return -1, -1
 			}
@@ -1601,6 +1650,60 @@ func lookupValue(config Config, data []byte, keys []string, forMutation bool) (v
 	}
 
 	return value[:len(value):len(value)], dataType, offset, endOffset, nil
+}
+
+// integerRun consumes only complete, comma-terminated unsigned integers.
+// The first byte and every byte after a comma start a number. Reject
+// adjacent commas and a zero followed by another digit at those positions.
+// The last partial token is always rechecked, including a zero in lane 63.
+// SYS-REQ-006, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
+func integerRun(data []byte) (uint64, int) {
+	_ = data[63] // The native classifier reads exactly 64 bytes.
+	commas, digits, zeroes := integerBlock(data)
+	starts := (commas << 1) | 1
+	if commas|digits != ^uint64(0) || starts&(commas|(zeroes&(digits>>1))) != 0 {
+		return 0, 0
+	}
+	return commas, bits.Len64(commas)
+}
+
+// Count the compact prefix of an array without constructing its values.
+// On return the next element is still required, even after a final comma.
+// SYS-REQ-009, SYS-REQ-055, SYS-REQ-112, SYS-REQ-118
+func integerPrefix(data []byte, i int) (int, int) {
+	count := 0
+	for len(data)-i >= 64 && data[i]-'0' <= 9 {
+		commas, n := integerRun(data[i:])
+		if n == 0 {
+			break
+		}
+		count += bits.OnesCount64(commas)
+		i += n
+	}
+	return i, count
+}
+
+// arrayElement advances past whitespace after a comma. Numeric syntax and
+// its boundary must be checked before delivery. Other parse errors are
+// reported through the callback just as they are by Get.
+// SYS-REQ-006, SYS-REQ-029, SYS-REQ-055, SYS-REQ-115
+func arrayElement(config Config, data []byte) ([]byte, ValueType, int, error) {
+	i := skipJSONSpace(data, 0)
+	if i == len(data) {
+		return nil, NotExist, -1, MalformedJsonError
+	}
+	if c := data[i]; c == '-' || c-'0' <= 9 {
+		n := numberToken(data[i:])
+		if n < 0 {
+			return nil, Number, 0, MalformedArrayError
+		}
+		return data[i : i+n : i+n], Number, i + n, nil
+	}
+	v, t, n, err := getTypeConfig(config, data, i)
+	if t == String && err == nil {
+		v = v[1 : len(v)-1]
+	}
+	return v[:len(v):len(v)], t, n, err
 }
 
 // SYS-REQ-006, SYS-REQ-028, SYS-REQ-029, SYS-REQ-052, SYS-REQ-053, SYS-REQ-055, SYS-REQ-083, SYS-REQ-097, SYS-REQ-098, SYS-REQ-099
@@ -1693,8 +1796,20 @@ func walkArray(config Config, data []byte, locating bool, cb func(value []byte, 
 		return offset, nil
 	}
 
+	for len(data)-offset >= 64 && data[offset]-'0' <= 9 {
+		commas, n := integerRun(data[offset:])
+		if n == 0 {
+			break
+		}
+		base := offset
+		for ; commas != 0; commas &= commas - 1 {
+			end := base + bits.TrailingZeros64(commas)
+			cb(data[offset:end:end], Number, offset, nil)
+			offset = end + 1
+		}
+	}
 	for {
-		v, t, o, e := config.Get(data[offset:])
+		v, t, o, e := arrayElement(config, data[offset:])
 		// Path lookup only needs spans here. A malformed child may still
 		// contain a complete target or precede a later requested index.
 		// The final lookup checks the selected value before returning it.
@@ -1707,14 +1822,8 @@ func walkArray(config Config, data []byte, locating bool, cb func(value []byte, 
 			}
 		}
 
-		// Get classifies by the leading byte. A missing comma can join
-		// multiple values into a single numeric-looking token.
-		if t == Number && !validJSONNumber(v) {
-			return offset, MalformedArrayError
-		}
-		// A token can fail at byte zero. The offset is relative to
-		// this element, so only a missing token has no callback.
-		if t == NotExist || (e != nil && (data[offset+o] == ']' || data[offset+o] == ',')) {
+		// A missing or malformed numeric token has no callback.
+		if e != nil && (t == Number || t == NotExist || data[offset+o] == ']' || data[offset+o] == ',') {
 			return offset, e
 		}
 
@@ -1727,6 +1836,10 @@ func walkArray(config Config, data []byte, locating bool, cb func(value []byte, 
 		}
 
 		offset += o
+		if offset < len(data) && data[offset] == ',' {
+			offset++
+			continue
+		}
 
 		skipToToken := nextTokenConfig(config, data[offset:])
 		if skipToToken == -1 {
@@ -1808,13 +1921,27 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 		return offset, 0, nil
 	}
 
-	for {
-		v, t, o, parseErr := Get(data[offset:])
-
-		if t == Number && !validJSONNumber(v) {
-			return offset, count, MalformedArrayError
+	for len(data)-offset >= 64 && data[offset]-'0' <= 9 {
+		commas, n := integerRun(data[offset:])
+		if n == 0 {
+			break
 		}
-		if t == NotExist || (parseErr != nil && (data[offset+o] == ']' || data[offset+o] == ',')) {
+		base := offset
+		for ; commas != 0; commas &= commas - 1 {
+			end := base + bits.TrailingZeros64(commas)
+			count++
+			if err := cb(data[offset:end:end], Number, offset, nil); err != nil {
+				if errors.Is(err, io.EOF) {
+					return offset, count, nil
+				}
+				return offset, count, err
+			}
+			offset = end + 1
+		}
+	}
+	for {
+		v, t, o, parseErr := arrayElement(DefaultConfig, data[offset:])
+		if parseErr != nil && (t == Number || t == NotExist || data[offset+o] == ']' || data[offset+o] == ',') {
 			return offset, count, parseErr
 		}
 
@@ -1831,6 +1958,10 @@ func arrayEachErr(data []byte, cb func(value []byte, dataType ValueType, offset 
 		}
 
 		offset += o
+		if offset < len(data) && data[offset] == ',' {
+			offset++
+			continue
+		}
 
 		skipToToken := nextToken(data[offset:])
 		if skipToToken == -1 {
@@ -1867,6 +1998,10 @@ var jsonSpace = [256]bool{' ': true, '\n': true, '\r': true, '\t': true}
 func skipJSONSpace(data []byte, offset int) int {
 	for offset < len(data) && jsonSpace[data[offset]] {
 		offset++
+		// Skip runs of indentation after a newline or initial space.
+		for offset <= len(data)-4 && binary.LittleEndian.Uint32(data[offset:]) == 0x20202020 {
+			offset += 4
+		}
 	}
 	return offset
 }
@@ -1957,17 +2092,11 @@ func objectEachConfig(config Config, data []byte, callback func(key []byte, valu
 		c := data[offset]
 		if c == '-' || c-'0' <= 9 {
 			// Locate and validate a numeric token in one pass.
-			n := jsonNumberEnd(data[offset:])
+			n := numberToken(data[offset:])
 			if n < 0 {
 				return MalformedObjectError
 			}
 			end := offset + n
-			// Match tokenEnd's delimiter set. A joined token such as
-			// 1;2 must fail before the callback. The enclosing object
-			// still checks its own closing delimiter after the callback.
-			if end < len(data) && !isReaderValueDelimiter(data[end]) {
-				return MalformedObjectError
-			}
 			value = data[offset:end]
 			valueType = Number
 			offset = end
@@ -2299,213 +2428,104 @@ func containerStart(data []byte, open byte, keys ...string) (int, error) {
 
 // SYS-REQ-112
 func scanContainerLen(data []byte, offset int, open byte) (int, error) {
-	const (
-		scanArrayValue = iota
-		scanArrayPrimitive
-		scanArrayDelimiter
-		scanObjectKey
-		scanObjectColon
-		scanObjectValue
-		scanObjectPrimitive
-		scanObjectDelimiter
-	)
-
-	close := byte(']')
+	close := closingDelimiter(open)
 	malformedErr := MalformedArrayError
-	state := scanArrayValue
 	if open == '{' {
-		close = '}'
 		malformedErr = MalformedObjectError
-		state = scanObjectKey
 	}
 
-	var fixedStack [32]byte
-	stack := fixedStack[:1]
-	stack[0] = close
-
-	count := 0
-	primitiveStart := -1
-
-	for i := offset + 1; i < len(data); i++ {
-		c := data[i]
-
-		// Only delimiters at the addressed container's top level affect its
-		// length. Strings and nested containers are skipped structurally.
-		if len(stack) > 1 {
-			switch c {
-			case '"':
-				stringLength, _ := stringEnd(data[i+1:])
-				if stringLength == -1 {
-					return 0, malformedErr
-				}
-				i += stringLength
-			case '[':
-				stack = append(stack, ']')
-			case '{':
-				stack = append(stack, '}')
-			case ']', '}':
-				if c != stack[len(stack)-1] {
-					return 0, malformedErr
-				}
-				stack = stack[:len(stack)-1]
-			}
-			continue
-		}
-
-		switch state {
-		case scanArrayValue:
-			if isContainerWhitespace(c) {
-				continue
-			}
-			if c == close {
-				if count == 0 {
-					return 0, nil
-				}
+	// Reuse one checked delimiter stack across siblings.
+	var stack [32]byte
+	i := skipJSONSpace(data, offset+1)
+	if i < len(data) && data[i] == close {
+		return 0, nil
+	}
+	count := 1
+	if open == '[' && len(data)-i >= 64 && data[i]-'0' <= 9 {
+		var n int
+		i, n = integerPrefix(data, i)
+		i = skipJSONSpace(data, i)
+		count += n
+	}
+	for ; i < len(data); count++ {
+		if open == '{' {
+			if data[i] != '"' {
 				return 0, malformedErr
 			}
-			if c == ',' || c == '}' || c == ':' {
+			n, _ := stringEnd(data[i+1:])
+			if n < 0 {
 				return 0, malformedErr
 			}
-
-			count++
-			switch c {
-			case '"':
-				stringLength, _ := stringEnd(data[i+1:])
-				if stringLength == -1 {
-					return 0, malformedErr
-				}
-				i += stringLength
-				state = scanArrayDelimiter
-			case '[':
-				stack = append(stack, ']')
-				state = scanArrayDelimiter
-			case '{':
-				stack = append(stack, '}')
-				state = scanArrayDelimiter
-			default:
-				primitiveStart = i
-				state = scanArrayPrimitive
-			}
-
-		case scanArrayPrimitive:
-			switch c {
-			case ',':
-				if !validContainerPrimitive(data[primitiveStart:i]) {
-					return 0, malformedErr
-				}
-				state = scanArrayValue
-			case ']':
-				if !validContainerPrimitive(data[primitiveStart:i]) {
-					return 0, malformedErr
-				}
-				return count, nil
-			case '}':
+			i = skipJSONSpace(data, i+1+n)
+			if i == len(data) || data[i] != ':' {
 				return 0, malformedErr
 			}
-
-		case scanArrayDelimiter:
-			if isContainerWhitespace(c) {
-				continue
-			}
-			switch c {
-			case ',':
-				state = scanArrayValue
-			case ']':
-				return count, nil
-			default:
-				return 0, malformedErr
-			}
-
-		case scanObjectKey:
-			if isContainerWhitespace(c) {
-				continue
-			}
-			if c == close {
-				if count == 0 {
-					return 0, nil
-				}
-				return 0, malformedErr
-			}
-			if c != '"' {
-				return 0, malformedErr
-			}
-
-			stringLength, _ := stringEnd(data[i+1:])
-			if stringLength == -1 {
-				return 0, malformedErr
-			}
-			i += stringLength
-			state = scanObjectColon
-
-		case scanObjectColon:
-			if isContainerWhitespace(c) {
-				continue
-			}
-			if c != ':' {
-				return 0, malformedErr
-			}
-			state = scanObjectValue
-
-		case scanObjectValue:
-			if isContainerWhitespace(c) {
-				continue
-			}
-			if c == ',' || c == '}' || c == ']' || c == ':' {
-				return 0, malformedErr
-			}
-
-			count++
-			switch c {
-			case '"':
-				stringLength, _ := stringEnd(data[i+1:])
-				if stringLength == -1 {
-					return 0, malformedErr
-				}
-				i += stringLength
-				state = scanObjectDelimiter
-			case '[':
-				stack = append(stack, ']')
-				state = scanObjectDelimiter
-			case '{':
-				stack = append(stack, '}')
-				state = scanObjectDelimiter
-			default:
-				primitiveStart = i
-				state = scanObjectPrimitive
-			}
-
-		case scanObjectPrimitive:
-			switch c {
-			case ',':
-				if !validContainerPrimitive(data[primitiveStart:i]) {
-					return 0, malformedErr
-				}
-				state = scanObjectKey
-			case '}':
-				if !validContainerPrimitive(data[primitiveStart:i]) {
-					return 0, malformedErr
-				}
-				return count, nil
-			case ']':
-				return 0, malformedErr
-			}
-
-		default: // scanObjectDelimiter is the sole remaining state.
-			if isContainerWhitespace(c) {
-				continue
-			}
-			switch c {
-			case ',':
-				state = scanObjectKey
-			case '}':
-				return count, nil
-			default:
+			i = skipJSONSpace(data, i+1)
+			if i == len(data) {
 				return 0, malformedErr
 			}
 		}
-	}
 
+		// Only direct primitives require grammar checks. Nested values
+		// count once and must have matching delimiters.
+		switch c := data[i]; c {
+		case '"':
+			n, _ := stringEnd(data[i+1:])
+			if n < 0 {
+				return 0, malformedErr
+			}
+			i += n + 1
+		case '[', '{':
+			child := data[i:]
+			close := closingDelimiter(c)
+			var n int
+			// A long suffix can consist of many tiny children. The
+			// nearby closer is only a hint. Both paths check nesting.
+			if len(child) >= 16 && bytes.IndexByte(child[:16], close) >= 0 {
+				stack[0] = close
+				n = 1 + scanBlockFrom(Config{}, child[1:], 0, 0, stack[:1])
+			} else {
+				n = scanBlockStart(Config{}, child, c, close, stack[:0])
+			}
+			if n <= 0 {
+				return 0, malformedErr
+			}
+			i += n
+		default:
+			n := primitiveEnd(data[i:])
+			if n < 0 {
+				return 0, malformedErr
+			}
+			i += n
+		}
+		i = skipJSONSpace(data, i)
+		if i == len(data) {
+			break
+		}
+		if data[i] == close {
+			return count, nil
+		}
+		if data[i] != ',' {
+			return 0, malformedErr
+		}
+		i = skipJSONSpace(data, i+1)
+	}
 	return 0, malformedErr
+}
+
+// primitiveEnd consumes a single primitive. The enclosing scanner checks
+// the next separator, including whether another value may follow.
+// SYS-REQ-009, SYS-REQ-035, SYS-REQ-112, SYS-REQ-118
+func primitiveEnd(data []byte) int {
+	switch data[0] {
+	case 't', 'f', 'n':
+		n := tokenEnd(data)
+		if validContainerPrimitive(data[:n]) {
+			return n
+		}
+		return -1
+	}
+	return jsonNumberEnd(data)
 }
 
 // SYS-REQ-112
@@ -2537,6 +2557,17 @@ func validJSONNumber(value []byte) bool {
 	return jsonNumberEnd(value) == len(value)
 }
 
+// Match tokenEnd's delimiter set. Joined tokens such as 1;2 must
+// fail before an array or object callback sees the numeric prefix.
+// SYS-REQ-007, SYS-REQ-031, SYS-REQ-055, SYS-REQ-084
+func numberToken(data []byte) int {
+	n := jsonNumberEnd(data)
+	if n >= 0 && n < len(data) && !isReaderValueDelimiter(data[n]) {
+		return -1
+	}
+	return n
+}
+
 // jsonNumberEnd returns the length of a number prefix, or -1 on
 // malformed numeric syntax. The caller checks the following delimiter.
 // SYS-REQ-007, SYS-REQ-031, SYS-REQ-055, SYS-REQ-112, SYS-REQ-116
@@ -2552,16 +2583,20 @@ func jsonNumberEnd(value []byte) int {
 		}
 	}
 
-	if value[i] == '0' {
+	first := value[i]
+	if first-'0' > 9 {
+		return -1
+	}
+	i++
+	if i == len(value) || value[i] == ',' || value[i] == '}' || value[i] == ']' {
+		return i
+	}
+	if value[i]-'0' <= 9 {
+		if first == '0' {
+			return -1
+		}
 		i++
-		if i < len(value) && value[i] >= '0' && value[i] <= '9' {
-			return -1
-		}
-	} else {
-		if value[i] < '1' || value[i] > '9' {
-			return -1
-		}
-		for i < len(value) && value[i] >= '0' && value[i] <= '9' {
+		for i < len(value) && value[i]-'0' <= 9 {
 			i++
 		}
 	}
@@ -2569,7 +2604,7 @@ func jsonNumberEnd(value []byte) int {
 	if i < len(value) && value[i] == '.' {
 		i++
 		start := i
-		for i < len(value) && value[i] >= '0' && value[i] <= '9' {
+		for i < len(value) && value[i]-'0' <= 9 {
 			i++
 		}
 		if i == start {
@@ -2583,7 +2618,7 @@ func jsonNumberEnd(value []byte) int {
 			i++
 		}
 		start := i
-		for i < len(value) && value[i] >= '0' && value[i] <= '9' {
+		for i < len(value) && value[i]-'0' <= 9 {
 			i++
 		}
 		if i == start {

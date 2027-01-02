@@ -31,6 +31,10 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 	}
 
 	anyArrayPath := hasArrayPath(paths)
+	// A scan visits one array at a time. Keep the index and links private
+	// to this call, including when the callback starts a nested scan.
+	var arrIdxHeads map[int]int
+	var next []int
 
 	pathsBuf := make([]string, stackArraySize)[:]
 	if maxPath > cap(pathsBuf) {
@@ -139,11 +143,8 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 				return -1
 			}
 
-			walked := false
+			requested := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int
-				var next []int
-
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
 					// guard: empty key component — skip this path (not an array index).
@@ -159,18 +160,26 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 					if err != nil {
 						continue
 					}
-					if next == nil {
-						arrIdxHeads = make(map[int]int)
-						next = make([]int, len(paths))
+					if !requested {
+						// Only reset on the first request for this array.
+						// Every link we follow is overwritten before use.
+						requested = true
+						if next == nil {
+							arrIdxHeads = make(map[int]int)
+							next = make([]int, len(paths))
+						} else {
+							for index := range arrIdxHeads {
+								delete(arrIdxHeads, index)
+							}
+						}
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
 					arrIdxHeads[aIdx] = pi + 1
 				}
 
-				if len(arrIdxHeads) > 0 {
+				if requested {
 					level++
-					walked = true
 
 					var curIdx int
 					arrOff, _ := ArrayEach(data[i:], func(value []byte, dataType ValueType, offset int, err error) {
@@ -216,7 +225,7 @@ func EachKey(data []byte, cb func(int, []byte, ValueType, error), paths ...[]str
 				}
 			}
 
-			if !walked {
+			if !requested {
 				// Do not search for keys inside arrays
 				if arraySkip := blockEnd(data[i:], '[', ']'); arraySkip == -1 {
 					return -1
@@ -256,6 +265,10 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 	}
 
 	anyArrayPath := hasArrayPath(paths)
+	// A scan visits one array at a time. Keep the index and links private
+	// to this call, including when the callback starts a nested scan.
+	var arrIdxHeads map[int]int
+	var next []int
 
 	pathsBuf := make([]string, stackArraySize)[:]
 	if maxPath > cap(pathsBuf) {
@@ -375,11 +388,8 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 				return nil
 			}
 
-			walked := false
+			requested := false
 			if anyArrayPath {
-				var arrIdxHeads map[int]int
-				var next []int
-
 				for pi := len(paths) - 1; pi >= 0; pi-- {
 					p := paths[pi]
 					// guard: empty key component — skip this path (not an array index).
@@ -395,18 +405,26 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 					if err != nil {
 						continue
 					}
-					if next == nil {
-						arrIdxHeads = make(map[int]int)
-						next = make([]int, len(paths))
+					if !requested {
+						// Only reset on the first request for this array.
+						// Every link we follow is overwritten before use.
+						requested = true
+						if next == nil {
+							arrIdxHeads = make(map[int]int)
+							next = make([]int, len(paths))
+						} else {
+							for index := range arrIdxHeads {
+								delete(arrIdxHeads, index)
+							}
+						}
 					}
 					// Prepending in reverse path order preserves ascending callback order.
 					next[pi] = arrIdxHeads[aIdx]
 					arrIdxHeads[aIdx] = pi + 1
 				}
 
-				if len(arrIdxHeads) > 0 {
+				if requested {
 					level++
-					walked = true
 
 					var curIdx int
 					var callbackErr error
@@ -469,7 +487,7 @@ func EachKeyErr(data []byte, cb func(int, []byte, ValueType, error) error, paths
 				}
 			}
 
-			if !walked {
+			if !requested {
 				// Do not search for keys inside arrays
 				if arraySkip := blockEnd(data[i:], '[', ']'); arraySkip == -1 {
 					return nil

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="669" viewBox="0 0 1040 669" role="img" aria-labelledby="title desc">
+<title id="title">What changes when you add every integer?</title>
+<desc id="desc">Blood jsonparser wins the integer sum. C++ simdjson On-Demand wins the user and topic extraction. Times in microseconds per document.</desc>
+<rect width="1040" height="669" fill="#FAF9F5"/>
+<text x="44" y="48" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1554BA" font-weight="700" text-anchor="start" letter-spacing="2">JSONPARSER     /     TWO WORKLOADS</text>
+<text x="44" y="104" font-family="Arial, Helvetica, sans-serif" font-size="46" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">Who wins when we sum every integer?</text>
+<text x="44" y="145" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">Median µs per document on an Apple M4 Max  ·  Lower is better</text>
+<text x="44" y="220" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">Read 92 fields</text>
+<text x="44" y="253" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">28,123 bytes</text>
+<path d="M44 271 L496 271" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="310" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Go jsonparser</text>
+<text x="496" y="310" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">10.93</text>
+<rect x="44" y="323" width="81.99" height="19" fill="#1554BA" rx="3"/>
+<text x="44" y="386" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Blood jsonparser</text>
+<text x="496" y="386" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">15.04</text>
+<rect x="44" y="399" width="112.79" height="19" fill="#AD3347" rx="3"/>
+<text x="44" y="462" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Blood std.json.Pull</text>
+<text x="496" y="462" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">28.03</text>
+<rect x="44" y="475" width="210.20" height="19" fill="#587085" rx="3"/>
+<text x="44" y="538" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">C++ simdjson On-Demand</text>
+<text x="496" y="538" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">7.53</text>
+<rect x="44" y="551" width="56.45" height="19" fill="#007768" rx="3"/>
+<text x="539" y="220" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">Sum 5,600 integers</text>
+<text x="539" y="253" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">26,891 bytes</text>
+<path d="M539 271 L991 271" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="539" y="310" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Go jsonparser</text>
+<text x="991" y="310" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">58.69</text>
+<rect x="539" y="323" width="440.20" height="19" fill="#1554BA" rx="3"/>
+<text x="539" y="386" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Blood jsonparser</text>
+<text x="991" y="386" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">18.76</text>
+<rect x="539" y="399" width="140.70" height="19" fill="#AD3347" rx="3"/>
+<text x="539" y="462" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">Blood std.json.Pull</text>
+<text x="991" y="462" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">55.90</text>
+<rect x="539" y="475" width="419.22" height="19" fill="#587085" rx="3"/>
+<text x="539" y="538" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">C++ simdjson On-Demand</text>
+<text x="991" y="538" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">30.82</text>
+<rect x="539" y="551" width="231.12" height="19" fill="#007768" rx="3"/>
+<path d="M44 598 L996 598" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="636" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">Both charts use the same scale. Each of the 12 rounds checks the result against Python.</text>
+</svg>

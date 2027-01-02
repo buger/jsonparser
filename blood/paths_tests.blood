@@ -1,0 +1,173 @@
+namespace jsonparser
+
+test "SYS-REQ-114 JSONPath roots, quoted keys, brackets and wildcards" {
+    assert parse_path(r#"$"#)?.len() == 0
+    let p = parse_path(r#"$[0][01]."say \"hello\"".items[*]."key.with[syntax]""#)?
+    assert p.len() == 6
+    assert p[0] == "[0]" && p[1] == "[01]"
+    assert p[2] == "say \"hello\"" && p[3] == "items"
+    assert p[4] == "[*]" && p[5] == "key.with[syntax]"
+    let k = parse_path(r#"$."a\u0062"."".x.[0]"#)?
+    assert k[0] == "ab" && k[1] == "" && k[3] == "[0]"
+}
+
+test "SYS-REQ-114 rejects malformed selectors and escapes" {
+    assert try { parse_path("")?; false } catch { PathError.Empty => true, _ => ? }
+    assert try { parse_path(r#"$."unfinished"#)?; false } catch { PathError.UnterminatedKey => true, _ => ? }
+    for bad in [r#"$."#, r#"$x"#, ".x", "x.", "x..y", "x[", "x[]", "x[y]", "x[**]", "x]", "x[1]z", r#""key"z"#, r#""\q""#] {
+        assert try { compile_path(bad)?; false } catch { PathError.Malformed => true, _ => ? }
+    }
+}
+
+test "SYS-REQ-114 compiled reads, edits and traversal" {
+    let d = r#"{"users":[{"name":"Ada","age":36}]}"#
+    let name = compile_path(r#"$.users[0].name"#)?
+    assert name.parts().len() == 3
+    assert name.get_string(d)? == "Ada"
+    assert name.get(d)?.end == get(d, name.parts())?.end
+    let edited = name.set(d, r#""Grace""#)?
+    assert name.get_string(edited)? == "Grace"
+    assert std.bytes.eq(name.delete(d), r#"{"users":[{"age":36}]}"#)
+    let age = compile_path("users[0].age")?
+    assert age.get_int(d)? == 36
+    let it = age.each_key(d)
+    let .Some((index, v)) = it.next()? else { assert false; return }
+    assert index == 0 && std.bytes.eq(v.raw, "36")
+    assert it.next()? is .None
+    let users = compile_path("users")?
+    let rows = users.elements(d)?
+    assert rows.next()? is .Some(_)
+    assert rows.next()? is .None
+}
+
+test "SYS-REQ-008 nested object, duplicate requests, arrays and escaped keys" {
+    let d = r#"{"skip":[{"id":0}],"x":{},"x":{"i\u0064":7},"a":["{}",{"id":8,"b":9}]}"#
+    let paths: [[str]; 6] = [["a","[1]","b"], ["x","id"], ["a","[0]","id"], ["x","id"], ["a","[1]","id"], ["a","[0]"]]
+    let it = each_key(d, paths)
+    let order = [1u64, 3u64, 5u64, 0u64, 4u64]
+    for j in order {
+        let .Some((index, v)) = it.next()? else { assert false; return }
+        let expected = get(d, paths[j])?
+        assert j == index
+        assert std.bytes.eq(v.raw, expected.raw)
+        assert v.end == expected.end
+    }
+    assert it.next()? is .None
+}
+
+test "SYS-REQ-008 early completion leaves malformed tail untouched" {
+    let d = r#"{"a":1,"unfinished":"#
+    let requests: [[str]; 1] = [["a"]]
+    let it = each_key(d, requests)
+    assert it.next()? is .Some(_)
+    assert it.next()? is .None
+}
+
+test "SYS-REQ-113 nested sparse fan-out retains original offsets" {
+    let d = r#" {"a":[ {"\u0078": [ {} , {"v":12345} ],"x":[{"v":4}]}, {}, {"x":[{"v":0}]} ],"a":[{},{"x":[{"v":1}]}]} "#
+    let path = ["a", "[*]", "x", "[*]", "v"]
+    let it = each_key_wildcard(d, path)?
+    for i in 0..2u64 {
+        let .Some((index, v)) = it.next()? else { assert false; return }
+        assert index == i
+        assert std.bytes.eq(v.raw, if i == 0 { "12345" } else { "0" })
+        assert std.bytes.eq(d[v.end - v.raw.len()..v.end], v.raw)
+    }
+    assert it.next()? is .None
+    let expected = r#" {"a":[ {"\u0078": [ {"v":true} , {"v":true} ],"x":[{"v":4}]}, {}, {"x":[{"v":true}]} ],"a":[{},{"x":[{"v":1}]}]} "#
+    assert std.bytes.eq(set_wildcard(d, "true", path)?, expected)
+}
+
+test "SYS-REQ-113 writes stay within the selected array" {
+    let d = r#"{"a":[1,"s",null],"a":[{"x":1}]}"#
+    let changed = set_wildcard(d, "true", ["a", "[*]", "x"])?
+    assert std.bytes.eq(changed, r#"{"a":[{"x":true},{"x":true},{"x":true}],"a":[{"x":1}]}"#)
+    assert std.bytes.eq(set_wildcard("[[],[1,2]]", "0", ["[*]", "[*]"])?, "[[],[0,0]]")
+    assert std.bytes.eq(set_wildcard("[]", "0", ["[*]"])?, "[]")
+    assert std.bytes.eq(set_wildcard("[2]", "0", ["[0]"])?, "[0]")
+    let unfinished = r#"[{"a":[1]}"#
+    assert try { set_wildcard(unfinished, "2", ["[0]", "a", "[*]"])?; false } catch { LookupError.Malformed => true, _ => ? }
+}
+
+test "SYS-REQ-113 indexed arrays, concrete values and shape errors" {
+    let d = r#"{"a":[1,"two"]}"#
+    let array = array_each_wildcard(d, ["a", "[*]"])?
+    let .Some((zero, n)) = array.next()? else { assert false; return }
+    assert zero == 0 && n.end == 7
+    let .Some((one, s)) = array.next()? else { assert false; return }
+    assert one == 1 && std.bytes.eq(s.bytes(), "two")
+    assert array.next()? is .None
+    let single = each_key_wildcard(d, ["a"])?
+    assert single.next()? is .Some(_)
+    assert single.next()? is .None
+    assert try { each_key_wildcard(d, ["missing", "[*]"])?; false } catch { LookupError.Missing => true, _ => ? }
+    let bad = each_key_wildcard(r#"["[1]"]"#, ["[*]", "[*]"])?
+    assert try { bad.next()?; false } catch { LookupError.WrongType => true, _ => ? }
+}
+
+test "SYS-REQ-008 more than 64 requests and deep ancestors" {
+    let key = ["x"]
+    let paths = Vec.new<[str]>()
+    for _ in 0..70 { paths.push(key[..]) }
+    let it = each_key(r#"{"x":1,"x":2}"#, paths)
+    for i in 0..70u64 {
+        let .Some((index, v)) = it.next()? else { assert false; return }
+        assert index == i && std.bytes.eq(v.raw, "1")
+    }
+    assert it.next()? is .None
+    let d = ""
+    let path = ""
+    for _ in 0..80 { d.push(r#"{"t":"#); path.push("t.") }
+    d.push(r#"{"id":7}"#)
+    path.push("id")
+    for _ in 0..80 { d.push("}") }
+    let deep = compile_path(path)?
+    let items = deep.each_key(d)
+    let .Some((_, n)) = items.next()? else { assert false; return }
+    assert std.bytes.eq(n.raw, "7")
+    assert items.next()? is .None
+}
+
+test "SYS-REQ-008 incomplete paths and selected syntax errors" {
+    let p = compile_path("x")?
+    for d in [r#"{"x" "#, r#"{"other":"#, r#"{"\q":0,"x":1}"#, r#"{"a":[1"#] {
+        let it = p.each_key(d)
+        assert try { it.next()?; false } catch { LookupError.Malformed => true, _ => ? }
+    }
+    for d in [r#""x":1"#, "}[0]", r#"{"x":"unfinished"#] {
+        let it = p.each_key(d)
+        assert try { it.next()?; false } catch { LookupError.Malformed => true, _ => ? }
+    }
+}
+
+test "wildcard suffix edits reject damage beyond a selected child" {
+    let d = "[[null []],{},{}]"
+    assert try { set_wildcard(d, "0", ["[*]", "[0]"])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+}
+
+test "wildcard insertions preserve distinct missing suffixes" {
+    let doc = r#"[{},{"a":{"keep":0}},{"a":{"x\"y":0}},1,{"a":true}]"#
+    let want = r#"[{"a":{"x\"y":2}},{"a":{"keep":0,"x\"y":2}},{"a":{"x\"y":2}},{"a":{"x\"y":2}},{"a":{"x\"y":2}}]"#
+    assert std.bytes.eq(set_wildcard(doc, "2", ["[*]", "a", "x\"y"])?, want)
+    let malformed = r#"[{"x":0{}},{}]"#
+    assert try { set_wildcard(malformed, "1", ["[*]", "x"])?; false } catch {
+        LookupError.Malformed => true, _ => ?,
+    }
+}
+
+// Allow the output and iterator stack to grow, but no allocation per
+// element for a fresh insertion or escaped key.
+@budget(max_heap_allocs: 24)
+priv fn wildcard_creations(d: [u8]) -> u64 fails { LookupError } {
+    let out = set_wildcard(d, "1", ["[*]", "id"])?
+    out.len()
+}
+
+test "wildcard creation writes directly to the output" {
+    let data = "[{}"
+    for _ in 1..256 { data.push(",{}") }
+    data.push("]")
+    assert wildcard_creations(data)? == 256 * 9 + 1
+}

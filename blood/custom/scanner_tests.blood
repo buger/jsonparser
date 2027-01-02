@@ -1,0 +1,160 @@
+namespace jsonparser
+
+test "all string scanners stop on the same byte in every lane and tail" {
+    let d = Vec.new<u8>()
+    for _ in 0..96 { d.push('a') }
+    for c in [34u8, 92u8, 0u8, 31u8, 128u8, 255u8] {
+        for i in 0..96 {
+            d[i] = c
+            for start in 0..=i {
+                let expected = stop_scalar(d, start)
+                assert stop_swar(d, start) == expected
+                assert stop_simd(d, start) == expected
+                assert stop_hybrid(d, start) == expected
+            }
+            d[i] = 'a'
+        }
+    }
+}
+
+test "escape runs straddling vector boundaries and escaped member names" {
+    let prefix = ""
+    for _ in 0..66 {
+        let data = r#"{"a\u0062":["#
+        data.push("\"")
+        data.push(prefix)
+        data.push(r#"\"]}\\",true,-42]}"#)
+        let found = get(data, ["ab", "[0]"])?
+        let reference = pull_get(data, ["ab", "[0]"])?
+        assert found.end == reference.end
+        assert std.bytes.cmp(found.raw, reference.raw) is .Equal
+        assert get_int(data, ["ab", "[2]"])? == -42
+        prefix.push("x")
+    }
+}
+
+test "structural scan checks selected delimiters even past 64 levels" {
+    let data = ""
+    for _ in 0..80 { data.push("[") }
+    data.push(r#"{"k":"}[]"}"#)
+    for _ in 0..80 { data.push("]") }
+    assert get(data, [])?.end == data.len()
+    for invalid in ["[{]}", "[", r#"{"x":"unfinished}"#, r#"["\q"]"#, "1e+", "01", "nullz"] {
+        let ok = try { get(invalid, [])?; true } catch { LookupError.Malformed => false, _ => ? }
+        assert !ok
+    }
+}
+
+test "integer range, missing path and duplicate key" {
+    assert get_int("-9223372036854775808", [])? == -9223372036854775807i64 - 1
+    assert get_int("9223372036854775807", [])? == 9223372036854775807i64
+    for bad in ["-9223372036854775809", "9223372036854775808", "01", "-", "1.2", ""] {
+        assert (get_int(bad, []) ?? 42) == 42
+    }
+    assert get_int(r#"{"x":1,"x":2}"#, ["x"])? == 1
+    assert (get_int("[1]", ["[2]"]) ?? 42) == 42
+}
+
+test "array yields exact spans and rejects trailing commas" {
+    let it = elements(r#"{"a":[null, 1.5e-2, {"b":false},]}"#, ["a"])?
+    let .Some(a) = it.next()? else { assert false; return }
+    assert a.kind is .Null
+    let .Some(b) = it.next()? else { assert false; return }
+    assert std.bytes.cmp(b.raw, "1.5e-2") is .Equal
+    let .Some(c) = it.next()? else { assert false; return }
+    assert get(c.raw, ["b"])?.kind is .Bool
+    let ok = try { it.next()?; true } catch { LookupError.Malformed => false, _ => ? }
+    assert !ok
+}
+
+test "missing paths are distinct from malformed separators" {
+    for bad in [r#"{"x":1 "y":2}"#, r#"{"x":1,}"#, r#"{"x":1]"#] {
+        let rejected = try { get_int(bad, ["y"])?; false } catch {
+            LookupError.Malformed => true,
+            _ => ?,
+        }
+        assert rejected
+    }
+    for bad in ["[1,]", "[1 2]", "[1}"] {
+        let rejected = try { get_int(bad, ["[1]"])?; false } catch {
+            LookupError.Malformed => true,
+            _ => ?,
+        }
+        assert rejected
+    }
+    let missing = try { get_int(r#"{"x":1}"#, ["y"])?; false } catch {
+        LookupError.Missing => true,
+        _ => ?,
+    }
+    assert missing
+}
+
+test "container string scans respect the first special byte in each word" {
+    let prefix = ""
+    for _ in 0..32 {
+        // A control byte AFTER a closing quote is whitespace. One before
+        // the quote is malformed. An escaped quote hides a decoy closer.
+        let close = "[\"$prefix\"\n]"
+        assert get(close, [])?.end == close.len()
+        let escaped = "[\"$prefix\\\"]😀\"]"
+        assert get(escaped, [])?.end == escaped.len()
+        for bad in ["[\"$prefix\n\"]", "[\"$prefix\\q\"]", "[\"$prefix\\", "[\"$prefix"] {
+            let rejected = try { get(bad, [])?; false } catch {
+                LookupError.Malformed => true,
+                _ => ?,
+            }
+            assert rejected
+        }
+        prefix.push("x")
+    }
+}
+
+test "array scan stops on quotes and both container types at every alignment" {
+    let padding = ""
+    for _ in 0..40 {
+        for end in [r#""}["]"#, "[]]", "{}]", "]"] {
+            let root = "[$padding$end"
+            let input = root.clone()
+            input.push(",012345678901234567890123456789")
+            assert get(input, [])?.end == root.len()
+        }
+        let bad = "[$padding}012345678901234567890"
+        let ok = try { get(bad, [])?; true } catch {
+            LookupError.Malformed => false,
+            _ => ?,
+        }
+        assert !ok
+        padding.push(" ")
+    }
+}
+
+test "first complete path can follow incomplete duplicate members" {
+    let d = r#"{"a":{},"a":{"b":2},"a":{"b":3}}"#
+    assert get_int(d, ["a", "b"])? == 2
+    assert get_int(r#"{"a":[],"a":[1,2]}"#, ["a", "[1]"])? == 2
+    assert get_int(r#"{"a":1,"a":{"b":4}}"#, ["a", "b"])? == 4
+    assert get_int(r#"{"a":[],"a":{"b":4}}"#, ["a", "b"])? == 4
+    let nested = r#"{"a":[{"x":1},{"b":9}],"a":[{"b":{},"b":{"c":7}}]}"#
+    assert get_int(nested, ["a", "[0]", "b", "c"])? == 7
+    let absent = try { get(d, ["a", "c"])?; false } catch {
+        LookupError.Missing => true, _ => ?,
+    }
+    assert absent
+}
+
+test "indentation scan stops at every byte position including controls" {
+    let d = Vec.new<u8>()
+    d.push_bytes(b":\n\t")
+    for _ in 0..32 { d.push(' ') }
+    d.push_bytes(b"\r\n,")
+    for lane in 3..35 {
+        for byte in 0..256 {
+            let b = byte.to_u8()
+            d[lane] = b
+            let expected = if std.json.is_ws(b) { d.len() - 1 } else { lane }
+            assert space(d, 1) == expected
+        }
+        d[lane] = ' '
+        assert space(d[..lane], 1) == lane
+    }
+}

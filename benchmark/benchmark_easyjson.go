@@ -476,7 +476,7 @@ func easyjson_decode_github_com_buger_jsonparser_benchmark_CBName(in *jlexer.Lex
 			continue
 		}
 		switch key {
-		case "full_name":
+		case "fullName":
 			out.FullName = in.String()
 		default:
 			in.SkipRecursive()
@@ -495,7 +495,7 @@ func easyjson_encode_github_com_buger_jsonparser_benchmark_CBName(out *jwriter.W
 		out.RawByte(',')
 	}
 	first = false
-	out.RawString("\"full_name\":")
+	out.RawString("\"fullName\":")
 	out.String(in.FullName)
 	out.RawByte('}')
 }

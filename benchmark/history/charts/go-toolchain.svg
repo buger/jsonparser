@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="614" viewBox="0 0 1040 614" role="img" aria-labelledby="title desc">
+<title id="title">How much work did Go do for me?</title>
+<desc id="desc">One AMD EPYC 7R13 VM, one checked query. Upgrading Go on the March 2016 source cut time from 64.14 to 48.68 microseconds. Switching to the PR on the same Go version cut it again to 15.03.</desc>
+<rect width="1040" height="614" fill="#FAF9F5"/>
+<text x="44" y="48" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1554BA" font-weight="700" text-anchor="start" letter-spacing="2">JSONPARSER     /     THE GO TOOLCHAIN</text>
+<text x="44" y="104" font-family="Arial, Helvetica, sans-serif" font-size="45" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">How much work did Go do for me?</text>
+<text x="44" y="146" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">Read and check the same 92 values on one AMD EPYC 7R13 virtual machine</text>
+<text x="44" y="208" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4D6073" font-weight="700" text-anchor="start" letter-spacing="1.5">PARSER</text>
+<text x="224" y="208" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4D6073" font-weight="700" text-anchor="start" letter-spacing="1.5">GO</text>
+<text x="996" y="208" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#4D6073" font-weight="400" text-anchor="end" letter-spacing="0">Median µs per query  ·  lower is better</text>
+<path d="M44 223 L996 223" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="271" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">March 2016</text>
+<text x="224" y="271" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">1.6</text>
+<rect x="342" y="249" width="548.40" height="26" fill="#7392B7" rx="3"/>
+<text x="996" y="271" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">64.14</text>
+<text x="44" y="334" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">March 2016</text>
+<text x="224" y="334" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">1.26.3</text>
+<rect x="342" y="312" width="416.22" height="26" fill="#007768" rx="3"/>
+<text x="996" y="334" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">48.68</text>
+<text x="44" y="397" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">PR #322</text>
+<text x="224" y="397" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#192D42" font-weight="400" text-anchor="start" letter-spacing="0">1.26.3</text>
+<rect x="342" y="375" width="128.53" height="26" fill="#1554BA" rx="3"/>
+<text x="996" y="397" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#192D42" font-weight="700" text-anchor="end" letter-spacing="0">15.03</text>
+<path d="M44 435 L996 435" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="482" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#007768" font-weight="700" text-anchor="start" letter-spacing="0">Change Go, keep the parser</text>
+<text x="44" y="527" font-family="Arial, Helvetica, sans-serif" font-size="33" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">24% less time</text>
+<text x="547" y="482" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#1554BA" font-weight="700" text-anchor="start" letter-spacing="0">Change the parser, keep Go 1.26.3</text>
+<text x="547" y="527" font-family="Arial, Helvetica, sans-serif" font-size="33" fill="#192D42" font-weight="700" text-anchor="start" letter-spacing="0">69% less time</text>
+<path d="M44 555 L996 555" stroke="#CDD2D4" stroke-width="1.4"/>
+<text x="44" y="588" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#4D6073" font-weight="400" text-anchor="start" letter-spacing="0">Linux x86-64   /   One virtual CPU   /   12 rotated rounds   /   Each percentage uses the previous row</text>
+</svg>
