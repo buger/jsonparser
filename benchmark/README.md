@@ -12,6 +12,7 @@ are reported separately.
 | --- | --- |
 | Go lookups and edits | [v1.8.0 comparison](#comparing-the-scanner-changes-with-v180) · [Read plans](PLANS.md) · [Streaming and wildcard edits](REUSE.md) |
 | Scanning and iteration | [Integer arrays](#integer-arrays) · [SIMD and portable code](blood/SIMD.md) |
+| Pure C | [Cursor, repeated lookups, validation, simdjson and yyjson](c/README.md) · [All samples](c/results/m4.txt) |
 | Blood and the official parser | [Workloads and commands](blood/README.md) · [Blood website benchmarks](blood/UPSTREAM.md) |
 | Historical comparisons | [Releases, competitors and Go toolchains](history/README.md) · [Charts](history/charts/) |
 | Migration notes | [Blog draft](notes/JOURNEY.md) · [Codex field notes and retries](notes/CODEX-NOTES.md) |
@@ -234,6 +235,10 @@ malformed inputs, so these witnesses describe specific changed outcomes.
 | `[0,0,0]` | `[*]` | `}` | `[},},}]` |
 
 ## Comparing the scanner changes with v1.8.0
+
+The [12-round follow-up](results/v1.8-vs-6cad271.txt) preserves all 276
+timing pairs from the comparison of v1.8.0 with `6cad271`. The tables
+below report the earlier six-round run.
 
 [Version 1.8.0](https://github.com/buger/jsonparser/releases/tag/v1.8.0)
 (`a415de6`) is the last published Go release. Its production Go sources

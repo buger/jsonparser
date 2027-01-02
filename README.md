@@ -10,7 +10,7 @@ Read and update individual JSON fields in Go without defining a struct.
 Pass a path to `Get` to read a slice of the original input, use `EachKey`
 for several paths, or use `ReaderParser` to read from an `io.Reader`.
 
-[Read plans](#reusing-a-read-plan) · [Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
+[Read plans](#reusing-a-read-plan) · [Reference](#reference) · [Benchmarks](#benchmarks) · [Blood](#blood) · [C11](#c11) · [Formal verification](#formal-verification) · [Changelog](CHANGELOG.md)
 
 The library keeps Go 1.13 as its minimum. [CI](.github/workflows/go.yml)
 builds the package at that minimum and runs native, portable and race tests
@@ -611,6 +611,20 @@ and 40.23 µs in Go. Go returned the root span fastest. See the [original experi
 Reproduce the [raw samples](benchmark/blood/results/release-samples.txt) with
 `GOMAXPROCS=1 python3 -B benchmark/blood/simd_compare.py --release` in a checkout
 with the branch history and release tag.
+
+## C11
+
+The experimental [C reader](c/README.md) has a standalone source file
+and header. Use `jp_get` for a path or a forward cursor for ordered
+reads and integer batches. Both borrow the input. Call `jp_validate`
+first when the whole document must be valid. This is a read-only API.
+The Go package still builds without a C compiler or cgo.
+
+The [C comparison](benchmark/c/README.md) includes Go, Blood, native C++
+simdjson On-Demand and C yyjson. On the M4 Max the C cursor extracted 92
+values from 28 KB in 8.38 µs, compared with 9.24 µs for simdjson. Full
+validation followed by the C query took 23.75 µs. Simdjson was fastest on
+the two smaller inputs. Blood led on the mixed signed integer sum.
 
 ## Formal Verification
 

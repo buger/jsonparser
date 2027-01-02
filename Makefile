@@ -27,6 +27,15 @@ profile:
 test: check-generated
 	$(DRUN) go test $(LDFLAGS) ./... -run $(TEST) -timeout 10s $(ARGS) -v
 
+.PHONY: test-c
+test-c:
+	@set -eu; work=$$(mktemp -d); trap 'rm -r "$$work"' EXIT; \
+	for flags in "" "-DJP_PORTABLE"; do \
+		$(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror $$flags c/jsonparser.c c/test.c -o "$$work/test"; \
+		"$$work/test"; \
+	done
+	CC="$(CC)" python3 -B c/differential.py
+
 # Compare against pristine Go source before any instrumentation.
 .PHONY: check-generated check-coverage test-full
 check-generated:
